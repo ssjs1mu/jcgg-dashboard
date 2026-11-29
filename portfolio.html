@@ -5,13 +5,20 @@
 <style>
 :root{--bg:#F7F4E6;--card:#fff;--line:#E2DDBF;--tx:#2E2C14;--mu:#6E6A45;--ol:#676300;--kh:#A7A15D;--up:#1C820D;--dn:#D00000;--dr:#D00000;--cr:#1f5fa8}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--tx);font:13px/1.4 Inter,"Segoe UI",system-ui,Arial,sans-serif;padding:8px 12px 60px;-webkit-font-smoothing:antialiased}
-.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;max-width:1500px;margin:0 auto 10px;padding:8px 14px;background:linear-gradient(180deg,#5f5b00,#3f3c00);border-radius:14px;box-shadow:0 6px 18px rgba(63,60,0,.25)}
+body{background:var(--bg);color:var(--tx);font:13px/1.4 Inter,"Segoe UI",system-ui,Arial,sans-serif;padding:4px 6px 50px;-webkit-font-smoothing:antialiased}
+.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px 10px;max-width:none;margin:0 0 6px;padding:6px 10px;background:linear-gradient(180deg,#5f5b00,#3f3c00);border-radius:14px;box-shadow:0 6px 18px rgba(63,60,0,.25)}
 .top h1{font:700 44px/1 "Brush Script MT","Segoe Script",cursive;color:#e0c27a;text-align:center;white-space:nowrap;text-shadow:0 2px 8px rgba(0,0,0,.35);grid-column:2;grid-row:1}
-.top .st{grid-column:1;grid-row:1;font:700 12px ui-monospace,Consolas,monospace;color:#EDE8C8}.top .st b{color:#c9f2b8}
+.top .st{grid-column:1;grid-row:1;display:grid;grid-template-columns:repeat(3,auto);gap:1px 10px;justify-content:start;font:700 11px Inter,sans-serif;color:#EDE8C8}
+html .top .st b.u{color:#9BE58A!important}html .top .st b.d{color:#FF9C8E!important}html .top .st i{color:#D9D3A6!important}
+.top h1{font-size:34px!important}.nav{gap:5px!important}.sw{padding:4px 10px!important;font-size:11.5px!important}
+.top .st i{font-style:normal;color:#D9D3A6;font-weight:600;margin-right:3px}.top .st .u{color:#9BE58A}.top .st .d{color:#FF9C8E}.top .st span{white-space:nowrap}
+/* notices: one line, opens into a short scrolling list */
+details.wbox{background:#FFF4D6;border:1px solid #E7CF8A;border-radius:8px;margin:0 0 6px;color:#6b4d0e;font-weight:700}
+details.wbox>summary{cursor:pointer;padding:4px 10px;font-size:12px;list-style:none}details.wbox>summary::-webkit-details-marker{display:none}
+details.wbox .wl{max-height:150px;overflow:auto;border-top:1px solid #E7CF8A;padding:4px 10px}details.wbox .wl div{padding:3px 0;border-bottom:1px dashed #EAD9A6;font-size:12px}
 .nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;grid-column:1/-1}.sw{display:inline-block;padding:5px 13px;border-radius:999px;background:linear-gradient(180deg,#F3EFD6,#D9D3A6);color:#3f3c00;font:800 12px Inter,sans-serif;text-decoration:none;letter-spacing:.03em}
 .sw.on{background:transparent;color:#F3EFD6;border:1px solid #F3EFD6;pointer-events:none}
-.wrap{max-width:1500px;margin:0 auto}
+.wrap{max-width:none;margin:0}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:9px 12px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--ol);border-radius:12px;margin-bottom:10px}
 .bar h2{font:900 17px Inter,sans-serif;color:var(--ol);margin-right:4px}
 select,input[type=number],input[type=text]{border:1px solid #CFC9A3;border-radius:8px;padding:5px 8px;font:700 12.5px Inter,sans-serif;background:#fff;color:var(--tx)}
@@ -77,7 +84,7 @@ select.mk{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96px}select.m
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#3f3c00"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" type="image/png" href="icons/icon-192.png"><link rel="stylesheet" href="mobile.css?v=7"><script src="mobile.js?v=3"></script>
 </head><body>
-<div class="top"><span class="st" id="st">loading…</span><h1>Joshi's Corner</h1><div class="upd" id="upd"></div>
+<div class="top"><span class="st" id="tk"></span><span id="st" hidden></span><h1>Joshi's Corner</h1><div class="upd" id="upd"></div>
  <nav class="nav"><a class="sw" href="./">MACRO DASHBOARD</a><a class="sw" href="indices.html">INDEX MOVERS</a><a class="sw" href="watchlist.html">WATCHLIST</a><a class="sw" href="plan.html">TOMORROW'S CALLS</a><a class="sw" href="calculator.html">PIVOT CALCULATOR</a><a class="sw" href="review.html">PORTFOLIO AUDIT</a><a class="sw on" href="portfolio.html">PORTFOLIO</a><a class="sw" href="reports.html">REPORTS</a></nav></div>
 <div class="wrap">
  <div class="bar"><h2>💼 Portfolio</h2>
@@ -111,9 +118,15 @@ select.mk{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96px}select.m
  <details class="pan" id="rates"><summary>⚙ Brokerage, Charges &amp; Interest (Per Client)</summary><div class="in" id="ratesIn"></div></details>
  <div class="note">Uploads are kept in this browser and a copy (client codes only, no personal details) is saved to Google Drive by type and client code. Intraday = the part of a client's buys and sells in the same symbol on the same day that offsets; the rest is delivery. Net rate includes brokerage and all charges (buy: rate + charges, sell: rate − charges). Holding cost = interest on the net cost of each delivery lot from T+1 to today (open) or to the sale date (closed). Prices: live during market hours, last close otherwise.</div>
 </div>
-<script src="pf-core.js?v=129"></script>
+<script src="pf-core.js?v=130"></script>
 <script>
 'use strict';
+/* header strip (top left): Nifty, Bank Nifty, Crude, USD/INR, Dollar Index - live, every minute */
+const TKS=[['^NSEI','Nifty'],['^NSEBANK','Bank Nifty'],['CL=F','Crude $'],['INR=X','USDINR'],['DX-Y.NYB','DXY']];
+async function ticker(){ try{ const j=await fetch(BACKEND+'?action=liveq&symbols='+encodeURIComponent(TKS.map(t=>t[0]).join(','))).then(r=>r.json()), q=(j&&j.q)||{};
+    $('tk').innerHTML=TKS.map(([s,n])=>{ const x=q[s]; if(!x||!(x[0]>0)) return `<span><i>${n}</i>–</span>`; const ch=x[1]>0?(x[0]/x[1]-1)*100:null, dg=x[0]<200?2:0;
+      return `<span><i>${n}</i>${x[0].toLocaleString('en-IN',{minimumFractionDigits:dg,maximumFractionDigits:dg})}${ch!=null?` <b class="${ch>=0?'u':'d'}">${ch>=0?'▲':'▼'}${Math.abs(ch).toFixed(2)}%</b>`:''}</span>`; }).join(''); }catch(e){} }
+setTimeout(()=>{ ticker(); setInterval(()=>{ if(!document.hidden) ticker(); },60000); },300);
 const BACKEND='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -249,7 +262,9 @@ function render0(){
   if(MF!=='all') w.unshift('Showing '+({T:'Trading',I:'Investment',trig:'holdings with alerts'}[MF]||MF)+' only - <a href="#" id="clrMf">✕ show all holdings</a>');
   if(!TR.length&&!OPEN.length) w.unshift((localStorage.getItem('jc_admin_key')||'')?'No trades yet - upload a trade file, ledger and DP statement (⬆ buttons above). Everything is saved to Google Drive automatically.':'Tap <b>☁ Drive: set passcode</b> (above) and enter the admin passcode - your saved Portfolio loads from Google Drive. New here? Upload a trade file, ledger and DP statement.');
   if(!hasLed()) w.push('No ledger file yet - ledger balance is worked out from the trades only (purchases debit, sales credit). Upload the ledger (⬆ Ledger) for the real balance with receipts and payments.');
-  $('warn').innerHTML=w.map(x=>'<div class="warn">'+x+'</div>').join('');
+  { let op=false; try{ op=sessionStorage.getItem('jc_pf_wopen')==='1'; }catch(e){}
+    $('warn').innerHTML=w.length?`<details class="wbox"${op?' open':''}><summary>⚠ ${w.length} notice${w.length>1?'s':''} <span style="font-weight:600">- ${w[0].replace(/<[^>]+>/g,'').slice(0,110)}${w.length>1||w[0].length>110?' … tap to see all':''}</span></summary><div class="wl">${w.map(x=>'<div>'+x+'</div>').join('')}</div></details>`:'';
+    const d=$('warn').querySelector('details'); if(d) d.ontoggle=()=>{ try{ sessionStorage.setItem('jc_pf_wopen',d.open?'1':'0'); }catch(e){} }; }
   const K=(lab,val,sub,dd)=>`<div class="k${dd?' dd':''}"${dd?` data-dd="${dd}" title="Click for the breakdown"`:''}><span>${lab}</span><b>${val}</b>${sub?'<small>'+sub+'</small>':''}</div>`;
   const oldK=
     K('Portfolio Size',fx(S.val,0),S.priced?'holdings at market price':'some prices pending - cost used','sec')+

@@ -1,5 +1,6 @@
 | Date (IST) | Change |
 |---|---|
+| 2026-11-29x | Portfolio screen space: full screen width (side margins removed), slimmer header and menu, yellow notices folded into one line that opens into a short scrolling list; top-left now shows Nifty, Bank Nifty, Crude, USD/INR and Dollar Index live (every minute) instead of the 'All Clients …' line. |
 | 2026-11-29w | Portfolio: Holdings (script-wise or client-wise) now on top, right after the liquidation alerts, above Client Account and Clients. |
 | 2026-11-29v | Script pop-up: chart under the calls - tap Trading for 3-month candles with EMA 9 / 21 and Entry · SL · T1 · T2 lines, tap Investment for the 1-year close with 50 / 200-DMA and 1-year high / low. |
 | 2026-11-29u | Portfolio: Holdings script-wise and client-wise merged into one section with a View: Script-Wise / Client-Wise dropdown. Tapping a script (either view) opens its call on top - Trading (BUY / SELL / no trade, entry · SL · T1 · T2, short reason, swing duration) and Investment (50 / 200-DMA trend, review level, horizon) - then every client holding or having traded it with unrealised, realised (booked + intraday) and total P&L. Price history now 1 year (for the 200-DMA). |
