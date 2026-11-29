@@ -67,7 +67,15 @@ function addTrades(name,at,rows){ const t=tb(), cs=[...new Set(rows.map(x=>x.c))
   t.trades=t.trades.filter(x=>!(rg[x.c]&&(!x.man||snap[x.c])&&x.d>=rg[x.c][0]&&x.d<=rg[x.c][1]&&sameEx(x))).concat(rows).sort((a,b)=>a.c.localeCompare(b.c)||a.d.localeCompare(b.d));
   t.files=t.files.filter(f=>!(f.name===name&&f.clients.join()===cs.join())).concat([{name,at,clients:cs,n:rows.length,from:Object.values(rg).map(g=>g[0]).sort()[0],to:Object.values(rg).map(g=>g[1]).sort().slice(-1)[0]}]); LS.set('jc_pf_tb',t); return cs; }
 function removeTrades(c){ const t=tb(); syncMark('trade',c==null?[...new Set(t.trades.map(x=>x.c))]:[c]); if(c==null){ t.trades=[]; t.files=[]; } else { t.trades=t.trades.filter(x=>x.c!==c); t.files=t.files.map(f=>Object.assign({},f,{clients:f.clients.filter(x=>x!==c)})).filter(f=>f.clients.length); } LS.set('jc_pf_tb',t); }
+/* ---------- symbol renames: the company changed its name / ticker - trades keep the old symbol, DP / prices / corporate actions use the new.
+   RENAMES = BSE-only or missing from NSE's list (add new ones here); NSE's own symbol-change list (isin.json chg) is used when the old symbol
+   is no longer a live NSE symbol (so a re-used ticker is never touched). The old symbol stays on the trade as 'was'. */
+const RENAMES={IIL:'NWIL'};   /* Integrated Industries Ltd -> Nurture Well Industries Ltd (BSE 531889, ISIN INE882B01037) */
+function renameSyms(t,M){ const live=new Set(Object.values((M&&M.i)||{})), chg=(M&&M.chg)||{}; let n=0;
+  const to=s=>{ let x=s; for(let k=0;k<4;k++){ const y=RENAMES[x]||(!live.has(x)&&chg[x]&&chg[x]!==x&&/^[A-Z0-9&-]+$/.test(chg[x])?chg[x]:null); if(!y) break; x=y; } return x; };
+  t.trades.forEach(x=>{ const y=to(x.sym); if(y!==x.sym){ x.was=x.was||x.sym; x.sym=y; n++; } }); return n; }
 async function loadTrades(base){ stateSync().catch(()=>0); /* Drive sync runs in the background - pages refresh on the 'pf-drive' event */ const up=tb(); try{ await isinMap(); }catch(e){} try{ await corpActs(); }catch(e){}
+  try{ if(renameSyms(up,ISIN)) LS.set('jc_pf_tb',up); }catch(e){}
   const op=dpOpenRows(up.trades).map(openTrade), nc=[...new Set(op.map(x=>x.c))].length, dpn=op.length?' + '+op.length+' DP holding'+(op.length>1?'s':'')+' not in the trade book ('+nc+' client'+(nc>1?'s':'')+', start position from the DP statement)':'';
   if(up.trades.length){ const cs=[...new Set(up.trades.map(x=>x.c))]; return {trades:up.trades,open:op,src:'uploaded trade books - '+cs.length+' client'+(cs.length>1?'s':'')+', '+up.trades.length+' fills'+dpn,up:true}; }
   if(op.length) return {trades:[],open:op,src:'no trades uploaded'+dpn,up:false};
@@ -807,7 +815,7 @@ async function driveSave(type,name,files,again,P){ if(!files.length) return null
 /* ---------- Drive -> this device: newest upload of every client and type, so an upload on the phone app shows on the laptop too.
    A Drive file loads when it is newer than this device's own upload / removal of that client (jc_pf_sync). ---------- */
 /* ---------- upload progress: every upload shows 3 steps - read the file · saved in the app · backed up to Google Drive ---------- */
-const BUILD='2026-11-29k';
+const BUILD='2026-11-29l';
 let PROG=null;
 function progCss(){ if(document.getElementById('pfProgCss')) return; const s=document.createElement('style'); s.id='pfProgCss';
   s.textContent=`#pfProg{position:fixed;inset:0;background:rgba(30,28,10,.45);z-index:10000;display:flex;align-items:center;justify-content:center;font:14px Inter,system-ui,sans-serif}

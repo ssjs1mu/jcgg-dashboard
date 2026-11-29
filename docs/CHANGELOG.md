@@ -1,5 +1,6 @@
 | Date (IST) | Change |
 |---|---|
+| 2026-11-29l | Symbol renames: trades booked under an old symbol move to the new one on load (IIL → NWIL, Nurture Well Industries; plus NSE's symbol-change list where the old symbol is no longer live); the trade book shows '(was IIL)'. DP, prices and corporate actions now match. |
 | 2026-11-29k | Portfolio: live prices also fetched for demerged shares not in the trade book (SCILAL, ITCHOTELS, TMCV, Vedanta children…). |
 | 2026-11-29j | Demerger SCI → SCILAL added (record date 31-03-2023, 1 SCILAL per 1 SCI, cost 59.68% SCI / 40.32% SCILAL as per SCI's notice). |
 | 2026-11-29i | Transfer-in upload: first row of the file was skipped - fixed. |
