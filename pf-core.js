@@ -509,7 +509,7 @@ function isinSym(M,isin){ isin=String(isin||'').trim().toUpperCase(); if(!isin) 
    any not found there is reported. Rows are added (never replace other trades) and kept as hand-entered, so a later trade-file upload keeps them. */
 async function importTransfer(file,rows,C){ const M=await isinMap(), c=askCode(file); if(!c) throw new Error('client code needed');
   const t=tb(), have=new Set(t.trades.filter(x=>x.tag==='TIN').map(x=>[x.c,x.sym,x.d,x.q].join('|'))), add=[], skip=[], nf=[], pend=[];
-  rows.slice(1).forEach(r=>{ const d=pdate(r[C.cd]), q=Math.abs(num(r[C.cqq])), isin=String(r[C.ci]||'').trim().toUpperCase(); if(!d||!(q>0)||!isin) return;
+  rows.forEach(r=>{ const d=pdate(r[C.cd]), q=Math.abs(num(r[C.cqq])), isin=String(r[C.ci]||'').trim().toUpperCase(); if(!d||!(q>0)||!isin) return;
     const sym=isinSym(M,isin), br=num(r[C.cbr]), k=[c,sym,d,q].join('|'); if(have.has(k)){ skip.push(sym); return; } have.add(k);
     const o={id:nid(),d,c,sym,side:'B',q,r:br>0?br:0,tag:'TIN',man:true,isin,prod:'Transfer In'}; add.push(o); if(!(br>0)) pend.push(sym);
     if(C.csr&&num(r[C.csr])>0){ const sq=q, sd=C.csd?pdate(r[C.csd]):'';
@@ -807,7 +807,7 @@ async function driveSave(type,name,files,again,P){ if(!files.length) return null
 /* ---------- Drive -> this device: newest upload of every client and type, so an upload on the phone app shows on the laptop too.
    A Drive file loads when it is newer than this device's own upload / removal of that client (jc_pf_sync). ---------- */
 /* ---------- upload progress: every upload shows 3 steps - read the file · saved in the app · backed up to Google Drive ---------- */
-const BUILD='2026-11-29h';
+const BUILD='2026-11-29i';
 let PROG=null;
 function progCss(){ if(document.getElementById('pfProgCss')) return; const s=document.createElement('style'); s.id='pfProgCss';
   s.textContent=`#pfProg{position:fixed;inset:0;background:rgba(30,28,10,.45);z-index:10000;display:flex;align-items:center;justify-content:center;font:14px Inter,system-ui,sans-serif}
