@@ -1,5 +1,6 @@
 | Date (IST) | Change |
 |---|---|
+| 2026-11-29j | Demerger SCI → SCILAL added (record date 31-03-2023, 1 SCILAL per 1 SCI, cost 59.68% SCI / 40.32% SCILAL as per SCI's notice). |
 | 2026-11-29i | Transfer-in upload: first row of the file was skipped - fixed. |
 | 2026-11-29h | Upload → Trades now reads a DP transfer statement (Date, Qty, Buy Rate, Sell Rate, Sell Date, Name, ISIN): every row becomes a Transfer In mapped by ISIN (old ISINs after a split matched to the company's current one); sales are not re-added but checked against the trade book; added rows never replace other trades. Transfer In with a blank rate = 'Cost pending' (DP statement rate stands in, P&L ~0) with a warning listing them. |
 | 2026-11-29g | DP Holdings: 'Not In DP' is again a separate red column showing only the trade date(s); chip beside the stock name removed. |

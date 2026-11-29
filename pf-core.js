@@ -807,7 +807,7 @@ async function driveSave(type,name,files,again,P){ if(!files.length) return null
 /* ---------- Drive -> this device: newest upload of every client and type, so an upload on the phone app shows on the laptop too.
    A Drive file loads when it is newer than this device's own upload / removal of that client (jc_pf_sync). ---------- */
 /* ---------- upload progress: every upload shows 3 steps - read the file · saved in the app · backed up to Google Drive ---------- */
-const BUILD='2026-11-29i';
+const BUILD='2026-11-29j';
 let PROG=null;
 function progCss(){ if(document.getElementById('pfProgCss')) return; const s=document.createElement('style'); s.id='pfProgCss';
   s.textContent=`#pfProg{position:fixed;inset:0;background:rgba(30,28,10,.45);z-index:10000;display:flex;align-items:center;justify-content:center;font:14px Inter,system-ui,sans-serif}
@@ -885,6 +885,8 @@ async function caRun(trades,onStep){ await corpActs(true); const nse=new Set((CA
    r = [child shares, per parent shares]; pct = % of the original cost that goes to the child. Child lots keep the parent's buy dates
    (holding period carries over); fractional entitlements (paid in cash by the company) are left out. Add new demergers here. */
 const DEMERGERS=[
+  /* SCI notice to shareholders (12 May 2023): record date 31 Mar 2023, 1 SCILAL per 1 SCI; cost 59.68% SCI / 40.32% SCILAL. SCILAL listed 19 Mar 2024 */
+  {s:'SCI',ex:'2023-03-31',rec:'2023-03-31',child:'SCILAL',r:[1,1],pct:40.32,note:'SCI notice: cost 59.68% SCI / 40.32% SCILAL'},
   {s:'ITC',ex:'2025-01-06',child:'ITCHOTELS',r:[1,10],pct:13.51,note:'ITC guidance: cost 86.49% ITC / 13.51% ITC Hotels'},
   {s:'TMPV',ex:'2025-10-14',child:'TMCV',r:[1,1],pct:31.15,note:'Tata Motors guidance: cost 68.85% TMPV / 31.15% TMCV'},
   /* Vedanta five-way demerger (record date 1 May 2026, ex 30 Apr; 1 share of EACH new company per 1 VEDL; listed 15 Jun 2026).
