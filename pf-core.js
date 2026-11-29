@@ -28,7 +28,11 @@ function storeBar(on,k){ STORE_FULL=!!on; if(typeof document==='undefined') retu
 function lsSetRaw(k,v){ const s=(/^jc_pf_/.test(k)&&v.length>4000)?ZP+LZString.compressToUTF16(v):v;
   for(let a=0;a<3;a++){ try{ localStorage.setItem(k,s); if(s.slice(0,3)===ZP) ZC[k]={z:s,d:v}; else delete ZC[k]; return true; }catch(e){ if(!freeSpace(a)&&a>0) break; } }
   try{ localStorage.removeItem(k); }catch(e){} delete ZC[k]; storeBar(true,k); return false; }
-const LS={get(k,d){ try{ const v=lsGetRaw(k); return v?JSON.parse(v):d; }catch(e){ return d; } }, set(k,v){ try{ return lsSetRaw(k,JSON.stringify(v)); }catch(e){ return false; } }};
+/* MEMO: while a page draws (PF.memo(fn)) each stored item is parsed once and shared - drawing only reads. Outside it every get() is a fresh copy. */
+let MEMO=null;
+const LS={get(k,d){ if(MEMO&&k in MEMO) return MEMO[k]===undefined?d:MEMO[k]; try{ const v=lsGetRaw(k), o=v?JSON.parse(v):undefined; if(MEMO) MEMO[k]=o; return o===undefined?d:o; }catch(e){ return d; } },
+  set(k,v){ if(MEMO) delete MEMO[k]; try{ return lsSetRaw(k,JSON.stringify(v)); }catch(e){ return false; } }};
+function memo(fn){ if(MEMO) return fn(); MEMO={}; try{ return fn(); } finally{ MEMO=null; } }
 /* existing uncompressed portfolio keys are compressed once, freeing space for everything else */
 try{ const K=[]; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(/^jc_pf_/.test(k)) K.push(k); }
   K.forEach(k=>{ const v=localStorage.getItem(k); if(v&&v.length>4000&&v.slice(0,3)!==ZP) lsSetRaw(k,v); }); }catch(e){}
@@ -762,8 +766,16 @@ function parseDPtxn(L){ const all=L.map(r=>r.text).join('\n'), g=re=>{ const m=a
   return {client,dpac:dpac||'',asOf,rateDate:asOf,rows}; }
 
 /* ---------- DP holdings (depository statement): client code + symbol / ISIN / security name + quantity ---------- */
+/* big reference files (ISIN list, corporate actions, IPOs): kept in the browser's cache store and refreshed at most every 'ttl' ms
+   (or on force) - no 2 MB download on every page open; falls back to the network when the cache store is not available */
+async function cachedJSON(name,ttl,force){ const url='https://raw.githubusercontent.com/ssjs1mu/jcgg-dashboard/main/data/'+name;
+  let C=null; try{ C=await caches.open('jc-data-v1'); }catch(e){}
+  if(C&&!force){ try{ const r=await C.match(url); if(r){ const at=+r.headers.get('x-at')||0; if(Date.now()-at<ttl) return await r.json(); } }catch(e){} }
+  const j=await fetch(url+'?x='+Date.now(),{cache:'no-store'}).then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.text(); });
+  if(C){ try{ await C.put(url,new Response(j,{headers:{'content-type':'application/json','x-at':String(Date.now())}})); }catch(e){} }
+  return JSON.parse(j); }
 let ISIN=null;
-async function isinMap(){ if(ISIN) return ISIN; try{ ISIN=await fetch('https://raw.githubusercontent.com/ssjs1mu/jcgg-dashboard/main/data/isin.json?x='+Math.floor(Date.now()/864e5),{cache:'no-store'}).then(r=>r.json()); }catch(e){ ISIN={i:{},n:{},b:{}}; } ISIN.b=ISIN.b||{}; return ISIN; }
+async function isinMap(){ if(ISIN) return ISIN; try{ ISIN=await cachedJSON('isin.json',6*36e5); }catch(e){ ISIN={i:{},n:{},b:{}}; } ISIN.b=ISIN.b||{}; return ISIN; }
 function dp(){ return LS.get('jc_pf_dp',null)||{files:[],H:{}}; }
 function removeDP(c){ const D=dp(); syncMark('dp',c==null?Object.keys(D.H):[c]); if(c==null){ LS.set('jc_pf_dp',{files:[],H:{}}); return; } delete D.H[c]; D.files=D.files.map(f=>Object.assign({},f,{clients:f.clients.filter(x=>x!==c)})).filter(f=>f.clients.length); LS.set('jc_pf_dp',D); }
 async function importDP(file){
@@ -822,7 +834,7 @@ async function driveSave(type,name,files,again,P){ if(!files.length) return null
 /* ---------- Drive -> this device: newest upload of every client and type, so an upload on the phone app shows on the laptop too.
    A Drive file loads when it is newer than this device's own upload / removal of that client (jc_pf_sync). ---------- */
 /* ---------- upload progress: every upload shows 3 steps - read the file · saved in the app · backed up to Google Drive ---------- */
-const BUILD='2026-11-29s';
+const BUILD='2026-11-29t';
 let PROG=null;
 function progCss(){ if(document.getElementById('pfProgCss')) return; const s=document.createElement('style'); s.id='pfProgCss';
   s.textContent=`#pfProg{position:fixed;inset:0;background:rgba(30,28,10,.45);z-index:10000;display:flex;align-items:center;justify-content:center;font:14px Inter,system-ui,sans-serif}
@@ -876,7 +888,7 @@ function setAlias(from,to,isin,sec){ const A=aliases(); from=String(from).toUppe
 let CA=null;
 /* corporate actions: the daily NSE file + actions fetched for BSE-only shares (Yahoo, .BO) kept in jc_pf_ca_x = {SYM:{tk,at,a:[...]}} */
 const caExtra=()=>LS.get('jc_pf_ca_x',{})||{};
-async function corpActs(force){ if(CA&&!force) return CA; try{ CA=await fetch('https://raw.githubusercontent.com/ssjs1mu/jcgg-dashboard/main/data/corpact.json?x='+(force?Date.now():Math.floor(Date.now()/36e5)),{cache:'no-store'}).then(r=>r.json()); }catch(e){ CA={a:[],err:String(e)}; }
+async function corpActs(force){ if(CA&&!force) return CA; try{ CA=await cachedJSON('corpact.json',36e5,force); }catch(e){ CA={a:[],err:String(e)}; }
   const X=caExtra(), have=new Set(CA.a.map(a=>a.s)); Object.entries(X).forEach(([sym,x])=>{ if(!have.has(sym)) CA.a=CA.a.concat(x.a||[]); }); CA.nX=Object.keys(X).length; return CA; }
 /* Yahoo chart events for one ticker: splits (a bonus shows as a split, e.g. bonus 9:5 = 14:5) and dividends */
 async function caYahoo(sym,tk){ const u='https://query2.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(tk)+'?period1=1262304000&period2='+Math.floor(Date.now()/1000)+'&interval=1mo&events=split%7Cdiv';
@@ -943,10 +955,10 @@ async function listInfo(sym,from,force){ const L=listings(); if(L[sym]&&!force) 
   return null; }
 /* NSE past issues (data/ipo.json, refreshed daily): every IPO since 2010 - issue price, issue dates, listing date */
 let IPOD=null;
-async function ipoData(force){ if(IPOD&&!force) return IPOD; try{ const j=await fetch('https://raw.githubusercontent.com/ssjs1mu/jcgg-dashboard/main/data/ipo.json?x='+Math.floor(Date.now()/36e5),{cache:'no-store'}).then(r=>r.json()); IPOD={asOf:j.asOf,by:{}}; (j.a||[]).filter(r=>!/DEBT|INVIT|REIT/i.test(r.sec||'')).forEach(r=>{ IPOD.by[r.s]=r; const k=canonSym(r.s); if(k&&k!==r.s&&!IPOD.by[k]) IPOD.by[k]=Object.assign({},r,{s:k,was:r.s}); }); }   /* renamed later (ZOMATO -> ETERNAL): found under both names */catch(e){ IPOD={by:{},err:String(e)}; } return IPOD; }
+async function ipoData(force){ if(IPOD&&!force) return IPOD; try{ const j=await cachedJSON('ipo.json',6*36e5,force); IPOD={asOf:j.asOf,by:{}}; (j.a||[]).filter(r=>!/DEBT|INVIT|REIT/i.test(r.sec||'')).forEach(r=>{ IPOD.by[r.s]=r; const k=canonSym(r.s); if(k&&k!==r.s&&!IPOD.by[k]) IPOD.by[k]=Object.assign({},r,{s:k,was:r.s}); }); }   /* renamed later (ZOMATO -> ETERNAL): found under both names */catch(e){ IPOD={by:{},err:String(e)}; } return IPOD; }
 /* IPO details from NSE (data/ipo_det.json, daily): retail / employee discount, lot, max retail amount, issue size, subscription by category */
 let IPOX=null;
-async function ipoDet(force){ if(IPOX&&!force) return IPOX; try{ const j=await fetch('https://raw.githubusercontent.com/ssjs1mu/jcgg-dashboard/main/data/ipo_det.json?x='+Math.floor(Date.now()/36e5),{cache:'no-store'}).then(r=>r.json()); IPOX={asOf:j.asOf||'',d:j.d||{}}; }catch(e){ IPOX={asOf:'',d:{},err:String(e)}; } return IPOX; }
+async function ipoDet(force){ if(IPOX&&!force) return IPOX; try{ const j=await cachedJSON('ipo_det.json',6*36e5,force); IPOX={asOf:j.asOf||'',d:j.d||{}}; }catch(e){ IPOX={asOf:'',d:{},err:String(e)}; } return IPOX; }
 const ipoDetOf=sym=>{ const r=((IPOX&&IPOX.d)||{})[sym]; return r&&!r.nf?r:null; };
 const ipoUniq=()=>{ const seen=new Set(), L=[]; Object.values((IPOD&&IPOD.by)||{}).forEach(r=>{ if(r.sme||(r.sec&&!/equity/i.test(r.sec))) return;   /* equity shares (main board) only for now - no SME, debt or trusts */
     const k=(r.was||r.s)+'|'+(r.n||''); if(seen.has(k)) return; seen.add(k); L.push(r); }); return L; };
@@ -1337,5 +1349,5 @@ function wlSig(S0,p){ const S=S0.slice(-260).map(x=>Object.assign({},x)); if(S.l
   return {score:sc,conv:Math.abs(sc),call,lv,bull,rsi:R14,vr,e21:e21[L],atr:A}; }
 
 return wlSig; })();
-window.PF={auditIssues,setBy,byOf,liquidateNew,secLoad,secOf,secFill,dmPending,isRE,xlsxLib,wlSig,dpCost,setDpCost,dpOpenRows,withOpening,grp,setGrp,grpOk,grpLabels,ipoData,ipoDet,ipoDetOf,ipoDetAt:()=>(IPOX&&IPOX.asOf)||'',ipoFind,ipoUniq,ipoScripts,listInfo,listings,ipoRows,dmRecords,addDemerger,userDm,DEMERGERS,caRun,caExtra,ledCover,ledFresh,excessReport,sheets,sheetOn,SHEET0,reconWhy,reconFix,reconAll,rateAt,readListing,applyListing,chargeSplit,profitSplit,taxPlan,sectorOf,taxCalc,fyOf,isLT,markOf,markSplit,stateSync,statePush,clearAll,canonSym,dpKey,autoAlias,setAlias,aliases,backupClient,fundAdj,hurdleOf,tally,gapHints,histRange,ledgerRecon,brkFromLedgers,corpActs,caAdjust,caRows,caFactor,BUILD,upload,progOpen,driveLoad,syncMark,varMap,isinMap,template,pdfLines,parseDPpdf,parseLedgerPdf,importDP,dp,removeDP,driveSave,driveAll,toast,importTrades,importLedger,tb,addTrades,removeTrades,saveTrade,deleteTrade,editor,led,addLedger,removeLedger,ledBal,kindOf,tdays,ageing,sellNet,liquidate,xirr,ist,todayS,dmy,days,addD,LS,STAT0,stat,rates,rateOfFrom,loadTrades,compute,recovery,roundTrip,qtyFor,marks:()=>new Proxy(LS.get('jc_pf_mark',{}),{get:(o,k)=>typeof k==='string'?(o[k]||'T'):o[k]}) /* every script is Trading unless marked Investment */};
+window.PF={memo,cachedJSON,auditIssues,setBy,byOf,liquidateNew,secLoad,secOf,secFill,dmPending,isRE,xlsxLib,wlSig,dpCost,setDpCost,dpOpenRows,withOpening,grp,setGrp,grpOk,grpLabels,ipoData,ipoDet,ipoDetOf,ipoDetAt:()=>(IPOX&&IPOX.asOf)||'',ipoFind,ipoUniq,ipoScripts,listInfo,listings,ipoRows,dmRecords,addDemerger,userDm,DEMERGERS,caRun,caExtra,ledCover,ledFresh,excessReport,sheets,sheetOn,SHEET0,reconWhy,reconFix,reconAll,rateAt,readListing,applyListing,chargeSplit,profitSplit,taxPlan,sectorOf,taxCalc,fyOf,isLT,markOf,markSplit,stateSync,statePush,clearAll,canonSym,dpKey,autoAlias,setAlias,aliases,backupClient,fundAdj,hurdleOf,tally,gapHints,histRange,ledgerRecon,brkFromLedgers,corpActs,caAdjust,caRows,caFactor,BUILD,upload,progOpen,driveLoad,syncMark,varMap,isinMap,template,pdfLines,parseDPpdf,parseLedgerPdf,importDP,dp,removeDP,driveSave,driveAll,toast,importTrades,importLedger,tb,addTrades,removeTrades,saveTrade,deleteTrade,editor,led,addLedger,removeLedger,ledBal,kindOf,tdays,ageing,sellNet,liquidate,xirr,ist,todayS,dmy,days,addD,LS,STAT0,stat,rates,rateOfFrom,loadTrades,compute,recovery,roundTrip,qtyFor,marks:()=>new Proxy(LS.get('jc_pf_mark',{}),{get:(o,k)=>typeof k==='string'?(o[k]||'T'):o[k]}) /* every script is Trading unless marked Investment */};
 })();
