@@ -1,5 +1,6 @@
 | Date (IST) | Change |
 |---|---|
+| 2026-11-29m | Trade Audit renamed **Portfolio Audit**: one table of every open discrepancy, client-wise, in Trade / Ledger / DP (sold without a buy, cost pending, brokerage unknown, ledger missing / short / bill-day differences / bills without trades, DP missing / old / mismatch vs trade book / DP-only holdings), each with what to do and an Open ▸ link to the right Portfolio tab. Worked out live - resolved items drop off. Chart-based trade quality audit kept below (collapsed). |
 | 2026-11-29l | Symbol renames: trades booked under an old symbol move to the new one on load (IIL → NWIL, Nurture Well Industries; plus NSE's symbol-change list where the old symbol is no longer live); the trade book shows '(was IIL)'. DP, prices and corporate actions now match. |
 | 2026-11-29k | Portfolio: live prices also fetched for demerged shares not in the trade book (SCILAL, ITCHOTELS, TMCV, Vedanta children…). |
 | 2026-11-29j | Demerger SCI → SCILAL added (record date 31-03-2023, 1 SCILAL per 1 SCI, cost 59.68% SCI / 40.32% SCILAL as per SCI's notice). |

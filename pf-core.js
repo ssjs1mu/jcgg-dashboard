@@ -815,7 +815,7 @@ async function driveSave(type,name,files,again,P){ if(!files.length) return null
 /* ---------- Drive -> this device: newest upload of every client and type, so an upload on the phone app shows on the laptop too.
    A Drive file loads when it is newer than this device's own upload / removal of that client (jc_pf_sync). ---------- */
 /* ---------- upload progress: every upload shows 3 steps - read the file · saved in the app · backed up to Google Drive ---------- */
-const BUILD='2026-11-29l';
+const BUILD='2026-11-29m';
 let PROG=null;
 function progCss(){ if(document.getElementById('pfProgCss')) return; const s=document.createElement('style'); s.id='pfProgCss';
   s.textContent=`#pfProg{position:fixed;inset:0;background:rgba(30,28,10,.45);z-index:10000;display:flex;align-items:center;justify-content:center;font:14px Inter,system-ui,sans-serif}
@@ -1155,6 +1155,44 @@ function tally(trades,dpH,ST,rateOf){ ST=ST||stat(); const A=(CA&&CA.a)||[], E=c
   const dp={}, info={}; Object.keys(dpH||{}).forEach(c=>(dpH[c]||[]).forEach(x=>{ const k=c+'|'+dpKey(x); dp[k]=(dp[k]||0)+x.q; info[k]=x; }));
   const cs=new Set([...Object.keys(dpH||{})]); const rows=[...new Set([...Object.keys(book).filter(k=>cs.has(k.split('|')[0])),...Object.keys(dp)])].sort().map(k=>{ const [c,sym]=k.split('|'); return {c,sym,book:Math.round((book[k]||0)*1e4)/1e4,dp:dp[k]||0,x:info[k]||{}}; });
   return {gaps,rows,E}; }
+/* ---------- Portfolio Audit: every open discrepancy, client by client, with what to do. Worked out fresh each time from the data,
+   so an issue disappears by itself once it is fixed. area: Trade | Ledger | DP · lvl: 2 = wrong numbers, 1 = incomplete, 0 = to confirm */
+function auditIssues(trades){ trades=(trades||[]).filter(t=>t.tag!=='DPO'); const out=[], add=(c,area,lvl,issue,fix,go)=>out.push({c,area,lvl,issue,fix,go:go||''});
+  const D=dp(), L=led(), RT=rateOfFrom(rates()), ST=stat(), today=todayS(), d8=d=>d?d.slice(8)+'-'+d.slice(5,7)+'-'+d.slice(0,4):'';
+  const op=dpOpenRows(trades), all=trades.concat(op.map(openTrade));
+  const cs=[...new Set([...trades.map(t=>t.c),...Object.keys(D.H||{}),...Object.keys(L.E||{})])].filter(Boolean).sort();
+  let T={gaps:[],rows:[],E:{hold:[]}}; try{ T=tally(all,D.H,ST,(c)=>RT(c)); }catch(e){}
+  cs.forEach(c=>{ const tc=trades.filter(t=>t.c===c), last=tc.map(t=>t.d).sort().slice(-1)[0]||'', M=(D.M||{})[c]||{}, hasDP=!!(D.H||{})[c], LE=(L.E||{})[c]||[];
+    /* ---- TRADE ---- */
+    T.gaps.filter(g=>g.c===c).forEach(g=>add(c,'Trade',2,`Sold ${fmtQ(g.q)} ${g.sym} (first on ${d8(g.first)}) with no buy before it in the trade book`,
+      `Upload the earlier year's trade file. If the shares came from another DP, add them as ＋ Add trade → Tag: Transfer In (original date & rate). If bought through you before the files start, add the Buy with its date & rate.`,'pf'));
+    tc.filter(t=>t.tag==='TIN'&&!(t.r>0)).forEach(t=>add(c,'Trade',1,`Transfer In ${t.sym} ${fmtQ(t.q)} on ${d8(t.d)} - original buy rate not given (cost pending)`,`Trade Book → ✎ on the row → enter the original buy rate.`,'pf'));
+    if(tc.length&&!(RT(c).bd>0)) add(c,'Trade',1,'Brokerage rate not known - charges and net rates use 0','Upload the ledger (the rate is read from its bills) or enter it in Portfolio → ⚙ Brokerage, Charges & Interest.','pf');
+    /* ---- LEDGER ---- */
+    if(tc.length&&!LE.length) add(c,'Ledger',1,'No ledger uploaded - balance worked out from trades only, bills not checked','Upload → Ledger (the client\'s ledger for each year traded).','led');
+    else if(LE.length&&last){ const le=LE.map(e=>e.d).filter(Boolean).sort().slice(-1)[0]; if(le&&le<last) add(c,'Ledger',1,`Ledger ends ${d8(le)}, trades go up to ${d8(last)}`,`Upload the ledger up to ${d8(last)} or later.`,'led'); }
+    if(LE.length&&tc.length){ let R=null; try{ R=ledgerRecon(c,trades,ST); }catch(e){}
+      if(R&&R.rows){ const O=R.outRows||[], bad=R.rows.filter(r=>r.ok===false&&r.bill!=null&&r.n>0), nb=R.rows.filter(r=>r.ok===false&&r.bill==null), ntr=R.rows.filter(r=>r.ok===false&&r.bill!=null&&!r.n), nt=O.filter(r=>r.kind==='bill'), nl=O.filter(r=>r.kind==='trade');
+        if(nb.length) add(c,'Ledger',2,`${nb.length} trade day${nb.length>1?'s':''} with no bill in the ledger: ${nb.slice(0,6).map(r=>d8(r.d)).join(', ')}${nb.length>6?' …':''}`,'Check those trades are real (not a duplicate / wrong client); if real, the ledger is incomplete - upload it again.','led');
+        if(ntr.length) add(c,'Ledger',2,`${ntr.length} bill${ntr.length>1?'s':''} with no trade in the trade book: ${ntr.slice(0,6).map(r=>d8(r.d)+' (₹'+fmtQ(Math.round(r.bill))+')').join(', ')}${ntr.length>6?' …':''}`,'A trade of that day is missing: upload that day\'s trades or ＋ Add trade from the contract note.','led');
+        if(bad.length) add(c,'Ledger',2,`${bad.length} bill day${bad.length>1?'s':''} differ from the trades: ${bad.slice(0,6).map(r=>d8(r.d)+' (₹'+fmtQ(Math.round(r.diff||0))+')').join(', ')}${bad.length>6?' …':''}`,
+          'Open Ledger tab → that day: compare with the contract note - a missing / extra trade, wrong qty or rate, or a different brokerage rate. Fix the trade (✎) or the rate.','led');
+        if(nt.length) add(c,'Ledger',1,`${nt.length} bill${nt.length>1?'s':''} with no trade in the trade files (${d8(nt[0].d)}${nt.length>1?' … '+d8(nt[nt.length-1].d):''})`,'Upload the trade file covering those dates.','led');
+        if(nl.length) add(c,'Ledger',1,`${nl.length} trade day${nl.length>1?'s':''} outside the ledger files (${d8(nl[0].d)}${nl.length>1?' … '+d8(nl[nl.length-1].d):''})`,'Upload the ledger for that period.','led'); } }
+    /* ---- DP ---- */
+    if(tc.length&&!hasDP) add(c,'DP',1,'No DP holding statement uploaded','Upload → DP Holdings (statement as on the latest date).','dp');
+    if(hasDP){ const asOf=M.asOf||M.rateDate||'';
+      if(asOf&&last&&last>asOf){ const n=Math.round((Date.parse(last)-Date.parse(asOf))/864e5); if(n>3) add(c,'DP',1,`DP statement as on ${d8(asOf)} is older than the last trade (${d8(last)})`,'Upload the latest DP holding statement.','dp'); }
+      op.filter(o=>o.c===c&&!o.own).forEach(o=>add(c,'DP',0,`${o.sym}: ${fmtQ(o.q)} in the DP but not in the trade book - taken as a start position at the DP rate ${fmtQ(o.dpRate)}${o.dpDate?' ('+d8(o.dpDate)+')':''}`,
+        'If bought through you: upload the earlier trade file. If received from another DP: ＋ Add trade → Transfer In. Otherwise enter the real buy date & cost in Portfolio → Family & Referral · DP Holdings Not In Trade Book.','dp'));
+      T.rows.filter(r=>r.c===c&&Math.abs(r.book-r.dp)>0.0001).forEach(r=>{
+        const pn=tc.filter(t=>t.sym===r.sym&&asOf&&t.d>=asOf).reduce((a,t)=>a+(t.side==='S'?-t.q:t.q),0); if(pn&&Math.abs(r.book-r.dp-pn)<0.0001) return;   /* only T+1 trades after the statement - not a discrepancy */
+        const more=r.book>r.dp;
+        add(c,'DP',2,`${r.sym||r.x.isin}: trade book ${fmtQ(r.book)} vs DP ${fmtQ(r.dp)} (${more?'book more by ':'DP more by '}${fmtQ(Math.abs(r.book-r.dp))})`,
+          more?'Shares left the DP without a sale in the trade book: record the sale (upload the trade file) or ＋ Add trade → Transfer Out; if pledged / in pool, check the DP statement type. A missing bonus / split / demerger also shows here (Reconciliation → Corporate Actions).'
+              :'More shares in the DP: a buy, bonus or Transfer In is missing. Upload the trade file, add the Transfer In, or run Reconciliation → Corporate Actions.','dp'); }); } });
+  return out.sort((a,b)=>a.c.localeCompare(b.c)||['Trade','Ledger','DP'].indexOf(a.area)-['Trade','Ledger','DP'].indexOf(b.area)||b.lvl-a.lvl); }
+const fmtQ=v=>v==null||!isFinite(v)?'–':Number(v).toLocaleString('en-IN',{maximumFractionDigits:2});
 /* candidate buys for a gap from the client's unexplained ledger bills (needs histRange(sym) loaded) */
 function gapHints(gap,rc,rate,ST){ ST=ST||stat(); if(!rc) return []; const H=HISTC[gap.sym]||{}, gst=ST.gst/100;
   const K=1+(rate.bd||0)/100*(1+gst)+ST.sttD/100+ST.stampD/100+ST.exch/100*(1+gst)+ST.sebi/100*(1+gst);
@@ -1291,5 +1329,5 @@ function wlSig(S0,p){ const S=S0.slice(-260).map(x=>Object.assign({},x)); if(S.l
   return {score:sc,conv:Math.abs(sc),call,lv,bull,rsi:R14,vr,e21:e21[L],atr:A}; }
 
 return wlSig; })();
-window.PF={setBy,byOf,liquidateNew,secLoad,secOf,secFill,dmPending,isRE,xlsxLib,wlSig,dpCost,setDpCost,dpOpenRows,withOpening,grp,setGrp,grpOk,grpLabels,ipoData,ipoDet,ipoDetOf,ipoDetAt:()=>(IPOX&&IPOX.asOf)||'',ipoFind,ipoUniq,ipoScripts,listInfo,listings,ipoRows,dmRecords,addDemerger,userDm,DEMERGERS,caRun,caExtra,ledCover,ledFresh,excessReport,sheets,sheetOn,SHEET0,reconWhy,reconFix,reconAll,rateAt,readListing,applyListing,chargeSplit,profitSplit,taxPlan,sectorOf,taxCalc,fyOf,isLT,markOf,markSplit,stateSync,statePush,clearAll,canonSym,dpKey,autoAlias,setAlias,aliases,backupClient,fundAdj,hurdleOf,tally,gapHints,histRange,ledgerRecon,brkFromLedgers,corpActs,caAdjust,caRows,caFactor,BUILD,upload,progOpen,driveLoad,syncMark,varMap,isinMap,template,pdfLines,parseDPpdf,parseLedgerPdf,importDP,dp,removeDP,driveSave,driveAll,toast,importTrades,importLedger,tb,addTrades,removeTrades,saveTrade,deleteTrade,editor,led,addLedger,removeLedger,ledBal,kindOf,tdays,ageing,sellNet,liquidate,xirr,ist,todayS,dmy,days,addD,LS,STAT0,stat,rates,rateOfFrom,loadTrades,compute,recovery,roundTrip,qtyFor,marks:()=>new Proxy(LS.get('jc_pf_mark',{}),{get:(o,k)=>typeof k==='string'?(o[k]||'T'):o[k]}) /* every script is Trading unless marked Investment */};
+window.PF={auditIssues,setBy,byOf,liquidateNew,secLoad,secOf,secFill,dmPending,isRE,xlsxLib,wlSig,dpCost,setDpCost,dpOpenRows,withOpening,grp,setGrp,grpOk,grpLabels,ipoData,ipoDet,ipoDetOf,ipoDetAt:()=>(IPOX&&IPOX.asOf)||'',ipoFind,ipoUniq,ipoScripts,listInfo,listings,ipoRows,dmRecords,addDemerger,userDm,DEMERGERS,caRun,caExtra,ledCover,ledFresh,excessReport,sheets,sheetOn,SHEET0,reconWhy,reconFix,reconAll,rateAt,readListing,applyListing,chargeSplit,profitSplit,taxPlan,sectorOf,taxCalc,fyOf,isLT,markOf,markSplit,stateSync,statePush,clearAll,canonSym,dpKey,autoAlias,setAlias,aliases,backupClient,fundAdj,hurdleOf,tally,gapHints,histRange,ledgerRecon,brkFromLedgers,corpActs,caAdjust,caRows,caFactor,BUILD,upload,progOpen,driveLoad,syncMark,varMap,isinMap,template,pdfLines,parseDPpdf,parseLedgerPdf,importDP,dp,removeDP,driveSave,driveAll,toast,importTrades,importLedger,tb,addTrades,removeTrades,saveTrade,deleteTrade,editor,led,addLedger,removeLedger,ledBal,kindOf,tdays,ageing,sellNet,liquidate,xirr,ist,todayS,dmy,days,addD,LS,STAT0,stat,rates,rateOfFrom,loadTrades,compute,recovery,roundTrip,qtyFor,marks:()=>new Proxy(LS.get('jc_pf_mark',{}),{get:(o,k)=>typeof k==='string'?(o[k]||'T'):o[k]}) /* every script is Trading unless marked Investment */};
 })();
