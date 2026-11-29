@@ -1,5 +1,6 @@
 | Date (IST) | Change |
 |---|---|
+| 2026-11-29b | Client report, Cost Of Investing: brokerage also shows the per-month figure in brackets (total ÷ months since the client started), in English, Hindi and Bengali. |
 | 2026-11-29a | Client report: 'Your Investment Journey' (flow chart) and 'Cost Of Investing' are now options in the report picker; 'Dividends Received' is always its own numbered section and dividends are no longer in the flow chart. |
 | 2026-11-28j | Portfolio: the 'sold without a holding' warnings and the 'Brokerage not known' note follow the client and scrip filters. |
 | 2026-11-28i | Trades: **Placed By** S1MY (you, default) / Self (client) - tap on a trade-book row or mark all shown; Portfolio gets **P&L By Who Placed The Trade** (booked buy→sell, intraday, open). New trade types **Transfer In** (original date & cost, no charges / interest / bills) and **Transfer Out** (leaves at cost, no P&L). DP Holdings: 'Not in DP' is a red chip beside the stock (column removed); tapping a stock name opens its trades. |
