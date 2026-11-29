@@ -40,7 +40,7 @@ details.bk{background:#fff;border:1px solid var(--line);border-radius:10px;paddi
 .tbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 10px}.tb{border:1px solid #c5cedb;background:#fff;border-radius:8px;padding:6px 11px;font:800 12px Inter,sans-serif;cursor:pointer}.tb.p{background:#12233f;color:#e0c27a;border-color:#12233f}.ic{border:0;background:none;cursor:pointer;font-size:14px;padding:0 3px}.ic:hover{transform:scale(1.15)}
 .au td{vertical-align:top;font-family:Inter,sans-serif;font-size:12px;line-height:1.35}.au tr.auf td{border-top:2px solid #c5cedb}.au0,.au1,.au2{display:inline-block;padding:2px 7px;border-radius:10px;font:800 10.5px Inter,sans-serif;white-space:nowrap}.au0{background:#E3ECFB;color:#1A4C9C}.au9{display:inline-block;padding:2px 7px;border-radius:10px;font:800 10.5px Inter,sans-serif;background:#E5E5E5;color:#555}
 .aucl td{background:#F4F4F4!important;color:#777}.aucl td b{color:#777!important}.ausep td{background:#E9ECF2!important;font:800 12px Inter,sans-serif;color:#12233f}
-textarea.aurm{width:100%;min-width:180px;font:12px Inter,sans-serif;border:1px solid #c5cedb;border-radius:6px;padding:4px 6px;resize:vertical}.au1{background:#FFF4D6;color:#8a6d00}.au2{background:#FDECEA;color:#C00000}
+textarea.aurm{width:100%;min-width:140px;font:12px Inter,sans-serif;border:1px solid #c5cedb;border-radius:6px;padding:4px 6px;resize:vertical}.au1{background:#FFF4D6;color:#8a6d00}.au2{background:#FDECEA;color:#C00000}
 </style>
 <script>(function(){ var z=1; try{ z=parseFloat(localStorage.getItem('jc_zoom'))||1; }catch(e){}
  function ap(){ if(document.body) document.body.style.zoom=z; }
@@ -66,7 +66,7 @@ textarea.aurm{width:100%;min-width:180px;font:12px Inter,sans-serif;border:1px s
 </details>
 <div id="pop"><div class="pw"><div class="ph"><b id="pt"></b><button type="button" id="px">✕ Close</button></div><div class="pb" id="pb"></div></div></div>
 <script src="review.js?v=2"></script>
-<script src="pf-core.js?v=122"></script>
+<script src="pf-core.js?v=123"></script>
 <script>
 const $=id=>document.getElementById(id);
 const BACKEND='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec';
@@ -96,9 +96,9 @@ function auPaint(){ const c=$('auC').value, a=$('auA').value, A=AN(), F=AU.filte
   const nc=new Set(open.map(x=>x.c)).size; $('auN').textContent=(open.length?open.length+' open issue'+(open.length>1?'s':'')+' · '+nc+' client'+(nc>1?'s':''):'no open issue')+(shut.length?' · '+shut.length+' closed manually':'')+' · checked '+istD(Date.now()).slice(11);
   if(!F.length){ $('audit').innerHTML='<div class="empty" style="color:#1a7a3a;font-weight:800">✓ No open discrepancy'+(c?' for '+esc(c):'')+(a?' in '+a:'')+' - trades, ledger and DP agree.</div>'; return; }
   const row=(x,first,cl)=>{ const n=A[x.k]||{};
-    return `<tr class="${first?'auf':''}${cl?' aucl':''}"><td class="l"><b>${first?esc(x.c):''}</b></td><td class="l"><b style="color:${ac[x.area]}">${x.area}</b></td><td class="l">${cl?'<span class="au9">Closed</span>':lv[x.lvl]}</td><td class="l" style="white-space:normal;min-width:240px">${esc(x.issue)}</td><td class="l" style="white-space:normal;min-width:280px">${esc(x.fix)}</td>
-      <td class="l" style="min-width:200px"><textarea class="aurm" data-k="${esc(x.k)}" rows="2" placeholder="Remarks…">${esc(n.rm||'')}</textarea>${n.at?`<div class="mu" style="font-size:10px">noted ${istD(n.at)}</div>`:''}${cl?`<div class="mu" style="font-size:10px">closed ${istD(n.cl)}</div>`:''}</td>
-      <td class="l" style="white-space:nowrap">${cl?`<button class="tb" data-ro="${esc(x.k)}">↺ Reopen</button>`:`<button class="tb" data-cl="${esc(x.k)}" title="Close by hand - it moves to the bottom; it leaves the list for good once the data is fixed">✔ Close</button>`} <a class="tb" style="padding:3px 8px;text-decoration:none" href="portfolio.html" data-go="${x.go}" data-c="${esc(x.c)}">Open ▸</a></td></tr>`; };
+    return `<tr class="${first?'auf':''}${cl?' aucl':''}"><td class="l"><b>${first?esc(x.c):''}</b></td><td class="l"><b style="color:${ac[x.area]}">${x.area}</b></td><td class="l">${cl?'<span class="au9">Closed</span>':lv[x.lvl]}</td><td class="l" style="white-space:normal;min-width:170px;max-width:260px">${esc(x.issue)}</td><td class="l" style="white-space:normal;min-width:190px;max-width:300px;font-size:11.5px">${esc(x.fix)}</td>
+      <td class="l" style="min-width:150px"><textarea class="aurm" data-k="${esc(x.k)}" rows="2" placeholder="Remarks…">${esc(n.rm||'')}</textarea>${n.at?`<div class="mu" style="font-size:10px">noted ${istD(n.at)}</div>`:''}${cl?`<div class="mu" style="font-size:10px">closed ${istD(n.cl)}</div>`:''}</td>
+      <td class="l" style="white-space:nowrap;display:flex;flex-direction:column;gap:4px">${cl?`<button class="tb" data-ro="${esc(x.k)}">↺ Reopen</button>`:`<button class="tb" data-cl="${esc(x.k)}" title="Close by hand - it moves to the bottom; it leaves the list for good once the data is fixed">✔ Close</button>`}<a class="tb" style="padding:3px 8px;text-decoration:none" href="portfolio.html" data-go="${x.go}" data-c="${esc(x.c)}">Open ▸</a></td></tr>`; };
   let prev=''; const body=open.map(x=>{ const f=x.c!==prev; prev=x.c; return row(x,f,false); }).join('');
   prev=''; const body2=shut.map(x=>{ const f=x.c!==prev; prev=x.c; return row(x,f,true); }).join('');
   $('audit').innerHTML=`<div class="sx"><table class="x au"><thead><tr><th class="l">Client Code</th><th class="l">Area</th><th class="l">Type</th><th class="l">Discrepancy</th><th class="l">What To Do</th><th class="l">Remarks</th><th class="l">Action</th></tr></thead><tbody>${body||'<tr><td class="l" colspan="7" style="color:#1a7a3a;font-weight:800">✓ Nothing open - only items closed by hand below.</td></tr>'}${shut.length?`<tr class="ausep"><td class="l" colspan="7">Closed manually (${shut.length}) - still not fixed in the data; they leave this list once resolved</td></tr>`+body2:''}</tbody></table></div>`;

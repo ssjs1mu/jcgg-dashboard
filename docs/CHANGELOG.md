@@ -1,5 +1,6 @@
 | Date (IST) | Change |
 |---|---|
+| 2026-11-29q | Portfolio Audit: narrower columns so Remarks and Close fit on screen. |
 | 2026-11-29p | Portfolio Audit: Remarks box on every issue, ✔ Close (moves to a 'Closed manually' block at the bottom, ↺ Reopen) and ⟳ Refresh. Issues the data no longer shows (resolved) leave the list and their notes are dropped; if a closed issue's numbers change it reopens as new. Notes sync with the portfolio state on Drive. |
 | 2026-11-29o | Portfolio Audit table in the normal reading font. |
 | 2026-11-29n | Portfolio Audit: DP mismatch line separates T+1 trades after the statement date from the unexplained quantity. |
