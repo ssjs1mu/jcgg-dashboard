@@ -1,5 +1,6 @@
 | Date (IST) | Change |
 |---|---|
+| 2026-11-29f | Client report: dividend detail rows measured so long dividend lists split across pages without being cut. |
 | 2026-11-29e | Client report: the last part (journey, dividends, costs, what this means, how worked out) now flows over extra pages instead of being cut off. New option 'Dividend Details (Every Payout)': date-wise payouts under each scrip with scrip totals; unticked = scrip-wise summary. |
 | 2026-11-29d | Client report, Dividends Received: scrip-wise (payouts, last paid, shares, total dividend, invested in the share, dividend % of investment), grand total with overall %, and total dividend as % of the client's total investment. |
 | 2026-11-29b | Client report, Cost Of Investing: brokerage also shows the per-month figure in brackets (total ÷ months since the client started), in English, Hindi and Bengali. |
