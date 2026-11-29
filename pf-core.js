@@ -41,7 +41,14 @@ const EXCH_HIST={NSE:[['2000-01-01',0.00325],['2021-01-01',0.00345],['2023-04-01
 const exchOn=(d,ex)=>{ const H=EXCH_HIST[ex]||EXCH_HIST.NSE; let r=H[0][1]; H.forEach(([f,v])=>{ if(d>=f) r=v; }); return r; };
 const stat=()=>Object.assign({},STAT0,LS.get('jc_pf_stat',{}));
 const rates=()=>LS.get('jc_pf_rates',{_def:{bd:0,bi:0,dp:0}});
-const exOfP=p=>{ const e=String(p.ex||'').toUpperCase(); return /BSE|BOM/.test(e)?'BSE':/MCX|NCD|CDS/.test(e)?e:'NSE'; };   /* exchange of a fill (blank = NSE) */
+/* BSE scrip group (isin.json b[4], weekly) -> BSE 'special' transaction charge in % of turnover: group A / B and other non-exclusive scrips pay the
+   normal rate; X / XT (BSE-exclusive) Rs 100 per lakh = 0.1%; Z / ZP / SS / ST and P (odd lot) Rs 1,000 per lakh = 1% (BSE transaction-fee page) */
+const BSE_GRP_FEE={X:0.1,XT:0.1,Z:1,ZP:1,SS:1,ST:1,P:1};
+let BGRP=null; const bseGrp=sym=>{ if(!ISIN||!ISIN.b) return ''; if(!BGRP){ BGRP={}; Object.values(ISIN.b).forEach(b=>{ if(b&&b[4]){ BGRP[b[1]]=b[4]; BGRP[b[0]]=b[4]; } }); } return BGRP[sym]||''; };
+const onNSE=sym=>{ if(!ISIN||!ISIN.i) return true; if(!ONSE){ ONSE=new Set(Object.values(ISIN.i)); } return ONSE.has(sym); }; let ONSE=null;
+/* exchange of a fill: BSE / BOM in the file, or (blank) a scrip that is not listed on NSE at all (BSE-only, e.g. NWIL); blank otherwise = NSE */
+const exOfP=p=>{ const e=String(p.ex||'').toUpperCase(); return /BSE|BOM/.test(e)?'BSE':/MCX|NCD|CDS/.test(e)?e:(!e&&p.sym&&!onNSE(p.sym)&&bseGrp(p.sym)?'BSE':'NSE'); };
+const grpFee=p=>exOfP(p)==='BSE'?(BSE_GRP_FEE[bseGrp(p.sym)]||0):0;   /* special % or 0 */
 /* a client's own rate wins; where it has none, the rate worked out from that client's ledger bills (jc_pf_brkled) is used before the default */
 /* date-wise rates: RATES[c].hist = [{from:'YYYY-MM-DD', bd, bi, bmin, bdc, bic, bminFrom, dmin, imin, dp, amc, pledge, scheme}, ...];
    every entry dated on or before the trade date is laid over the client's base rates in date order (an entry may carry only
@@ -246,11 +253,11 @@ function compute(TR,STAT,rateOf){
   parts.forEach(p=>{ const R=rateOf(p.c,p.d), v=p.v, buy=p.side!=='S', D=p.type==='D';
     p.dp=0; if(D&&!buy&&!XF(p)){ const k=p.c+'|'+p.sym+'|'+p.d; if(!dpDone[k]){ dpDone[k]=1; p.dp=+R.dp||0; } }
     /* official (law) charges - always worked out, for the comparison */
-    const oStt=D?v*STAT.sttD/100:(buy?0:v*STAT.sttI/100), oEx=v*(Math.abs(STAT.exch-STAT0.exch)<1e-9?exchOn(p.d,exOfP(p)):STAT.exch)/100, oSe=v*STAT.sebi/100, oSd=buy?v*(D?STAT.stampD:STAT.stampI)/100:0;
+    const oStt=D?v*STAT.sttD/100:(buy?0:v*STAT.sttI/100), gf=grpFee(p), oEx=v*(gf||(Math.abs(STAT.exch-STAT0.exch)<1e-9?exchOn(p.d,exOfP(p)):STAT.exch))/100, oSe=v*STAT.sebi/100, oSd=buy?v*(D?STAT.stampD:STAT.stampI)/100:0;
     p.off={stt:oStt,exch:oEx,sebi:oSe,stamp:oSd,gst:(p.brk+oEx+oSe+p.dp)*STAT.gst/100}; p.chgOff=p.brk+oStt+oEx+oSe+oSd+p.dp+p.off.gst;
     /* the broker's charge sheet (default basis): its rates per exchange, stamp on the turnover, GST on brokerage + transaction charges (+ DP) */
     const SH=STAT.basis==='official'?null:sheetOn(p.d,exOfP(p));
-    if(SH){ p.stt=D?v*SH.sttD/100:(buy?0:v*SH.sttI/100); p.exch=v*SH.exch/100; p.sebi=v*SH.sebi/100; p.stamp=(SH.stampBuyOnly&&!buy)?0:v*(D?SH.stampD:SH.stampI)/100;
+    if(SH){ p.stt=D?v*SH.sttD/100:(buy?0:v*SH.sttI/100); p.exch=v*(gf||SH.exch)/100; p.sebi=v*SH.sebi/100; p.stamp=(SH.stampBuyOnly&&!buy)?0:v*(D?SH.stampD:SH.stampI)/100;
       p.gst=(p.brk+p.exch+p.dp+(SH.gstSebi?p.sebi:0))*(SH.gst!=null?SH.gst:STAT.gst)/100; }
     else { p.stt=oStt; p.exch=oEx; p.sebi=oSe; p.stamp=oSd; p.gst=p.off.gst; }
     if(((p.tag==='IPO'||p.tag==='DPO')&&buy)||XF(p)){ p.brk=p.stt=p.exch=p.sebi=p.stamp=p.dp=p.gst=0; p.off={stt:0,exch:0,sebi:0,stamp:0,gst:0}; p.chgOff=0; }   /* IPO allotment: no exchange trade, no charges */
@@ -815,7 +822,7 @@ async function driveSave(type,name,files,again,P){ if(!files.length) return null
 /* ---------- Drive -> this device: newest upload of every client and type, so an upload on the phone app shows on the laptop too.
    A Drive file loads when it is newer than this device's own upload / removal of that client (jc_pf_sync). ---------- */
 /* ---------- upload progress: every upload shows 3 steps - read the file · saved in the app · backed up to Google Drive ---------- */
-const BUILD='2026-11-29r';
+const BUILD='2026-11-29s';
 let PROG=null;
 function progCss(){ if(document.getElementById('pfProgCss')) return; const s=document.createElement('style'); s.id='pfProgCss';
   s.textContent=`#pfProg{position:fixed;inset:0;background:rgba(30,28,10,.45);z-index:10000;display:flex;align-items:center;justify-content:center;font:14px Inter,system-ui,sans-serif}

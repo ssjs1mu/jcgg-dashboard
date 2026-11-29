@@ -1,5 +1,6 @@
 | Date (IST) | Change |
 |---|---|
+| 2026-11-29s | Charges: BSE transaction charges by scrip group - X / XT 0.1%, Z / ZP / SS / ST / P 1%, A / B normal (group from BSE's scrip list, weekly in the ISIN job). Trades with a blank exchange in a scrip not listed on NSE are treated as BSE. Found from S1MY004's contract note of 22-09-2025 (Integrated Industries / NWIL: 'Transaction Charges [Special]' 13.47 + short brokerage 23.05 to the ₹50 minimum). |
 | 2026-11-29r | Portfolio Audit: compact colour-coded client-code buttons (Trade blue, Ledger amber, DP green, split colours = more than one area, grey = only closed) with open-issue count; tap a code to see only that client's issues (or All). |
 | 2026-11-29q | Portfolio Audit: narrower columns so Remarks and Close fit on screen. |
 | 2026-11-29p | Portfolio Audit: Remarks box on every issue, ✔ Close (moves to a 'Closed manually' block at the bottom, ↺ Reopen) and ⟳ Refresh. Issues the data no longer shows (resolved) leave the list and their notes are dropped; if a closed issue's numbers change it reopens as new. Notes sync with the portfolio state on Drive. |

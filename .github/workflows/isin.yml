@@ -40,7 +40,8 @@ jobs:
                   isin = (r.get('ISIN_NUMBER') or '').strip(); tk = (r.get('scrip_id') or '').strip()
                   if not isin or not tk: continue
                   st = (r.get('Status') or '').strip().lower()
-                  bs[isin] = [str(r.get('SCRIP_CD') or '').strip(), tk, 'A' if st.startswith('act') else 'S' if st.startswith('sus') else 'D', None]
+                  g = str(r.get('GROUP') or r.get('Group') or r.get('group') or r.get('SCRIP_GROUP') or '').strip().upper()
+                  bs[isin] = [str(r.get('SCRIP_CD') or '').strip(), tk, 'A' if st.startswith('act') else 'S' if st.startswith('sus') else 'D', None, g]
               print('BSE list', len(bs))
           except Exception as e: print('BSE list not read:', e)
           try:
@@ -49,8 +50,11 @@ jobs:
                   if not isin.startswith('IN') or not tk: continue
                   try: c = float(r.get('ClsPric') or 0)
                   except ValueError: c = None
-                  b = bs.get(isin) or [str(r.get('FinInstrmId') or '').strip(), tk, 'A', None]
-                  b[3] = c; b[2] = 'A' if b[2] != 'D' else b[2]; bs[isin] = b
+                  b = bs.get(isin) or [str(r.get('FinInstrmId') or '').strip(), tk, 'A', None, '']
+                  while len(b) < 5: b.append('')
+                  b[3] = c; b[2] = 'A' if b[2] != 'D' else b[2]
+                  if not b[4]: b[4] = str(r.get('SctySrs') or '').strip().upper()   # bhavcopy series = BSE group (A, B, X, XT, Z ...)
+                  bs[isin] = b
               print('BSE with bhavcopy', len(bs))
           except Exception as e: print('BSE bhavcopy not read:', e)
           # NSE symbol changes (old -> new), so trades booked under an old name meet the holding under the new one
@@ -64,8 +68,8 @@ jobs:
           if len(bs) < 1000:   # keep last week's BSE list when BSE could not be reached
               try: bs = json.load(open('data/isin.json')).get('b', {}) or bs; print('kept previous BSE list', len(bs))
               except Exception: pass
-          json.dump({'note': 'i: ISIN -> NSE symbol (NSE EQUITY_L) · n: company name -> NSE symbol · b: ISIN -> [BSE code, BSE ticker, A/S/D status, last BSE close] · chg: old NSE symbol -> new', 'i': i, 'n': n, 'b': bs, 'chg': chg}, open('data/isin.json', 'w'), separators=(',', ':'))
-          print(len(i), 'NSE ISINs ·', len(bs), 'BSE ISINs')
+          json.dump({'note': 'i: ISIN -> NSE symbol (NSE EQUITY_L) · n: company name -> NSE symbol · b: ISIN -> [BSE code, BSE ticker, A/S/D status, last BSE close, BSE group] · chg: old NSE symbol -> new', 'i': i, 'n': n, 'b': bs, 'chg': chg}, open('data/isin.json', 'w'), separators=(',', ':'))
+          import collections; print(len(i), 'NSE ISINs ·', len(bs), 'BSE ISINs · groups', collections.Counter((v[4] if len(v)>4 else '') for v in bs.values()).most_common(12))
           PY
       - run: |
           git config user.name 'github-actions[bot]'; git config user.email 'github-actions[bot]@users.noreply.github.com'
