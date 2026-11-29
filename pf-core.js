@@ -100,9 +100,9 @@ const isRE=sym=>/-RE\d*$/i.test(String(sym||'').trim());   /* rights entitlement
 const rateOk=(sym,r)=>+r>0||(isRE(sym)&&r!==''&&r!=null&&+r===0);
 function clean(x){ const o={d:String(x.d).slice(0,10),c:String(x.c).trim().toUpperCase(),sym:String(x.sym).trim().toUpperCase().replace(/[-\s]EQ$|\.NS$/,''),side:x.side==='S'?'S':'B',q:Math.abs(+x.q),r:+x.r}; if(x.ex) o.ex=String(x.ex).toUpperCase(); if(x.prod) o.prod=String(x.prod).trim(); if(x.tag==='IPO'&&x.side!=='S') o.tag='IPO';
   /* TIN = shares received from another DP (rate = original cost, date = original buy date) · TOUT = shares sent to another DP (no sale, no P&L) */
-  if(x.tag==='TIN'&&x.side!=='S') o.tag='TIN'; if(x.tag==='TOUT'&&x.side==='S'){ o.tag='TOUT'; if(!(o.r>0)) o.r=0; }
+  if(x.tag==='TIN'&&x.side!=='S'){ o.tag='TIN'; if(!(o.r>0)) o.r=0; } if(x.tag==='TOUT'&&x.side==='S'){ o.tag='TOUT'; if(!(o.r>0)) o.r=0; }
   if(String(x.by||'').toUpperCase()==='SELF') o.by='SELF';   /* who placed the trade: SELF = the client · unmarked = S1MY */
-  if(!/^\d{4}-\d\d-\d\d$/.test(o.d)||!o.c||!o.sym||!(o.q>0)||!(o.tag==='TOUT'||rateOk(o.sym,o.r))) throw new Error('date, client code, symbol, quantity and rate are all needed'+(x.tag==='TIN'?' (rate = original cost per share)':'')); return o; }
+  if(!/^\d{4}-\d\d-\d\d$/.test(o.d)||!o.c||!o.sym||!(o.q>0)||!(o.tag==='TOUT'||o.tag==='TIN'&&!(o.r>0)||rateOk(o.sym,o.r))) throw new Error('date, client code, symbol, quantity and rate are all needed'+(x.tag==='TIN'?' (rate = original cost per share)':'')); return o; }
 const byOf=t=>t&&t.by==='SELF'?'Self':'S1MY';
 /* mark who placed trades: ids = list of trade ids, by = 'SELF' or '' (S1MY) */
 function setBy(ids,by){ const t=tb(), S=new Set(ids); let n=0; t.trades.forEach(x=>{ if(!S.has(x.id)) return; if(by==='SELF'){ if(x.by!=='SELF'){ x.by='SELF'; n++; } } else if(x.by){ delete x.by; n++; } }); if(n) LS.set('jc_pf_tb',t); return n; }
@@ -214,8 +214,12 @@ const SHEET0=[{from:'2000-01-01',src:'SSJ charges details',
   BSE:{exch:0.00300,sebi:0.00015,stampD:0.01,stampI:0.002,sttD:0.1,sttI:0.025,gst:18}}];
 const sheets=()=>{ const s=LS.get('jc_pf_sheet',null); return Array.isArray(s)&&s.length?s:SHEET0; };
 const sheetOn=(d,ex)=>{ let o=null; sheets().filter(x=>x.from<=d).sort((a,b)=>a.from.localeCompare(b.from)).forEach(x=>{ if(x[ex]) o=x[ex]; }); return o||((sheets()[0]||{})[ex])||null; };
+/* Transfer In with a blank rate: until the real cost is entered, the DP statement rate (else the first later sale) stands in, so P&L shows ~0, not the full value */
+function provCost(T){ const D=dp().H||{}; return T.map(t=>{ if(t.tag!=='TIN'||t.r>0) return t;
+  const h=(D[t.c]||[]).find(x=>x.sym===t.sym||x.isin&&x.isin===t.isin), s=T.find(x=>x.c===t.c&&x.sym===t.sym&&x.side==='S'&&x.d>=t.d&&x.r>0);
+  return Object.assign({},t,{r:h&&+h.rate>0?+h.rate:s?s.r:0,pend:true}); }); }
 function compute(TR,STAT,rateOf){
-  const fills=TR.map((t,i)=>Object.assign({i},t)).sort((a,b)=>a.d.localeCompare(b.d)||a.i-b.i);
+  const fills=provCost(TR).map((t,i)=>Object.assign({i},t)).sort((a,b)=>a.d.localeCompare(b.d)||a.i-b.i);
   /* split each fill into intraday / delivery parts: per client + symbol + day, the offsetting quantity is intraday */
   const XF=t=>t.tag==='TIN'||t.tag==='TOUT', grp={}; fills.forEach(f=>{ if(XF(f)) return; const k=f.c+'|'+f.sym+'|'+f.d; (grp[k]=grp[k]||{B:[],S:[]})[f.side==='S'?'S':'B'].push(f); });
   const parts=fills.filter(XF).map(f=>Object.assign({},f,{type:'D'}));   /* transfers between DPs: always delivery, never offset as intraday */
@@ -495,6 +499,24 @@ async function importTrades(file){ const S=await sheetsWithRows(file).catch(()=>
     driveSave('trade',file.name,cl.map(c=>({client:c,csv:tradeCSV(all.filter(x=>x.c===c))})));
     return all.length+' fills for '+cl.join(', ')+' · '+S.length+' sheets ('+rep.join(' · ')+') · client name not read'; }
   return importTrades1(file); }
+/* ISIN -> symbol: NSE list, else the same company's current ISIN (an old ISIN differs only after the 9-character company part, e.g. after a split),
+   else BSE, else the ISIN itself (delisted / suspended - same as the DP statement shows it) */
+function isinSym(M,isin){ isin=String(isin||'').trim().toUpperCase(); if(!isin) return ''; if(M.i[isin]) return M.i[isin];
+  const pre=isin.slice(0,9), hit=[...new Set(Object.keys(M.i).filter(k=>k.slice(0,9)===pre).map(k=>M.i[k]))]; if(hit.length===1) return hit[0];
+  const b=(M.b||{})[isin]; return b?b[1]:isin; }
+/* Shares received from another DP (DP transaction statement: Date, Description, Qty, Buy Rate, Sell Rate, Sell Date, Name, ISIN).
+   Every row -> Transfer In (original buy rate; blank = cost pending). Sales listed in the file are NOT added: they come from the trade file;
+   any not found there is reported. Rows are added (never replace other trades) and kept as hand-entered, so a later trade-file upload keeps them. */
+async function importTransfer(file,rows,C){ const M=await isinMap(), c=askCode(file); if(!c) throw new Error('client code needed');
+  const t=tb(), have=new Set(t.trades.filter(x=>x.tag==='TIN').map(x=>[x.c,x.sym,x.d,x.q].join('|'))), add=[], skip=[], nf=[], pend=[];
+  rows.slice(1).forEach(r=>{ const d=pdate(r[C.cd]), q=Math.abs(num(r[C.cqq])), isin=String(r[C.ci]||'').trim().toUpperCase(); if(!d||!(q>0)||!isin) return;
+    const sym=isinSym(M,isin), br=num(r[C.cbr]), k=[c,sym,d,q].join('|'); if(have.has(k)){ skip.push(sym); return; } have.add(k);
+    const o={id:nid(),d,c,sym,side:'B',q,r:br>0?br:0,tag:'TIN',man:true,isin,prod:'Transfer In'}; add.push(o); if(!(br>0)) pend.push(sym);
+    if(C.csr&&num(r[C.csr])>0){ const sq=q, sd=C.csd?pdate(r[C.csd]):'';
+      if(!t.trades.some(x=>x.c===c&&x.sym===sym&&x.side==='S'&&x.tag!=='TOUT'&&Math.abs(x.q-sq)<1e-9)) nf.push(sym+' '+sq+(sd?' on '+dmy(sd):'')); } });
+  if(add.length){ t.trades=t.trades.concat(add); (t.files=t.files||[]).push({name:file.name+' (transfer in)',at:dmy(todayS())+' '+ist().toISOString().slice(11,16),clients:[c],n:add.length}); LS.set('jc_pf_tb',t); try{ backupClient(c,'transfer in'); }catch(e){} }
+  return c+': '+add.length+' shares received from another DP added as Transfer In'+(pend.length?' · cost pending (blank rate) for '+pend.length+': '+pend.join(', '):'')+(skip.length?' · already there, skipped: '+skip.length:'')+(nf.length?' · sales in the file NOT found in the trade book - add them: '+nf.join(', '):' · sales in the file are already in the trade book');
+}
 async function importTrades1(file){
   if(/\.pdf$/i.test(file.name)){ const out=parseTradePdf(await pdfLines(await file.arrayBuffer()),await isinMap());
     const cl=addTrades(file.name,dmy(todayS())+' '+ist().toISOString().slice(11,16),out);
@@ -502,7 +524,9 @@ async function importTrades1(file){
     const ds=out.map(x=>x.d).sort(); return out.length+' fills for '+cl.join(', ')+' · '+dmy(ds[0])+' to '+dmy(ds[ds.length-1])+' · client name not read'+((out.skipped||[]).length?' · not a trade, left out: '+out.skipped.join(', '):''); }
   const rows=await readRows(file); if(!rows.length) throw new Error('no rows found');
   { const r0=rows[0], bq=col(r0,/^\s*buy\s*qty/i), ba=col(r0,/^\s*buy\s*(avg|rate|price)/i), sq=col(r0,/^\s*sell\s*qty/i), sa=col(r0,/^\s*sell\s*(avg|rate|price)/i);
-    if(bq&&ba&&sq&&sa) return importNetPos(file,rows,{bq,ba,sq,sa}); }
+    if(bq&&ba&&sq&&sa) return importNetPos(file,rows,{bq,ba,sq,sa});
+    const ci=col(r0,/^\s*isin/i), cbr=col(r0,/^\s*buy\s*rate/i), cqq=col(r0,/^\s*(qty|quantity)/i), cbs=col(r0,/b\s*\/\s*s|buy.?sell|side|trans.*type/i);
+    if(ci&&cbr&&cqq&&!cbs) return importTransfer(file,rows,{ci,cbr,cqq,cd:col(r0,/^\s*date/i),cn:col(r0,/^\s*name|security|scrip/i),csr:col(r0,/^\s*sell\s*rate/i),csd:col(r0,/^\s*sell\s*date/i)}); }
   const r0=rows[0], cd=col(r0,/date/i), cc=codeCol(r0,rows), cs=col(r0,/^\s*symbol/i)||col(r0,/symbol|scrip(?!\s*code)|security|stock|instrument/i), cb=col(r0,/b\s*\/\s*s|buy.?sell|side|trans.*type|^type$/i), cq=col(r0,/qty|quantity/i), cr=col(r0,/rate|price|avg/i);
   const miss=[['Date',cd],['Symbol',cs],['Buy/Sell',cb],['Qty',cq],['Rate',cr]].filter(x=>!x[1]).map(x=>x[0]); if(miss.length) throw new Error('columns not found: '+miss.join(', '));
   const one=cc?null:askCode(file), cx=col(r0,/^\s*exch/i), csc=col(r0,/scrip\s*code/i), cse=col(r0,/^\s*ser/i), cpt=col(r0,/product/i), cvp=col(r0,/var\s*%/i), cva=col(r0,/var\s*am/i), csr=col(r0,/^\s*source\s*$/i), ctg=col(r0,/^\s*tag\s*$/i), cby=col(r0,/placed\s*by/i);
@@ -783,7 +807,7 @@ async function driveSave(type,name,files,again,P){ if(!files.length) return null
 /* ---------- Drive -> this device: newest upload of every client and type, so an upload on the phone app shows on the laptop too.
    A Drive file loads when it is newer than this device's own upload / removal of that client (jc_pf_sync). ---------- */
 /* ---------- upload progress: every upload shows 3 steps - read the file · saved in the app · backed up to Google Drive ---------- */
-const BUILD='2026-11-29g';
+const BUILD='2026-11-29h';
 let PROG=null;
 function progCss(){ if(document.getElementById('pfProgCss')) return; const s=document.createElement('style'); s.id='pfProgCss';
   s.textContent=`#pfProg{position:fixed;inset:0;background:rgba(30,28,10,.45);z-index:10000;display:flex;align-items:center;justify-content:center;font:14px Inter,system-ui,sans-serif}
