@@ -815,7 +815,7 @@ async function driveSave(type,name,files,again,P){ if(!files.length) return null
 /* ---------- Drive -> this device: newest upload of every client and type, so an upload on the phone app shows on the laptop too.
    A Drive file loads when it is newer than this device's own upload / removal of that client (jc_pf_sync). ---------- */
 /* ---------- upload progress: every upload shows 3 steps - read the file · saved in the app · backed up to Google Drive ---------- */
-const BUILD='2026-11-29m';
+const BUILD='2026-11-29n';
 let PROG=null;
 function progCss(){ if(document.getElementById('pfProgCss')) return; const s=document.createElement('style'); s.id='pfProgCss';
   s.textContent=`#pfProg{position:fixed;inset:0;background:rgba(30,28,10,.45);z-index:10000;display:flex;align-items:center;justify-content:center;font:14px Inter,system-ui,sans-serif}
@@ -1188,8 +1188,9 @@ function auditIssues(trades){ trades=(trades||[]).filter(t=>t.tag!=='DPO'); cons
       T.rows.filter(r=>r.c===c&&Math.abs(r.book-r.dp)>0.0001).forEach(r=>{
         const pn=tc.filter(t=>t.sym===r.sym&&asOf&&t.d>=asOf).reduce((a,t)=>a+(t.side==='S'?-t.q:t.q),0); if(pn&&Math.abs(r.book-r.dp-pn)<0.0001) return;   /* only T+1 trades after the statement - not a discrepancy */
         const more=r.book>r.dp;
-        add(c,'DP',2,`${r.sym||r.x.isin}: trade book ${fmtQ(r.book)} vs DP ${fmtQ(r.dp)} (${more?'book more by ':'DP more by '}${fmtQ(Math.abs(r.book-r.dp))})`,
-          more?'Shares left the DP without a sale in the trade book: record the sale (upload the trade file) or ＋ Add trade → Transfer Out; if pledged / in pool, check the DP statement type. A missing bonus / split / demerger also shows here (Reconciliation → Corporate Actions).'
+        const un=r.book-r.dp-pn, more2=un>0;
+        add(c,'DP',2,`${r.sym||r.x.isin}: trade book ${fmtQ(r.book)} vs DP ${fmtQ(r.dp)}${pn?` - ${fmtQ(Math.abs(pn))} ${pn>0?'bought':'sold'} on / after the statement date (T+1, fine), ${fmtQ(Math.abs(un))} unexplained (${more2?'book':'DP'} more)`:` (${more?'book more by ':'DP more by '}${fmtQ(Math.abs(r.book-r.dp))})`}`,
+          (pn?more2:more)?'Shares left the DP without a sale in the trade book: record the sale (upload the trade file) or ＋ Add trade → Transfer Out; if pledged / in pool, check the DP statement type. A missing bonus / split / demerger also shows here (Reconciliation → Corporate Actions).'
               :'More shares in the DP: a buy, bonus or Transfer In is missing. Upload the trade file, add the Transfer In, or run Reconciliation → Corporate Actions.','dp'); }); } });
   return out.sort((a,b)=>a.c.localeCompare(b.c)||['Trade','Ledger','DP'].indexOf(a.area)-['Trade','Ledger','DP'].indexOf(b.area)||b.lvl-a.lvl); }
 const fmtQ=v=>v==null||!isFinite(v)?'–':Number(v).toLocaleString('en-IN',{maximumFractionDigits:2});
