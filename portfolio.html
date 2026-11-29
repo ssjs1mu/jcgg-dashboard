@@ -111,7 +111,7 @@ select.mk{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96px}select.m
  <details class="pan" id="rates"><summary>⚙ Brokerage, Charges &amp; Interest (Per Client)</summary><div class="in" id="ratesIn"></div></details>
  <div class="note">Uploads are kept in this browser and a copy (client codes only, no personal details) is saved to Google Drive by type and client code. Intraday = the part of a client's buys and sells in the same symbol on the same day that offsets; the rest is delivery. Net rate includes brokerage and all charges (buy: rate + charges, sell: rate − charges). Holding cost = interest on the net cost of each delivery lot from T+1 to today (open) or to the sale date (closed). Prices: live during market hours, last close otherwise.</div>
 </div>
-<script src="pf-core.js?v=116"></script>
+<script src="pf-core.js?v=117"></script>
 <script>
 'use strict';
 const BACKEND='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec';
@@ -160,7 +160,8 @@ function ledgerBal(c){ return PF.ledFresh(c,TR||[])?PF.ledBal(c):null; }   /* a 
 
 /* ---------- prices ---------- */
 async function prices(force){ const D=PF.dp(), dx=Object.values(D.H).flat().map(xinfo);
-  const ns=[...new Set([...TR.map(t=>t.sym),...dx.filter(i=>i.nse).map(i=>i.nse)])].map(s=>s+'.NS'), bs=[...new Set(dx.filter(i=>i.bt).map(i=>i.bt))].map(s=>s+'.BO'), all=[...ns,...bs]; if(!all.length) return;
+  const ts=new Set(TR.map(t=>t.sym)), kids=PF.DEMERGERS.concat(PF.userDm()).concat(((CA0&&CA0.a)||[]).filter(a=>a.t==='demerger'&&a.child)).filter(d=>ts.has(d.s)).map(d=>d.child);   /* demerged shares (e.g. SCILAL from SCI) are not in the trade book but need a price */
+  const ns=[...new Set([...ts,...kids,...dx.filter(i=>i.nse).map(i=>i.nse)])].map(s=>s+'.NS'), bs=[...new Set(dx.filter(i=>i.bt).map(i=>i.bt))].map(s=>s+'.BO'), all=[...ns,...bs]; if(!all.length) return;
   try{ for(let k=0;k<all.length;k+=40){ const c=new AbortController(); setTimeout(()=>c.abort(),15000);
       const j=await fetch(BACKEND+'?action=liveq&symbols='+encodeURIComponent(all.slice(k,k+40).join(',')),{signal:c.signal}).then(r=>r.json());
       if(j&&j.q) Object.keys(j.q).forEach(s=>{ const q=j.q[s]; if(!(q&&q[0]>0)) return; const o={p:q[0],pc:q[1],t:q[7]}; if(/\.BO$/.test(s)) QB[s.slice(0,-3)]=o; else Q[s.replace(/\.NS$/,'')]=o; }); }
