@@ -66,7 +66,7 @@ ul.pts{margin:4px 0 0;padding-left:16px}ul.pts li{margin:2px 0;break-inside:avoi
 <div class="noprint"><select id="lang" title="Language"><option value="en">English</option><option value="hi">हिंदी</option><option value="bn">বাংলা</option></select><span id="phint" style="align-self:center;background:#fff8e6;border:1px solid #E8C96A;border-radius:8px;padding:6px 10px;font:700 11.5px var(--ff);color:#6b4d0e;box-shadow:0 3px 10px rgba(0,0,0,.15)">In the print window: More settings → untick “Headers and footers”</span><button id="bpr" onclick="window.print()">⬇ Save as PDF / Print</button><button id="bcl" onclick="repClose()" style="background:#8a8466">✕ Close</button></div>
 <div id="root"><div id="msg">Preparing the report…</div></div>
 <script src="jc-params.js?v=1"></script>
-<script src="pf-core.js?v=110"></script>
+<script src="pf-core.js?v=111"></script>
 <script src="client-report-i18n.js?v=48"></script>
 <script>/* close the report tab; if the browser refuses (tab not opened by a script), go back to Portfolio instead */
 function repClose(){ try{ window.close(); }catch(e){} setTimeout(()=>{ if(!window.closed) location.replace('portfolio.html'); },250); }</script>
@@ -75,7 +75,7 @@ function repClose(){ try{ window.close(); }catch(e){} setTimeout(()=>{ if(!windo
 const $=id=>document.getElementById(id), P=new URLSearchParams(location.search), CS=(P.get('c')||'').toUpperCase().split(',').map(x=>x.trim()).filter(Boolean);
 let C=CS[0]||'';
 /* what to include (asked first, see picker()): fd = compare with FD & savings, tax, tech = technical analysis, fund = fundamental analysis, led = ledger balance */
-const OKEYS=[['fd','Compare With FD & Savings Account','Section: your portfolio vs bank FD, savings account, Nifty and Sensex on the same dates'],['tax','Include Taxation','Tax on booked and notional gains, FY-wise, net return and tax-saving plan'],['tech','Include Technical Analysis','Trend, levels, targets, our view per share and the 1-2 year outlook'],['fund','Include Fundamental Analysis','Market cap, P/E, P/B, EPS, book value, ROE and margins'],['led','Include Ledger Balance','Ledger balance as Dr / Cr with money in, money out, interest and DP charges'],['jr','Include Your Investment Journey','Flow chart of money added / paid out, trades and corporate actions, date-wise'],['cost','Include Cost Of Investing','Brokerage, GST, STT, stamp duty, exchange & SEBI, DP charges and interest']];
+const OKEYS=[['fd','Compare With FD & Savings Account','Section: your portfolio vs bank FD, savings account, Nifty and Sensex on the same dates'],['tax','Include Taxation','Tax on booked and notional gains, FY-wise, net return and tax-saving plan'],['tech','Include Technical Analysis','Trend, levels, targets, our view per share and the 1-2 year outlook'],['fund','Include Fundamental Analysis','Market cap, P/E, P/B, EPS, book value, ROE and margins'],['led','Include Ledger Balance','Ledger balance as Dr / Cr with money in, money out, interest and DP charges'],['dvd','Dividend Details (Every Payout)','Dividends Received shows every payout date-wise under each scrip; unticked = one summary line per scrip'],['jr','Include Your Investment Journey','Flow chart of money added / paid out, trades and corporate actions, date-wise'],['cost','Include Cost Of Investing','Brokerage, GST, STT, stamp duty, exchange & SEBI, DP charges and interest']];
 /* Dividends Received is always in the report (its own section); the journey flow chart and the cost of investing are optional */
 const OS=P.get('o'), O=OS==null?null:Object.fromEntries(OKEYS.map(k=>[k[0],OS.split(',').includes(k[0])]));
 let LG=(P.get('lang')||(()=>{ try{ return localStorage.getItem('jc_rep_lang'); }catch(e){ return null; } })()||'en'); if(!RL[LG]) LG='en';
@@ -379,27 +379,39 @@ async function buildOne(){
       const h=H.find(x=>x.sym===o.sym), held=h&&h.c!=null?h.c:0, sold=(E.real||[]).filter(x=>x.sym===o.sym).reduce((a,x)=>a+x.cost,0), inv=held+sold;
       return Object.assign(o,{inv,pct:inv>0?o.div/inv*100:null}); }).sort((a,b)=>b.div-a.div);
   const dvInv=DV.reduce((a,o)=>a+o.inv,0);
-  const divBox=`<div class="card">${DV.length?`<table style="margin-top:4px"><thead><tr><th class="l">${R.thShare}</th><th>${R.dvPay}</th><th class="l">${R.dvLast}</th><th>${R.thShares}</th><th>${R.thAmt}</th><th>${R.dvInv}</th><th>${R.dvPct}</th></tr></thead><tbody>${DV.map(o=>`<tr><td class="l"><b>${esc(o.sym)}</b></td><td>${o.n}</td><td class="l" style="white-space:nowrap">${dmy(o.last)}</td><td>${num(o.q)}</td><td class="up">${inr(o.div,2)}</td><td>${o.inv>0?inr(o.inv):'<span class="mu">'+R.dvNoInv+'</span>'}</td><td class="up"><b>${o.pct==null?'–':pc(o.pct,2)}</b></td></tr>`).join('')}<tr class="tot"><td class="l" colspan="4">${R.total}</td><td class="up">${inr(divT,2)}</td><td>${inr(dvInv)}</td><td class="up">${dvInv>0?pc(divT/dvInv*100,2):'–'}</td></tr></tbody></table>${netIn>0.5?`<div class="note" style="margin-top:4px;font-size:10.5px">${R.dvAll(inr(divT,2),pc(divT/netIn*100,2),inr(netIn))}</div>`:''}`:`<div class="note">${R.noDiv}</div>`}</div>`, costBox=`<div class="card"><table style="margin-top:4px"><tbody>
+  const costBox=`<div class="card"><table style="margin-top:4px"><tbody>
           <tr><td class="l">${R.wBrk}</td><td>${inr(CH.brk,2)}${(()=>{ const mo=Math.max(1,Math.round(held/30.44)); return CH.brk>0?`<br><small style="white-space:nowrap;font-size:10px;font-weight:800;color:#8a4b00">(${R.bPm(inr(CH.brk/mo,0),mo)})</small>`:''; })()}</td></tr><tr><td class="l">${R.wGST}</td><td>${inr(CH.gst,2)}</td></tr>
           <tr><td class="l">${R.wSTT}</td><td>${inr(CH.stt,2)}</td></tr><tr><td class="l">${R.wStamp}</td><td>${inr(CH.stamp,2)}</td></tr><tr><td class="l">${R.cExSe}</td><td>${inr(CH.exch+CH.sebi,2)}</td></tr>
           <tr><td class="l">${R.cDp}</td><td>${inr(CH.dp,2)}</td></tr>${intr?`<tr><td class="l">${R.cInt}</td><td>${inr(intr,2)}</td></tr>`:''}
           <tr class="tot"><td class="l">${R.total}</td><td>${inr(CH.brk+CH.gst+CH.stt+CH.stamp+CH.exch+CH.sebi+CH.dp+intr,2)}</td></tr></tbody></table>
         <div class="note">${R.costNote}</div></div>`;
-  const p3=(O.jr?`<h2><i>${SN.jr}</i>${R.s6}</h2>
-    <div class="tl ${evShow.length>9?'tl2':''}" style="margin-bottom:6px">${evShow.map(e=>`<div class="ev" style="--c:${e.c}"><b>${e.d?dlong(e.d)+' · ':''}${e.t}</b><br><span>${esc(e.s)}</span></div>`).join('')}</div>`:'')+
-    `<h2><i>${SN.div}</i>${R.divT}</h2>${divBox}`+(O.cost?`<div class="row" style="grid-template-columns:1fr 1fr"><div><h2><i>${SN.cost}</i>${R.costT}</h2>${costBox}</div><div></div></div>`:'')+`
-    <h2><i>${SN.mean}</i>${R.s7}</h2>
+  const jrH=(O.jr?`<h2><i>${SN.jr}</i>${R.s6}</h2>
+    <div class="tl ${evShow.length>9?'tl2':''}" style="margin-bottom:6px">${evShow.map(e=>`<div class="ev" style="--c:${e.c}"><b>${e.d?dlong(e.d)+' · ':''}${e.t}</b><br><span>${esc(e.s)}</span></div>`).join('')}</div>`:'');
+  const mnH=`<h2><i>${SN.mean}</i>${R.s7}</h2>
     <div class="card"><ul class="pts">
       <li>${R.m1(dlong(start),inr(netIn),inr(mine))}</li>
       ${O.fd?`<li>${R.m2(xr==null?'–':pc(xr,1),fdX==null?'–':pc(fdX,1),sbX==null?'–':pc(sbX,1),NR&&NR.x!=null?pc(NR.x,1):'–')}</li>`:''}
       ${O.fd?`<li>${ahead>=0?R.m3up(inr(ahead)):R.m3dn(inr(-ahead))}</li>`:''}
       <li>${R.m4(H.length,H[0]?esc(H[0].sym):'',hv&&H[0]?(H[0].v/hv*100).toFixed(0):'0')}</li>
       ${dpDep>0.5?`<li>${R.m5(inr(dpDep))}</li>`:''}
-    </ul></div>
-    <h2><i>${SN.meth}</i>${R.s8}</h2>
+    </ul></div>`;
+  const mtH=`<h2><i>${SN.meth}</i>${R.s8}</h2>
     <div class="note" style="columns:2;column-gap:18px;font-size:9.6px;line-height:1.33"><ul class="pts" style="margin-top:0"><li>${R.h1(useL,cash>0.5,dpDep>0.5)}</li><li>${R.h2}</li><li>${R.h3}</li><li>${R.h4}</li><li>${R.h5}</li><li>${R.h6}</li><li>${R.h7}</li></ul></div>`;
 
-  pages.push(p3); const N=pages.length;
+  /* last part flows over as many pages as needed: each block is measured on a hidden A4 page before it is placed */
+  const mh=html=>{ const w=document.createElement('div'); w.style.cssText='position:absolute;left:-9999px;top:0;visibility:hidden'; w.innerHTML=`<div class="page"><div class="bd"><div class="mx">${html}</div></div></div>`; document.body.appendChild(w); const h=w.querySelector('.mx').offsetHeight; w.remove(); return h+4; };
+  const blk=html=>{ if(html) put(html,mh(html)); };
+  blk(jrH);
+  { const th=`<tr><th class="l">${R.thShare}</th><th>${O.dvd?R.thDate:R.dvPay}</th><th class="l">${O.dvd?R.thPer:R.dvLast}</th><th>${R.thShares}</th><th>${R.thAmt}</th><th>${R.dvInv}</th><th>${R.dvPct}</th></tr>`;
+    const rows=[];
+    DV.forEach(o=>{ const pcc=`<td>${o.inv>0?inr(o.inv):'<span class="mu">'+R.dvNoInv+'</span>'}</td><td class="up"><b>${o.pct==null?'–':pc(o.pct,2)}</b></td>`;
+      if(O.dvd){ divs.filter(r=>r.sym===o.sym).sort((a,b)=>a.a.ex.localeCompare(b.a.ex)).forEach(r=>rows.push(r1(`<tr><td class="l">${esc(r.sym)}</td><td class="l" style="white-space:nowrap">${dmy(r.a.ex)}</td><td class="l">${num(r.a.amt,2)}</td><td>${num(r.q)}</td><td class="up">${inr(r.div,2)}</td><td></td><td></td></tr>`)));
+        rows.push(r1(`<tr class="sub" style="background:#F4EFD8"><td class="l"><b>${esc(o.sym)} · ${R.total} (${o.n})</b></td><td></td><td></td><td></td><td class="up"><b>${inr(o.div,2)}</b></td>${pcc}</tr>`)); }
+      else rows.push(r1(`<tr><td class="l"><b>${esc(o.sym)}</b></td><td>${o.n}</td><td class="l" style="white-space:nowrap">${dmy(o.last)}</td><td>${num(o.q)}</td><td class="up">${inr(o.div,2)}</td>${pcc}</tr>`)); });
+    table(SN.div,R.divT,th,22,rows,{empty:R.noDiv,tot:DV.length?`<tr class="tot"><td class="l" colspan="4">${R.total}</td><td class="up">${inr(divT,2)}</td><td>${inr(dvInv)}</td><td class="up">${dvInv>0?pc(divT/dvInv*100,2):'–'}</td></tr>`:'',note:DV.length&&netIn>0.5?R.dvAll(inr(divT,2),pc(divT/netIn*100,2),inr(netIn)):''}); }
+  if(O.cost) blk(`<div class="row" style="grid-template-columns:1fr 1fr"><div><h2><i>${SN.cost}</i>${R.costT}</h2>${costBox}</div><div></div></div>`);
+  blk(mnH); blk(mtH);
+  if(used) pages.push(cur); const N=pages.length;
   return pages.map((b,i)=>`<div class="page">${head(i+1,N)}<div class="bd">${b}</div>${foot(i+1,N)}</div>`).join('');
 }
 /* first screen: what should the report include? (last choice is remembered) */
