@@ -66,7 +66,7 @@ ul.pts{margin:4px 0 0;padding-left:16px}ul.pts li{margin:2px 0;break-inside:avoi
 <div class="noprint"><select id="lang" title="Language"><option value="en">English</option><option value="hi">हिंदी</option><option value="bn">বাংলা</option></select><span id="phint" style="align-self:center;background:#fff8e6;border:1px solid #E8C96A;border-radius:8px;padding:6px 10px;font:700 11.5px var(--ff);color:#6b4d0e;box-shadow:0 3px 10px rgba(0,0,0,.15)">In the print window: More settings → untick “Headers and footers”</span><button id="bpr" onclick="window.print()">⬇ Save as PDF / Print</button><button id="bcl" onclick="repClose()" style="background:#8a8466">✕ Close</button></div>
 <div id="root"><div id="msg">Preparing the report…</div></div>
 <script src="jc-params.js?v=1"></script>
-<script src="pf-core.js?v=106"></script>
+<script src="pf-core.js?v=107"></script>
 <script src="client-report-i18n.js?v=46"></script>
 <script>/* close the report tab; if the browser refuses (tab not opened by a script), go back to Portfolio instead */
 function repClose(){ try{ window.close(); }catch(e){} setTimeout(()=>{ if(!window.closed) location.replace('portfolio.html'); },250); }</script>
@@ -75,7 +75,8 @@ function repClose(){ try{ window.close(); }catch(e){} setTimeout(()=>{ if(!windo
 const $=id=>document.getElementById(id), P=new URLSearchParams(location.search), CS=(P.get('c')||'').toUpperCase().split(',').map(x=>x.trim()).filter(Boolean);
 let C=CS[0]||'';
 /* what to include (asked first, see picker()): fd = compare with FD & savings, tax, tech = technical analysis, fund = fundamental analysis, led = ledger balance */
-const OKEYS=[['fd','Compare With FD & Savings Account','Section: your portfolio vs bank FD, savings account, Nifty and Sensex on the same dates'],['tax','Include Taxation','Tax on booked and notional gains, FY-wise, net return and tax-saving plan'],['tech','Include Technical Analysis','Trend, levels, targets, our view per share and the 1-2 year outlook'],['fund','Include Fundamental Analysis','Market cap, P/E, P/B, EPS, book value, ROE and margins'],['led','Include Ledger Balance','Ledger balance as Dr / Cr with money in, money out, interest and DP charges']];
+const OKEYS=[['fd','Compare With FD & Savings Account','Section: your portfolio vs bank FD, savings account, Nifty and Sensex on the same dates'],['tax','Include Taxation','Tax on booked and notional gains, FY-wise, net return and tax-saving plan'],['tech','Include Technical Analysis','Trend, levels, targets, our view per share and the 1-2 year outlook'],['fund','Include Fundamental Analysis','Market cap, P/E, P/B, EPS, book value, ROE and margins'],['led','Include Ledger Balance','Ledger balance as Dr / Cr with money in, money out, interest and DP charges'],['jr','Include Your Investment Journey','Flow chart of money added / paid out, trades and corporate actions, date-wise'],['cost','Include Cost Of Investing','Brokerage, GST, STT, stamp duty, exchange & SEBI, DP charges and interest']];
+/* Dividends Received is always in the report (its own section); the journey flow chart and the cost of investing are optional */
 const OS=P.get('o'), O=OS==null?null:Object.fromEntries(OKEYS.map(k=>[k[0],OS.split(',').includes(k[0])]));
 let LG=(P.get('lang')||(()=>{ try{ return localStorage.getItem('jc_rep_lang'); }catch(e){ return null; } })()||'en'); if(!RL[LG]) LG='en';
 const R=RL[LG]; document.documentElement.lang=LG;
@@ -219,9 +220,9 @@ async function buildOne(){
   { const o=E.parts.filter(p=>p.tag==='DPO'); if(o.length) ev.push({d:o[0].d,c:'#8a8466',t:'Start from DP statement',s:o.length+' share'+(o.length>1?'s':'')+' · '+inr(o.reduce((a,p)=>a+p.v,0))}); }
   Object.keys(byDay).forEach(d=>ev.push({d,c:'#1f6fd1',t:R.eTrade,s:byDay[d].join(' · ')}));
   other.forEach(r=>ev.push({d:r.a.ex,c:'#b452c9',t:/demerger/i.test(r.a.sub)?R.eDem:r.a.sub,s:r.sym+' - '+R.held(num(r.q))}));
-  divs.forEach(r=>ev.push({d:r.a.ex,c:'#E8B33A',t:R.eDiv,s:R.divEv(r.sym,inr(r.div,2),num(r.q),r.a.amt)}));
+  /* dividends are not in the flow chart - they have their own section */
   ev.sort((a,b)=>a.d.localeCompare(b.d));
-  let evShow=ev; if(ev.length>12&&divs.length){ evShow=ev.filter(e=>e.t!==R.eDiv).concat([{d:'',c:'#E8B33A',t:R.eDiv,s:R.kDivSub(divs.length)+' · '+inr(divT,2)}]); }   /* dividends are listed in full in their own table */
+  let evShow=ev; if(false){ evShow=ev.filter(e=>e.t!==R.eDiv).concat([{d:'',c:'#E8B33A',t:R.eDiv,s:R.kDivSub(divs.length)+' · '+inr(divT,2)}]); }   /* dividends are listed in full in their own table */
   if(evShow.length>14) evShow=evShow.slice(0,6).concat([{d:'',c:'#8a8466',t:'…',s:R.more(evShow.length-12)}],evShow.slice(-6));
   const verdict=gp==null?'':(gain>=0?R.verdictUp(inr(gain),pc(gp),dlong(start)):R.verdictDn(inr(-gain),pc(gp),dlong(start)));
   const vsfd=ahead>=0?R.vsfdUp(inr(ahead),inr(fdV)):R.vsfdDn(inr(-ahead),inr(fdV));
@@ -237,7 +238,7 @@ async function buildOne(){
   let SUP=false;   /* a section switched off in the options: its code still runs, nothing is printed */
   const nextPg=()=>{ if(SUP) return; if(used){ pages.push(cur); cur=''; used=0; } }, put=(html,h)=>{ if(SUP) return; if(used&&used+h>CAP) nextPg(); cur+=html; used+=h; };
   const H2=(n,t)=>`<h2><i>${n}</i>${t}</h2>`;
-  const SN={}; { let k=0; SN.money=++k; if(O.fd) SN.fd=++k; SN.hold=++k; if(O.led) SN.led=++k; if(O.fund) SN.fund=++k; if(O.tech){ SN.t5=++k; SN.t6=++k; SN.t7=++k; } if(O.tax) SN.tax=++k; SN.jr=++k; SN.mean=++k; SN.meth=++k; }
+  const SN={}; { let k=0; SN.money=++k; if(O.fd) SN.fd=++k; SN.hold=++k; if(O.led) SN.led=++k; if(O.fund) SN.fund=++k; if(O.tech){ SN.t5=++k; SN.t6=++k; SN.t7=++k; } if(O.tax) SN.tax=++k; if(O.jr) SN.jr=++k; SN.div=++k; if(O.cost) SN.cost=++k; SN.mean=++k; SN.meth=++k; }
   /* rows: [{html,h}] ; head: thead html, hh its height ; tot: total row html ; note: html under the table */
   const table=(n,title,head,hh,rows,opt)=>{ if(SUP) return; opt=opt||{}; const tail=(opt.tot?RH+2:0)+(opt.note?Math.ceil(opt.note.replace(/<[^>]+>/g,'').length/150)*14+6:0); let i=0, first=true;
     if(!rows.length){ put(H2(n,title)+`<div class="note">${opt.empty||''}</div>`,56); return; }
@@ -373,20 +374,16 @@ async function buildOne(){
   SUP=false; nextPg();
 
   /* ---------- journey, dividends, costs, meaning, method ---------- */
-  const p3=`<h2><i>${SN.jr}</i>${R.s6}</h2>
-    <div class="tl ${evShow.length>9?'tl2':''}" style="margin-bottom:6px">${evShow.map(e=>`<div class="ev" style="--c:${e.c}"><b>${e.d?dlong(e.d)+' · ':''}${e.t}</b><br><span>${esc(e.s)}</span></div>`).join('')}</div>
-    <div class="row" style="grid-template-columns:1.15fr 1fr">
-      <div class="card"><div class="big">${R.divT}</div>
-        ${divs.length?`<table style="margin-top:4px"><thead><tr><th class="l">${R.thDate}</th><th class="l">${R.thShare}</th><th>${R.thShares}</th><th>${R.thPer}</th><th>${R.thAmt}</th></tr></thead><tbody>${divs.slice().sort((a,b)=>a.a.ex.localeCompare(b.a.ex)).map(r=>`<tr><td class="l" style="white-space:nowrap">${dmy(r.a.ex)}</td><td class="l">${esc(r.sym)}</td><td>${num(r.q)}</td><td>${num(r.a.amt,2)}</td><td class="up">${inr(r.div,2)}</td></tr>`).join('')}<tr class="tot"><td class="l" colspan="4">${R.total}</td><td class="up">${inr(divT,2)}</td></tr></tbody></table>`:`<div class="note">${R.noDiv}</div>`}
-      </div>
-      <div class="card"><div class="big">${R.costT}</div>
-        <table style="margin-top:4px"><tbody>
+  const divBox=`<div class="card">${divs.length?`<table style="margin-top:4px"><thead><tr><th class="l">${R.thDate}</th><th class="l">${R.thShare}</th><th>${R.thShares}</th><th>${R.thPer}</th><th>${R.thAmt}</th></tr></thead><tbody>${divs.slice().sort((a,b)=>a.a.ex.localeCompare(b.a.ex)).map(r=>`<tr><td class="l" style="white-space:nowrap">${dmy(r.a.ex)}</td><td class="l">${esc(r.sym)}</td><td>${num(r.q)}</td><td>${num(r.a.amt,2)}</td><td class="up">${inr(r.div,2)}</td></tr>`).join('')}<tr class="tot"><td class="l" colspan="4">${R.total}</td><td class="up">${inr(divT,2)}</td></tr></tbody></table>`:`<div class="note">${R.noDiv}</div>`}</div>`, costBox=`<div class="card"><table style="margin-top:4px"><tbody>
           <tr><td class="l">${R.wBrk}</td><td>${inr(CH.brk,2)}</td></tr><tr><td class="l">${R.wGST}</td><td>${inr(CH.gst,2)}</td></tr>
           <tr><td class="l">${R.wSTT}</td><td>${inr(CH.stt,2)}</td></tr><tr><td class="l">${R.wStamp}</td><td>${inr(CH.stamp,2)}</td></tr><tr><td class="l">${R.cExSe}</td><td>${inr(CH.exch+CH.sebi,2)}</td></tr>
           <tr><td class="l">${R.cDp}</td><td>${inr(CH.dp,2)}</td></tr>${intr?`<tr><td class="l">${R.cInt}</td><td>${inr(intr,2)}</td></tr>`:''}
           <tr class="tot"><td class="l">${R.total}</td><td>${inr(CH.brk+CH.gst+CH.stt+CH.stamp+CH.exch+CH.sebi+CH.dp+intr,2)}</td></tr></tbody></table>
-        <div class="note">${R.costNote}</div></div>
-    </div>
+        <div class="note">${R.costNote}</div></div>`;
+  const p3=(O.jr?`<h2><i>${SN.jr}</i>${R.s6}</h2>
+    <div class="tl ${evShow.length>9?'tl2':''}" style="margin-bottom:6px">${evShow.map(e=>`<div class="ev" style="--c:${e.c}"><b>${e.d?dlong(e.d)+' · ':''}${e.t}</b><br><span>${esc(e.s)}</span></div>`).join('')}</div>`:'')+
+    (O.cost?`<div class="row" style="grid-template-columns:1.15fr 1fr"><div><h2><i>${SN.div}</i>${R.divT}</h2>${divBox}</div><div><h2><i>${SN.cost}</i>${R.costT}</h2>${costBox}</div></div>`
+           :`<h2><i>${SN.div}</i>${R.divT}</h2>${divBox}`)+`
     <h2><i>${SN.mean}</i>${R.s7}</h2>
     <div class="card"><ul class="pts">
       <li>${R.m1(dlong(start),inr(netIn),inr(mine))}</li>
@@ -403,7 +400,7 @@ async function buildOne(){
 }
 /* first screen: what should the report include? (last choice is remembered) */
 function picker(){ let last=null; try{ last=JSON.parse(localStorage.getItem('jc_rep_opt')||'null'); }catch(e){}
-  const on=k=>last?last.includes(k):true;
+  const on=k=>last?(last.includes(k)||(!last.includes('v2')&&(k==='jr'||k==='cost'))):true;   /* choices saved before Journey / Cost became optional: those two stay ticked */
   $('root').innerHTML=`<div style="max-width:640px;margin:60px auto;background:#fff;border:1px solid #cfc7a0;border-radius:14px;padding:22px 26px;box-shadow:0 6px 24px rgba(0,0,0,.12)">
     <div style="font:900 20px var(--ff);color:#3f3c00">What Should This Report Include?</div>
     <div style="font:700 12px var(--ff);color:#6b6540;margin:4px 0 12px">${CS.length>1?'Clients ('+CS.length+'): '+CS.map(esc).join(', ')+' - one report each, same choices':'Client '+esc(CS[0])}</div>
@@ -411,7 +408,7 @@ function picker(){ let last=null; try{ last=JSON.parse(localStorage.getItem('jc_
     <div class="note" style="margin-top:8px">Always included: money at a glance, what you hold, journey, dividends, costs and what it means.</div>
     <div style="display:flex;gap:8px;margin-top:12px"><button id="oAll" style="font:800 12px var(--ff);padding:8px 12px;border-radius:8px;border:1px solid #bdb48a;background:#fff;cursor:pointer">Select All</button><button id="oNone" style="font:800 12px var(--ff);padding:8px 12px;border-radius:8px;border:1px solid #bdb48a;background:#fff;cursor:pointer">Clear All</button><button id="oGo" style="margin-left:auto;font:800 14px var(--ff);padding:10px 22px;border-radius:9px;border:0;background:#3f3c00;color:#fff;cursor:pointer">Create Report</button></div></div>`;
   $('oAll').onclick=()=>OKEYS.forEach(k=>$('o_'+k[0]).checked=true); $('oNone').onclick=()=>OKEYS.forEach(k=>$('o_'+k[0]).checked=false);
-  $('oGo').onclick=()=>{ const sel=OKEYS.map(k=>k[0]).filter(k=>$('o_'+k).checked); try{ localStorage.setItem('jc_rep_opt',JSON.stringify(sel)); }catch(e){} const q=new URLSearchParams(location.search); q.set('o',sel.join(',')); location.search=q.toString(); }; }
+  $('oGo').onclick=()=>{ const sel=OKEYS.map(k=>k[0]).filter(k=>$('o_'+k).checked); try{ localStorage.setItem('jc_rep_opt',JSON.stringify(sel.concat('v2'))); }catch(e){} const q=new URLSearchParams(location.search); q.set('o',sel.join(',')); location.search=q.toString(); }; }
 (async()=>{
   if(!CS.length){ $('msg').textContent=R.msgChoose; return; }
   if(!O){ picker(); return; }
