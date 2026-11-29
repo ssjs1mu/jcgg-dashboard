@@ -1,5 +1,6 @@
 | Date (IST) | Change |
 |---|---|
+| 2026-11-29d | Client report, Dividends Received: scrip-wise (payouts, last paid, shares, total dividend, invested in the share, dividend % of investment), grand total with overall %, and total dividend as % of the client's total investment. |
 | 2026-11-29b | Client report, Cost Of Investing: brokerage also shows the per-month figure in brackets (total ÷ months since the client started), in English, Hindi and Bengali. |
 | 2026-11-29a | Client report: 'Your Investment Journey' (flow chart) and 'Cost Of Investing' are now options in the report picker; 'Dividends Received' is always its own numbered section and dividends are no longer in the flow chart. |
 | 2026-11-28j | Portfolio: the 'sold without a holding' warnings and the 'Brokerage not known' note follow the client and scrip filters. |
