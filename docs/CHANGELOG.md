@@ -1,5 +1,6 @@
 | Date (IST) | Change |
 |---|---|
+| 2026-11-29o | Portfolio Audit table in the normal reading font. |
 | 2026-11-29n | Portfolio Audit: DP mismatch line separates T+1 trades after the statement date from the unexplained quantity. |
 | 2026-11-29m | Trade Audit renamed **Portfolio Audit**: one table of every open discrepancy, client-wise, in Trade / Ledger / DP (sold without a buy, cost pending, brokerage unknown, ledger missing / short / bill-day differences / bills without trades, DP missing / old / mismatch vs trade book / DP-only holdings), each with what to do and an Open ▸ link to the right Portfolio tab. Worked out live - resolved items drop off. Chart-based trade quality audit kept below (collapsed). |
 | 2026-11-29l | Symbol renames: trades booked under an old symbol move to the new one on load (IIL → NWIL, Nurture Well Industries; plus NSE's symbol-change list where the old symbol is no longer live); the trade book shows '(was IIL)'. DP, prices and corporate actions now match. |
