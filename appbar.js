@@ -1,3 +1,25 @@
+/* Joshi's Corner - live index strip on every page (header, top left): Nifty, Bank Nifty, Crude, USD/INR, Dollar Index.
+   Every 20 s while the market is open (Mon-Fri 9:15-15:30 IST), every 2 min otherwise (crude / dollar keep moving); paused when the tab is hidden.
+   Uses #tk if the page has it (Portfolio), else adds its own strip in the header's left cell, above any status line. */
+(function(){
+  if(window.top!==window||window.JCTICK) return; window.JCTICK=1;
+  var BK='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec';
+  var TK=[['^NSEI','Nifty'],['^NSEBANK','Bank Nifty'],['CL=F','Crude $'],['INR=X','USDINR'],['DX-Y.NYB','DXY']], el=null, last=0;
+  var css=document.createElement('style'); css.textContent='#jcTk,#tk{display:grid;grid-template-columns:repeat(3,auto);gap:1px 10px;justify-content:start;font:700 11px Inter,system-ui,sans-serif;color:#EDE8C8;line-height:1.35}'+
+    '#jcTk{grid-column:1;grid-row:1;align-self:start;margin-bottom:2px}#jcTk span,#tk span{white-space:nowrap}html #jcTk i,html #tk i{font-style:normal;color:#D9D3A6!important;font-weight:600;margin-right:3px}'+
+    'html #jcTk b.u,html #tk b.u{color:#9BE58A!important}html #jcTk b.d,html #tk b.d{color:#FF9C8E!important}#jcTk .lv,#tk .lv{color:#9BE58A!important;font-size:9px;letter-spacing:.05em}'+
+    '.top>#st{align-self:end}';
+  function open(){ var n=new Date(Date.now()+19800000), d=n.getUTCDay(), m=n.getUTCHours()*60+n.getUTCMinutes(); return d>0&&d<6&&m>=555&&m<=930; }
+  function mount(){ document.head.appendChild(css); el=document.getElementById('tk'); if(!el){ var top=document.querySelector('.top'); if(!top) return; el=document.createElement('div'); el.id='jcTk'; top.insertBefore(el,top.firstChild); } pull(); }
+  function f(v,dg){ return v.toLocaleString('en-IN',{minimumFractionDigits:dg,maximumFractionDigits:dg}); }
+  function pull(){ if(!el||document.hidden) return; last=Date.now();
+    fetch(BK+'?action=liveq&symbols='+encodeURIComponent(TK.map(function(t){return t[0];}).join(','))).then(function(r){ return r.json(); }).then(function(j){ var q=(j&&j.q)||{};
+      el.innerHTML=TK.map(function(t){ var x=q[t[0]]; if(!x||!(x[0]>0)) return '<span><i>'+t[1]+'</i>–</span>'; var ch=x[1]>0?(x[0]/x[1]-1)*100:null;
+        return '<span><i>'+t[1]+'</i>'+f(x[0],x[0]<200?2:0)+(ch!=null?' <b class="'+(ch>=0?'u':'d')+'">'+(ch>=0?'▲':'▼')+Math.abs(ch).toFixed(2)+'%</b>':'')+'</span>'; }).join('')+(open()?'<span class="lv" title="live - every 20 seconds">● LIVE</span>':''); }).catch(function(){}); }
+  if(document.readyState==='loading') addEventListener('DOMContentLoaded',mount); else mount();
+  setInterval(function(){ if(Date.now()-last>=(open()?20000:120000)) pull(); },5000);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden&&Date.now()-last>15000) pull(); });
+})();
 /* Joshi's Corner - ⟳ app refresh button (Android app only, every page).
    The app shows the LIVE site, so a refresh is all it takes to get the latest version - no reinstall.
    Top-right corner; glows "Update" when a newer build has been published since this page opened (version.json, checked every 5 min).
