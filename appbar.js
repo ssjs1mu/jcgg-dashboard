@@ -4,13 +4,20 @@
 (function(){
   if(window.top!==window||window.JCTICK) return; window.JCTICK=1;
   var BK='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec';
-  var TK=[['^NSEI','Nifty'],['^NSEBANK','Bank Nifty'],['CL=F','Crude $'],['INR=X','USDINR'],['DX-Y.NYB','DXY']], el=null, last=0;
+  var TK=[['^NSEI','Nifty'],['^NSEBANK','Bank Nifty'],['^BSESN','Sensex'],['CL=F','Crude $'],['INR=X','USDINR'],['DX-Y.NYB','DXY']], el=null, last=0;   /* line 1: Nifty · Bank Nifty · Sensex · line 2: Crude · USDINR · DXY */
   var css=document.createElement('style'); css.textContent='#jcTk,#tk{display:grid;grid-template-columns:repeat(3,auto);gap:1px 10px;justify-content:start;font:700 11px Inter,system-ui,sans-serif;color:#EDE8C8;line-height:1.35}'+
-    '#jcTk{grid-column:1;grid-row:1;align-self:start;margin-bottom:2px}#jcTk span,#tk span{white-space:nowrap}html #jcTk i,html #tk i{font-style:normal;color:#D9D3A6!important;font-weight:600;margin-right:3px}'+
+    '.jcL{grid-column:1;grid-row:1;display:flex;flex-direction:column;gap:3px;align-self:center;min-width:0}#jcTk span,#tk span{white-space:nowrap}html #jcTk i,html #tk i{font-style:normal;color:#D9D3A6!important;font-weight:600;margin-right:3px}'+
     'html #jcTk b.u,html #tk b.u{color:#9BE58A!important}html #jcTk b.d,html #tk b.d{color:#FF9C8E!important}#jcTk .lv,#tk .lv{color:#9BE58A!important;font-size:9px;letter-spacing:.05em}'+
-    '.top>#st{align-self:end}';
+    '';
   function open(){ var n=new Date(Date.now()+19800000), d=n.getUTCDay(), m=n.getUTCHours()*60+n.getUTCMinutes(); return d>0&&d<6&&m>=555&&m<=930; }
-  function mount(){ document.head.appendChild(css); el=document.getElementById('tk'); if(!el){ var top=document.querySelector('.top'); if(!top) return; el=document.createElement('div'); el.id='jcTk'; top.insertBefore(el,top.firstChild); } pull(); }
+  /* placement never moves the page's own header items: #tk if the page has a slot (Portfolio, Watchlist); else in the cell of the top-left status line (#st), stacked above it;
+     a plain flex header (Index Movers) gets it as its first item; pages with their own header layout (trading screens) are left alone */
+  function mount(){ document.head.appendChild(css); el=document.getElementById('tk');
+    if(!el){ var top=document.querySelector('.top'); if(!top) return; var st=top.querySelector(':scope > #st');
+      if(st){ var w=document.createElement('div'); w.className='jcL'; top.insertBefore(w,st); el=document.createElement('div'); el.id='jcTk'; w.appendChild(el); w.appendChild(st); }
+      else if(getComputedStyle(top).display==='flex'&&top.querySelector(':scope > h1')){ el=document.createElement('div'); el.id='jcTk'; el.style.marginRight='10px'; top.insertBefore(el,top.firstChild); }
+      else return; }
+    pull(); }
   function f(v,dg){ return v.toLocaleString('en-IN',{minimumFractionDigits:dg,maximumFractionDigits:dg}); }
   function pull(){ if(!el||document.hidden) return; last=Date.now();
     fetch(BK+'?action=liveq&symbols='+encodeURIComponent(TK.map(function(t){return t[0];}).join(','))).then(function(r){ return r.json(); }).then(function(j){ var q=(j&&j.q)||{};

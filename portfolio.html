@@ -10,7 +10,6 @@ body{background:var(--bg);color:var(--tx);font:13px/1.4 Inter,"Segoe UI",system-
 .top h1{font:700 44px/1 "Brush Script MT","Segoe Script",cursive;color:#e0c27a;text-align:center;white-space:nowrap;text-shadow:0 2px 8px rgba(0,0,0,.35);grid-column:2;grid-row:1}
 .top .st{grid-column:1;grid-row:1;display:grid;grid-template-columns:repeat(3,auto);gap:1px 10px;justify-content:start;font:700 11px Inter,sans-serif;color:#EDE8C8}
 html .top .st b.u{color:#9BE58A!important}html .top .st b.d{color:#FF9C8E!important}html .top .st i{color:#D9D3A6!important}
-.top h1{font-size:34px!important}.nav{gap:5px!important}.sw{padding:4px 10px!important;font-size:11.5px!important}
 .top .st i{font-style:normal;color:#D9D3A6;font-weight:600;margin-right:3px}.top .st .u{color:#9BE58A}.top .st .d{color:#FF9C8E}.top .st span{white-space:nowrap}
 /* notices: one line, opens into a short scrolling list */
 details.wbox{background:#FFF4D6;border:1px solid #E7CF8A;border-radius:8px;margin:0 0 6px;color:#6b4d0e;font-weight:700}
@@ -118,7 +117,7 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
  <details class="pan" id="rates"><summary>⚙ Brokerage, Charges &amp; Interest (Per Client)</summary><div class="in" id="ratesIn"></div></details>
  <div class="note">Uploads are kept in this browser and a copy (client codes only, no personal details) is saved to Google Drive by type and client code. Intraday = the part of a client's buys and sells in the same symbol on the same day that offsets; the rest is delivery. Net rate includes brokerage and all charges (buy: rate + charges, sell: rate − charges). Holding cost = interest on the net cost of each delivery lot from T+1 to today (open) or to the sale date (closed). Prices: live during market hours, last close otherwise.</div>
 </div>
-<script src="pf-core.js?v=134"></script>
+<script src="pf-core.js?v=135"></script>
 <script>
 'use strict';
 /* header index strip: shared appbar.js (fills #tk) */
@@ -1162,5 +1161,5 @@ $('mf').onchange=()=>{ MF=$('mf').value; LS.set('jc_pf_mf',MF); render(); };
 setInterval(()=>{ if(mktOpen()&&!document.hidden) prices(); },30000);
 </script>
 <script src="signals.js?v=10"></script>
-<script src="appbar.js?v=2"></script>
+<script src="appbar.js?v=3"></script>
 </body></html>
