@@ -507,8 +507,8 @@ function codeCol(r0,rows){ const k=Object.keys(r0);
 async function sheetsWithRows(file){ if(!/\.xls[xm]?$/i.test(file.name)) return []; await xlsxLib(); const wb=XLSX.read(await file.arrayBuffer(),{type:'array',sheetRows:30});
   return wb.SheetNames.filter(n=>{ const r=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:''}); return r.filter(x=>x.filter(v=>String(v).trim()).length>=3).length>=2; }); }
 const sheetCode=sh=>sh&&/^[A-Z0-9][A-Z0-9_\-]{3,14}$/i.test(sh.trim())&&!/^sheet\s*\d*$/i.test(sh.trim())&&/\d/.test(sh)?sh.trim().toUpperCase():null;
-function askCode(file){ const sc=sheetCode(file.__sheet); if(sc) return sc;   /* sheet named after the client code */
-  const c=prompt('Client code for '+file.name+(file.__sheet?' · sheet '+file.__sheet:'')+' (no client-code column found):',''); if(!c||!c.trim()) throw new Error('no client code given'); if(/\s/.test(c.trim())&&/[a-z]{2,}\s+[a-z]{2,}/i.test(c)) throw new Error('enter the client code, not the name'); return c.trim().toUpperCase(); }
+async function askCode(file){ const sc=sheetCode(file.__sheet); if(sc) return sc;   /* sheet named after the client code */
+  const c=await ask('Client code for '+file.name+(file.__sheet?' · sheet '+file.__sheet:'')+' (no client-code column found):',{title:'Client code',ph:'e.g. S1MU003'}); if(!c||!c.trim()) throw new Error('no client code given'); if(/\s/.test(c.trim())&&/[a-z]{2,}\s+[a-z]{2,}/i.test(c)) throw new Error('enter the client code, not the name'); return c.trim().toUpperCase(); }
 /* a workbook with several sheets (e.g. one per client): every sheet is read and all fills are saved together, client-wise */
 async function importTrades(file){ const S=await sheetsWithRows(file).catch(()=>[]);
   if(S.length>1){ const all=[], rep=[]; for(const sh of S){ const f={name:file.name,__sheet:sh,__collect:all,arrayBuffer:()=>file.arrayBuffer(),text:()=>file.text()};
@@ -526,7 +526,7 @@ function isinSym(M,isin){ isin=String(isin||'').trim().toUpperCase(); if(!isin) 
 /* Shares received from another DP (DP transaction statement: Date, Description, Qty, Buy Rate, Sell Rate, Sell Date, Name, ISIN).
    Every row -> Transfer In (original buy rate; blank = cost pending). Sales listed in the file are NOT added: they come from the trade file;
    any not found there is reported. Rows are added (never replace other trades) and kept as hand-entered, so a later trade-file upload keeps them. */
-async function importTransfer(file,rows,C){ const M=await isinMap(), c=askCode(file); if(!c) throw new Error('client code needed');
+async function importTransfer(file,rows,C){ const M=await isinMap(), c=await askCode(file); if(!c) throw new Error('client code needed');
   const t=tb(), have=new Set(t.trades.filter(x=>x.tag==='TIN').map(x=>[x.c,x.sym,x.d,x.q].join('|'))), add=[], skip=[], nf=[], pend=[];
   rows.forEach(r=>{ const d=pdate(r[C.cd]), q=Math.abs(num(r[C.cqq])), isin=String(r[C.ci]||'').trim().toUpperCase(); if(!d||!(q>0)||!isin) return;
     const sym=isinSym(M,isin), br=num(r[C.cbr]), k=[c,sym,d,q].join('|'); if(have.has(k)){ skip.push(sym); return; } have.add(k);
@@ -548,7 +548,7 @@ async function importTrades1(file){
     if(ci&&cbr&&cqq&&!cbs) return importTransfer(file,rows,{ci,cbr,cqq,cd:col(r0,/^\s*date/i),cn:col(r0,/^\s*name|security|scrip/i),csr:col(r0,/^\s*sell\s*rate/i),csd:col(r0,/^\s*sell\s*date/i)}); }
   const r0=rows[0], cd=col(r0,/date/i), cc=codeCol(r0,rows), cs=col(r0,/^\s*symbol/i)||col(r0,/symbol|scrip(?!\s*code)|security|stock|instrument/i), cb=col(r0,/b\s*\/\s*s|buy.?sell|side|trans.*type|^type$/i), cq=col(r0,/qty|quantity/i), cr=col(r0,/rate|price|avg/i);
   const miss=[['Date',cd],['Symbol',cs],['Buy/Sell',cb],['Qty',cq],['Rate',cr]].filter(x=>!x[1]).map(x=>x[0]); if(miss.length) throw new Error('columns not found: '+miss.join(', '));
-  const one=cc?null:askCode(file), cx=col(r0,/^\s*exch/i), csc=col(r0,/scrip\s*code/i), cse=col(r0,/^\s*ser/i), cpt=col(r0,/product/i), cvp=col(r0,/var\s*%/i), cva=col(r0,/var\s*am/i), csr=col(r0,/^\s*source\s*$/i), ctg=col(r0,/^\s*tag\s*$/i), cby=col(r0,/placed\s*by/i);
+  const one=cc?null:await askCode(file), cx=col(r0,/^\s*exch/i), csc=col(r0,/scrip\s*code/i), cse=col(r0,/^\s*ser/i), cpt=col(r0,/product/i), cvp=col(r0,/var\s*%/i), cva=col(r0,/var\s*am/i), csr=col(r0,/^\s*source\s*$/i), ctg=col(r0,/^\s*tag\s*$/i), cby=col(r0,/placed\s*by/i);
   const out=[]; rows.forEach(r=>{ const d=pdate(r[cd]), q=Math.abs(num(r[cq])), rt=num(r[cr]), side=/^s/i.test(String(r[cb]).trim())?'S':/^b/i.test(String(r[cb]).trim())?'B':null, c=one||String(r[cc]).trim().toUpperCase();
     if(d&&q>0&&rt>0&&side&&c){ const o={d,c,sym:String(r[cs]).trim().toUpperCase().replace(/[-\s]EQ$|\.NS$/,''),side,q,r:rt}; if(cx) o.ex=String(r[cx]||'').trim(); if(csc) o.scode=String(r[csc]||'').trim(); if(cse) o.ser=String(r[cse]||'').trim(); if(cpt) o.prod=String(r[cpt]||'').trim(); if(cvp&&num(r[cvp])>0) o.varp=num(r[cvp]); if(cva&&num(r[cva])>0) o.vara=num(r[cva]); if(csr){ const sv=String(r[csr]||'').trim().toLowerCase(); if(sv==='entered') o.man=true; else if(sv==='edited') o.edited=true; } if(ctg){ const tg=String(r[ctg]||'').trim().toUpperCase(); if(tg==='IPO'||tg==='TIN') { if(side==='B') o.tag=tg; } else if(tg==='TOUT'&&side==='S') o.tag='TOUT'; } if(cby&&/^self$/i.test(String(r[cby]||'').trim())) o.by='SELF'; out.push(o); }
     else if(d&&q>0&&side==='S'&&c&&ctg&&String(r[ctg]||'').trim().toUpperCase()==='TOUT'){ const o={d,c,sym:String(r[cs]).trim().toUpperCase().replace(/[-\s]EQ$|\.NS$/,''),side,q,r:0,tag:'TOUT'}; if(cby&&/^self$/i.test(String(r[cby]||'').trim())) o.by='SELF'; out.push(o); } });
@@ -563,7 +563,7 @@ async function importTrades1(file){
 async function importNetPos(file,rows,K){ const r0=rows[0], cd=col(r0,/date/i), cc=codeCol(r0,rows), cs=col(r0,/^\s*symbol|^\s*scrip\s*(name|symbol)|^\s*security/i)||col(r0,/symbol/i),
     cx=col(r0,/^\s*exch/i), csc=col(r0,/scrip\s*code|security\s*id|token/i), cse=col(r0,/ser|series/i), cpt=col(r0,/product/i), cvp=col(r0,/var\s*%|var\s*per|var\s*pct/i), cva=col(r0,/var\s*(amt|amount|value)/i);
   const miss=[['Date',cd],['Symbol',cs]].filter(x=>!x[1]).map(x=>x[0]); if(miss.length) throw new Error('columns not found: '+miss.join(', '));
-  const one=cc?null:askCode(file), out=[];
+  const one=cc?null:await askCode(file), out=[];
   rows.forEach(r=>{ const d=pdate(r[cd]), c=one||String(r[cc]||'').trim().toUpperCase(), sym=String(r[cs]||'').trim().toUpperCase().replace(/[-\s]EQ$|\.NS$/,''); if(!d||!c||!sym) return;
     const prod=cpt?String(r[cpt]||'').trim():'', ex=cx?String(r[cx]||'').trim().toUpperCase():'', vp=cvp?num(r[cvp]):0, va=cva?num(r[cva]):0;
     const base={d,c,sym,ex,scode:csc?String(r[csc]||'').trim():'',ser:cse?String(r[cse]||'').trim():'',prod,varp:vp>0?vp:null,vara:va>0?va:null,src:'netpos'};
@@ -588,7 +588,7 @@ async function importLedger(file){
   const rows=await readRows(file); if(!rows.length) throw new Error('no rows found');
   const r0=rows[0], cd=col(r0,/date/i), cc=codeCol(r0,rows), cdr=col(r0,/^dr$|debit/i), ccr=col(r0,/^cr$|credit/i), cbal=col(r0,/bal/i), cn=col(r0,/narr|particular|descr|remark|detail/i), cvo=col(r0,/voucher|vch|vr\.?\s*no/i);
   if(!(cdr&&ccr)&&!cbal) throw new Error('need Debit + Credit columns or a Balance column');
-  const one=cc?null:askCode(file), by={}, last={};
+  const one=cc?null:await askCode(file), by={}, last={};
   if(cdr&&ccr){ if(!cd) throw new Error('Date column not found');
     rows.forEach(r=>{ const c=one||String(r[cc]).trim().toUpperCase(), d=pdate(r[cd]); if(!c||!d) return; const dr=Math.abs(num(r[cdr])), cr=Math.abs(num(r[ccr])), n=cn?String(r[cn]).trim():'';
       if(!dr&&!cr) return; const vo=cvo?String(r[cvo]).trim():''; (by[c]=by[c]||[]).push({d,v:vo,dr,cr,n,k:/opening|b\/f|brought f/i.test(n)?'oth':kindOf(n,dr,cr,vo)}); });
@@ -792,7 +792,7 @@ async function importDP(file){
     cq=col(r0,/^(holding|qty|quantity|free|free qty|free balance|current balance|total balance|balance)$/i)||col(r0,/free|total.*(qty|bal|holding)|current.*bal|qty|quantity|^holding|balance/i),
     cdp=col(r0,/dp\s*a\/?c|dp\s*id|bo\s*id|demat\s*a|client\s*id\s*\(dp/i), crt=col(r0,/^rate$|price|close/i), cty=col(r0,/balance\s*type|^type$|pledge/i), cas=col(r0,/holding\s*as\s*on|as\s*on/i);
   if(!cq) throw new Error('quantity column not found'); if(!ci&&!cs&&!cn) throw new Error('need a Symbol, ISIN or Security name column');
-  const M=await isinMap(), one=cc?null:askCode(file), by={}, meta={}, miss=new Set();
+  const M=await isinMap(), one=cc?null:await askCode(file), by={}, meta={}, miss=new Set();
   rows.forEach(r=>{ const c=one||String(r[cc]).trim().toUpperCase(); if(!c) return; const q=Math.abs(num(r[cq])); if(!(q>0)) return;
     const isin=ci?String(r[ci]).trim().toUpperCase():''; let sym=cs?String(r[cs]).trim().toUpperCase().replace(/[-\s]EQ$|\.NS$/,''):'';
     if(!sym&&isin) sym=M.i[isin]||''; if(!sym&&cn){ const k=String(r[cn]).toLowerCase().replace(/\b(limited|ltd)\b/g,'').replace(/[^a-z0-9]/g,''); sym=M.n[k]||''; }
@@ -818,10 +818,23 @@ function ledgerCSV(c,en){ return Array.isArray(en)?csvOf(['Date','Client Code','
 function toast(t,bad,html){ let d=document.getElementById('pfToast'); if(!d){ d=document.createElement('div'); d.id='pfToast'; document.body.appendChild(d); }
   d.style.cssText='position:fixed;right:14px;bottom:14px;z-index:9990;max-width:420px;padding:10px 14px;border-radius:12px;font:700 12.5px Inter,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.2);'+(bad?'background:#FBE3E1;color:#8a1010;border:1px solid #E29A93':'background:#E3F1DF;color:#1C5C0D;border:1px solid #8DC487');
   d[html?'innerHTML':'textContent']=t; clearTimeout(d._t); d._t=setTimeout(()=>d.remove(),bad?12000:7000); }
+/* in-page question box (the browser's own prompt() is blocked inside apps and the Claude browser): resolves to the text, or null on Cancel */
+function ask(msg,o){ o=o||{}; return new Promise(res=>{ const w=document.createElement('div'); w.id='pfAsk';
+  w.style.cssText='position:fixed;inset:0;z-index:2147483600;background:rgba(10,14,24,.55);display:flex;align-items:center;justify-content:center;padding:14px';
+  w.innerHTML='<form style="background:#fff;color:#1d2430;border-radius:12px;max-width:420px;width:100%;padding:16px 16px 12px;box-shadow:0 12px 40px rgba(0,0,0,.4);font:13px Inter,Arial,sans-serif">'+
+   '<div style="font-weight:800;font-size:14px;margin-bottom:6px">'+(o.title||'Joshi\'s Corner')+'</div><div style="white-space:pre-wrap;line-height:1.4;margin-bottom:10px"></div>'+
+   '<input autocomplete="'+(o.pw?'current-password':'off')+'" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #b9c2d0;border-radius:8px;font:14px Inter,Arial,sans-serif">'+
+   '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button type="button" data-x style="padding:6px 14px;border:1px solid #b9c2d0;background:#f3f5f8;border-radius:8px;cursor:pointer;font-weight:700">Cancel</button><button type="submit" style="padding:6px 16px;border:0;background:#1F3F63;color:#fff;border-radius:8px;cursor:pointer;font-weight:800">'+(o.ok||'OK')+'</button></div></form>';
+  const f=w.querySelector('form'), i=w.querySelector('input'); w.querySelector('form>div:nth-child(2)').textContent=msg; i.type=o.pw?'password':'text'; i.placeholder=o.ph||''; i.value=o.v||'';
+  const end=v=>{ w.remove(); res(v); }; f.onsubmit=e=>{ e.preventDefault(); end(i.value); }; w.querySelector('[data-x]').onclick=()=>end(null);
+  w.addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Escape') end(null); }); w.addEventListener('click',e=>{ if(e.target===w) end(null); });
+  document.body.appendChild(w); setTimeout(()=>i.focus(),30); }); }
+/* the admin passcode: asked once per device in the box above, kept only in this browser (never written to Drive) */
+async function askKey(why){ let k=akey(); if(k) return k; k=((await ask(why||'Admin passcode (needed once on this device to sync with Google Drive):',{title:'🔒 Admin passcode',pw:true,ok:'Save'}))||'').trim(); if(k){ try{ localStorage.setItem('jc_admin_key',k); }catch(e){} } return k; }
 const akey=()=>{ try{ return localStorage.getItem('jc_admin_key')||''; }catch(e){ return ''; } };
 async function driveSave(type,name,files,again,P){ if(!files.length) return null; if(LOADING) return null; P=P||PROG; const sz=files.reduce((a,f)=>a+f.csv.length,0);
   if(P) P.set('drive','run','uploading '+KB(sz)+' for '+esc2(files.map(f=>f.client).join(', '))+' - client codes only');
-  let k=akey(); if(!k){ k=prompt('Admin passcode (the one that locks the client watchlists) - needed once on this device to save uploads to Google Drive:','')||''; if(!k){ if(P) P.set('drive','err','no admin passcode - kept in the app only. Use ☁ Save all to Drive later.'); driveLog(type,name,files,false,'no passcode - not saved to Drive'); toast('Not saved to Drive - no passcode. Use ☁ Save all to Drive later.',true); return null; } try{ localStorage.setItem('jc_admin_key',k); }catch(e){} }
+  let k=akey(); if(!k){ k=await askKey('Admin passcode (the one that locks the client watchlists) - needed once on this device to save uploads to Google Drive:'); if(!k){ if(P) P.set('drive','err','no admin passcode - kept in the app only. Use ☁ Save all to Drive later.'); driveLog(type,name,files,false,'no passcode - not saved to Drive'); toast('Not saved to Drive - no passcode. Use ☁ Save all to Drive later.',true); return null; } try{ localStorage.setItem('jc_admin_key',k); }catch(e){} }
   try{ const r=await fetch(BE,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'pf_save',key:k,type,name,files})});
     const j=JSON.parse(await r.text()); if(j.error) throw new Error(j.error);
     driveLog(type,name,files,true,'',j.root); { const SN=LS.get('jc_pf_seen',{}); (j.saved||[]).forEach(x=>{ if(x.id) SN[x.id]=1; }); LS.set('jc_pf_seen',SN); }
@@ -834,7 +847,7 @@ async function driveSave(type,name,files,again,P){ if(!files.length) return null
 /* ---------- Drive -> this device: newest upload of every client and type, so an upload on the phone app shows on the laptop too.
    A Drive file loads when it is newer than this device's own upload / removal of that client (jc_pf_sync). ---------- */
 /* ---------- upload progress: every upload shows 3 steps - read the file · saved in the app · backed up to Google Drive ---------- */
-const BUILD='2026-11-30t';
+const BUILD='2026-11-30u';
 let PROG=null;
 function progCss(){ if(document.getElementById('pfProgCss')) return; const s=document.createElement('style'); s.id='pfProgCss';
   s.textContent=`#pfProg{position:fixed;inset:0;background:rgba(30,28,10,.45);z-index:10000;display:flex;align-items:center;justify-content:center;font:14px Inter,system-ui,sans-serif}
@@ -1349,5 +1362,5 @@ function wlSig(S0,p){ const S=S0.slice(-260).map(x=>Object.assign({},x)); if(S.l
   return {score:sc,conv:Math.abs(sc),call,lv,bull,rsi:R14,vr,e21:e21[L],atr:A}; }
 
 return wlSig; })();
-window.PF={memo,cachedJSON,auditIssues,setBy,byOf,liquidateNew,secLoad,secOf,secFill,dmPending,isRE,xlsxLib,wlSig,dpCost,setDpCost,dpOpenRows,withOpening,grp,setGrp,grpOk,grpLabels,ipoData,ipoDet,ipoDetOf,ipoDetAt:()=>(IPOX&&IPOX.asOf)||'',ipoFind,ipoUniq,ipoScripts,listInfo,listings,ipoRows,dmRecords,addDemerger,userDm,DEMERGERS,caRun,caExtra,ledCover,ledFresh,excessReport,sheets,sheetOn,SHEET0,reconWhy,reconFix,reconAll,rateAt,readListing,applyListing,chargeSplit,profitSplit,taxPlan,sectorOf,taxCalc,fyOf,isLT,markOf,markSplit,stateSync,statePush,clearAll,canonSym,dpKey,autoAlias,setAlias,aliases,backupClient,fundAdj,hurdleOf,tally,gapHints,histRange,ledgerRecon,brkFromLedgers,corpActs,caAdjust,caRows,caFactor,BUILD,upload,progOpen,driveLoad,syncMark,varMap,isinMap,template,pdfLines,parseDPpdf,parseLedgerPdf,importDP,dp,removeDP,driveSave,driveAll,toast,importTrades,importLedger,tb,addTrades,removeTrades,saveTrade,deleteTrade,editor,led,addLedger,removeLedger,ledBal,kindOf,tdays,ageing,sellNet,liquidate,xirr,ist,todayS,dmy,days,addD,LS,STAT0,stat,rates,rateOfFrom,loadTrades,compute,recovery,roundTrip,qtyFor,marks:()=>new Proxy(LS.get('jc_pf_mark',{}),{get:(o,k)=>typeof k==='string'?(o[k]||'T'):o[k]}) /* every script is Trading unless marked Investment */};
+window.PF={ask,askKey,memo,cachedJSON,auditIssues,setBy,byOf,liquidateNew,secLoad,secOf,secFill,dmPending,isRE,xlsxLib,wlSig,dpCost,setDpCost,dpOpenRows,withOpening,grp,setGrp,grpOk,grpLabels,ipoData,ipoDet,ipoDetOf,ipoDetAt:()=>(IPOX&&IPOX.asOf)||'',ipoFind,ipoUniq,ipoScripts,listInfo,listings,ipoRows,dmRecords,addDemerger,userDm,DEMERGERS,caRun,caExtra,ledCover,ledFresh,excessReport,sheets,sheetOn,SHEET0,reconWhy,reconFix,reconAll,rateAt,readListing,applyListing,chargeSplit,profitSplit,taxPlan,sectorOf,taxCalc,fyOf,isLT,markOf,markSplit,stateSync,statePush,clearAll,canonSym,dpKey,autoAlias,setAlias,aliases,backupClient,fundAdj,hurdleOf,tally,gapHints,histRange,ledgerRecon,brkFromLedgers,corpActs,caAdjust,caRows,caFactor,BUILD,upload,progOpen,driveLoad,syncMark,varMap,isinMap,template,pdfLines,parseDPpdf,parseLedgerPdf,importDP,dp,removeDP,driveSave,driveAll,toast,importTrades,importLedger,tb,addTrades,removeTrades,saveTrade,deleteTrade,editor,led,addLedger,removeLedger,ledBal,kindOf,tdays,ageing,sellNet,liquidate,xirr,ist,todayS,dmy,days,addD,LS,STAT0,stat,rates,rateOfFrom,loadTrades,compute,recovery,roundTrip,qtyFor,marks:()=>new Proxy(LS.get('jc_pf_mark',{}),{get:(o,k)=>typeof k==='string'?(o[k]||'T'):o[k]}) /* every script is Trading unless marked Investment */};
 })();

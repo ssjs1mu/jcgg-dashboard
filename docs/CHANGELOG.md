@@ -1,5 +1,6 @@
 | Date (IST) | Change |
 |---|---|
+| 2026-11-30u | Passcode / client-code / DELETE questions open in the app's own box (the browser prompt is blocked in apps and the Claude browser). Passcode stays on this device only. |
 | 2026-11-30t | Portfolio Audit remarks: saved while typing; the list no longer redraws under the cursor on Drive sync (only when trades / ledger / DP really change); table kept clear of the Calls panel. |
 | 2026-11-30s | Page tabs in corporate colours (navy, teal, steel, burgundy, slate, forest, plum, bronze) with white text; current page in gold. |
 | 2026-11-30r | Portfolio Audit no longer hangs: the Trade Quality Audit (price history of every traded stock) runs only when its section is opened, 6 stocks at a time with progress. |
