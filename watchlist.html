@@ -233,6 +233,7 @@ html.ssj body .top #wlNav a.sw.on,html body .top #wlNav a.sw.on{background:linea
 #wlNav a:nth-child(6){--n1:#2E6B4F;--n2:#1F4D38;--n3:#112b1f}
 #wlNav a:nth-child(7){--n1:#5B3F72;--n2:#412C53;--n3:#251831}
 #wlNav a:nth-child(8){--n1:#8A5A2B;--n2:#66411D;--n3:#3b250f}
+#wlNav a:nth-child(9){--n1:#5A6B2E;--n2:#41501F;--n3:#252e10}
 /* animated market-mood line */
 html.ssj body .top .hbr #mood,html body .top .hbr #mood{position:relative;overflow:hidden;color:#FFF6B8!important;background:linear-gradient(90deg,rgba(0,0,0,.35),rgba(0,0,0,.18),rgba(0,0,0,.35))!important;border:1px solid var(--mc,#ffe066)!important;
  box-shadow:0 0 0 0 var(--mc,#ffe066);animation:mdGlow 2.6s ease-in-out infinite}
@@ -248,7 +249,7 @@ html[data-mood="0"] #mood{--mc:#ff3b3b}html[data-mood="1"] #mood{--mc:#ff9b2f}ht
 </style>
 </head><body>
 <div class="top"><div class="hl"><div id="tk"></div></div><div class="hbr"><h1>Joshi's Corner</h1><span class="mood" id="mood">🌤 reading the market mood…</span></div>
- <div class="hr"><div class="bmw" id="bmW"><div class="bmz">🌡 <b>MARKET BAROMETER</b><span class="mu">loading…</span></div></div></div><nav class="tnav" id="wlNav"><a class="sw" href="./">MACRO DASHBOARD</a><a class="sw" href="indices.html">INDEX MOVERS</a><a class="sw on" href="watchlist.html">WATCHLIST</a><a class="sw" href="plan.html">TOMORROW'S CALLS</a><a class="sw" href="calculator.html">PIVOT CALCULATOR</a><a class="sw" href="review.html">PORTFOLIO AUDIT</a><a class="sw" href="portfolio.html">PORTFOLIO</a><a class="sw" href="reports.html">REPORTS</a></nav></div>
+ <div class="hr"><div class="bmw" id="bmW"><div class="bmz">🌡 <b>MARKET BAROMETER</b><span class="mu">loading…</span></div></div></div><nav class="tnav" id="wlNav"><a class="sw" href="./">MACRO DASHBOARD</a><a class="sw" href="indices.html">INDEX MOVERS</a><a class="sw on" href="watchlist.html">WATCHLIST</a><a class="sw" href="plan.html">TOMORROW'S CALLS</a><a class="sw" href="calculator.html">PIVOT CALCULATOR</a><a class="sw" href="review.html">PORTFOLIO AUDIT</a><a class="sw" href="portfolio.html">PORTFOLIO</a><a class="sw" href="reports.html">REPORTS</a><a class="sw" href="compliance.html">AP COMPLIANCE</a></nav></div>
 <div class="tgbar" id="tgBar"><span class="tgh" title="Stocks whose heat-map or alert trigger fired today and is still holding - confirmed by volume pace ≥ 1.5x, price still at or beyond the trigger price, in the strong part of the day range, on two consecutive live updates. Click a button for the live chart.">⚡ TRIGGERED</span><span class="tgr" id="tgU"></span><span class="tgr" id="tgD"></span><span class="tgs" id="tgS">waiting for live prices…</span></div>
 <div class="nwt" id="nwt" title="Live market news - click a headline for details"><b class="nwl">📰 LIVE NEWS</b><div class="nwv"><div class="nwr" id="nwr">loading headlines…</div></div><span class="nwu" id="nwu"></span></div>
 <div class="app">
@@ -1329,7 +1330,7 @@ new MutationObserver(()=>chDecorate()).observe(document.body,{childList:true,sub
   window.addEventListener('beforeunload',e=>{ if(popped()){ e.preventDefault(); e.returnValue=''; } });
 })();
 </script>
-<script src="pf-core.js?v=165"></script>
+<script src="pf-core.js?v=166"></script>
 <script>
 /* ===== Profit-booking pop-up: client holdings (Portfolio page data, same browser) checked against the Watchlist parameters =====
    Holding in profit after holding interest AND
@@ -1507,5 +1508,5 @@ new MutationObserver(()=>chDecorate()).observe(document.body,{childList:true,sub
 })();
 </script>
 <script src="signals.js?v=11"></script>
-<script src="appbar.js?v=9"></script>
+<script src="appbar.js?v=10"></script>
 </body></html>

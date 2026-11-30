@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Joshi's Corner - AP Compliance &amp; Audit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--line:#dfe4ec;--tx:#1b2433;--mu:#677489;--navy:#12233f;--navy2:#1d3557;--gold:#b8892b;--goldl:#f6ecd2;--up:#1f8a5b;--upbg:#e9f6ef;--dn:#c0392b;--dnbg:#fcecea;--am:#9a6a00;--ambg:#fff6dd}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,Arial,sans-serif;background:var(--bg);color:var(--tx);font-size:13px;line-height:1.45;padding:4px 6px 30px}
+.top{display:flex;align-items:center;gap:10px;padding:6px 10px}.top h1{font:400 34px "Brush Script MT",cursive;color:var(--gold)}
+.wrap{max-width:none;margin:0 auto}
+.hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0 0 8px}
+.hd h2{font-size:17px;color:var(--navy);font-weight:900}.hd .mu{color:var(--mu);font-size:11.5px}
+.toc{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}.toc a{font:700 11px Inter,sans-serif;color:var(--navy2);background:#eef2f8;border:1px solid #d6deea;border-radius:6px;padding:3px 8px;text-decoration:none;white-space:nowrap}.toc a:hover{background:var(--goldl)}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:0 0 10px;overflow:hidden}
+section>h3{font-size:13.5px;font-weight:900;color:#fff;background:linear-gradient(90deg,var(--navy),var(--navy2));padding:7px 12px;letter-spacing:.2px;display:flex;align-items:center;gap:8px}
+section>h3 small{font-weight:600;color:#cfd8e8;font-size:11px;margin-left:auto}
+.pad{padding:8px 12px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{background:#eef2f8;color:var(--navy);text-align:left;font-weight:800;font-size:11.5px;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:6px 8px;border-bottom:1px solid #eef1f5;vertical-align:top}
+tr:last-child td{border-bottom:0}
+td.n{width:30px;color:var(--mu);font-weight:800;text-align:center}
+td.src{font-size:11px;color:var(--mu);white-space:nowrap}td.src a{color:var(--navy2);font-weight:700;text-decoration:none}td.src a:hover{text-decoration:underline}
+.sx{overflow-x:auto}
+.b{display:inline-block;font:800 10.5px Inter,sans-serif;padding:1px 7px;border-radius:5px;white-space:nowrap}
+.b.g{background:var(--upbg);color:var(--up)}.b.r{background:var(--dnbg);color:var(--dn)}.b.a{background:var(--ambg);color:var(--am)}.b.n{background:#eef2f8;color:var(--navy2)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.two>div:first-child{border-right:1px solid var(--line)}
+.do h4,.dont h4{font-size:12.5px;font-weight:900;padding:6px 12px}.do h4{background:var(--upbg);color:var(--up)}.dont h4{background:var(--dnbg);color:var(--dn)}
+.note{font-size:11.5px;color:var(--mu);padding:6px 12px;border-top:1px solid #eef1f5;background:#fafbfd}
+.chk td:first-child{width:28px;text-align:center}.chk input{width:16px;height:16px;accent-color:var(--up)}
+.chk tr.ok td{background:#f4fbf6}
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 12px;border-bottom:1px solid #eef1f5;background:#fafbfd;font-size:12px}
+.bar select,.bar button{font:700 12px Inter,sans-serif;border:1px solid #cfd8e6;border-radius:7px;padding:3px 8px;background:#fff;cursor:pointer}
+.prog{flex:1;min-width:120px;height:8px;background:#e7ebf2;border-radius:6px;overflow:hidden}.prog i{display:block;height:100%;background:var(--up)}
+.words{display:flex;flex-wrap:wrap;gap:5px;padding:8px 12px}.words span{background:var(--dnbg);color:var(--dn);font:700 11px Inter,sans-serif;padding:2px 7px;border-radius:5px}
+@media(max-width:820px){.two{grid-template-columns:1fr}.two>div:first-child{border-right:0;border-bottom:1px solid var(--line)}.toc{margin-left:0}td.src{white-space:normal}}
+@media print{.toc,.bar button,#jcH,#jcTiles{display:none!important}section{break-inside:avoid}}
+</style></head>
+<body>
+<div class="top"><h1>Joshi's Corner</h1></div>
+<div class="wrap">
+
+<div class="hd"><h2>⚖ AP - Compliance &amp; Audit</h2><span class="mu">Authorised Person (AP) rules under SEBI, NSE and BSE · every point with its source circular · reviewed 30-11-2026</span>
+ <div class="toc"><a href="#s1">At A Glance</a><a href="#s2">Eligibility</a><a href="#s3">Paperwork</a><a href="#s4">Fees</a><a href="#s5">Mandatory Rules</a><a href="#s6">Dos &amp; Don'ts</a><a href="#s7">Display</a><a href="#s8">Inspection</a><a href="#s9">Penalties</a><a href="#s10">Name Words</a><a href="#s11">Self-Check</a><a href="#s12">Circulars</a></div></div>
+
+<!-- 1 -->
+<section id="s1"><h3>1 · At A Glance</h3><div class="sx"><table>
+<tr><th>Point</th><th>Rule</th><th>Source</th></tr>
+<tr><td><b>Who is an AP</b></td><td>Any individual, partnership firm, LLP or body corporate appointed by a stock broker (trading member) who gives clients access to the exchange's trading platform <b>as the broker's agent</b>.</td><td class="src"><a href="https://www.nseindia.in/static/trade/authorised-for-membership" target="_blank">NSE/MEMB/13429 · 09-11-2009</a></td></tr>
+<tr><td><b>Who approves</b></td><td>SEBI does not register APs or charge them a fee. Each <b>stock exchange</b> approves the AP, separately for each segment, on the broker's application.</td><td class="src"><a href="https://support.zerodha.com/category/console/profile/account/articles/who-is-an-authorised-person" target="_blank">SEBI framework (broker note)</a></td></tr>
+<tr><td><b>Base framework</b></td><td>SEBI circular <b>MIRSD/DR-1/Cir-16/09 dated 06-11-2009</b> "Market Access through Authorised Persons", now carried in SEBI's <b>Master Circular for Stock Brokers</b> (SEBI/HO/MIRSD/MIRSD-PoD/P/CIR/2025/90).</td><td class="src"><a href="https://taxguru.in/sebi/sebi-market-access-authorised-persons.html" target="_blank">SEBI 06-11-2009</a> · <a href="https://www.cse-india.com/upload/upload/1750158789381.pdf" target="_blank">Master Circular 2025/90</a></td></tr>
+<tr><td><b>Sub-broker category</b></td><td>Discontinued in 2018; existing sub-brokers moved to AP or trading member by 31-03-2019.</td><td class="src"><a href="https://blog.ipleaders.in/sebi-stock-brokers-regulations-2026-what-replaced-the-1992-framework/" target="_blank">SEBI 2018 decision</a></td></tr>
+<tr><td><b>New broker regulations</b></td><td><b>SEBI (Stock Brokers) Regulations, 2026</b> notified 07-01-2026 (SEBI/LAD-NRO/GN/2026/291), replacing the 1992 Regulations. The AP stays approved by the exchange, not SEBI.</td><td class="src"><a href="https://www.in.kpmg.com/taxflashnews/KPMG-Flash-News-SEBI-Notifies-Stock-Brokers-Regulations-2026-and-modification-of-Technical-Glitch-Framework.pdf" target="_blank">SEBI 07-01-2026</a></td></tr>
+<tr><td><b>Liability</b></td><td>The broker is responsible for every act of the AP. Trading members are <b>"vicariously and severally liable"</b> for AP violations.</td><td class="src"><a href="https://archives.nseindia.com/content/circulars/COMP56947.pdf" target="_blank">NSE/COMP/56947 · 02-06-2023</a></td></tr>
+</table></div></section>
+
+<!-- 2 -->
+<section id="s2"><h3>2 · Eligibility <small>to be approved as an AP</small></h3><div class="sx"><table>
+<tr><th>#</th><th>Individual</th><th>Firm / LLP / Company</th><th>Source</th></tr>
+<tr><td class="n">1</td><td>Citizen of India</td><td>Every partner / director meets the individual criteria</td><td class="src" rowspan="6"><a href="https://www.nseindia.in/static/trade/authorised-for-membership" target="_blank">NSE AP page</a><br>SEBI 06-11-2009</td></tr>
+<tr><td class="n">2</td><td>At least 18 years of age</td><td>Partnership deed / MoA object clause must permit securities business</td></tr>
+<tr><td class="n">3</td><td>Not convicted of any offence involving fraud or dishonesty</td><td>Same infrastructure condition as individuals</td></tr>
+<tr><td class="n">4</td><td>Good reputation and character</td><td>—</td></tr>
+<tr><td class="n">5</td><td>Passed at least 10th standard (or equivalent)</td><td>—</td></tr>
+<tr><td class="n">6</td><td>Office space, equipment and manpower adequate for the work</td><td>—</td></tr>
+<tr><td class="n">7</td><td colspan="2"><b>Only one broker per exchange:</b> an AP may be tied to only one trading member at a time. A partner / director of an AP cannot be an AP separately, cannot be designated director / compliance officer of a broker, and cannot be partner / director of another AP.</td><td class="src"><a href="https://archives.nseindia.com/content/circulars/COMP56947.pdf" target="_blank">NSE/COMP/56947</a></td></tr>
+<tr><td class="n">8</td><td colspan="2"><b>Terminal users must be certified:</b> F&amp;O / currency / commodity terminals only by users with valid NISM / NCFM certification; Capital Market corporate / branch manager user IDs need NISM Series VII.</td><td class="src"><a href="https://www.plindia.com/wp-content/uploads/2025/08/Compliance-training_For-AP_07-08-2025.pdf" target="_blank">NSE WRO AP training · 2025</a></td></tr>
+</table></div></section>
+
+<!-- 3 -->
+<section id="s3"><h3>3 · Paperwork <small>filed by the broker on the exchange portal (NSE ENIT / BSE)</small></h3><div class="sx"><table>
+<tr><th>#</th><th>Document</th><th>Note</th><th>Source</th></tr>
+<tr><td class="n">1</td><td>Undertaking by the applicant AP</td><td>Willing to act as AP and follow all rules</td><td class="src" rowspan="8"><a href="https://www.nseindia.in/static/trade/authorised-for-membership" target="_blank">NSE AP page</a></td></tr>
+<tr><td class="n">2</td><td>AP – Trading Member agreement in the exchange format</td><td>Every page signed by the broker and by the AP (all partners / directors). Must cover scope of work, responsibilities, confidentiality, commission sharing, termination.</td></tr>
+<tr><td class="n">3</td><td>PAN card</td><td>Of the individual / all partners / directors</td></tr>
+<tr><td class="n">4</td><td>Date-of-birth proof</td><td>—</td></tr>
+<tr><td class="n">5</td><td>Residence and office address proof</td><td>Full address, valid email and mobile (email / mobile must not belong to any other AP or client)</td></tr>
+<tr><td class="n">6</td><td>Education proof (minimum 10th)</td><td>Name-change cases: notarised affidavit</td></tr>
+<tr><td class="n">7</td><td>Firm documents</td><td>Partner / director and shareholding annexure certified by CA / CS; LLP deed + COI; company MoA + COI</td></tr>
+<tr><td class="n">8</td><td>True-copy certification</td><td>Every upload certified by the broker's proprietor / partner / director, or a CA / CS / Advocate</td></tr>
+<tr><td class="n">9</td><td>Enhanced due diligence by the broker</td><td>In-person verification or site visit, PAN validation, background check, checks against SEBI / exchange debarred lists</td><td class="src"><a href="https://archives.nseindia.com/content/circulars/COMP56947.pdf" target="_blank">NSE/COMP/56947</a></td></tr>
+<tr><td class="n">10</td><td>Cancellation</td><td>Request letter on AP letterhead to the broker. Death: death certificate. Untraceable AP: termination notice + proof of delivery. Disciplinary: press release, police complaint, client intimation, investor alert.</td><td class="src"><a href="https://www.nseindia.in/static/trade/authorised-for-membership" target="_blank">NSE AP page</a></td></tr>
+</table></div></section>
+
+<!-- 4 -->
+<section id="s4"><h3>4 · Fees <small>charged by the exchange to the broker; plus 18% GST</small></h3><div class="sx"><table>
+<tr><th>Charge</th><th>NSE</th><th>BSE</th><th>Source</th></tr>
+<tr><td><b>Registration</b> - Cash, F&amp;O, Currency, Debt</td><td><b>₹5,000</b> per segment</td><td><b>₹4,000</b> per segment</td><td class="src"><a href="https://www.nseindia.in/static/trade/authorised-for-membership" target="_blank">NSE AP page</a> · <a href="https://teamleaseregtech.com/updates/article/25234/bse-notified-regarding-the-revision-in-fees-for-authorised-person/" target="_blank">BSE 20230727-31</a></td></tr>
+<tr><td><b>Registration</b> - Commodity &amp; EGR</td><td><b>₹500</b> per segment</td><td>—</td><td class="src"><a href="https://www.nseindia.in/static/trade/authorised-for-membership" target="_blank">NSE AP page</a></td></tr>
+<tr><td><b>Cancellation</b></td><td><b>Nil</b> (from 01-07-2023)</td><td><b>₹1,000</b> per segment</td><td class="src"><a href="https://archives.nseindia.com/content/circulars/COMP56947.pdf" target="_blank">NSE/COMP/56947</a> · <a href="https://teamleaseregtech.com/updates/article/25234/bse-notified-regarding-the-revision-in-fees-for-authorised-person/" target="_blank">BSE 20230727-31</a></td></tr>
+<tr><td><b>Annual Maintenance Charge (AMC)</b></td><td><b>₹5,000</b> for all segments</td><td><b>₹4,000</b> for all segments</td><td class="src"><a href="https://nsearchives.nseindia.com/content/circulars/COMP60859.pdf" target="_blank">NSE/COMP/60859</a> · <a href="https://www.bseindia.com/markets/MarketInfo/DispNewNoticesCirculars.aspx?page=20250122-7" target="_blank">BSE 20250122-7</a></td></tr>
+<tr><td><b>When AMC is levied</b></td><td colspan="2">On every AP registered as on <b>31 March</b>, billed for the next financial year (from FY 2024-25). BSE: not refunded even if the AP is cancelled during the year.</td><td class="src"><a href="https://nsearchives.nseindia.com/content/circulars/COMP60859.pdf" target="_blank">NSE/COMP/60859</a> · <a href="https://teamleaseregtech.com/updates/article/38843/bse-issued-a-notification-regarding-annual-maintenance-charges-amc-tow/" target="_blank">BSE 22-01-2025</a></td></tr>
+</table></div><div class="note">Brokers usually recover these from the AP under the AP agreement. The AP must not recover any fee or brokerage from clients (see Mandatory Rules #3).</div></section>
+
+<!-- 5 -->
+<section id="s5"><h3>5 · Mandatory Rules <small>must be followed every day</small></h3><div class="sx"><table>
+<tr><th>#</th><th>Rule</th><th>What it means in practice</th><th>Source</th></tr>
+<tr><td class="n">1</td><td><b>No client money or shares in the AP's name</b></td><td>All receipts and payments of funds and securities only in the broker's name / account. Exchanges check the AP's bank and demat statements.</td><td class="src"><a href="https://www.nseindia.in/static/trade/authorised-for-membership" target="_blank">NSE AP page</a> · <a href="https://archives.nseindia.com/content/circulars/COMP56947.pdf" target="_blank">NSE/COMP/56947</a></td></tr>
+<tr><td class="n">2</td><td><b>Clients belong to the broker</b></td><td>Every client is registered directly with the trading member. Contract notes and fund / securities statements come only from the broker; the AP may only help procure them, and must not issue any document in its own name.</td><td class="src"><a href="https://taxguru.in/sebi/sebi-market-access-authorised-persons.html" target="_blank">SEBI 06-11-2009</a></td></tr>
+<tr><td class="n">3</td><td><b>Earnings only from the broker</b></td><td>Fees, commission, salary - only from the trading member. Nothing may be charged to clients.</td><td class="src"><a href="https://www.nseindia.in/static/trade/authorised-for-membership" target="_blank">NSE AP page</a></td></tr>
+<tr><td class="n">4</td><td><b>Orders recorded</b></td><td>Voice recording (or equivalent) of client orders. Trades only from an approved AP terminal, and in line with the number of clients mapped to the AP.</td><td class="src"><a href="https://archives.nseindia.com/content/circulars/COMP56947.pdf" target="_blank">NSE/COMP/56947</a></td></tr>
+<tr><td class="n">5</td><td><b>Terminals</b></td><td>No trades in 6 months = deactivate immediately. Operated only by approved, certified users. Terminal details must match what is reported to the exchange.</td><td class="src"><a href="https://archives.nseindia.com/content/circulars/COMP56947.pdf" target="_blank">NSE/COMP/56947</a></td></tr>
+<tr><td class="n">6</td><td><b>Own contact details stay separate</b></td><td>The AP's email / mobile must never be recorded against any client (UCC). A breach is a Category A (termination) violation.</td><td class="src"><a href="https://nsearchives.nseindia.com/content/circulars/COMP70751.pdf" target="_blank">NSE/INSP/70751 · 10-10-2025</a></td></tr>
+<tr><td class="n">7</td><td><b>No association with unregistered "finfluencers"</b></td><td>No money dealings, client referrals or IT links with anyone giving securities advice / return claims without SEBI registration. Applies to brokers and their agents, including APs (in force 29-08-2024; existing ties to be ended within 3 months of the October 2024 circular).</td><td class="src"><a href="https://www.businesstoday.in/personal-finance/investment/story/sebi-tweaks-regulations-for-finfluencers-removes-content-of-over-15000-unregulated-entities-443789-2024-08-31" target="_blank">SEBI regs 29-08-2024</a> · <a href="https://www.moneylife.in/article/sebi-asks-regulated-entities-to-cut-off-association-with-finfluencers-in-3-months/75451.html" target="_blank">SEBI Oct-2024</a></td></tr>
+<tr><td class="n">8</td><td><b>Advertisements</b></td><td>No solicitation advertisement without exchange approval, taken through the broker.</td><td class="src"><a href="https://archives.nseindia.com/content/circulars/COMP56947.pdf" target="_blank">NSE/COMP/56947</a></td></tr>
+<tr><td class="n">9</td><td><b>Complaints</b></td><td>Complaints by and against the AP must be handled and recorded. Assured-return / unauthorised-scheme incidents are reported to the exchange within 2 working days.</td><td class="src"><a href="https://archives.nseindia.com/content/circulars/COMP56947.pdf" target="_blank">NSE/COMP/56947</a></td></tr>
+<tr><td class="n">10</td><td><b>Records</b></td><td>Kept confidential and secure with backup. Inspection evidence kept at least 3 years.</td><td class="src"><a href="https://archives.nseindia.com/content/circulars/COMP56947.pdf" target="_blank">NSE/COMP/56947</a> · <a href="https://anmi.in/upload/journal_pdf/1758547962ANMI%20August%20Journal%20(1).pdf" target="_blank">NSE on 63628</a></td></tr>
+<tr><td class="n">11</td><td><b>Other business kept apart</b></td><td>Any non-broking activity at the AP office (e.g. insurance, restaurant) must be segregated and clearly demarcated.</td><td class="src"><a href="https://archives.nseindia.com/content/circulars/COMP56947.pdf" target="_blank">NSE/COMP/56947</a></td></tr>
+<tr><td class="n">12</td><td><b>Changing office location</b></td><td>Inform all mapped clients at least <b>30 days</b> before; put up the notice board and certificates at the new place immediately; broker reports the new location and terminals to the exchange.</td><td class="src"><a href="https://archives.nseindia.com/content/circulars/COMP56947.pdf" target="_blank">NSE/COMP/56947</a></td></tr>
+<tr><td class="n">13</td><td><b>Changes in AP details</b></td><td>Changes to contact details or partners / directors must be reported correctly and on time through the broker (Category B if missed).</td><td class="src"><a href="https://nsearchives.nseindia.com/content/circulars/COMP70751.pdf" target="_blank">NSE/INSP/70751</a></td></tr>
+</table></div></section>
+
+<!-- 6 -->
+<section id="s6"><h3>6 · Dos &amp; Don'ts</h3><div class="two">
+<div class="do"><h4>✓ Do</h4><table>
+<tr><td class="n">1</td><td>Get every client registered directly with SSJ Finance (the broker)</td><td class="src">SEBI 2009</td></tr>
+<tr><td class="n">2</td><td>Route every rupee and share through the broker's account only</td><td class="src">NSE AP page</td></tr>
+<tr><td class="n">3</td><td>Take orders only on recorded lines / from the approved terminal</td><td class="src">NSE/COMP/56947</td></tr>
+<tr><td class="n">4</td><td>Keep the broker's notice board, SEBI certificate, exchange letter and grievance details on display</td><td class="src">NSE/COMP/56947</td></tr>
+<tr><td class="n">5</td><td>Help clients pledge shares to the broker for margin (not transfer to you)</td><td class="src">NSE WRO training</td></tr>
+<tr><td class="n">6</td><td>Keep certification (NISM / NCFM) of terminal users valid</td><td class="src">NSE WRO training</td></tr>
+<tr><td class="n">7</td><td>Keep records secure with backup; co-operate fully with inspections</td><td class="src">NSE/COMP/56947</td></tr>
+<tr><td class="n">8</td><td>Report any change of address, phone, email, partners promptly via the broker</td><td class="src">NSE/INSP/70751</td></tr>
+<tr><td class="n">9</td><td>Give 30 days' notice to clients before moving office</td><td class="src">NSE/COMP/56947</td></tr>
+<tr><td class="n">10</td><td>Keep other businesses physically and in records separate from broking</td><td class="src">NSE/COMP/56947</td></tr>
+</table></div>
+<div class="dont"><h4>✕ Don't</h4><table>
+<tr><td class="n">1</td><td>Receive or pay money / shares in your own name or account - not even "for convenience"</td><td class="src">SEBI 2009 · Cat A</td></tr>
+<tr><td class="n">2</td><td>Deal in cash with clients</td><td class="src">NSE/COMP/56947 · Cat A</td></tr>
+<tr><td class="n">3</td><td>Promise fixed / assured returns or pay clients fixed periodic amounts</td><td class="src">NSE/INSP/70751 · Cat A</td></tr>
+<tr><td class="n">4</td><td>Take deposits, run chit funds, dabba / paper trading or any fund-based scheme</td><td class="src">NSE/COMP/56947 · Cat A</td></tr>
+<tr><td class="n">5</td><td>Ask clients for authority to trade on their behalf</td><td class="src">NSE/INSP/70751 · Cat A</td></tr>
+<tr><td class="n">6</td><td>Issue contract notes, fund statements or margin statements yourself</td><td class="src">NSE/COMP/56947 · Cat A</td></tr>
+<tr><td class="n">7</td><td>Put your own mobile / email in a client's account details</td><td class="src">NSE/INSP/70751 · Cat A</td></tr>
+<tr><td class="n">8</td><td>Charge clients any brokerage or fee</td><td class="src">NSE AP page</td></tr>
+<tr><td class="n">9</td><td>Work with another broker / AP on the same exchange, or any unregistered intermediary or finfluencer</td><td class="src">NSE/COMP/56947 · SEBI 2024</td></tr>
+<tr><td class="n">10</td><td>Offer gifts / incentives to open accounts, or advertise without approval</td><td class="src">NSE/INSP/70751 · Cat B</td></tr>
+<tr><td class="n">11</td><td>Use words like "Advisory", "Wealth", "Portfolio" in your name (see section 10)</td><td class="src">NSE/COMP/55716</td></tr>
+</table></div></div></section>
+
+<!-- 7 -->
+<section id="s7"><h3>7 · Display At The AP Office</h3><div class="sx"><table>
+<tr><th>#</th><th>Must be displayed</th><th>If missing</th><th>Source</th></tr>
+<tr><td class="n">1</td><td>Broker's notice board with the prescribed details</td><td><span class="b a">Cat C</span> advisory → warning</td><td class="src"><a href="https://archives.nseindia.com/content/circulars/COMP56947.pdf" target="_blank">NSE/COMP/56947</a></td></tr>
+<tr><td class="n">2</td><td>Broker's SEBI registration certificate and the exchange's AP registration letter</td><td><span class="b a">Cat C</span></td><td class="src"><a href="https://nsearchives.nseindia.com/content/circulars/COMP70751.pdf" target="_blank">NSE/INSP/70751</a></td></tr>
+<tr><td class="n">3</td><td>Grievance redressal details (broker, exchange, SEBI SCORES) as per SEBI CIR/MIRSD/3/2014</td><td><span class="b a">Cat C</span></td><td class="src"><a href="https://archives.nseindia.com/content/circulars/COMP56947.pdf" target="_blank">NSE/COMP/56947</a></td></tr>
+</table></div></section>
+
+<!-- 8 -->
+<section id="s8"><h3>8 · Inspection &amp; Audit <small>done by the broker, reported to the exchange</small></h3><div class="sx"><table>
+<tr><th>AP group (by volume / turnover)</th><th>Inspected</th><th>Source</th></tr>
+<tr><td>Top 50% of APs</td><td><b>Once a year</b></td><td class="src" rowspan="3"><a href="https://archives.nseindia.com/content/circulars/COMP56947.pdf" target="_blank">NSE/COMP/56947</a> (from FY 2024-25, all registered APs)</td></tr>
+<tr><td>Next 30%</td><td><b>Once in 18 months</b></td></tr>
+<tr><td>Remaining 20%</td><td><b>Once in 2 years</b></td></tr>
+<tr><td colspan="2">Broker also does <b>surprise</b> inspections and takes regular <b>client feedback</b>. Scope and method follow the joint exchanges' framework; results are filed on NSE ENIT (Compliance → Authorised Person → Inspection of Authorised Person New).</td><td class="src"><a href="https://nsearchives.nseindia.com/web/sites/default/files/inline-files/COMP63628.pdf" target="_blank">NSE/COMP/63628 · 28-08-2024</a> · <a href="https://www.teamleaseregtech.com/updates/article/38311/nse-issued-framework-for-supervision-of-authorised-persons-aps-branche/" target="_blank">NSE 03-01-2025</a></td></tr>
+<tr><td colspan="2">Exchange asked members to have APs (registered on 28-02-2025) inspected by <b>exchange-empanelled internal auditors</b>, reports by 30-09-2025; audit evidence (visit dates, auditor, proofs) kept at least 3 years.</td><td class="src"><a href="https://anmi.in/upload/journal_pdf/1758547962ANMI%20August%20Journal%20(1).pdf" target="_blank">ANMI query on 63628</a></td></tr>
+</table></div>
+<div class="sx"><table>
+<tr><th>What the inspector checks</th><th>Source</th></tr>
+<tr><td>AP bank and demat statements (no client fund / share movement), no cash dealings, no deposit / chit / assured-return schemes</td><td class="src" rowspan="4"><a href="https://archives.nseindia.com/content/circulars/COMP56947.pdf" target="_blank">NSE/COMP/56947</a></td></tr>
+<tr><td>Terminals vs exchange records, certified users, voice recording</td></tr>
+<tr><td>Notice board, certificates, grievance display; office, equipment and staff</td></tr>
+<tr><td>Complaints register, records and backups, segregation of other business</td></tr>
+</table></div></section>
+
+<!-- 9 -->
+<section id="s9"><h3>9 · Penalties <small>indicative actions the broker must take after an inspection</small></h3><div class="sx"><table>
+<tr><th>Grade</th><th>First time</th><th>Repeat</th><th>Typical violations</th><th>Source</th></tr>
+<tr><td><span class="b r">Category A</span></td><td colspan="2"><b>Termination</b> on disciplinary grounds, clients informed, AP's dues withheld, public notice; police complaint for fund / cash / deposit / dabba cases</td><td>Clients not with broker · fund / share movement with clients · fixed payments to clients · cash dealing · deposits / dabba / paper trading · unregistered intermediary · assured returns · trading authority from clients · issuing contract notes / statements · AP mobile / email in client UCC</td><td class="src" rowspan="3"><a href="https://nsearchives.nseindia.com/content/circulars/COMP70751.pdf" target="_blank">NSE/INSP/70751 · 10-10-2025</a></td></tr>
+<tr><td><span class="b a">Category B</span></td><td>Warning letter</td><td>Termination</td><td>Account-opening incentives · advertisement off-code · terminal mismatch · uncertified users · no voice recording · dealing with another broker / AP · poor infrastructure · no segregation · changes not reported</td></tr>
+<tr><td><span class="b n">Category C</span></td><td>Advisory letter</td><td>Warning letter</td><td>Notice board / certificates / grievance details not displayed · records not secured / backed up · display not put up at new location</td></tr>
+</table></div><div class="note">The broker must go beyond these indicative actions where the seriousness warrants it, because it is accountable for the AP's acts.</div></section>
+
+<!-- 10 -->
+<section id="s10"><h3>10 · Words Not Allowed In The AP's Name <small>unless separately registered with SEBI for that role</small></h3>
+<div class="words"><span>Adviser / Advisor</span><span>Advisory Services</span><span>Asset</span><span>Asset Advisory</span><span>Asset Management</span><span>Asset Manager</span><span>Capital Adviser</span><span>Capital Management</span><span>Investment Advisor</span><span>Mutual Funds</span><span>Portfolio</span><span>Portfolio Advisory</span><span>Portfolio Management</span><span>Portfolio Manager</span><span>Prime Wealth</span><span>Wealth</span><span>Wealth Advisor</span><span>Wealth Advisory</span><span>Wealth Care</span><span>Financial Planner</span><span>Wealth Planner</span><span>… 61 words in all</span></div>
+<div class="note">The name must reflect the registration actually held and must not suggest a role the entity is not registered for. Source: <a href="https://nsearchives.nseindia.com/web/sites/default/files/inline-files/COMP55716.pdf" target="_blank">NSE/COMP/55716 · 22-02-2023</a> (full list), follow-ups <a href="https://nsearchives.nseindia.com/content/circulars/COMP61367.pdf" target="_blank">NSE/COMP/61367</a> and <a href="https://nsearchives.nseindia.com/web/sites/default/files/inline-files/COMP62672.pdf" target="_blank">NSE/COMP/62672</a>.</div></section>
+
+<!-- 11 -->
+<section id="s11"><h3>11 · Self-Check <small>tick yearly - kept on this device only</small></h3>
+<div class="bar"><label>Year <select id="ckY"></select></label><div class="prog"><i id="ckP" style="width:0"></i></div><b id="ckN">0 / 0</b><button type="button" onclick="window.print()">🖨 Print</button></div>
+<div class="sx"><table class="chk" id="ckT"><tr><th></th><th>Check</th><th>Section</th></tr></table></div></section>
+
+<!-- 12 -->
+<section id="s12"><h3>12 · Circular Register</h3><div class="sx"><table>
+<tr><th>Date</th><th>Issuer · Reference</th><th>Subject</th></tr>
+<tr><td>07-01-2026</td><td>SEBI · LAD-NRO/GN/2026/291</td><td><a href="https://www.in.kpmg.com/taxflashnews/KPMG-Flash-News-SEBI-Notifies-Stock-Brokers-Regulations-2026-and-modification-of-Technical-Glitch-Framework.pdf" target="_blank">SEBI (Stock Brokers) Regulations, 2026</a></td></tr>
+<tr><td>10-10-2025</td><td>NSE · NSE/INSP/70751</td><td><a href="https://nsearchives.nseindia.com/content/circulars/COMP70751.pdf" target="_blank">List of violations and disciplinary action on APs</a></td></tr>
+<tr><td>10-10-2025</td><td>NSE · NSE/COMP/70748</td><td>Bulk upload of AP cancellation requests</td></tr>
+<tr><td>17-06-2025</td><td>SEBI · MIRSD-PoD/P/CIR/2025/90</td><td><a href="https://www.cse-india.com/upload/upload/1750158789381.pdf" target="_blank">Master Circular for Stock Brokers (AP framework chapter)</a></td></tr>
+<tr><td>22-01-2025</td><td>BSE · 20250122-7</td><td><a href="https://www.bseindia.com/markets/MarketInfo/DispNewNoticesCirculars.aspx?page=20250122-7" target="_blank">AMC towards APs (₹4,000 + GST)</a></td></tr>
+<tr><td>Oct-2024</td><td>SEBI</td><td><a href="https://www.moneylife.in/article/sebi-asks-regulated-entities-to-cut-off-association-with-finfluencers-in-3-months/75451.html" target="_blank">End association with unregistered finfluencers within 3 months</a></td></tr>
+<tr><td>29-08-2024</td><td>SEBI · Intermediaries (Amendment) Regs 2024</td><td><a href="https://www.businesstoday.in/personal-finance/investment/story/sebi-tweaks-regulations-for-finfluencers-removes-content-of-over-15000-unregulated-entities-443789-2024-08-31" target="_blank">No association of regulated persons / agents with unregistered advisers</a></td></tr>
+<tr><td>28-08-2024</td><td>NSE · NSE/COMP/63628</td><td><a href="https://nsearchives.nseindia.com/web/sites/default/files/inline-files/COMP63628.pdf" target="_blank">Framework for supervision of APs &amp; branches</a></td></tr>
+<tr><td>28-06-2024</td><td>NSE · NSE/COMP/62672</td><td><a href="https://nsearchives.nseindia.com/web/sites/default/files/inline-files/COMP62672.pdf" target="_blank">Restricted words in names</a></td></tr>
+<tr><td>04-03-2024</td><td>BSE · 20240304-9</td><td><a href="https://www.teamleaseregtech.com/updates/article/30288/bse-issued-a-notification-regarding-annual-maintenance-charges-towards/" target="_blank">AMC towards APs</a></td></tr>
+<tr><td>26-02-2024</td><td>NSE · NSE/COMP/60859</td><td><a href="https://nsearchives.nseindia.com/content/circulars/COMP60859.pdf" target="_blank">AMC towards APs (₹5,000 + GST)</a></td></tr>
+<tr><td>18-09-2023</td><td>NSE · NSE/COMP/58438</td><td>Market access through APs</td></tr>
+<tr><td>27-07-2023</td><td>BSE · 20230727-31</td><td><a href="https://teamleaseregtech.com/updates/article/25234/bse-notified-regarding-the-revision-in-fees-for-authorised-person/" target="_blank">Revised AP fees from 16-08-2023</a></td></tr>
+<tr><td>02-06-2023</td><td>NSE · NSE/COMP/56947</td><td><a href="https://archives.nseindia.com/content/circulars/COMP56947.pdf" target="_blank">Market access through APs - fees, due diligence, terminals, inspection, display</a></td></tr>
+<tr><td>22-02-2023</td><td>NSE · NSE/COMP/55716</td><td><a href="https://nsearchives.nseindia.com/web/sites/default/files/inline-files/COMP55716.pdf" target="_blank">Restriction on words in names (list of 61)</a></td></tr>
+<tr><td>03-09-2021</td><td>NSE · NSE/COMP/49509</td><td>Reporting of clients mapped to APs</td></tr>
+<tr><td>09-11-2009</td><td>NSE · NSE/MEMB/13429</td><td><a href="https://www.nseindia.in/static/trade/authorised-for-membership" target="_blank">Market access through APs (NSE adoption)</a></td></tr>
+<tr><td>06-11-2009</td><td>SEBI · MIRSD/DR-1/Cir-16/09</td><td><a href="https://taxguru.in/sebi/sebi-market-access-authorised-persons.html" target="_blank">Market access through Authorised Persons (base framework)</a></td></tr>
+</table></div><div class="note">Rules change often. Before acting on a point, open its circular and check the broker's latest compliance note. This page is a working summary for internal use, not legal advice.</div></section>
+
+</div>
+<script>
+/* yearly self-check, saved on this device only (jc_ap_chk) */
+(function(){
+  const Q=[['Every client registered directly with the broker; none outside the broker\'s KYC','5'],['No client money / shares received or paid in my name or account this year (bank + demat statements checked)','5'],
+  ['No cash dealings; no deposits, chit, dabba or assured-return schemes','6'],['No brokerage or fee taken from any client','5'],['All client orders voice-recorded; trades only from the approved terminal','5'],
+  ['Terminals with no trades for 6 months deactivated; users certified (NISM / NCFM)','5'],['My mobile / email not in any client\'s account details','5'],['No tie-up / referral with any unregistered adviser or finfluencer','5'],
+  ['No advertisement without exchange approval via the broker','5'],['Broker notice board, SEBI certificate, exchange letter and grievance details displayed','7'],
+  ['Complaints register up to date; records secure with backup','5'],['Other businesses (insurance, restaurant) separated from broking','5'],['Name / letterhead free of restricted words (Advisory, Wealth, Portfolio...)','10'],
+  ['Changes in address / phone / email / partners reported via the broker','5'],['Broker inspection of this AP done and observations closed','8'],['AMC for the year paid through the broker (NSE / BSE)','4']];
+  const fy=()=>{ const d=new Date(Date.now()+19800000), y=d.getUTCFullYear(), m=d.getUTCMonth(); const s=m>=3?y:y-1; return s+'-'+String(s+1).slice(2); };
+  let S={}; try{ S=JSON.parse(localStorage.getItem('jc_ap_chk')||'{}'); }catch(e){}
+  const sel=document.getElementById('ckY'), cur=fy(), ys=[...new Set([cur].concat(Object.keys(S)))].sort().reverse();
+  sel.innerHTML=ys.map(y=>'<option'+(y===cur?' selected':'')+'>FY '+y+'</option>').join('');
+  const T=document.getElementById('ckT');
+  function paint(){ const y=sel.value.replace('FY ',''), A=S[y]||{}; let n=0;
+    T.innerHTML='<tr><th></th><th>Check</th><th>Section</th></tr>'+Q.map((q,i)=>{ const on=!!A[i]; if(on) n++; return '<tr class="'+(on?'ok':'')+'"><td><input type="checkbox" data-i="'+i+'"'+(on?' checked':'')+'></td><td>'+q[0]+(on&&A[i].t?' <small style="color:#677489">· ticked '+A[i].t+'</small>':'')+'</td><td><a href="#s'+q[1]+'">§'+q[1]+'</a></td></tr>'; }).join('');
+    document.getElementById('ckN').textContent=n+' / '+Q.length; document.getElementById('ckP').style.width=(n/Q.length*100)+'%'; }
+  T.addEventListener('change',e=>{ const i=e.target.dataset.i; if(i==null) return; const y=sel.value.replace('FY ',''); S[y]=S[y]||{}; if(e.target.checked){ const d=new Date(Date.now()+19800000).toISOString(); S[y][i]={t:d.slice(8,10)+'-'+d.slice(5,7)+'-'+d.slice(0,4)}; } else delete S[y][i]; try{ localStorage.setItem('jc_ap_chk',JSON.stringify(S)); }catch(x){} paint(); });
+  sel.onchange=paint; paint();
+})();
+</script>
+<script src="appbar.js?v=10"></script>
+</body></html>
