@@ -1,5 +1,6 @@
 | Date (IST) | Change |
 |---|---|
+| 2026-11-30s | Page tabs in corporate colours (navy, teal, steel, burgundy, slate, forest, plum, bronze) with white text; current page in gold. |
 | 2026-11-30r | Portfolio Audit no longer hangs: the Trade Quality Audit (price history of every traded stock) runs only when its section is opened, 6 stocks at a time with progress. |
 | 2026-11-30q | Floating Calls panel stays below the header (scrolls inside when long). |
 | 2026-11-30p | Macro dashboard: live / clock / closing-in chips in one small line under the indices (slimmer header). |
