@@ -1,5 +1,6 @@
 | Date (IST) | Change |
 |---|---|
+| 2026-11-30z2 | Ticker labels shortened (details in the hover note). |
 | 2026-11-30z | Portfolio: 3 live tickers beside 'What The Client Is Worth Today' - Best Today, Worst Today, Alerts (near cost: lifting off / slipping below; Watchlist triggers: HNT, Big Fish, Tail Fish, O=L, O=H, volume breakouts, 1M / 52W highs-lows, index-mover calls, daily call) for the client(s) shown. Tap a stock: live calls (entry, SL, T1, T2, status now) on top of the stock view. |
 | 2026-11-30y | Portfolio Audit opens at once when the data has not changed (result kept on this device; ⟳ Refresh re-checks). |
 | 2026-11-30x | Watchlist: HNT tracker table built only when its section is open, latest 150 calls (Show all button) - the page drops from ~43,000 to ~8,000 elements. |

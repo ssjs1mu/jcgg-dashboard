@@ -87,7 +87,7 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
 .tkx{flex:1 1 380px;min-width:300px;display:flex;flex-direction:column;gap:4px;justify-content:center;border:1px solid var(--line);border-radius:10px;padding:5px 7px;background:#FBFAF3}
 .tkx.full{margin:0 0 8px}
 .tkr{display:flex;align-items:center;gap:6px;min-width:0;height:24px;border-radius:6px;padding:0 0 0 0;overflow:hidden}
-.tkr .tkl{flex:0 0 auto;font:800 10.5px Inter,sans-serif;color:#fff;padding:3px 8px;border-radius:5px;white-space:nowrap;min-width:92px;text-align:center}
+.tkr .tkl{flex:0 0 auto;font:800 10.5px Inter,sans-serif;color:#fff;padding:3px 8px;border-radius:5px;white-space:nowrap;min-width:84px;text-align:center;cursor:help}
 .tkr.b .tkl{background:#1E5631}.tkr.w .tkl{background:#7A2E3A}.tkr.a .tkl{background:#1F3F63}
 .tkr.b{background:#EEF6EF}.tkr.w{background:#F8EDEE}.tkr.a{background:#EDF2F8}
 .tkv{flex:1;min-width:0;overflow:hidden;white-space:nowrap;mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 12px),transparent)}
@@ -132,7 +132,7 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
  <details class="pan" id="rates"><summary>⚙ Brokerage, Charges &amp; Interest (Per Client)</summary><div class="in" id="ratesIn"></div></details>
  <div class="note">Uploads are kept in this browser and a copy (client codes only, no personal details) is saved to Google Drive by type and client code. Intraday = the part of a client's buys and sells in the same symbol on the same day that offsets; the rest is delivery. Net rate includes brokerage and all charges (buy: rate + charges, sell: rate − charges). Holding cost = interest on the net cost of each delivery lot from T+1 to today (open) or to the sale date (closed). Prices: live during market hours, last close otherwise.</div>
 </div>
-<script src="pf-core.js?v=156"></script>
+<script src="pf-core.js?v=157"></script>
 <script>
 'use strict';
 /* header index strip: shared appbar.js (fills #tk) */
@@ -234,9 +234,9 @@ const tkTag=F=>F&&F.T.length?F.T.slice(0,3).map(t=>`<i class="tg ${t[1]}">${esc(
 function tkItem(a,mode){ const d=`<b class="${a.day>=0?'up':'dn'}">${a.day>=0?'▲':'▼'}${Math.abs(a.day).toFixed(2)}%</b>`, rt=a.ret!=null?`<small class="${a.ret>=0?'up':'dn'}">P&amp;L ${a.ret>=0?'+':''}${a.ret.toFixed(1)}%</small>`:'';
   return `<a class="ti" data-tks="${esc(a.sym)}" title="${esc(a.sym)} · LTP ${fx(a.p)} · avg cost ${fx(a.ac)} · tap for live calls"><span>${esc(a.sym)}</span> ${fx(a.p)} ${d} ${rt}${mode==='al'&&a.w?` <i class="tg ${a.w[1]}">${a.w[0]}</i>`:''}${tkTag(a.F)}</a>`; }
 let TKSIG='', TKEL=null; const TKOFF={b:0,w:0,a:0};
-function tkPaint(force){ const D=tkData(); if(!D) return; const L=[['b','🏆 Best Today',D.best,'No holding up today'],['w','📉 Worst Today',D.worst,'No holding down today'],['a','🔔 Alerts · Near Cost & Triggers',D.al,'No holding near cost or on a trigger']];
+function tkPaint(force){ const D=tkData(); if(!D) return; const L=[['b','🏆 Best Today',D.best,'No holding up today'],['w','📉 Worst Today',D.worst,'No holding down today'],['a','🔔 Alerts',D.al,'No holding near cost or on a trigger']];
   const html=L.map(([k,lab,arr,none])=>{ const it=arr.map(a=>tkItem(a,k==='a'?'al':'')).join('<span class="sep">•</span>');
-    return `<div class="tkr ${k}"><span class="tkl">${lab}</span><div class="tkv"><div class="tkm" data-k="${k}">${arr.length?it+'<span class="sep">•</span>'+it+'<span class="sep">•</span>':'<span class="mu">'+none+'</span>'}</div></div></div>`; }).join('');
+    return `<div class="tkr ${k}"><span class="tkl" title="${k==='b'?'Holdings up most today':k==='w'?'Holdings down most today':'Within 3% of average cost (lifting off / slipping below) and holdings on a Watchlist trigger or live call'} - tap a stock for its live calls">${lab}</span><div class="tkv"><div class="tkm" data-k="${k}">${arr.length?it+'<span class="sep">•</span>'+it+'<span class="sep">•</span>':'<span class="mu">'+none+'</span>'}</div></div></div>`; }).join('');
   if(!TKEL){ TKEL=document.createElement('div'); TKEL.id='pfTk'; TKEL.className='tkx'; }
   if(force||html!==TKSIG){ TKSIG=html; TKEL.innerHTML=html; } }
 function tkMount(){ tkPaint(); const rw=document.querySelector('.nws .rw'); if(rw){ if(TKEL.parentNode!==rw) rw.appendChild(TKEL); TKEL.classList.remove('full'); return; }
