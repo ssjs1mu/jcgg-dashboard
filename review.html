@@ -74,7 +74,7 @@ textarea.aurm{width:100%;min-width:140px;font:12px Inter,sans-serif;border:1px s
 </details>
 <div id="pop"><div class="pw"><div class="ph"><b id="pt"></b><button type="button" id="px">✕ Close</button></div><div class="pb" id="pb"></div></div></div>
 <script src="review.js?v=2"></script>
-<script src="pf-core.js?v=154"></script>
+<script src="pf-core.js?v=155"></script>
 <script>
 const $=id=>document.getElementById(id);
 const BACKEND='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec';
@@ -117,7 +117,9 @@ function auPaint(){ if(typing()){ PEND=true; return; } auBtns(); const c=$('auC'
   document.querySelectorAll('#audit [data-cl]').forEach(b=>b.onclick=()=>{ const t=document.querySelector(`#audit textarea[data-k="${CSS.escape(b.dataset.cl)}"]`), v=t?t.value.trim():''; ANset(b.dataset.cl,Object.assign({cl:Date.now()},v?{rm:v,at:Date.now()}:{})); auPaint(); });
   document.querySelectorAll('#audit [data-ro]').forEach(b=>b.onclick=()=>{ const o=AN()[b.dataset.ro]||{}; delete o.cl; ANset(b.dataset.ro,o.rm?o:null); auPaint(); }); }
 function auRun(T){ try{ const sc=sessionStorage.getItem('jc_au_c'); if(sc!=null&&!$('auC').dataset.init){ $('auC').dataset.init=1; setTimeout(()=>{ if([...$('auC').options].some(o=>o.value===sc)){ $('auC').value=sc; AUALL=!sc; auPaint(); } },0); } }catch(e){}
-  try{ AU=PF.auditIssues(T.trades); const A=AN(), ks=new Set(AU.map(x=>x.k)); let ch=false; Object.keys(A).forEach(k=>{ if(!ks.has(k)){ delete A[k]; ch=true; } }); if(ch) PF.LS.set('jc_pf_audit',A); }catch(e){ $('audit').innerHTML='<div class="empty">Could not run the audit: '+esc(e.message)+'</div>'; return; }
+  /* the result is kept on this device with the data signature: opening the page again with unchanged data shows it at once (not synced - not a jc_pf_ key) */
+  try{ const sg=SIG||dataSig(), C=JSON.parse(localStorage.getItem('jc_au_cache')||'null'); if(C&&C.sig===sg&&C.day===PF.todayS()&&Array.isArray(C.AU)) AU=C.AU; else { AU=PF.auditIssues(T.trades); try{ localStorage.setItem('jc_au_cache',JSON.stringify({sig:sg,day:PF.todayS(),AU})); }catch(e){} } }catch(e){ AU=PF.auditIssues(T.trades); }
+  try{ const A=AN(), ks=new Set(AU.map(x=>x.k)); let ch=false; Object.keys(A).forEach(k=>{ if(!ks.has(k)){ delete A[k]; ch=true; } }); if(ch) PF.LS.set('jc_pf_audit',A); }catch(e){ $('audit').innerHTML='<div class="empty">Could not run the audit: '+esc(e.message)+'</div>'; return; }
   const cs=[...new Set(AU.map(x=>x.c))], sel=$('auC'), keep=sel.value; sel.innerHTML='<option value=""></option>'+cs.map(c=>`<option${c===keep?' selected':''}>${esc(c)}</option>`).join('');
   $('auA').onchange=auPaint; auPaint(); }
 /* client buttons: colour = area(s) with OPEN issues (Trade blue, Ledger amber, DP green; split colours = more than one); grey = only closed */
@@ -128,7 +130,7 @@ function auBtns(){ const A=AN(), ar=$('auA').value, sel=$('auC').value, by={};
   const cs=Object.keys(by).sort();
   $('auB').innerHTML=(cs.length?`<button class="aubt all${sel===''?' on':''}" data-c="">All (${cs.length})</button>`:'')+cs.map(c=>{ const o=by[c]; return `<button class="aubt${sel===c?' on':''}" data-c="${esc(c)}" style="background:${bg(o)}" title="${o.n} open${o.cl?' · '+o.cl+' closed':''} · ${[...o.ar].join(', ')||'only closed'}">${esc(c)}<b>${o.n||'✔'}</b></button>`; }).join('');
   $('auB').querySelectorAll('.aubt').forEach(b=>b.onclick=()=>{ $('auC').value=b.dataset.c; AUALL=!b.dataset.c; try{ sessionStorage.setItem('jc_au_c',b.dataset.c); }catch(e){} auPaint(); }); }
-async function auRefresh(){ const b=$('auR'); b.disabled=true; b.textContent='⟳ Checking…'; try{ auRun(await PF.loadTrades()); }catch(e){} b.disabled=false; b.textContent='⟳ Refresh'; }
+async function auRefresh(){ try{ localStorage.removeItem('jc_au_cache'); }catch(e){} SIG=null; const b=$('auR'); b.disabled=true; b.textContent='⟳ Checking…'; try{ auRun(await PF.loadTrades()); }catch(e){} b.disabled=false; b.textContent='⟳ Refresh'; }
 /* data signature (remarks / sync bookkeeping left out): a Drive update rebuilds the audit only when trades, ledger or DP really changed */
 const SIGX=/^jc_pf_(audit|drive|dstat|seen|sync|state_.*|dirty|tab|client)$/;
 const dataSig=()=>{ const o=[]; try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(!/^jc_pf_/.test(k)||SIGX.test(k)) continue; const v=localStorage.getItem(k)||''; o.push(k+':'+v.length+':'+v.slice(-48)); } }catch(e){} return o.sort().join('|'); };

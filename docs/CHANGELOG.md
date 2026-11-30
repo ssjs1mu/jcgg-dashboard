@@ -1,5 +1,6 @@
 | Date (IST) | Change |
 |---|---|
+| 2026-11-30y | Portfolio Audit opens at once when the data has not changed (result kept on this device; ⟳ Refresh re-checks). |
 | 2026-11-30x | Watchlist: HNT tracker table built only when its section is open, latest 150 calls (Show all button) - the page drops from ~43,000 to ~8,000 elements. |
 | 2026-11-30w | Portfolio: brokerage rates read from ledgers once per data change, not on every redraw. |
 | 2026-11-30v | Portfolio speed: the book is worked out once and reused until data changes (price ticks no longer redo 7,000+ trades); prices fetched 3 batches at a time, no overlapping refreshes, no redraw when nothing moved; Drive backup check skips the full hash when nothing changed. |
