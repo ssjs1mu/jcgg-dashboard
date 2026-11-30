@@ -29,7 +29,7 @@
    '#jcH .bml{display:flex;flex-direction:column;line-height:1.1}#jcH .bml em{font:900 11px Inter,Arial,sans-serif;font-style:normal;letter-spacing:.06em;color:var(--nc);text-shadow:0 1px 3px rgba(0,0,0,.6)}#jcH .bml small{font:700 9.5px Inter,Arial,sans-serif;color:#F3EFD6}'+
    '#jcH .bmf.z0{--nc:#ff4fa3;--gl:rgba(255,60,150,.45);background:linear-gradient(135deg,#5a0f2e,#a3125a 60%,#6a1040)}#jcH .bmf.z1{--nc:#ffa03c;--gl:rgba(255,150,40,.45);background:linear-gradient(135deg,#5a2a0f,#a8501a 60%,#703010)}#jcH .bmf.z2{--nc:#fff04d;--gl:rgba(255,235,60,.4);background:linear-gradient(135deg,#3a3a12,#6b6a1c 60%,#4a4a14)}#jcH .bmf.z3{--nc:#3dffb4;--gl:rgba(40,255,180,.45);background:linear-gradient(135deg,#0e4a3a,#12805f 60%,#0b5a45)}#jcH .bmf.z4{--nc:#1dffe6;--gl:rgba(30,255,230,.5);background:linear-gradient(135deg,#0b3f4a,#0f7f86 60%,#0a5560)}'+
    '#jcH .bmt{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}#jcH .bmc{display:flex;flex-direction:column;align-items:center;line-height:1.05;padding:2px 6px;border-radius:7px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.15)}#jcH .bmc i{font:700 8px Inter,sans-serif;font-style:normal;color:#EDE8C8}#jcH .bmc b{font:800 11px ui-monospace,Consolas,monospace}#jcH .bmc.g b{color:#9BE58A}#jcH .bmc.r b{color:#FF9C8E}'+
-   '#jcH .jcsrc{font:600 9px Inter,sans-serif;color:#D9D3A6}'+
+   '#jcH .jcsys{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:5px!important;margin:0!important;padding:0!important}#jcH .jcsys>*{font-size:9.5px!important;padding:1px 6px!important;margin:0!important;line-height:1.4!important;min-width:0!important;white-space:nowrap}#jcH #global-trend-badge{align-self:flex-start;font-size:10px!important;padding:1px 8px!important;margin:0!important}#jcH #global-trend-badge *{font-size:10px!important}'+'#jcH .jcsrc{font:600 9px Inter,sans-serif;color:#D9D3A6}'+
    /* neon tabs, one line */
    '#jcNav{grid-column:1/4;grid-row:2;display:flex;flex-wrap:nowrap;gap:7px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 5px}#jcNav::-webkit-scrollbar{display:none}#jcNav>a:first-child{margin-left:auto}'+
    '#jcNav a{flex:0 0 auto;border-radius:5px;padding:4px 11px;font:800 10.5px/1.2 "Segoe UI",Inter,sans-serif;letter-spacing:.3px;color:#10082a!important;text-decoration:none!important;white-space:nowrap;border:0;background:linear-gradient(180deg,var(--n1),var(--n2));box-shadow:0 3px 0 var(--n3),0 0 9px color-mix(in srgb,var(--n1) 55%,transparent),inset 0 1px 0 rgba(255,255,255,.65);transition:transform .12s,box-shadow .12s,filter .12s}'+
@@ -48,7 +48,7 @@
   var tk=old.querySelector('#tk'); if(tk){ hl.appendChild(tk); } else { tk=document.createElement('div'); tk.id='tk'; hl.appendChild(tk); }
   /* keep the page's own live bits (status line, update notes, Macro dashboard's trend / live / clock / timer) - their ids stay the same */
   ['#st','#upd','#global-trend-badge'].forEach(function(q){ var e=old.querySelector(q); if(e){ e.classList.add('jcx'); hl.appendChild(e); } });
-  var sys=old.querySelector('.system-status'); if(sys){ sys.style.cssText='display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;transform:scale(.85);transform-origin:right center;margin:0'; hr.appendChild(sys); }
+  var sys=old.querySelector('.system-status'); if(sys){ sys.classList.add('jcsys'); hl.appendChild(sys); }
   old.parentNode.insertBefore(H,old); old.style.display='none';
   /* mood + barometer */
   var mood=H.querySelector('#jcMood'), bm=H.querySelector('#jcBm');
