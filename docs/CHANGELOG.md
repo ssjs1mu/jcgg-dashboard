@@ -1,5 +1,6 @@
 | Date (IST) | Change |
 |---|---|
+| 2026-11-30m | Watchlist tab row spans the full header width on laptops. |
 | 2026-11-30l | Watchlist header on laptops below 1240px: title on top, indices and barometer below, tabs scroll from the first one. |
 | 2026-11-30k | TV volume-boost button shows just the % so it fits the control bar. |
 | 2026-11-30j | Watchlist: TV buttons back in the TV's own control bar (top-right overlay removed); page tabs in one line as 3D fluorescent tiles; animated market-mood line. |
