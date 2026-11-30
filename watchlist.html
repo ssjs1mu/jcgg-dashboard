@@ -196,7 +196,7 @@ body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none
 .note b{color:#d8e2f0}
 #jcZ{position:fixed;right:56px;bottom:10px;z-index:99999;display:flex;gap:4px}
 #jcZ button{width:38px;height:38px;border-radius:50%;border:1px solid #2fd0ff;background:#0d5a73;color:#fff;font:700 15px/1 Inter,Arial,sans-serif!important;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4)}
-@media(max-width:1100px){.top{grid-template-columns:1fr auto}.top h1{grid-column:1/-1;grid-row:1}.hl{grid-column:1;grid-row:2}.hr{grid-column:2;grid-row:2}}
+@media(max-width:1100px){.top{grid-template-columns:auto 1fr}.top h1{grid-column:1/-1;grid-row:1}.hl{grid-column:1;grid-row:2}.hr{grid-column:2;grid-row:2}}
 @media(max-width:700px){.top{grid-template-columns:1fr}.top h1{font-size:34px}.hl,.hr{grid-column:1;grid-row:auto;align-items:center}.bmw,.tnav{grid-row:auto}.tnav{justify-content:center}.bar input{width:120px}.st{margin-left:0}}
 </style>
 <style id="jcFont">
@@ -1292,7 +1292,7 @@ new MutationObserver(()=>chDecorate()).observe(document.body,{childList:true,sub
   window.addEventListener('beforeunload',e=>{ if(popped()){ e.preventDefault(); e.returnValue=''; } });
 })();
 </script>
-<script src="pf-core.js?v=135"></script>
+<script src="pf-core.js?v=136"></script>
 <script>
 /* ===== Profit-booking pop-up: client holdings (Portfolio page data, same browser) checked against the Watchlist parameters =====
    Holding in profit after holding interest AND
@@ -1470,5 +1470,5 @@ new MutationObserver(()=>chDecorate()).observe(document.body,{childList:true,sub
 })();
 </script>
 <script src="signals.js?v=10"></script>
-<script src="appbar.js?v=3"></script>
+<script src="appbar.js?v=4"></script>
 </body></html>

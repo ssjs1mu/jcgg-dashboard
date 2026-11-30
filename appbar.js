@@ -6,6 +6,8 @@
   var BK='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec';
   var TK=[['^NSEI','Nifty'],['^NSEBANK','Bank Nifty'],['^BSESN','Sensex'],['CL=F','Crude $'],['INR=X','USDINR'],['DX-Y.NYB','DXY']], el=null, last=0;   /* line 1: Nifty · Bank Nifty · Sensex · line 2: Crude · USDINR · DXY */
   var css=document.createElement('style'); css.textContent='#jcTk,#tk{display:grid;grid-template-columns:repeat(3,auto);gap:1px 10px;justify-content:start;font:700 11px Inter,system-ui,sans-serif;color:#EDE8C8;line-height:1.35}'+
+    /* light header background: dark text */
+    '#jcTk.lt,#tk.lt{color:#2E2C14!important}html #jcTk.lt i,html #tk.lt i{color:#6b6a4a!important}html #jcTk.lt b.u,html #tk.lt b.u{color:#0a7a2f!important}html #jcTk.lt b.d,html #tk.lt b.d{color:#c0201a!important}#jcTk.lt .lv,#tk.lt .lv{color:#0a7a2f!important}'+
     '.jcL{grid-column:1;grid-row:1;display:flex;flex-direction:column;gap:3px;align-self:center;min-width:0}#jcTk span,#tk span{white-space:nowrap}html #jcTk i,html #tk i{font-style:normal;color:#D9D3A6!important;font-weight:600;margin-right:3px}'+
     'html #jcTk b.u,html #tk b.u{color:#9BE58A!important}html #jcTk b.d,html #tk b.d{color:#FF9C8E!important}#jcTk .lv,#tk .lv{color:#9BE58A!important;font-size:9px;letter-spacing:.05em}'+
     '';
@@ -17,6 +19,9 @@
       if(st){ var w=document.createElement('div'); w.className='jcL'; top.insertBefore(w,st); el=document.createElement('div'); el.id='jcTk'; w.appendChild(el); w.appendChild(st); }
       else if(getComputedStyle(top).display==='flex'&&top.querySelector(':scope > h1')){ el=document.createElement('div'); el.id='jcTk'; el.style.marginRight='10px'; top.insertBefore(el,top.firstChild); }
       else return; }
+    /* colours follow what is actually behind the strip */
+    try{ var n=el, bg=null; while(n&&n.nodeType===1){ var c=getComputedStyle(n), b=c.backgroundColor, im=c.backgroundImage; if(im&&im!=='none'){ var m=im.match(/rgba?\(([^)]+)\)/); if(m){ bg=m[1]; break; } } if(b&&!/rgba\(0, 0, 0, 0\)|transparent/.test(b)){ bg=b.replace(/rgba?\(|\)/g,''); break; } n=n.parentElement; }
+      if(bg){ var p=bg.split(',').map(parseFloat), L=(0.299*p[0]+0.587*p[1]+0.114*p[2])/255; if(L>0.55) el.classList.add('lt'); } }catch(e){}
     pull(); }
   function f(v,dg){ return v.toLocaleString('en-IN',{minimumFractionDigits:dg,maximumFractionDigits:dg}); }
   function pull(){ if(!el||document.hidden) return; last=Date.now();
