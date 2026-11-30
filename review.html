@@ -71,7 +71,7 @@ textarea.aurm{width:100%;min-width:140px;font:12px Inter,sans-serif;border:1px s
 </details>
 <div id="pop"><div class="pw"><div class="ph"><b id="pt"></b><button type="button" id="px">✕ Close</button></div><div class="pb" id="pb"></div></div></div>
 <script src="review.js?v=2"></script>
-<script src="pf-core.js?v=147"></script>
+<script src="pf-core.js?v=148"></script>
 <script>
 const $=id=>document.getElementById(id);
 const BACKEND='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec';
@@ -128,11 +128,18 @@ function auBtns(){ const A=AN(), ar=$('auA').value, sel=$('auC').value, by={};
 async function auRefresh(){ const b=$('auR'); b.disabled=true; b.textContent='⟳ Checking…'; try{ auRun(await PF.loadTrades()); }catch(e){} b.disabled=false; b.textContent='⟳ Refresh'; }
 window.addEventListener('pf-drive',()=>PF.loadTrades().then(auRun).catch(()=>0));
 async function main(){
-  $('auR').onclick=auRefresh; const T=await PF.loadTrades(); auRun(T); $('raSrc').textContent=T.src+' · same trades as the Portfolio page';
+  $('auR').onclick=auRefresh; $('auN').textContent='checking…'; const T=await PF.loadTrades(); await new Promise(r=>setTimeout(r,30)); auRun(T); $('raSrc').textContent=T.src+' · same trades as the Portfolio page';
+  /* the Trade Quality Audit (charts of every traded stock) is heavy on a big trade book: it runs only when its section is opened */
+  TQT=T; TQD=false; if(!$('tqa').open){ $('out').innerHTML='<div class="empty">Tap this section to run it - it checks every buy against its chart (takes a while on a big trade book).</div>'; return; }
+  return tqa(T); }
+let TQT=null, TQD=false;
+$('tqa').addEventListener('toggle',()=>{ if($('tqa').open&&!TQD&&TQT){ $('out').innerHTML='<div class="empty">Loading the price history…</div>'; tqa(TQT).catch(e=>{ $('out').innerHTML='<div class="empty">Could not build the audit: '+esc(e.message||e)+'</div>'; }); } });
+async function tqa(T){ TQD=true;
   if(!T.trades.length){ $('st').textContent='no trades'; $('out').innerHTML='<div class="empty">No trades yet - ⬆ upload a trade book (CSV / Excel: date, client code, symbol, buy / sell, qty, rate) or ＋ add trades one by one. Only client codes are kept, never names.</div>'; return; }
   const tr=T.trades.slice().sort((a,b)=>a.d.localeCompare(b.d)||a.sym.localeCompare(b.sym)||a.c.localeCompare(b.c)), L=lots(tr), syms=[...new Set(tr.map(t=>t.sym))];
   const BAR={}, X={}, err={}; $('st').textContent='fetching prices…';
-  await Promise.all(syms.map(async s=>{ try{ BAR[s]=await daily(s); X[s]=JCR.prep(BAR[s]); }catch(e){ err[s]=e.message||String(e); } }));
+  { let i=0, done=0; const one=async()=>{ while(i<syms.length){ const s=syms[i++]; try{ BAR[s]=await daily(s); X[s]=JCR.prep(BAR[s]); }catch(e){ err[s]=e.message||String(e); } done++; if(done%5===0) $('out').innerHTML='<div class="empty">Loading the price history… '+done+' / '+syms.length+'</div>'; await new Promise(r=>setTimeout(r,0)); } };
+    await Promise.all(Array.from({length:Math.min(6,syms.length)},one)); }   /* 6 at a time, the page stays responsive */
   const buys=L.filter(l=>l.side==='B'), sells=L.filter(l=>l.side==='S');
   const aud=buys.map(l=>({l:l,a:X[l.sym]?JCR.auditEntry(X[l.sym],l):null}));
   const lastD=Object.values(BAR).map(b=>b[b.length-1].d).sort().pop();
