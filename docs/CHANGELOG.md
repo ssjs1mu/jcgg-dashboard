@@ -1,5 +1,6 @@
 | Date (IST) | Change |
 |---|---|
+| 2026-11-30k | TV volume-boost button shows just the % so it fits the control bar. |
 | 2026-11-30j | Watchlist: TV buttons back in the TV's own control bar (top-right overlay removed); page tabs in one line as 3D fluorescent tiles; animated market-mood line. |
 | 2026-11-30i | Watchlist theme skips the index strip's styles, so the indices show in bright text. |
 | 2026-11-30h | Index strip colours kept as set (the Watchlist theme no longer re-colours them). |

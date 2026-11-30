@@ -254,7 +254,7 @@ html[data-mood="0"] #mood{--mc:#ff3b3b}html[data-mood="1"] #mood{--mc:#ff9b2f}ht
 <nav class="tiles" id="tiles" aria-label="Sections">
  <div class="tvb" id="tvBadge"><div class="tvh" id="tvHd" title="Click to open the TV as a section (joins the 2 × 2 view)"><b>📺 LIVE TV ⤢</b><span id="tvSt">Zee Business</span></div>
   <div id="tvHome"><div class="tvhm" id="tvAway">▣ showing in the TV section</div><div class="tvv" id="tvBox"><video id="wtv" playsinline muted></video><button type="button" id="tvGo" class="tvgo" title="Play Zee Business live with sound">▶ Watch live</button><button type="button" id="tvSnd" class="tvsnd" title="Turn the sound on">🔊 Tap for sound</button></div></div>
-  <div class="tvc"><button type="button" id="tvMu" title="Sound on / off">🔇</button><button type="button" id="tvJ" title="Jump to live now (skip the delay)">⚡</button><button type="button" id="tvB10" title="Back 10 seconds">⟲10s</button><button type="button" id="tvBo" title="Volume maximizer: 100% → 150% → 200% → 300%">🔈 100%</button><select id="tvQ" title="Picture quality: a lower quality stays closer to live on a slow line"><option value="a480">Auto ≤480p</option><option value="240">240p</option><option value="360">360p</option><option value="480">480p</option><option value="720">720p</option><option value="amax">Auto (max)</option></select><button type="button" id="tvRe" title="Reconnect">↻</button><button type="button" id="tvPi" title="Pop out (stays on top, keeps playing while you use the tiles)">⧉</button><button type="button" id="tvOff" title="Stop">■</button></div></div>
+  <div class="tvc"><button type="button" id="tvMu" title="Sound on / off">🔇</button><button type="button" id="tvJ" title="Jump to live now (skip the delay)">⚡</button><button type="button" id="tvB10" title="Back 10 seconds">⟲10s</button><button type="button" id="tvBo" title="Volume maximizer: 100% → 150% → 200% → 300%">100%</button><select id="tvQ" title="Picture quality: a lower quality stays closer to live on a slow line"><option value="a480">Auto ≤480p</option><option value="240">240p</option><option value="360">360p</option><option value="480">480p</option><option value="720">720p</option><option value="amax">Auto (max)</option></select><button type="button" id="tvRe" title="Reconnect">↻</button><button type="button" id="tvPi" title="Pop out (stays on top, keeps playing while you use the tiles)">⧉</button><button type="button" id="tvOff" title="Stop">■</button></div></div>
  <div class="wctl"><button type="button" class="mb" id="multiB" title="Open up to 4 sections as a 2 x 2 square (stocks as rows, click a row for details); a 5th opens as a popup">▣ 2 × 2 view</button><button type="button" class="mb wauto" id="wAuto" title="Tile wheel: rolls by itself; stops while you point at it or scroll it">⟳</button></div>
  <div class="wheel" id="wheel"><div class="wtrack" id="wtrack">
  <div class="ws"><button type="button" class="tile hn" data-p="hn"><i>💎</i><b>High Net-worth Trade</b><small id="ts_hn">–</small></button></div>
@@ -775,7 +775,7 @@ if(qs) qs.onchange=()=>{ Q=qs.value; try{ localStorage.setItem('jc_tv_q',Q); }ca
    if(!hls||(!AB.ctx&&AB.lv<=1)) return; try{ if(!AB.ctx){ const C=window.AudioContext||window.webkitAudioContext; if(!C) return; AB.ctx=new C(); const s=AB.ctx.createMediaElementSource(v), cp=AB.ctx.createDynamicsCompressor();
        cp.threshold.value=-14; cp.knee.value=10; cp.ratio.value=6; cp.attack.value=0.003; cp.release.value=0.25; AB.g=AB.ctx.createGain(); s.connect(AB.g); AB.g.connect(cp); cp.connect(AB.ctx.destination); }
      if(AB.ctx.state!=='running') AB.ctx.resume().catch(()=>{}); AB.g.gain.value=AB.lv; }catch(e){} }
- const BL=[1,1.5,2,3], blab=()=>'🔈 '+Math.round(AB.lv*100)+'%';
+ const BL=[1,1.5,2,3], blab=()=>Math.round(AB.lv*100)+'%';
  function soundOn(){ v.muted=false; v.volume=1; boost(); v.play().catch(()=>{}); }
 async function start(){ on=true; go.style.display='none'; st.textContent='connecting…'; stop();
   try{ const [,r]=await Promise.all([lib(),fetch(TOK,{cache:'no-store'})]); if(!r.ok) throw new Error('token '+r.status); let tk=String((await r.json()).video_token||''); if(!tk) throw new Error('no token'); if(tk[0]!=='?') tk='?akes='+tk;
@@ -1322,7 +1322,7 @@ new MutationObserver(()=>chDecorate()).observe(document.body,{childList:true,sub
   window.addEventListener('beforeunload',e=>{ if(popped()){ e.preventDefault(); e.returnValue=''; } });
 })();
 </script>
-<script src="pf-core.js?v=140"></script>
+<script src="pf-core.js?v=141"></script>
 <script>
 /* ===== Profit-booking pop-up: client holdings (Portfolio page data, same browser) checked against the Watchlist parameters =====
    Holding in profit after holding interest AND
