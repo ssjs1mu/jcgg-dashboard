@@ -52,6 +52,9 @@ textarea.aurm{width:100%;min-width:140px;font:12px Inter,sans-serif;border:1px s
   function st(n){ z=Math.min(1.5,Math.max(.8,Math.round((z+n)*100)/100)); try{ localStorage.setItem('jc_zoom',z); }catch(e){} ap(); }
   d.querySelector('#jcZm').onclick=function(){ st(-.1); }; d.querySelector('#jcZp').onclick=function(){ st(.1); }; }); })();</script>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0e1621"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" type="image/png" href="icons/icon-192.png"><link rel="stylesheet" href="mobile.css?v=7"><script src="mobile.js?v=3"></script>
+<style>/* keep the audit table (Remarks / Action) clear of the floating Calls panel on the right */
+@media(min-width:701px){body:has(#jcTiles) #audit{padding-right:222px}}
+.aurm{width:100%;min-width:150px;box-sizing:border-box;font:12px Inter,Arial,sans-serif;resize:vertical}</style>
 </head><body>
 <div class="top"><span class="st" id="st">loading…</span><h1>Joshi's Corner</h1>
  <nav class="nav"><a class="sw" href="./">MACRO DASHBOARD</a><a class="sw" href="indices.html">INDEX MOVERS</a><a class="sw" href="watchlist.html">WATCHLIST</a><a class="sw" href="plan.html">TOMORROW'S CALLS</a><a class="sw" href="calculator.html">PIVOT CALCULATOR</a><a class="sw on" href="review.html">PORTFOLIO AUDIT</a><a class="sw" href="portfolio.html">PORTFOLIO</a><a class="sw" href="reports.html">REPORTS</a></nav></div>
@@ -71,7 +74,7 @@ textarea.aurm{width:100%;min-width:140px;font:12px Inter,sans-serif;border:1px s
 </details>
 <div id="pop"><div class="pw"><div class="ph"><b id="pt"></b><button type="button" id="px">✕ Close</button></div><div class="pb" id="pb"></div></div></div>
 <script src="review.js?v=2"></script>
-<script src="pf-core.js?v=149"></script>
+<script src="pf-core.js?v=150"></script>
 <script>
 const $=id=>document.getElementById(id);
 const BACKEND='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec';
@@ -96,7 +99,7 @@ let AU=[];
 const AN=()=>PF.LS.get('jc_pf_audit',{})||{}, ANset=(k,o)=>{ const A=AN(); if(o) A[k]=Object.assign({},A[k]||{},o); else delete A[k]; PF.LS.set('jc_pf_audit',A); };
 const istD=t=>{ const d=new Date(t+19800000).toISOString(); return d.slice(8,10)+'-'+d.slice(5,7)+'-'+d.slice(0,4)+' '+d.slice(11,16); };
 let AUALL=false;
-function auPaint(){ auBtns(); const c=$('auC').value, a=$('auA').value, A=AN(), F=AU.filter(x=>(!c||x.c===c)&&(!a||x.area===a));
+function auPaint(){ if(typing()){ PEND=true; return; } auBtns(); const c=$('auC').value, a=$('auA').value, A=AN(), F=AU.filter(x=>(!c||x.c===c)&&(!a||x.area===a));
   const open=F.filter(x=>!(A[x.k]&&A[x.k].cl)), shut=F.filter(x=>A[x.k]&&A[x.k].cl);
   const lv=['<span class="au0">To confirm</span>','<span class="au1">Incomplete</span>','<span class="au2">Wrong numbers</span>'], ac={Trade:'#1A4C9C',Ledger:'#7a4a00',DP:'#0a6b52'};
   const nc=new Set(open.map(x=>x.c)).size; $('auN').textContent=(open.length?open.length+' open issue'+(open.length>1?'s':'')+' · '+nc+' client'+(nc>1?'s':''):'no open issue')+(shut.length?' · '+shut.length+' closed manually':'')+' · checked '+istD(Date.now()).slice(11);
@@ -110,7 +113,7 @@ function auPaint(){ auBtns(); const c=$('auC').value, a=$('auA').value, A=AN(), 
   prev=''; const body2=shut.map(x=>{ const f=x.c!==prev; prev=x.c; return row(x,f,true); }).join('');
   $('audit').innerHTML=`<div class="sx"><table class="x au"><thead><tr><th class="l">Client Code</th><th class="l">Area</th><th class="l">Type</th><th class="l">Discrepancy</th><th class="l">What To Do</th><th class="l">Remarks</th><th class="l">Action</th></tr></thead><tbody>${body||'<tr><td class="l" colspan="7" style="color:#1a7a3a;font-weight:800">✓ Nothing open - only items closed by hand below.</td></tr>'}${shut.length?`<tr class="ausep"><td class="l" colspan="7">Closed manually (${shut.length}) - still not fixed in the data; they leave this list once resolved</td></tr>`+body2:''}</tbody></table></div>`;
   document.querySelectorAll('#audit a[data-go]').forEach(a=>a.onclick=()=>{ try{ PF.LS.set('jc_pf_tab',a.dataset.go||'pf'); PF.LS.set('jc_pf_client',a.dataset.c); }catch(e){} });
-  document.querySelectorAll('#audit textarea.aurm').forEach(t=>t.onchange=()=>{ const v=t.value.trim(), o=AN()[t.dataset.k]||{}; if(!v&&!o.cl){ ANset(t.dataset.k,null); return; } ANset(t.dataset.k,{rm:v,at:Date.now()}); });
+  document.querySelectorAll('#audit textarea.aurm').forEach(t=>{ let tm=null; const save=()=>{ clearTimeout(tm); const v=t.value.trim(), o=AN()[t.dataset.k]||{}; if(!v&&!o.cl){ ANset(t.dataset.k,null); return; } ANset(t.dataset.k,{rm:v,at:Date.now()}); }; t.oninput=()=>{ clearTimeout(tm); tm=setTimeout(save,700); }; t.onchange=save; t.onkeydown=e=>e.stopPropagation(); });   /* saved while typing (0.7 s after the last key) and on leaving the box */
   document.querySelectorAll('#audit [data-cl]').forEach(b=>b.onclick=()=>{ const t=document.querySelector(`#audit textarea[data-k="${CSS.escape(b.dataset.cl)}"]`), v=t?t.value.trim():''; ANset(b.dataset.cl,Object.assign({cl:Date.now()},v?{rm:v,at:Date.now()}:{})); auPaint(); });
   document.querySelectorAll('#audit [data-ro]').forEach(b=>b.onclick=()=>{ const o=AN()[b.dataset.ro]||{}; delete o.cl; ANset(b.dataset.ro,o.rm?o:null); auPaint(); }); }
 function auRun(T){ try{ const sc=sessionStorage.getItem('jc_au_c'); if(sc!=null&&!$('auC').dataset.init){ $('auC').dataset.init=1; setTimeout(()=>{ if([...$('auC').options].some(o=>o.value===sc)){ $('auC').value=sc; AUALL=!sc; auPaint(); } },0); } }catch(e){}
@@ -126,9 +129,14 @@ function auBtns(){ const A=AN(), ar=$('auA').value, sel=$('auC').value, by={};
   $('auB').innerHTML=(cs.length?`<button class="aubt all${sel===''?' on':''}" data-c="">All (${cs.length})</button>`:'')+cs.map(c=>{ const o=by[c]; return `<button class="aubt${sel===c?' on':''}" data-c="${esc(c)}" style="background:${bg(o)}" title="${o.n} open${o.cl?' · '+o.cl+' closed':''} · ${[...o.ar].join(', ')||'only closed'}">${esc(c)}<b>${o.n||'✔'}</b></button>`; }).join('');
   $('auB').querySelectorAll('.aubt').forEach(b=>b.onclick=()=>{ $('auC').value=b.dataset.c; AUALL=!b.dataset.c; try{ sessionStorage.setItem('jc_au_c',b.dataset.c); }catch(e){} auPaint(); }); }
 async function auRefresh(){ const b=$('auR'); b.disabled=true; b.textContent='⟳ Checking…'; try{ auRun(await PF.loadTrades()); }catch(e){} b.disabled=false; b.textContent='⟳ Refresh'; }
-window.addEventListener('pf-drive',()=>PF.loadTrades().then(auRun).catch(()=>0));
+/* data signature (remarks / sync bookkeeping left out): a Drive update rebuilds the audit only when trades, ledger or DP really changed */
+const SIGX=/^jc_pf_(audit|drive|dstat|seen|sync|state_.*|dirty|tab|client)$/;
+const dataSig=()=>{ const o=[]; try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(!/^jc_pf_/.test(k)||SIGX.test(k)) continue; const v=localStorage.getItem(k)||''; o.push(k+':'+v.length+':'+v.slice(-48)); } }catch(e){} return o.sort().join('|'); };
+let SIG=null, PEND=false; const typing=()=>{ const a=document.activeElement; return !!(a&&a.classList&&a.classList.contains('aurm')); };
+window.addEventListener('pf-drive',()=>{ const d=PF.LS.get('jc_pf_dstat',null); if(document.getElementById('pfProg')||(d&&d.loaded===false)) return; const s2=dataSig(); if(s2===SIG) return; SIG=s2; if(typing()){ PEND=true; return; } rerun(); });
+document.addEventListener('focusout',e=>{ if(e.target.classList&&e.target.classList.contains('aurm')) setTimeout(()=>{ if(PEND&&!typing()){ PEND=false; rerun(); } },300); });
 async function main(){
-  $('auR').onclick=auRefresh; $('auN').textContent='checking…'; const T=await PF.loadTrades(); await new Promise(r=>setTimeout(r,30)); auRun(T); $('raSrc').textContent=T.src+' · same trades as the Portfolio page';
+  $('auR').onclick=auRefresh; $('auN').textContent='checking…'; const T=await PF.loadTrades(); SIG=dataSig(); await new Promise(r=>setTimeout(r,30)); auRun(T); $('raSrc').textContent=T.src+' · same trades as the Portfolio page';
   /* the Trade Quality Audit (charts of every traded stock) is heavy on a big trade book: it runs only when its section is opened */
   TQT=T; TQD=false; if(!$('tqa').open){ $('out').innerHTML='<div class="empty">Tap this section to run it - it checks every buy against its chart (takes a while on a big trade book).</div>'; return; }
   return tqa(T); }
@@ -188,10 +196,9 @@ document.addEventListener('click',e=>{ const tr=e.target.closest('tr.ck'); if(!t
   if(tr.dataset.e!=null){ const x=R.aud[+tr.dataset.e], a=x.a; openPop(esc(x.l.sym)+' · bought '+dmy(x.l.d)+' @ '+fx(x.l.r)+' · '+vtag(a.E.verdict)+' '+a.E.score+'%', `<div>${ruleTable(a.E)}${a.E.fails.length?'<div class="note"><b>What to do instead:</b><br>'+a.E.fails.map(f=>'• '+esc(f.fix)).join('<br>')+'</div>':''}${a.out?`<div class="note"><b>After the entry (${a.out.days} sessions to ${dmy(a.out.lastDate)}):</b> now ${sg(a.out.pl)} (last close ${fx(a.out.last)}) · worst dip ${sg(a.out.mae)} · best run ${sg(a.out.mfe)} · ${a.out.stopDate?'planned stop hit '+dmy(a.out.stopDate):'planned stop not hit'} · ${a.out.t1Date?'T1 hit '+dmy(a.out.t1Date):'T1 not hit'}.</div>`:''}${a.fillIn?'':'<div class="note">Fill price is outside that day\'s high-low range in the free feed — check the contract note.</div>'}</div><div>${paramTable(a.S)}</div>`); }
   else if(tr.dataset.x!=null){ const z=R.ex[+tr.dataset.x], e=z.e, r=z.r; openPop(esc(z.s.sym)+' · exit '+dmy(z.s.d)+' @ '+fx(z.s.r)+' · '+vtag(e.verdict), `<div><table class="x"><tbody><tr><td>Bought</td><td class="n">${dmy(z.b.d)} @ ${fx(z.b.r)}</td></tr><tr><td>Sold</td><td class="n">${dmy(z.s.d)} @ ${fx(z.s.r)} (${sg(e.loss)})</td></tr><tr><td>Sessions held</td><td class="n">${e.held}</td></tr><tr><td>Structure broken</td><td class="n">${esc(e.broke.join(' · ')||'none')}</td></tr><tr><td>Exit day range</td><td class="n">${fx(e.bar.l)} – ${fx(e.bar.h)}</td></tr>${e.post?`<tr><td>Next ${e.post.n} sessions</td><td class="n">high ${fx(e.post.hi)} · low ${fx(e.post.lo)} · close ${fx(e.post.c)}</td></tr>`:''}</tbody></table>${r&&!r.err?`<div class="note"><b>Re-entry ${dmy(z.re.d)} @ ${fx(z.re.r)}</b> — ${vtag(r.verdict)}: ${sg(r.vsExit)} versus the exit price, ${r.gap} sessions later, ${r.S.rpos.toFixed(0)}% up the 20-day range, ${r.brk?'a breakout':r.retest?'a retest of the floor':'no trigger'}.</div>`:''}</div><div>${r&&!r.err?ruleTable(r.E):paramTable(e.S)}</div>`); } });
 /* add / edit / delete / upload: shared store (pf-core.js), then rebuild the audit */
-const rerun=()=>{ $('out').innerHTML='<div class="empty">Rebuilding the audit…</div>'; main().catch(e=>{ $('out').innerHTML='<div class="empty">Could not build the audit: '+esc(e.message||e)+'</div>'; }); };
+const rerun=()=>{ if(typing()){ PEND=true; return; } main().catch(e=>{ $('out').innerHTML='<div class="empty">Could not build the audit: '+esc(e.message||e)+'</div>'; }); };
 $('raAdd').onclick=()=>PF.editor(null,rerun);
 $('raUp').onclick=()=>$('raF').click();
-window.addEventListener('pf-drive',()=>{ const d=PF.LS.get('jc_pf_dstat',null); if(d&&d.loaded&&!document.getElementById('pfProg')) rerun(); });
 $('raF').onchange=async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; try{ await PF.upload('trade',f); }catch(x){} rerun(); };
 $('out').addEventListener('click',e=>{ const b=e.target.closest('[data-ed],[data-del]'); if(!b) return; e.preventDefault(); e.stopPropagation();
   const t=PF.tb().trades.find(x=>x.id===(b.dataset.ed||b.dataset.del)); if(!t) return;
