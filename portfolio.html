@@ -82,6 +82,21 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
 @media(max-width:700px){.top h1{font-size:34px}.upd{grid-column:1/-1;grid-row:auto;justify-self:center;text-align:center}.k b{font-size:15px}}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#3f3c00"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" type="image/png" href="icons/icon-192.png"><link rel="stylesheet" href="mobile.css?v=7"><script src="mobile.js?v=3"></script>
+<style>
+/* ① live tickers beside the worth boxes */
+.tkx{flex:1 1 380px;min-width:300px;display:flex;flex-direction:column;gap:4px;justify-content:center;border:1px solid var(--line);border-radius:10px;padding:5px 7px;background:#FBFAF3}
+.tkx.full{margin:0 0 8px}
+.tkr{display:flex;align-items:center;gap:6px;min-width:0;height:24px;border-radius:6px;padding:0 0 0 0;overflow:hidden}
+.tkr .tkl{flex:0 0 auto;font:800 10.5px Inter,sans-serif;color:#fff;padding:3px 8px;border-radius:5px;white-space:nowrap;min-width:92px;text-align:center}
+.tkr.b .tkl{background:#1E5631}.tkr.w .tkl{background:#7A2E3A}.tkr.a .tkl{background:#1F3F63}
+.tkr.b{background:#EEF6EF}.tkr.w{background:#F8EDEE}.tkr.a{background:#EDF2F8}
+.tkv{flex:1;min-width:0;overflow:hidden;white-space:nowrap;mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 12px),transparent)}
+.tkm{display:inline-flex;align-items:center;gap:6px;will-change:transform;font:600 11.5px Inter,sans-serif;color:#1d2430}
+.tkm .ti{cursor:pointer;text-decoration:none;color:inherit;display:inline-flex;align-items:center;gap:4px;padding:1px 4px;border-radius:5px}.tkm .ti:hover{background:rgba(0,0,0,.06)}
+.tkm .ti span{font-weight:900;color:#12233f}.tkm .ti small{font-size:10.5px;font-weight:700}.tkm .sep{color:#b9b37a}
+.tg{font-style:normal;font:800 9.5px Inter,sans-serif;padding:1px 5px;border-radius:4px;white-space:nowrap}.tg.U{background:#DDF1E3;color:#0f6b36}.tg.D{background:#F8DEDE;color:#9c1c1c}.tg.N{background:#ECEADB;color:#5b5a3a}
+.tkcall{border:1px solid #C9D3E2;background:#F5F8FC;border-radius:10px;padding:7px 9px;margin-bottom:8px}.tkcall .t{font:900 12.5px Inter,sans-serif;color:#12233f}
+</style>
 </head><body>
 <div class="top"><span class="st" id="tk"></span><span id="st" hidden></span><h1>Joshi's Corner</h1><div class="upd" id="upd"></div>
  <nav class="nav"><a class="sw" href="./">MACRO DASHBOARD</a><a class="sw" href="indices.html">INDEX MOVERS</a><a class="sw" href="watchlist.html">WATCHLIST</a><a class="sw" href="plan.html">TOMORROW'S CALLS</a><a class="sw" href="calculator.html">PIVOT CALCULATOR</a><a class="sw" href="review.html">PORTFOLIO AUDIT</a><a class="sw on" href="portfolio.html">PORTFOLIO</a><a class="sw" href="reports.html">REPORTS</a></nav></div>
@@ -117,7 +132,7 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
  <details class="pan" id="rates"><summary>⚙ Brokerage, Charges &amp; Interest (Per Client)</summary><div class="in" id="ratesIn"></div></details>
  <div class="note">Uploads are kept in this browser and a copy (client codes only, no personal details) is saved to Google Drive by type and client code. Intraday = the part of a client's buys and sells in the same symbol on the same day that offsets; the rest is delivery. Net rate includes brokerage and all charges (buy: rate + charges, sell: rate − charges). Holding cost = interest on the net cost of each delivery lot from T+1 to today (open) or to the sale date (closed). Prices: live during market hours, last close otherwise.</div>
 </div>
-<script src="pf-core.js?v=155"></script>
+<script src="pf-core.js?v=156"></script>
 <script>
 'use strict';
 /* header index strip: shared appbar.js (fills #tk) */
@@ -171,7 +186,7 @@ function compute(){ const sg=ckSig(); if(CE&&TR===CTR&&OPEN===COP&&sg===CSG) ret
 function ledgerBal(c){ return PF.ledFresh(c,TR||[])?PF.ledBal(c):null; }   /* a ledger that ends before the client's last trade is an old period - its balance is not today's cash */
 
 /* ---------- prices ---------- */
-let PBUSY=false;
+let PBUSY=false, QF={};
 async function prices(force){ if(PBUSY) return; PBUSY=true; try{ return await prices0(force); } finally{ PBUSY=false; } }
 async function prices0(force){ const D=PF.dp(), dx=Object.values(D.H).flat().map(xinfo);
   const ts=new Set(TR.map(t=>t.sym)), kids=PF.DEMERGERS.concat(PF.userDm()).concat(((CA0&&CA0.a)||[]).filter(a=>a.t==='demerger'&&a.child)).filter(d=>ts.has(d.s)).map(d=>d.child);   /* demerged shares (e.g. SCILAL from SCI) are not in the trade book but need a price */
@@ -180,11 +195,71 @@ async function prices0(force){ const D=PF.dp(), dx=Object.values(D.H).flat().map
   try{ const B=[]; for(let k=0;k<all.length;k+=40) B.push(all.slice(k,k+40)); let bi=0;
     const one=async()=>{ while(bi<B.length){ const b=B[bi++]; const c=new AbortController(), to=setTimeout(()=>c.abort(),15000);
       try{ const j=await fetch(BACKEND+'?action=liveq&symbols='+encodeURIComponent(b.join(',')),{signal:c.signal}).then(r=>r.json());
-        if(j&&j.q) Object.keys(j.q).forEach(s=>{ const q=j.q[s]; if(!(q&&q[0]>0)) return; const o={p:q[0],pc:q[1],t:q[7]}, bo=/\.BO$/.test(s), key=bo?s.slice(0,-3):s.replace(/\.NS$/,''), M=bo?QB:Q, old=M[key]; if(!old||old.p!==o.p||old.pc!==o.pc) moved=true; M[key]=o; }); }
+        if(j&&j.q) Object.keys(j.q).forEach(s=>{ const q=j.q[s]; if(!(q&&q[0]>0)) return; const o={p:q[0],pc:q[1],t:q[7]}, bo=/\.BO$/.test(s), key=bo?s.slice(0,-3):s.replace(/\.NS$/,''), M=bo?QB:Q, old=M[key]; if(!bo) QF[key]=q; if(!old||old.p!==o.p||old.pc!==o.pc) moved=true; M[key]=o; }); }
       catch(e){ console.warn('prices',e); } finally{ clearTimeout(to); } } };
     await Promise.all([one(),one(),one()]); Qat=Date.now(); if(moved) calcRSI();
   }catch(e){ console.warn('prices',e); }
   if(moved) render(); }
+
+/* ---------- ① live tickers beside "What The Client Is Worth Today": best · worst · alerts, from the holdings of the client(s) shown ----------
+   Triggers use the same rules as the Watchlist / signal popups: 💎 HNT day-trade call (Big Fish / Open = Low / volume breakout … with entry, SL, T1, T2),
+   ⚡ today's Index-mover calls, the Watchlist triggers that fired and still hold, and the daily Watchlist call. Tap a stock: its live calls + the full stock view. */
+let HEAT=null, HEATat=0;
+async function heatLoad(){ if(HEAT&&Date.now()-HEATat<300000) return; try{ const j=await (await fetch('https://raw.githubusercontent.com/ssjs1mu/jcgg-dashboard/heat/heat.json?x='+Math.floor(Date.now()/300000),{cache:'no-store'})).json(); const M={}; (j.rows||[]).forEach(r=>{ M[r[0]]=r; }); HEAT=M; HEATat=Date.now(); tkPaint(true); }catch(e){} }
+const tkFrac=()=>{ const n=ist(), m=n.getUTCHours()*60+n.getUTCMinutes(); return Math.min(1,Math.max((m-555)/375,0.04)); };
+function tkRow(sym){ const b=HEAT&&HEAT[sym], q=QF[sym], L=Q[sym]; if(!b&&!q) return null; const r=b?b.slice():[sym,'',null,null,null,null,null,null,null,'',null,null,null,null,null];
+  if(q&&q[0]){ r[2]=q[0]; if(q[1]) r[3]=q[1]; if(q[2]) r[4]=q[2]; if(q[3]) r[5]=q[3]; if(q[4]) r[6]=q[4]; if(q[5]) r[7]=q[5]; } else if(L&&L.p){ r[2]=L.p; if(L.pc) r[3]=L.pc; } return r; }
+function tkFlags(sym){ const r=tkRow(sym), T=[]; let hnt=null; if(!r) return {T,hnt};
+  const [s,,p,pc,o,h,l,v,av,,mh,ml,wh,wl,rs]=r, eq=(a,b)=>a!=null&&b!=null&&Math.round(a*100)===Math.round(b*100), pace=av&&v?v/(av*tkFrac()):null, rng=l?(h-l)/l*100:0, fo=o?(p/o-1)*100:0;
+  if(p&&pc&&o&&h&&l){
+    if(pace!=null&&rs!=null&&mh!=null&&p>=50&&v>=350000&&pace>=1.5&&rng>=1.5&&fo>=2&&rs>55&&p>mh) T.push(['🐋 Big Fish','U']);
+    if(rs!=null&&ml!=null&&p>=50&&v>=350000&&rng>=1.5&&fo<=-1.5&&rs<40&&p<ml) T.push(['🐟 Tail Fish','D']);
+    if(eq(o,l)&&p>pc) T.push(['O = L','U']); if(eq(o,h)&&p<pc) T.push(['O = H','D']);
+    if(pace!=null&&pace>=2&&p>pc&&((mh!=null&&p>mh)||p>=h)) T.push(['Vol ▲ breakout','U']); if(pace!=null&&pace>=2&&p<pc&&((ml!=null&&p<ml)||p<=l)) T.push(['Vol ▼ breakdown','D']);
+    if(wh!=null&&p>=wh) T.push(['52W high','U']); else if(mh!=null&&p>mh) T.push(['1M high','U']);
+    if(wl!=null&&p<=wl) T.push(['52W low','D']); else if(ml!=null&&p<ml) T.push(['1M low','D']);
+    try{ if(window.JCSIG&&JCSIG.pick){ const c=JCSIG.pick([r],tkFrac())[0]; if(c) { hnt=c; T.unshift(['💎 HNT '+(c.d>0?'BUY':'SELL'),c.d>0?'U':'D']); } } }catch(e){} }
+  let im=[]; try{ im=((JSON.parse(localStorage.getItem('jc_sig_'+todayS())||'null')||{}).list||[]).filter(x=>x.s===sym); }catch(e){} im.forEach(x=>T.unshift(['⚡ '+x.side,x.side==='BUY'?'U':'D']));
+  const wt=wlTrig(sym); wt.forEach(g=>T.push([(g.dir==='U'?'▲ ':'▼ ')+String(g.why||'').split(' · ')[0],g.dir==='U'?'U':'D']));
+  const dc=CALL[sym]; if(dc&&(dc.call==='BUY'||dc.call==='SELL')) T.push(['📈 '+dc.call,dc.call==='BUY'?'U':'D']);
+  return {T,hnt,im,wt,dc,r}; }
+function tkData(){ if(!TR) return null; const E=compute(), G={};
+  E.hold.filter(h=>(CL==='ALL'||h.c===CL)&&okG(h.c)).forEach(h=>{ const g=G[h.sym]=G[h.sym]||{sym:h.sym,q:0,cost:0}; g.q+=h.q; g.cost+=h.q*(h.cost||0); });
+  const A=Object.values(G).filter(g=>g.q>0&&Q[g.sym]&&Q[g.sym].p>0&&Q[g.sym].pc>0).map(g=>{ const q=Q[g.sym], ac=g.cost/g.q; return Object.assign(g,{p:q.p,day:(q.p/q.pc-1)*100,ret:ac>0?(q.p/ac-1)*100:null,ac,F:tkFlags(g.sym)}); });
+  const best=A.filter(a=>a.day>0).sort((a,b)=>b.day-a.day).slice(0,15), worst=A.filter(a=>a.day<0).sort((a,b)=>a.day-b.day).slice(0,15);
+  const al=A.map(a=>{ let w=null; if(a.ret!=null&&Math.abs(a.ret)<=3){ if(a.day>=0.3) w=['▲ lifting off cost','U']; else if(a.day<=-0.3) w=[a.p<a.ac?'▼ below cost':'▼ slipping to cost','D']; else w=['≈ at cost','N']; }
+      return (w||a.F.T.length)?Object.assign({},a,{w}):null; }).filter(Boolean).sort((a,b)=>(b.F.T.length?1:0)-(a.F.T.length?1:0)||Math.abs(a.ret||99)-Math.abs(b.ret||99)).slice(0,20);
+  return {best,worst,al}; }
+const tkTag=F=>F&&F.T.length?F.T.slice(0,3).map(t=>`<i class="tg ${t[1]}">${esc(t[0])}</i>`).join(''):'';
+function tkItem(a,mode){ const d=`<b class="${a.day>=0?'up':'dn'}">${a.day>=0?'▲':'▼'}${Math.abs(a.day).toFixed(2)}%</b>`, rt=a.ret!=null?`<small class="${a.ret>=0?'up':'dn'}">P&amp;L ${a.ret>=0?'+':''}${a.ret.toFixed(1)}%</small>`:'';
+  return `<a class="ti" data-tks="${esc(a.sym)}" title="${esc(a.sym)} · LTP ${fx(a.p)} · avg cost ${fx(a.ac)} · tap for live calls"><span>${esc(a.sym)}</span> ${fx(a.p)} ${d} ${rt}${mode==='al'&&a.w?` <i class="tg ${a.w[1]}">${a.w[0]}</i>`:''}${tkTag(a.F)}</a>`; }
+let TKSIG='', TKEL=null; const TKOFF={b:0,w:0,a:0};
+function tkPaint(force){ const D=tkData(); if(!D) return; const L=[['b','🏆 Best Today',D.best,'No holding up today'],['w','📉 Worst Today',D.worst,'No holding down today'],['a','🔔 Alerts · Near Cost & Triggers',D.al,'No holding near cost or on a trigger']];
+  const html=L.map(([k,lab,arr,none])=>{ const it=arr.map(a=>tkItem(a,k==='a'?'al':'')).join('<span class="sep">•</span>');
+    return `<div class="tkr ${k}"><span class="tkl">${lab}</span><div class="tkv"><div class="tkm" data-k="${k}">${arr.length?it+'<span class="sep">•</span>'+it+'<span class="sep">•</span>':'<span class="mu">'+none+'</span>'}</div></div></div>`; }).join('');
+  if(!TKEL){ TKEL=document.createElement('div'); TKEL.id='pfTk'; TKEL.className='tkx'; }
+  if(force||html!==TKSIG){ TKSIG=html; TKEL.innerHTML=html; } }
+function tkMount(){ tkPaint(); const rw=document.querySelector('.nws .rw'); if(rw){ if(TKEL.parentNode!==rw) rw.appendChild(TKEL); TKEL.classList.remove('full'); return; }
+  const k=document.querySelector('.kpis'); if(k&&TKEL.parentNode!==k.parentNode){ k.parentNode.insertBefore(TKEL,k); TKEL.classList.add('full'); } }
+/* smooth scrolling that carries on across redraws (the offset is kept per row) */
+(function loop(){ const t0=performance.now(); let last=t0; function f(t){ const dt=Math.min(64,t-last); last=t;
+    if(TKEL&&TKEL.isConnected&&!document.hidden) TKEL.querySelectorAll('.tkm').forEach(m=>{ const k=m.dataset.k, w=m.scrollWidth/2; if(w<=m.parentNode.clientWidth/2||m.matches(':hover')||m.closest('.tkr').matches(':hover')) { if(w<=m.parentNode.clientWidth/2) m.style.transform=''; return; } TKOFF[k]=(TKOFF[k]+dt*0.035)%w; m.style.transform='translateX('+(-TKOFF[k])+'px)'; });
+    requestAnimationFrame(f); } requestAnimationFrame(f); })();
+document.addEventListener('click',e=>{ const a=e.target.closest('[data-tks]'); if(!a) return; e.preventDefault(); tkOpen(a.dataset.tks); });
+function tkOpen(sym){ const E=compute(), inC=x=>(CL==='ALL'||x.c===CL); swPop(E,inC,sym);
+  document.querySelectorAll('#pfPop [data-popc]').forEach(t=>t.onclick=()=>{ CL=t.dataset.popc; LS.set('jc_pf_client',CL); document.getElementById('pfPop').remove(); render(); scrollTo(0,0); });
+  const pb=document.querySelector('#pfPop .pb'); if(!pb) return; const F=tkFlags(sym), q=Q[sym], p=q&&q.p, R=[];
+  const st=(d,en,sl,t1,t2)=>{ if(!p) return ''; const g=x=>((x/p-1)*100*(d>0?1:-1)); if(d>0?p<=sl:p>=sl) return '<span class="dn">🛑 SL hit</span>'; if(t2&&(d>0?p>=t2:p<=t2)) return '<span class="up">🎯 T2 done</span>'; if(t1&&(d>0?p>=t1:p<=t1)) return '<span class="up">✓ T1 done · '+g(t2).toFixed(1)+'% to T2</span>'; return '<span class="mu">'+g(t1).toFixed(1)+'% to T1 · '+Math.abs((p/sl-1)*100).toFixed(1)+'% above SL</span>'.replace('above',d>0?'above':'below'); };
+  if(F.hnt){ const c=F.hnt; R.push(['💎 HNT day-trade',c.d>0?'BUY':'SELL',c.p,c.stop,c.t1,c.t2,'R:R '+c.rr.toFixed(1)+' · '+c.src.join(' · '),st(c.d,c.p,c.stop,c.t1,c.t2)]); }
+  (F.im||[]).forEach(x=>{ const d=x.side==='BUY'?1:-1; R.push(['⚡ Index-mover call · '+new Date(x.t+19800000).toISOString().slice(11,16),x.side,x.en,x.sl,x.t1,x.t2,(x.src||[]).join(' · '),st(d,x.en,x.sl,x.t1,x.t2)]); });
+  const dc=F.dc; if(dc&&dc.lv) R.push(['📈 Watchlist daily call',dc.call,dc.lv.en,dc.lv.sl,dc.lv.t1,dc.lv.t2,'score '+(dc.score>0?'+':'')+dc.score+(dc.rsi!=null?' · RSI '+dc.rsi.toFixed(0):''),dc.call==='AVOID'?'<span class="mu">no fresh trade</span>':st(dc.call==='BUY'?1:-1,dc.lv.en,dc.lv.sl,dc.lv.t1,dc.lv.t2)]);
+  (F.wt||[]).forEach(g=>R.push(['Watchlist trigger',g.dir==='U'?'▲ UP':'▼ DOWN',g.px,null,null,null,g.why||'','<span class="mu">fired and still holding</span>']));
+  const chipsH=F.T.length?F.T.map(t=>`<i class="tg ${t[1]}">${esc(t[0])}</i>`).join(' '):'<span class="mu">no live trigger right now</span>';
+  const box=document.createElement('div'); box.className='tkcall';
+  box.innerHTML=`<div class="t">⚡ Live Calls &amp; Triggers <small class="mu">LTP ${p?fx(p):'–'}${q&&q.pc?' · '+pc((q.p/q.pc-1)*100)+' today':''} · same rules as the Watchlist</small></div><div style="margin:3px 0 6px">${chipsH}</div>`+
+    (R.length?`<div class="sx"><table class="x"><thead><tr><th class="l">Source</th><th class="l">Side</th><th>Entry</th><th>SL</th><th>T1</th><th>T2</th><th class="l">Why</th><th class="l">Now</th></tr></thead><tbody>${R.map(r=>`<tr><td class="l"><b>${r[0]}</b></td><td class="l"><b class="${/BUY|UP/.test(r[1])?'up':/SELL|DOWN/.test(r[1])?'dn':'mu'}">${esc(r[1])}</b></td><td>${fx(r[2])}</td><td class="dn">${r[3]!=null?fx(r[3]):'–'}</td><td class="up">${r[4]!=null?fx(r[4]):'–'}</td><td class="up">${r[5]!=null?fx(r[5]):'–'}</td><td class="l" style="white-space:normal;max-width:260px;font-size:11px">${esc(r[6])}</td><td class="l">${r[7]}</td></tr>`).join('')}</tbody></table></div>`:'<div class="mu" style="font-size:12px">No live call on this stock right now.</div>');
+  pb.insertBefore(box,pb.firstChild); }
+heatLoad(); setInterval(()=>{ if(!document.hidden){ heatLoad(); tkPaint(); } },60000);
 /* daily closes for RSI-14 (Wilder); during the session the live price stands in for today's close */
 async function daily(sym){ const u='https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(sym+'.NS')+'?range=1y&interval=1d&includePrePost=false';
   const j=await fetch(BACKEND+'?action=fetch&url='+encodeURIComponent(u)).then(r=>r.json()); const x=j&&j.chart&&j.chart.result&&j.chart.result[0]; if(!x) throw new Error('no history');
@@ -214,7 +289,7 @@ const chips=a=>a.map(x=>`<span class="chip ${x.c}${x.b?' b'+x.b:''}">${esc(x.t)}
 const mktOpen=()=>{ const n=ist(), d=n.getUTCDay(), m=n.getUTCHours()*60+n.getUTCMinutes(); return d>0&&d<6&&m>=555&&m<=930; };
 
 /* ---------- render ---------- */
-function render(){ PIX=null; return PF.memo(render0); }   /* stored data is read once per draw */
+function render(){ PIX=null; const r=PF.memo(render0); try{ tkMount(); }catch(e){ console.warn('tickers',e); } return r; }   /* stored data is read once per draw */
 function render0(){
   if(!TR) return;
   if(TR&&TR.length) PF.autoAlias(TR,PF.dp().H);   /* same ISIN, new name: link before any total is worked out */
