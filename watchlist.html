@@ -735,7 +735,12 @@ function cbPaint(){ const B=$('cbBox'); const A=CB.all(); A.forEach(c=>CB.track(
       <td><button type="button" class="x" style="width:auto;padding:0 6px" data-chart="${esc(c.s)}.NS|${esc(c.s)}" title="Chart with this call">📈</button></td></tr>`; }).join('')
    :'<tr><td colspan="14" class="empty">No call yet today - every BUY / SELL from the Watchlist, HNT, heat-map picks and the scanner tabs is frozen here the moment it appears.</td></tr>'}</tbody></table></div>`; }
 setInterval(()=>{ if(!document.hidden) cbPaint(); },15000);
+let TKALL=false, TKDIRTY=false;
 function trkPaint(){ if(!$('trkT')) return; if(!TRK){ $('trkT').innerHTML='<div class="empty">Loading the tracker…</div>'; return; }
+  const S0=TRK.summary||{}, sg0=v=>(v>=0?'+':'')+v.toFixed(2)+'%';
+  if(typeof tileSig==='function') tileSig('tk',(TRK.trades||[]).map(t=>t.date+t.status).join(','),`${S0.picks||0} recos · net <b class="${(S0.net_sum||0)>=0?'up':'dn'}">${sg0(S0.net_sum||0)}</b>${S0.open?' · '+S0.open+' open':''}`);
+  /* the full table (every call since the start - thousands of rows) is built only while the Tracker section is on screen */
+  const pn=$('p_tk'); if(pn&&!pn.offsetParent&&!pn.closest('#wlPop')){ TKDIRTY=true; return; } TKDIRTY=false;
   const T=(TRK.trades||[]).map((t,i)=>Object.assign({_i:i},t)).sort((a,b)=>(b.ts||0)-(a.ts||0)||b._i-a._i), N=T.length, S=TRK.summary||{}, wr=S.closed?Math.round(100*S.targets/S.closed):null;   /* latest call on top, numbered down */
   const SI=S.IM||{}, SH=S.HNT||{}, srcTag=t=>t.src_kind==='PLAN'?'<span class="tag" style="background:#3a1f4a;color:#e9c8ff">📅 Next-day plan</span>':t.src_kind==='IM'?'<span class="tag" style="background:#14385a;color:#9ee7ff">🌐 Index movers</span>':'<span class="tag" style="background:#3a3014;color:#e0cd96">💎 HNT</span>';
   const dd=d=>d?new Date(d+'T00:00:00Z').toUTCString().slice(5,16):'–', sg=v=>v==null?'–':(v>=0?'+':'')+v.toFixed(2)+'%';
@@ -747,15 +752,15 @@ function trkPaint(){ if(!$('trkT')) return; if(!TRK){ $('trkT').innerHTML='<div 
   $('trkT').innerHTML=`<div class="rbh"><b>📒 HNT tracker · all calls</b> <span class="mu">every 💎 High Net-worth Trade recommendation and every 🌐 Index-movers day-trade call, date- and time-stamped when it first appears (checked every ~10 min), latest on top · followed on 5-minute bars until target or stop-loss · updated ${esc((TRK.updated||'').replace('T',' ').slice(0,16))} IST</span></div>
    <div class="hng" style="margin:6px 0 8px">${cards}</div><div id="cbBox"></div><div id="perfBox"></div>
    <div class="wrap"><table class="rbt"><thead><tr><th>#</th><th>Date</th><th>Time</th><th>Source</th><th>Stock</th><th>Side</th><th>Entry</th><th>Exit / SL</th><th>T1</th><th>Target</th><th>Result</th><th>Duration · days</th><th>Exit / now</th><th>Return pts</th><th>Return %</th><th>Trail SL · T3-T5</th><th>Diff to achieve</th><th>Best price reached</th><th>Missed target by</th><th>Why</th></tr></thead><tbody>${
-   T.length?T.map((t,j)=>`<tr class="${t.status==='TARGET'?'buy':t.status==='STOP'?'sell':''}"><td class="mu"><b>${N-j}</b></td><td>${dd(t.date)}</td><td>${esc(t.time)}</td><td>${srcTag(t)}${t.rank?' <span class="mu">#'+t.rank+(t.top?' 💎':'')+'</span>':''}</td><td><span class="sym">${esc(t.s)}</span></td><td><span class="call ${t.side}">${t.side}</span></td>
+   T.length?(TKALL?T:T.slice(0,150)).map((t,j)=>`<tr class="${t.status==='TARGET'?'buy':t.status==='STOP'?'sell':''}"><td class="mu"><b>${N-j}</b></td><td>${dd(t.date)}</td><td>${esc(t.time)}</td><td>${srcTag(t)}${t.rank?' <span class="mu">#'+t.rank+(t.top?' 💎':'')+'</span>':''}</td><td><span class="sym">${esc(t.s)}</span></td><td><span class="call ${t.side}">${t.side}</span></td>
      <td>${fx(t.entry)}</td><td class="dn">${fx(t.stop)}</td><td class="up">${t.t1?fx(t.t1)+(t.t1_hit?' ✓':''):'–'}</td><td class="up">${fx(t.target)}</td><td>${st(t)}</td><td><b>${dur(t.mins)}</b>${t.status==='OPEN'?' <span class="mu">so far</span>':''} <span class="mu">· ${days(t.days)}${t.exit_date?' · '+dd(t.exit_date)+(t.exit_time?' '+esc(t.exit_time):''):''}</span></td>
      <td>${t.status==='OPEN'?(t.last?fx(t.last)+' <span class="mu">now</span>':'–'):fx(t.exit)}</td><td class="${(t.pts!=null?t.pts:((t.status==='OPEN'?t.last:t.exit)-t.entry)*(t.side==='BUY'?1:-1))>=0?'up':'dn'}"><b>${(()=>{ const v=t.pts!=null?t.pts:((t.status==='OPEN'?t.last:t.exit)-t.entry)*(t.side==='BUY'?1:-1); return isFinite(v)?(v>=0?'+':'')+v.toFixed(2):'–'; })()}</b></td><td class="${t.ret>=0?'up':'dn'}"><b>${sg(t.ret)}</b>${t.status==='OPEN'?' <span class="mu">open</span>':''}</td><td style="white-space:nowrap;font-size:11.5px">${trkTrail(t)}</td><td style="white-space:nowrap;font-size:11.5px">${trkDiff(t)}</td><td>${fx(t.best)}${t.best_day!=null?' <span class="mu">'+days(t.best_day)+'</span>':''}</td>
      <td>${t.status==='STOP'&&t.missed_by!=null?`<b>${fx(t.missed_by)}</b> pts <span class="mu">(${(t.missed_by/t.entry*100).toFixed(2)}%) · came closest ${days(t.best_day)}, stop hit ${days(t.days)}</span>`:t.status==='OPEN'?`<span class="mu">${fx(Math.abs(t.target-t.best))} pts to go</span>`:'–'}</td>
      <td style="white-space:normal;font-size:11.5px" class="mu">${(t.src||[]).map(esc).join(' · ')}</td></tr>`).join('')
-   :'<tr><td colspan="20" class="empty">Recommendations are recorded from 09:20 IST on the next trading day.</td></tr>'}</tbody></table></div>
+   :'<tr><td colspan="20" class="empty">Recommendations are recorded from 09:20 IST on the next trading day.</td></tr>'}${!TKALL&&T.length>150?`<tr><td colspan="20" style="text-align:center"><button type="button" class="btn" id="tkAll">Show all ${T.length} calls (latest 150 shown)</button></td></tr>`:''}</tbody></table></div>
    <div class="note" style="margin-top:6px">The tracker records every call with its date and time: 💎 HNT = the 15 High Net-worth Trade set-ups from the scanners (09:20–15:20, rank shown, 💎 = top pick then); 🌐 Index movers = day-trade calls from the Index movers readings 1–4 (sector leaders where money flows in, laggards where it leaves, heavyweights driving the Nifty, quality bounce; 09:25–14:45, the same calls that pop up on screen). One entry per stock, side and source per day; numbered with the latest on top. Levels are frozen when the call is recorded: entry, stop, T1 (1 × risk) and T2 never change. T1 hit → stop trails to entry; T2 hit → stop trails to T1 and T3 is added, then T4 and T5 (each one risk-step further); "TRAIL EXIT" = closed on the trailed stop with the profit kept, T5 closes it in full. "Diff to achieve" = live distance to the next target and to the stop. Each is followed on 5-minute bars: "Duration" is market time from the recommendation to the exit (or so far), whichever of target or stop-loss is touched first closes it; if one bar touches both, the stop-loss is counted. The day count is trading sessions after the recommendation day ("same day" = closed on the entry day). "Missed target by" is how close the best price came before the stop-loss hit. A pick that hits neither in 20 sessions is closed at that day's close. Returns are per trade on equal money, before costs; net return (sum) adds them, compounded reinvests them one after another.</div>`;
+  const ta=$('tkAll'); if(ta) ta.onclick=()=>{ TKALL=true; trkPaint(); };
   cbPaint(); if(window.jcPerf) jcPerf($('perfBox'),TRK.trades||[]);
-  if(typeof tileSig==='function') tileSig('tk',(TRK.trades||[]).map(t=>t.date+t.status).join(','),`${S.picks||0} recos · net <b class="${(S.net_sum||0)>=0?'up':'dn'}">${sg(S.net_sum||0)}</b>${S.open?' · '+S.open+' open':''}`);
 }
 trkLoad(); setInterval(trkLoad,10*60000);
 
@@ -838,7 +843,7 @@ function seen(p){ if(SIG[p]!=null){ SEEN[p]=SIG[p]; svj('jc_wl_seen',SEEN); } do
 function sqFit(){ const main=document.querySelector('.pnl'); if(!main) return; const top=main.getBoundingClientRect().top+scrollY, avail=Math.max(520,innerHeight-Math.min(top,innerHeight*0.45)-14);   /* 2 x 2 squares fill the screen below the header */
   main.style.setProperty('--sq1',Math.round(avail)+'px'); main.style.setProperty('--sq2',Math.round((avail-10)/2)+'px'); }
 addEventListener('resize',sqFit); setInterval(sqFit,3000);
-function layout(){ pnHead(); setTimeout(pnSync,0); sqFit(); const main=document.querySelector('.pnl'); main.classList.toggle('multi',MULTI); main.style.setProperty('--n',MULTI?Math.max(1,OPEN.length):1); main.classList.toggle('two-rows',MULTI&&OPEN.length>2);
+function layout(){ if(TKDIRTY) setTimeout(()=>{ if(TKDIRTY) trkPaint(); },60); pnHead(); setTimeout(pnSync,0); sqFit(); const main=document.querySelector('.pnl'); main.classList.toggle('multi',MULTI); main.style.setProperty('--n',MULTI?Math.max(1,OPEN.length):1); main.classList.toggle('two-rows',MULTI&&OPEN.length>2);
   document.querySelectorAll('.pn').forEach(x=>{ const p=x.id.slice(2); x.classList.toggle('on',MULTI?OPEN.indexOf(p)>=0:p===PANEL); if(MULTI) x.style.order=OPEN.indexOf(p); else x.style.order=''; });
   document.querySelectorAll('.tile').forEach(t=>t.classList.toggle('on',isOpen(t.dataset.p))); $('tvBadge').classList.toggle('on',isOpen('tv')); if(typeof tvPlace==='function') tvPlace();
   $('multiB').classList.toggle('on',MULTI); $('multiB').innerHTML=MULTI?'▣ 2 × 2 view <b>ON</b> · '+OPEN.length+'/4':'▣ 2 × 2 view'; }
@@ -869,7 +874,7 @@ function show(p){ if(!MULTI){ if(p==='tv'&&PANEL==='tv'){ p=ldj('jc_wl_prevp','w
   else if(p==='tv'){ TVREP={p:OPEN[OPEN.length-1],i:OPEN.length-1}; svj('jc_wl_tvrep',TVREP); OPEN[OPEN.length-1]='tv'; }               // the TV always joins the 2 x 2 square (takes the last square), never a popup
   else { popOpen(p); return; }                                  // the 5th: show as a popup
   svj('jc_wl_open',OPEN); seen(p); layout(); }
-function popOpen(p){ popClose(); const sec=$('p_'+p); if(!sec) return; POP=p; const m=$('wlPop'); m.querySelector('.pph').innerHTML=(p==='tv'?'📺 Live TV':document.querySelector('.tile[data-p="'+p+'"] b').textContent)+' <span class="mu">(popup · the 4 side-by-side sections stay open)</span>';
+function popOpen(p){ if(p==='tk'&&TKDIRTY) setTimeout(()=>{ if(TKDIRTY) trkPaint(); },60); popClose(); const sec=$('p_'+p); if(!sec) return; POP=p; const m=$('wlPop'); m.querySelector('.pph').innerHTML=(p==='tv'?'📺 Live TV':document.querySelector('.tile[data-p="'+p+'"] b').textContent)+' <span class="mu">(popup · the 4 side-by-side sections stay open)</span>';
   sec.dataset.home='1'; m.querySelector('.ppb').appendChild(sec); sec.classList.add('on','inpop'); m.classList.add('on'); seen(p); layout(); }
 function popClose(){ const m=$('wlPop'); if(!POP) { m.classList.remove('on'); return; } const sec=$('p_'+POP); sec.classList.remove('inpop'); document.querySelector('.pnl').appendChild(sec); POP=null; m.classList.remove('on'); layout(); }
 $('tiles').addEventListener('click',e=>{ const t=e.target.closest('.tile'); if(t) show(t.dataset.p); else if(e.target.closest('#tvHd')){ if(window.tvPopped&&tvPopped()){ tvBack(); return; } show('tv'); } });
@@ -1324,7 +1329,7 @@ new MutationObserver(()=>chDecorate()).observe(document.body,{childList:true,sub
   window.addEventListener('beforeunload',e=>{ if(popped()){ e.preventDefault(); e.returnValue=''; } });
 })();
 </script>
-<script src="pf-core.js?v=153"></script>
+<script src="pf-core.js?v=154"></script>
 <script>
 /* ===== Profit-booking pop-up: client holdings (Portfolio page data, same browser) checked against the Watchlist parameters =====
    Holding in profit after holding interest AND
