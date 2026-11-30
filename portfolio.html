@@ -105,6 +105,7 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
   <label class="mu" style="font-weight:800">Client <select id="cl"></select></label> <label class="mu" style="font-weight:800" title="Show only the clients marked with this family (⚙ below: Family &amp; Referral)">Family <select id="clF"></select></label> <label class="mu" style="font-weight:800" title="Show only the clients referred by this person (⚙ below: Family &amp; Referral)">Referral <select id="clR"></select></label>
   <span class="fl"><input type="text" id="sy" list="syl" placeholder="🔍 Script" style="width:130px"><datalist id="syl"></datalist>
   <select id="mf"><option value="all">All Holdings</option><option value="T">Trading</option><option value="I">Investment</option><option value="trig">With Alerts</option></select></span>
+  <button class="btn" id="undoB" title="Undo the last trade-book change (upload, entry, edit, delete, Placed By)">↶ Undo</button>
   <div class="dd" id="ddU"><button class="btn" title="Upload a file - saved here and to Google Drive (client codes only)">⬆ Upload</button><div class="ddm">
    <button id="upT" title="Trade file: back-office / ODIN net-position Excel (Date, Client, Symbol, Buy Qty / Avg, Sell Qty / Avg, Product, VAR %), Date, Client, Symbol, Buy/Sell, Qty, Rate, or the back-office PDF (Sauda Summary - Settlement Wise / Settlementwise Summary / Annual Global Transaction Statement) - client name is never read">📈 Trades</button>
    <button id="upL" title="LEDGER statement (PDF from the back office) or CSV / Excel template - only client code and entries are read">📒 Ledger</button>
@@ -132,7 +133,7 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
  <details class="pan" id="rates"><summary>⚙ Brokerage, Charges &amp; Interest (Per Client)</summary><div class="in" id="ratesIn"></div></details>
  <div class="note">Uploads are kept in this browser and a copy (client codes only, no personal details) is saved to Google Drive by type and client code. Intraday = the part of a client's buys and sells in the same symbol on the same day that offsets; the rest is delivery. Net rate includes brokerage and all charges (buy: rate + charges, sell: rate − charges). Holding cost = interest on the net cost of each delivery lot from T+1 to today (open) or to the sale date (closed). Prices: live during market hours, last close otherwise.</div>
 </div>
-<script src="pf-core.js?v=157"></script>
+<script src="pf-core.js?v=158"></script>
 <script>
 'use strict';
 /* header index strip: shared appbar.js (fills #tk) */
@@ -1155,6 +1156,20 @@ function ratesPanel(clients){ if($('rates').open&&$('ratesIn').dataset.n==client
   $('stReset').onclick=()=>{ STAT=Object.assign({},STAT0); LS.set('jc_pf_stat',{}); $('ratesIn').dataset.n=''; render(); };
 }
 
+
+/* ---------- ↶ Undo / ↷ Redo for the trade book (pf-core keeps the last 25 changes on this device) ---------- */
+const uTime=t=>{ const d=new Date(t+19800000).toISOString(); return d.slice(8,10)+'-'+d.slice(5,7)+' '+d.slice(11,16); };
+function undoBtn(){ const b=$('undoB'); if(!b) return; const U=PF.undoList(), l=U[U.length-1]; b.disabled=!U.length&&!PF.redoList().length; b.textContent='↶ Undo'+(U.length?' ('+U.length+')':''); b.title=l?'Undo: '+l.label+' · '+uTime(l.at):'Nothing to undo'; }
+async function undoDo(fn,verb){ const e=fn(); if(!e){ PF.toast&&PF.toast('Nothing to '+verb.toLowerCase(),true); return; } await loadTrades(); render(); try{ recon(); }catch(x){} undoBtn(); undoPop(); PF.toast&&PF.toast(verb+': '+e.label+' ('+e.nr+' back · '+e.na+' taken out)'); }
+function undoPop(){ const U=PF.undoList().slice().reverse(), R=PF.redoList().slice().reverse();
+  const row=(e,i,k)=>`<tr${i===0?' style="background:#FFF7DA"':''}><td class="l">${uTime(e.at)}</td><td class="l" style="white-space:normal">${esc(e.label)}</td><td>${e.na}</td><td>${e.nr}</td><td class="l mu">${i===0?(k==='u'?'next to undo':'next to redo'):''}</td></tr>`;
+  const m=popBox('↶ Undo / ↷ Redo - Trade Book',`<div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap"><button class="btn" id="uDo"${U.length?'':' disabled'}>↶ Undo Last${U[0]?' - '+esc(U[0].label.slice(0,60)):''}</button><button class="btn" id="rDo"${R.length?'':' disabled'}>↷ Redo${R[0]?' - '+esc(R[0].label.slice(0,60)):''}</button></div>
+   <div class="sx"><table class="x"><thead><tr><th class="l">When</th><th class="l">Change (newest first)</th><th title="trades added / changed">Added</th><th title="trades removed / replaced">Removed</th><th class="l"></th></tr></thead><tbody>${U.length?U.map((e,i)=>row(e,i,'u')).join(''):'<tr><td colspan="5" class="mu">No changes recorded yet on this device.</td></tr>'}</tbody></table></div>
+   ${R.length?`<div class="t" style="margin-top:8px;font-weight:800">Undone (can be redone)</div><div class="sx"><table class="x"><tbody>${R.map((e,i)=>row(e,i,'r')).join('')}</tbody></table></div>`:''}
+   <div class="note" style="margin-top:6px">Undo goes back one change at a time, newest first. The last 25 changes are kept on this device; the restored trade book saves to Google Drive as usual.</div>`);
+  m.querySelector('#uDo').onclick=()=>undoDo(PF.undo,'Undone'); m.querySelector('#rDo').onclick=()=>undoDo(PF.redo,'Redone'); }
+$('undoB').onclick=()=>undoPop();
+setInterval(undoBtn,3000); setTimeout(undoBtn,500);
 /* ---------- uploads: readers live in pf-core.js (shared with Trade Audit) ---------- */
 const upTrades=f=>PF.importTrades(f), upLedger=f=>PF.importLedger(f);
 /* charges reconciliation (master rates vs ledger bills) - after every trade / ledger upload and on demand */

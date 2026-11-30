@@ -31,7 +31,27 @@ function lsSetRaw(k,v){ const s=(/^jc_pf_/.test(k)&&v.length>4000)?ZP+LZString.c
 /* MEMO: while a page draws (PF.memo(fn)) each stored item is parsed once and shared - drawing only reads. Outside it every get() is a fresh copy. */
 let MEMO=null;
 const LS={get(k,d){ if(MEMO&&k in MEMO) return MEMO[k]===undefined?d:MEMO[k]; try{ const v=lsGetRaw(k), o=v?JSON.parse(v):undefined; if(MEMO) MEMO[k]=o; return o===undefined?d:o; }catch(e){ return d; } },
-  set(k,v){ if(MEMO) delete MEMO[k]; try{ return lsSetRaw(k,JSON.stringify(v)); }catch(e){ return false; } }};
+  set(k,v){ if(MEMO) delete MEMO[k]; if(k==='jc_pf_tb'&&UNDO_LBL) try{ undoRec(UNDO_LBL,v); }catch(e){ console.warn('undo',e); } try{ return lsSetRaw(k,JSON.stringify(v)); }catch(e){ return false; } }};
+/* ---------- ↶ Undo for the trade book: every upload, hand entry, edit, delete, Placed By change and removal is recorded here
+   (only the trades it changed and the file list before it) - last 25 actions, on this device (jc_undo_tb, not synced) ---------- */
+let UNDO_LBL=null;
+function undoAs(label,fn){ const p=UNDO_LBL; UNDO_LBL=label; try{ return fn(); } finally{ UNDO_LBL=p; } }
+const UK='jc_undo_tb', RK='jc_redo_tb', ul=k=>{ try{ return JSON.parse(localStorage.getItem(k)||'[]'); }catch(e){ return []; } };
+function usv(k,a){ for(let i=0;i<30;i++){ try{ localStorage.setItem(k,JSON.stringify(a)); return; }catch(e){ if(!a.length) return; a.shift(); } } }
+function tbDiff(o,n){ const O=new Map((o.trades||[]).map(x=>[x.id,x])), N=new Map((n.trades||[]).map(x=>[x.id,x])), rm=[], add=[];
+  O.forEach((x,id)=>{ const y=N.get(id); if(!y||JSON.stringify(y)!==JSON.stringify(x)) rm.push(x); }); N.forEach((y,id)=>{ const x=O.get(id); if(!x||JSON.stringify(y)!==JSON.stringify(x)) add.push(id); });
+  return {rm,add}; }
+function undoRec(label,nt,stack){ const raw=lsGetRaw('jc_pf_tb'), old=raw?JSON.parse(raw):{trades:[],files:[]}, d=tbDiff(old,nt);
+  if(!d.rm.length&&!d.add.length&&JSON.stringify(old.files||[])===JSON.stringify(nt.files||[])) return;
+  const e={label,at:Date.now(),rm:d.rm,add:d.add,files:old.files||[],nr:d.rm.length,na:d.add.length}, a=ul(stack||UK); a.push(e); while(a.length>25) a.shift(); usv(stack||UK,a);
+  if(!stack) usv(RK,[]); }   /* a fresh change clears the redo list */
+function undoApply(fromK,toK){ const a=ul(fromK), e=a.pop(); if(!e) return null; const t=tb(), A=new Set(e.add);
+  const nt={files:e.files,trades:t.trades.filter(x=>!A.has(x.id)).concat(e.rm).sort((x,y)=>x.c.localeCompare(y.c)||x.d.localeCompare(y.d))};
+  undoRec((fromK===UK?'':'')+e.label,nt,toK); usv(fromK,a);
+  const p=UNDO_LBL; UNDO_LBL=null; LS.set('jc_pf_tb',nt); UNDO_LBL=p;
+  [...new Set(e.rm.map(x=>x.c).concat(t.trades.filter(x=>A.has(x.id)).map(x=>x.c)))].forEach(c=>{ try{ backupClient(c,fromK===UK?'undo':'redo'); }catch(x){} });
+  return e; }
+const undoList=()=>ul(UK), redoList=()=>ul(RK), undo=()=>undoApply(UK,RK), redo=()=>undoApply(RK,UK);
 function memo(fn){ if(MEMO) return fn(); MEMO={}; try{ return fn(); } finally{ MEMO=null; } }
 /* existing uncompressed portfolio keys are compressed once, freeing space for everything else */
 try{ const K=[]; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(/^jc_pf_/.test(k)) K.push(k); }
@@ -533,7 +553,7 @@ async function importTransfer(file,rows,C){ const M=await isinMap(), c=await ask
     const o={id:nid(),d,c,sym,side:'B',q,r:br>0?br:0,tag:'TIN',man:true,isin,prod:'Transfer In'}; add.push(o); if(!(br>0)) pend.push(sym);
     if(C.csr&&num(r[C.csr])>0){ const sq=q, sd=C.csd?pdate(r[C.csd]):'';
       if(!t.trades.some(x=>x.c===c&&x.sym===sym&&x.side==='S'&&x.tag!=='TOUT'&&Math.abs(x.q-sq)<1e-9)) nf.push(sym+' '+sq+(sd?' on '+dmy(sd):'')); } });
-  if(add.length){ t.trades=t.trades.concat(add); (t.files=t.files||[]).push({name:file.name+' (transfer in)',at:dmy(todayS())+' '+ist().toISOString().slice(11,16),clients:[c],n:add.length}); LS.set('jc_pf_tb',t); try{ backupClient(c,'transfer in'); }catch(e){} }
+  if(add.length){ t.trades=t.trades.concat(add); (t.files=t.files||[]).push({name:file.name+' (transfer in)',at:dmy(todayS())+' '+ist().toISOString().slice(11,16),clients:[c],n:add.length}); undoAs('Transfer in · '+c+' · '+add.length+' trades ('+file.name+')',()=>LS.set('jc_pf_tb',t)); try{ backupClient(c,'transfer in'); }catch(e){} }
   return c+': '+add.length+' shares received from another DP added as Transfer In'+(pend.length?' · cost pending (blank rate) for '+pend.length+': '+pend.join(', '):'')+(skip.length?' · already there, skipped: '+skip.length:'')+(nf.length?' · sales in the file NOT found in the trade book - add them: '+nf.join(', '):' · sales in the file are already in the trade book');
 }
 async function importTrades1(file){
@@ -847,7 +867,7 @@ async function driveSave(type,name,files,again,P){ if(!files.length) return null
 /* ---------- Drive -> this device: newest upload of every client and type, so an upload on the phone app shows on the laptop too.
    A Drive file loads when it is newer than this device's own upload / removal of that client (jc_pf_sync). ---------- */
 /* ---------- upload progress: every upload shows 3 steps - read the file · saved in the app · backed up to Google Drive ---------- */
-const BUILD='2026-11-30z2';
+const BUILD='2026-11-30z3';
 let PROG=null;
 function progCss(){ if(document.getElementById('pfProgCss')) return; const s=document.createElement('style'); s.id='pfProgCss';
   s.textContent=`#pfProg{position:fixed;inset:0;background:rgba(30,28,10,.45);z-index:10000;display:flex;align-items:center;justify-content:center;font:14px Inter,system-ui,sans-serif}
@@ -1364,5 +1384,12 @@ function wlSig(S0,p){ const S=S0.slice(-260).map(x=>Object.assign({},x)); if(S.l
   return {score:sc,conv:Math.abs(sc),call,lv,bull,rsi:R14,vr,e21:e21[L],atr:A}; }
 
 return wlSig; })();
-window.PF={ask,askKey,memo,cachedJSON,auditIssues,setBy,byOf,liquidateNew,secLoad,secOf,secFill,dmPending,isRE,xlsxLib,wlSig,dpCost,setDpCost,dpOpenRows,withOpening,grp,setGrp,grpOk,grpLabels,ipoData,ipoDet,ipoDetOf,ipoDetAt:()=>(IPOX&&IPOX.asOf)||'',ipoFind,ipoUniq,ipoScripts,listInfo,listings,ipoRows,dmRecords,addDemerger,userDm,DEMERGERS,caRun,caExtra,ledCover,ledFresh,excessReport,sheets,sheetOn,SHEET0,reconWhy,reconFix,reconAll,rateAt,readListing,applyListing,chargeSplit,profitSplit,taxPlan,sectorOf,taxCalc,fyOf,isLT,markOf,markSplit,stateSync,statePush,clearAll,canonSym,dpKey,autoAlias,setAlias,aliases,backupClient,fundAdj,hurdleOf,tally,gapHints,histRange,ledgerRecon,brkFromLedgers,corpActs,caAdjust,caRows,caFactor,BUILD,upload,progOpen,driveLoad,syncMark,varMap,isinMap,template,pdfLines,parseDPpdf,parseLedgerPdf,importDP,dp,removeDP,driveSave,driveAll,toast,importTrades,importLedger,tb,addTrades,removeTrades,saveTrade,deleteTrade,editor,led,addLedger,removeLedger,ledBal,kindOf,tdays,ageing,sellNet,liquidate,xirr,ist,todayS,dmy,days,addD,LS,STAT0,stat,rates,rateOfFrom,loadTrades,compute,recovery,roundTrip,qtyFor,marks:()=>new Proxy(LS.get('jc_pf_mark',{}),{get:(o,k)=>typeof k==='string'?(o[k]||'T'):o[k]}) /* every script is Trading unless marked Investment */};
+{ const W=(f,lab)=>function(){ const a=arguments; let l='Change'; try{ l=lab.apply(null,a); }catch(e){} return undoAs(l,()=>f.apply(this,a)); };
+  const tl=x=>x?dmy(x.d)+' '+x.c+' '+x.sym+' '+(x.side==='S'?'SELL':'BUY')+' '+x.q:'trade';
+  addTrades=W(addTrades,(name,at,rows)=>'Upload '+name+' · '+rows.length+' trades · '+[...new Set(rows.map(x=>x.c))].join(', '));
+  removeTrades=W(removeTrades,c=>c==null?'Remove ALL trades':'Remove all trades of '+c);
+  setBy=W(setBy,(ids,by)=>'Placed By → '+(by==='SELF'?'Self':'S1MY')+' on '+ids.length+' trade'+(ids.length>1?'s':''));
+  saveTrade=W(saveTrade,x=>(x.id?'Edit ':'Add ')+tl(Object.assign({},x,{q:Math.abs(+x.q)})));
+  deleteTrade=W(deleteTrade,id=>'Delete '+tl(tb().trades.find(y=>y.id===id))); }
+window.PF={undo,redo,undoList,redoList,ask,askKey,memo,cachedJSON,auditIssues,setBy,byOf,liquidateNew,secLoad,secOf,secFill,dmPending,isRE,xlsxLib,wlSig,dpCost,setDpCost,dpOpenRows,withOpening,grp,setGrp,grpOk,grpLabels,ipoData,ipoDet,ipoDetOf,ipoDetAt:()=>(IPOX&&IPOX.asOf)||'',ipoFind,ipoUniq,ipoScripts,listInfo,listings,ipoRows,dmRecords,addDemerger,userDm,DEMERGERS,caRun,caExtra,ledCover,ledFresh,excessReport,sheets,sheetOn,SHEET0,reconWhy,reconFix,reconAll,rateAt,readListing,applyListing,chargeSplit,profitSplit,taxPlan,sectorOf,taxCalc,fyOf,isLT,markOf,markSplit,stateSync,statePush,clearAll,canonSym,dpKey,autoAlias,setAlias,aliases,backupClient,fundAdj,hurdleOf,tally,gapHints,histRange,ledgerRecon,brkFromLedgers,corpActs,caAdjust,caRows,caFactor,BUILD,upload,progOpen,driveLoad,syncMark,varMap,isinMap,template,pdfLines,parseDPpdf,parseLedgerPdf,importDP,dp,removeDP,driveSave,driveAll,toast,importTrades,importLedger,tb,addTrades,removeTrades,saveTrade,deleteTrade,editor,led,addLedger,removeLedger,ledBal,kindOf,tdays,ageing,sellNet,liquidate,xirr,ist,todayS,dmy,days,addD,LS,STAT0,stat,rates,rateOfFrom,loadTrades,compute,recovery,roundTrip,qtyFor,marks:()=>new Proxy(LS.get('jc_pf_mark',{}),{get:(o,k)=>typeof k==='string'?(o[k]||'T'):o[k]}) /* every script is Trading unless marked Investment */};
 })();
