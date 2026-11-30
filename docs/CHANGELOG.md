@@ -1,5 +1,6 @@
 | Date (IST) | Change |
 |---|---|
+| 2026-11-30a | Trading / Investment marking in Script-Wise view (Mark column: sets every client holding the script; 'Mixed' when clients differ) and per client in the script pop-up. Placed By (S1MY ⇄ Self) can now be switched in the client and stock trade pop-ups too, not only the Trade Book. |
 | 2026-11-29x | Portfolio screen space: full screen width (side margins removed), slimmer header and menu, yellow notices folded into one line that opens into a short scrolling list; top-left now shows Nifty, Bank Nifty, Crude, USD/INR and Dollar Index live (every minute) instead of the 'All Clients …' line. |
 | 2026-11-29w | Portfolio: Holdings (script-wise or client-wise) now on top, right after the liquidation alerts, above Client Account and Clients. |
 | 2026-11-29v | Script pop-up: chart under the calls - tap Trading for 3-month candles with EMA 9 / 21 and Entry · SL · T1 · T2 lines, tap Investment for the 1-year close with 50 / 200-DMA and 1-year high / low. |
