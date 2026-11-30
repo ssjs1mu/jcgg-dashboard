@@ -1,5 +1,6 @@
 | Date (IST) | Change |
 |---|---|
+| 2026-11-30c | Macro Dashboard: market open / closed dot now from each quote's last trade time (open = traded in the last 30 min) instead of the GitHub snapshot's age - US futures, Asian indices and commodities show open when trading. USD/INR uses the offshore round-the-clock quote (INR=X) when it is newer. |
 | 2026-11-30b | Live index strip (Nifty, Bank Nifty, Crude, USD/INR, Dollar Index) on every page header via appbar.js - every 20 s in market hours with a ● LIVE mark, every 2 min otherwise, paused when the tab is hidden. |
 | 2026-11-30a | Trading / Investment marking in Script-Wise view (Mark column: sets every client holding the script; 'Mixed' when clients differ) and per client in the script pop-up. Placed By (S1MY ⇄ Self) can now be switched in the client and stock trade pop-ups too, not only the Trade Book. |
 | 2026-11-29x | Portfolio screen space: full screen width (side margins removed), slimmer header and menu, yellow notices folded into one line that opens into a short scrolling list; top-left now shows Nifty, Bank Nifty, Crude, USD/INR and Dollar Index live (every minute) instead of the 'All Clients …' line. |

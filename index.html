@@ -282,7 +282,7 @@ function biasOf(name,q){ const ch=q.pc?(q.p/q.pc-1)*100:0, pos=(q.hi!=null&&q.lo
 function renderIdx(){ const body=document.getElementById('ixb'); if(!body) return; let up=0,n=0,sum=0;
   body.innerHTML=IX.map(([g,fl,rows])=>`<tr class="gh"><td colspan="5">${g}</td></tr>`+rows.map(r=>{ const [nm,k,d,f2x]=r, fc=f2x||fl, ico=fc&&/^[a-z]{2}$/.test(fc)?FL(fc):fc?`<span class="ic">${fc}</span>`:'<span class="ic"></span>', q=k&&SNAP&&SNAP.m[k];
     if(!q) return `<tr><td>${ico}<span style="opacity:.6">${esc(nm)}</span></td><td></td><td>n/a</td><td><span class="pill na" style="min-width:0">no feed</span></td><td></td></tr>`;
-    const c=cinfo(nm,q), b=biasOf(nm,q), open=SNAP.ts-q.t*1000<25*60000&&Date.now()-SNAP.ts<50*60000, tm=new Date(q.t*1000).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:false}), cls=c.flat?'na':c.good?'positive':'negative';
+    const c=cinfo(nm,q), b=biasOf(nm,q), open=q.t&&Date.now()-q.t*1000<30*60000,   /* open = traded in the last 30 min (feed runs ~15 min behind) - not the snapshot file's age */ tm=new Date(q.t*1000).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:false}), cls=c.flat?'na':c.good?'positive':'negative';
     if(!INV.test(nm)&&!/Dollar|T-Note/i.test(nm)){ n++; sum+=c.pc; if(c.pc>0) up++; }
     return `<tr class="ir ${CUR&&CUR.k===k?'sel':''}" data-k="${esc(k)}" data-n="${esc(nm)}" title="Last trade ${tm} IST · click for chart"><td>${ico}<span>${esc(nm)}</span></td><td><i class="dot ${open?'on':''}"></i></td><td>${fm(q.p,d)}</td><td><span class="pill ${cls}" style="min-width:0;width:100%">${c.pc>=0?'+':''}${fm(c.pc,2)}%</span></td><td><span class="bt ${b.k}">${b.tag}</span></td></tr>`; }).join('')).join('');
   const av=n?sum/n:0, el=document.getElementById('ixs'); el.textContent=(av>0.3?'RISK-ON':av<-0.3?'RISK-OFF':'MIXED')+' · '+up+' up / '+(n-up)+' down · '+(av>=0?'+':'')+av.toFixed(2)+'%'; el.style.cssText=av>0.3?'background:rgba(61,255,180,.14);color:#3dffb4;border:1px solid rgba(61,255,180,.4)':av<-0.3?'background:rgba(255,111,174,.14);color:#ff6fae;border:1px solid rgba(255,111,174,.4)':'background:rgba(111,240,255,.1);color:#6ff0ff;border:1px solid rgba(111,240,255,.35)'; }
@@ -312,7 +312,8 @@ const BE='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqS
 async function liveOverlay(){
   if(!SNAP||!SNAP.m) return; const syms=Object.keys(SNAP.m); if(!syms.length) return;
   try{ const ctl=new AbortController(), to=setTimeout(()=>ctl.abort(),20000);
-    const j=await fetch(BE+'?action=liveq&symbols='+encodeURIComponent(syms.join(',')),{signal:ctl.signal}).then(r=>r.json()); clearTimeout(to);
+    const j=await fetch(BE+'?action=liveq&symbols='+encodeURIComponent(syms.concat(['INR=X']).join(',')),{signal:ctl.signal}).then(r=>r.json()); clearTimeout(to);
+    { const a=j.q&&j.q['INR=X'], b=j.q&&j.q['USDINR=X']; if(a&&a[0]&&(!b||!b[7]||(a[7]||0)>b[7])) j.q['USDINR=X']=a; }   /* USD/INR: offshore quote trades round the clock */
     let n=0; Object.keys(j.q||{}).forEach(k=>{ const q=j.q[k], o=SNAP.m[k]; if(!o||!q||!q[0]) return; if(q[7]&&o.t&&q[7]<o.t) return;
       o.p=q[0]; if(q[1]) o.pc=q[1]; if(q[3]) o.hi=q[3]; if(q[4]) o.lo=q[4]; if(q[7]) o.t=q[7]; if(Array.isArray(o.sp)){ o.sp=o.sp.concat([q[0]]).slice(-120); } n++; });
     if(n) SNAP.liveAt=Date.now(); }catch(e){}
