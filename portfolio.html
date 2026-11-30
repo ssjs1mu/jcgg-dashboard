@@ -133,7 +133,7 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
  <details class="pan" id="rates"><summary>⚙ Brokerage, Charges &amp; Interest (Per Client)</summary><div class="in" id="ratesIn"></div></details>
  <div class="note">Uploads are kept in this browser and a copy (client codes only, no personal details) is saved to Google Drive by type and client code. Intraday = the part of a client's buys and sells in the same symbol on the same day that offsets; the rest is delivery. Net rate includes brokerage and all charges (buy: rate + charges, sell: rate − charges). Holding cost = interest on the net cost of each delivery lot from T+1 to today (open) or to the sale date (closed). Prices: live during market hours, last close otherwise.</div>
 </div>
-<script src="pf-core.js?v=158"></script>
+<script src="pf-core.js?v=159"></script>
 <script>
 'use strict';
 /* header index strip: shared appbar.js (fills #tk) */
@@ -1159,7 +1159,7 @@ function ratesPanel(clients){ if($('rates').open&&$('ratesIn').dataset.n==client
 
 /* ---------- ↶ Undo / ↷ Redo for the trade book (pf-core keeps the last 25 changes on this device) ---------- */
 const uTime=t=>{ const d=new Date(t+19800000).toISOString(); return d.slice(8,10)+'-'+d.slice(5,7)+' '+d.slice(11,16); };
-function undoBtn(){ const b=$('undoB'); if(!b) return; const U=PF.undoList(), l=U[U.length-1]; b.disabled=!U.length&&!PF.redoList().length; b.textContent='↶ Undo'+(U.length?' ('+U.length+')':''); b.title=l?'Undo: '+l.label+' · '+uTime(l.at):'Nothing to undo'; }
+function undoBtn(){ const b=$('undoB'); if(!b) return; const U=PF.undoList(), l=U[U.length-1]; b.style.opacity=U.length?'':'.6'; b.textContent='↶ Undo'+(U.length?' ('+U.length+')':''); b.title=l?'Undo: '+l.label+' · '+uTime(l.at):'Nothing to undo'; }
 async function undoDo(fn,verb){ const e=fn(); if(!e){ PF.toast&&PF.toast('Nothing to '+verb.toLowerCase(),true); return; } await loadTrades(); render(); try{ recon(); }catch(x){} undoBtn(); undoPop(); PF.toast&&PF.toast(verb+': '+e.label+' ('+e.nr+' back · '+e.na+' taken out)'); }
 function undoPop(){ const U=PF.undoList().slice().reverse(), R=PF.redoList().slice().reverse();
   const row=(e,i,k)=>`<tr${i===0?' style="background:#FFF7DA"':''}><td class="l">${uTime(e.at)}</td><td class="l" style="white-space:normal">${esc(e.label)}</td><td>${e.na}</td><td>${e.nr}</td><td class="l mu">${i===0?(k==='u'?'next to undo':'next to redo'):''}</td></tr>`;

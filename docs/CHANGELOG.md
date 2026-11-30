@@ -1,5 +1,6 @@
 | Date (IST) | Change |
 |---|---|
+| 2026-11-30z4 | ↶ Undo always opens its list (faded when nothing to undo). |
 | 2026-11-30z3 | ↶ Undo / ↷ Redo for the trade book (Portfolio toolbar, also on Portfolio Audit): every upload, hand entry, edit, delete, Placed By change, removal and transfer-in is recorded (last 25, on this device); the list shows what each change added / removed. |
 | 2026-11-30z2 | Ticker labels shortened (details in the hover note). |
 | 2026-11-30z | Portfolio: 3 live tickers beside 'What The Client Is Worth Today' - Best Today, Worst Today, Alerts (near cost: lifting off / slipping below; Watchlist triggers: HNT, Big Fish, Tail Fish, O=L, O=H, volume breakouts, 1M / 52W highs-lows, index-mover calls, daily call) for the client(s) shown. Tap a stock: live calls (entry, SL, T1, T2, status now) on top of the stock view. |
