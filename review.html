@@ -74,7 +74,7 @@ textarea.aurm{width:100%;min-width:140px;font:12px Inter,sans-serif;border:1px s
 </details>
 <div id="pop"><div class="pw"><div class="ph"><b id="pt"></b><button type="button" id="px">✕ Close</button></div><div class="pb" id="pb"></div></div></div>
 <script src="review.js?v=2"></script>
-<script src="pf-core.js?v=164"></script>
+<script src="pf-core.js?v=165"></script>
 <script>
 const $=id=>document.getElementById(id);
 const BACKEND='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec';
@@ -118,7 +118,7 @@ function auPaint(){ if(typing()){ PEND=true; return; } auBtns(); const c=$('auC'
   document.querySelectorAll('#audit [data-ro]').forEach(b=>b.onclick=()=>{ const o=AN()[b.dataset.ro]||{}; delete o.cl; ANset(b.dataset.ro,o.rm?o:null); auPaint(); }); }
 function auRun(T){ try{ const sc=sessionStorage.getItem('jc_au_c'); if(sc!=null&&!$('auC').dataset.init){ $('auC').dataset.init=1; setTimeout(()=>{ if([...$('auC').options].some(o=>o.value===sc)){ $('auC').value=sc; AUALL=!sc; auPaint(); } },0); } }catch(e){}
   /* the result is kept on this device with the data signature: opening the page again with unchanged data shows it at once (not synced - not a jc_pf_ key) */
-  try{ const sg=SIG||dataSig(), C=JSON.parse(localStorage.getItem('jc_au_cache')||'null'); if(C&&C.sig===sg&&C.day===PF.todayS()&&Array.isArray(C.AU)) AU=C.AU; else { AU=PF.auditIssues(T.trades); try{ localStorage.setItem('jc_au_cache',JSON.stringify({sig:sg,day:PF.todayS(),AU})); }catch(e){} } }catch(e){ AU=PF.auditIssues(T.trades); }
+  try{ const sg=SIG||dataSig(), C=JSON.parse(localStorage.getItem('jc_au_cache')||'null'); if(C&&C.sig===sg&&C.day===PF.todayS()&&C.b===PF.BUILD&&Array.isArray(C.AU)) AU=C.AU; else { AU=PF.auditIssues(T.trades); try{ localStorage.setItem('jc_au_cache',JSON.stringify({sig:sg,day:PF.todayS(),b:PF.BUILD,AU})); }catch(e){} }   /* a new app version (changed rules) always re-checks */ }catch(e){ AU=PF.auditIssues(T.trades); }
   try{ const A=AN(), ks=new Set(AU.map(x=>x.k)); let ch=false; Object.keys(A).forEach(k=>{ if(!ks.has(k)){ delete A[k]; ch=true; } }); if(ch) PF.LS.set('jc_pf_audit',A); }catch(e){ $('audit').innerHTML='<div class="empty">Could not run the audit: '+esc(e.message)+'</div>'; return; }
   const cs=[...new Set(AU.map(x=>x.c))], sel=$('auC'), keep=sel.value; sel.innerHTML='<option value=""></option>'+cs.map(c=>`<option${c===keep?' selected':''}>${esc(c)}</option>`).join('');
   $('auA').onchange=auPaint; auPaint(); }

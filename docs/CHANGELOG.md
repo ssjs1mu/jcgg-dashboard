@@ -1,5 +1,6 @@
 | Date (IST) | Change |
 |---|---|
+| 2026-11-30za | Portfolio Audit: the kept result is re-checked after every app update (it was showing pre-fix ledger differences). |
 | 2026-11-30z9 | Ledger check: IPO allotments (and DP-only openings) left out of the expected broker bill - they are paid from the bank (e.g. S1MU027 05-08-2025 NSDL, 10-10-2025 TATACAP). BSE special charge uses the scrip group on the trade date from the trade file (series column), today's group only as a fallback (S1MU027 29-01-2026 CRSL was X then, Z now). |
 | 2026-11-30z8 | 'Sold without a holding' ignores rounding left-overs (e.g. S1MU056 ITCHOTELS from the ITC demerger: 12 sold of 12.5). |
 | 2026-11-30z7 | Client report opens again (name clash in the 30z6 change fixed). |
