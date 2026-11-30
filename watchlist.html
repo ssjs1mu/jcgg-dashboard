@@ -1089,6 +1089,7 @@ function trgPaint(open,liveOk){ const L=Object.values(TG.m).filter(g=>g.shown&&g
 const clampB=(x,a,b)=>Math.max(a,Math.min(b,x));
 const MOODS=[['💎','Extreme fear','Fear is on sale - quality gets cheap, buy in small steps 🙏'],['🌥','Fearful','Clouds pass - protect capital, pick your spots calmly'],['⚖️','Balanced','Calm market - let the stocks tell their own story'],['🌤','Cheerful','Markets are smiling - ride the trend, trail your stops 🌿'],['☀️','Euphoric','Sunshine everywhere - book some profits, stay humble ✨']];
 function setMood(z,fg){ if(document.documentElement.dataset.mood!==String(z)) document.documentElement.dataset.mood=z; const m=MOODS[z], el=$('mood'); if(el){ const nt0=el.textContent; el.textContent=`${m[0]} Market mood: ${m[1]}${fg!=null?' ('+Math.round(fg)+')':''} · ${m[2]}`; el.title='From the Market barometer (Fear & Greed score). The page colours follow the mood.'; if(el.textContent!==nt0){ el.classList.remove('mdIn'); void el.offsetWidth; el.classList.add('mdIn'); } } }
+let JCB={};
 function baro(){ const el=$('bmW'); if(!el) return; const rows=todayRows().filter(r=>r.pc&&r.p);
   if(rows.length<50){ el.innerHTML=`<div class="bmz">🌡 <b>MARKET BAROMETER</b><span class="mu">${wRest()?'starts fresh at 09:15':'waiting for live prices…'}</span></div>`; return; }
   let adv=0,dec=0,h1=0,l1=0,h52=0,l52=0,nh=0,nl=0,sum=0;
@@ -1100,10 +1101,10 @@ function baro(){ const el=$('bmW'); if(!el) return; const rows=todayRows().filte
   // macro drag: crude, dollar, USD/INR, US yield, VIX rising hard
   const bad=IXC.filter(a=>a[3]).filter(([s,,,,thr])=>{ const q=IXQ[s]; return q&&q.pc&&(q.p/q.pc-1)*100>=thr*0.4; }).length;
   const wx=fg>=75?['🔥','Overheated · avoid chasing']:fg>=55?['⚠️','Getting risky · tighten stops']:fg>=45?['⚖️','Balanced · stock-specific']:fg>=25?['🛒','Opportunity building · stagger buys']:['💎','Opportunity · accumulate in stages']; if(fg<45&&bad>=2) wx[1]+=' · wait, macro adverse';
-  setMood(z,fg);
+  setMood(z,fg); JCB={z,fg};
   const ch=(l,v,g)=>`<span class="bmc ${g?'g':'r'}"><i>${l}</i><b>${v}</b></span>`;
   el.innerHTML=`<div class="bmf z${z}" title="Market barometer · own score (not an official index) from: ${comp.map(c=>c[0]).join(' · ')}&#10;52-week highs / lows: ${h52} / ${l52} · ${n} stocks&#10;Stance is a contrarian read: more greed = more risk, more fear = more opportunity"><span class="bmi">${wx[0]}</span><span class="bms"><small>FEAR &amp; GREED</small><b>${fg.toFixed(0)}</b></span><span class="bml"><em>${lab}</em><small>${wx[1]}</small></span></div>
-   <div class="bmt">${ch('Adv / Dec',adv+' / '+dec,ap>=50)}${ch('Avg move',(avg>=0?'+':'')+avg.toFixed(2)+'%',avg>=0)}${ch('Day H / L',nh+' / '+nl,nh>=nl)}${ch('1M H / L',h1+' / '+l1,h1>=l1)}</div>`; }
+   <div class="bmt">${ch('Adv / Dec',adv+' / '+dec,ap>=50)}${ch('Avg move',(avg>=0?'+':'')+avg.toFixed(2)+'%',avg>=0)}${ch('Day H / L',nh+' / '+nl,nh>=nl)}${ch('1M H / L',h1+' / '+l1,h1>=l1)}</div>`; try{ localStorage.setItem('jc_baro',JSON.stringify({t:Date.now(),z:JCB.z,fg:JCB.fg,html:el.innerHTML})); }catch(e){} }
 setTimeout(baro,1500); setInterval(()=>{ try{ baro(); }catch(e){} },30000);
 
 /* ---------- the tile wheel: tiles roll round like a dial - they go up, fade out under the 2 x 2 button and come back from the bottom.
@@ -1159,7 +1160,7 @@ setTimeout(baro,1500); setInterval(()=>{ try{ baro(); }catch(e){} },30000);
 (function(){ const X=$('popX');
   const top=()=>['chPop','rowPop','wlPop'].map($).find(p=>p&&p.classList.contains('on'));
   function closeTop(){ const p=top(); if(!p){ if(window.tvPopped&&tvPopped()){ tvBack(); setTimeout(upd,300); } return; } if(p.id==='chPop') chClose(); else if(p.id==='wlPop') popClose(); else p.classList.remove('on'); upd(); }
-  function upd(){ const tv=!top()&&window.tvPopped&&tvPopped(); X.classList.toggle('on',!!top()||tv); X.textContent=tv?'⤺ Bring TV back':'✕ Close'; }
+  function upd(){ X.classList.toggle('on',!!top()); X.textContent='✕ Close'; }   /* the popped-out TV has its own ⤺ back button */
   setInterval(upd,1000);
   X.onclick=closeTop; new MutationObserver(upd).observe(document.body,{attributes:true,subtree:true,attributeFilter:['class']});
   document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeTop(); });
@@ -1323,7 +1324,7 @@ new MutationObserver(()=>chDecorate()).observe(document.body,{childList:true,sub
   window.addEventListener('beforeunload',e=>{ if(popped()){ e.preventDefault(); e.returnValue=''; } });
 })();
 </script>
-<script src="pf-core.js?v=144"></script>
+<script src="pf-core.js?v=145"></script>
 <script>
 /* ===== Profit-booking pop-up: client holdings (Portfolio page data, same browser) checked against the Watchlist parameters =====
    Holding in profit after holding interest AND
@@ -1501,5 +1502,5 @@ new MutationObserver(()=>chDecorate()).observe(document.body,{childList:true,sub
 })();
 </script>
 <script src="signals.js?v=10"></script>
-<script src="appbar.js?v=6"></script>
+<script src="appbar.js?v=7"></script>
 </body></html>

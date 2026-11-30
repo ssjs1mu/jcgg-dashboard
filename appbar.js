@@ -1,3 +1,71 @@
+/* Joshi's Corner - ONE header for every page, the same as the Watchlist's:
+   indices top left · title + animated market mood in the centre · Market Barometer top right · page tabs in one line of 3D fluorescent tiles.
+   The barometer reading comes from the Watchlist (it alone reads ~500 live prices; saved to jc_baro); when that is older than 15 min a lighter
+   reading from India VIX + Nifty / Bank Nifty / Sensex moves is shown instead. The page's own status lines are kept, under the indices. */
+(function(){
+  if(window.top!==window||window.JCHDR) return; window.JCHDR=1;
+  if(document.getElementById('wlNav')) return;   /* the Watchlist builds this header itself */
+  var old=document.querySelector('body > .top, body > header, .top, header'); if(!old||!old.querySelector('h1')) return;
+  var PG=[['./','MACRO DASHBOARD'],['indices.html','INDEX MOVERS'],['watchlist.html','WATCHLIST'],['plan.html',"TOMORROW'S CALLS"],['calculator.html','PIVOT CALCULATOR'],['review.html','PORTFOLIO AUDIT'],['portfolio.html','PORTFOLIO'],['reports.html','REPORTS']];
+  var here=(location.pathname.split('/').pop()||'index.html'); if(here==='index.html') here='./';
+  if(!PG.some(function(g){ return g[0]===here; })) return;   /* only the 8 main pages; trading screens and TV keep their own */
+  var MO=[['💎','Extreme fear','Fear is on sale - quality gets cheap, buy in small steps 🙏'],['🌥','Fearful','Clouds pass - protect capital, pick your spots calmly'],['⚖️','Balanced','Calm market - let the stocks tell their own story'],['🌤','Cheerful','Markets are smiling - ride the trend, trail your stops 🌿'],['☀️','Euphoric','Sunshine everywhere - book some profits, stay humble ✨']];
+  var css=document.createElement('style'); css.dataset.ssj='1';
+  css.textContent=
+   '#jcH{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:4px 10px;margin:6px 6px 8px;padding:8px 12px;border-radius:14px;background:linear-gradient(180deg,#5f5b00,#3f3c00);color:#F3EFD6;box-shadow:0 2px 10px rgba(0,0,0,.25);font-family:Inter,system-ui,sans-serif;position:relative;z-index:5}'+
+   '#jcH .hl{grid-column:1;grid-row:1;display:flex;flex-direction:column;gap:3px;min-width:0;align-self:center}#jcH .hl .st,#jcH .hl .upd,#jcH .hl .jcx{font:600 10.5px Inter,sans-serif!important;color:#EDE8C8!important;background:none!important;margin:0!important;padding:0!important;border:0!important}'+
+   '#jcH .hbr{grid-column:2;grid-row:1;display:flex;flex-direction:column;align-items:center;gap:3px}'+
+   '#jcH h1{font:400 44px/1 "Brush Script MT","Segoe Script",cursive!important;letter-spacing:0!important;color:#e0c27a!important;text-shadow:0 2px 8px rgba(0,0,0,.35)!important;margin:0!important;padding:0!important;white-space:nowrap;text-align:center;background:none!important;-webkit-text-fill-color:#e0c27a!important}'+
+   '#jcH .hr{grid-column:3;grid-row:1;display:flex;flex-direction:column;align-items:flex-end;gap:4px;min-width:0}'+
+   '#jcH #jcMood{position:relative;overflow:hidden;font:700 11.5px Inter,Arial,sans-serif;white-space:nowrap;border-radius:999px;padding:2px 12px;color:#FFF6B8;background:linear-gradient(90deg,rgba(0,0,0,.35),rgba(0,0,0,.18),rgba(0,0,0,.35));border:1px solid var(--mc,#ffe066);animation:jcGlow 2.6s ease-in-out infinite}'+
+   '#jcMood::after{content:"";position:absolute;top:0;bottom:0;left:-40%;width:35%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-18deg);animation:jcSweep 3.8s ease-in-out infinite;pointer-events:none}'+
+   '#jcMood.mdIn{animation:jcIn .7s ease-out,jcGlow 2.6s ease-in-out .7s infinite}'+
+   '#jcMood[data-z="0"]{--mc:#ff3b3b}#jcMood[data-z="1"]{--mc:#ff9b2f}#jcMood[data-z="2"]{--mc:#ffe066}#jcMood[data-z="3"]{--mc:#7dff5a}#jcMood[data-z="4"]{--mc:#39ff14}'+
+   '@keyframes jcGlow{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 10px 1px var(--mc,#ffe066)}}@keyframes jcSweep{0%{left:-40%}55%,100%{left:120%}}@keyframes jcIn{0%{opacity:0;transform:translateY(6px) scale(.96)}100%{opacity:1;transform:none}}'+
+   /* barometer - same look as the Watchlist */
+   '#jcH .bmw{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;min-width:0}#jcH .bmz{font:800 11px Inter,Arial,sans-serif;color:#EDE8C8;display:flex;gap:6px;align-items:center}#jcH .bmz .mu{color:#EDE8C8;font-weight:600}'+
+   '#jcH .bmf{display:flex;align-items:center;gap:7px;padding:3px 10px;border-radius:11px;border:1px solid rgba(255,241,168,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 10px var(--gl);cursor:help}'+
+   '#jcH .bmi{font-size:20px}#jcH .bms{display:flex;flex-direction:column;line-height:1}#jcH .bms small{font:800 8.5px Inter,Arial,sans-serif;letter-spacing:.1em;color:#fff}#jcH .bms b{font:900 22px ui-monospace,Consolas,monospace;color:var(--nc);text-shadow:0 0 8px var(--nc)}'+
+   '#jcH .bml{display:flex;flex-direction:column;line-height:1.1}#jcH .bml em{font:900 11px Inter,Arial,sans-serif;font-style:normal;letter-spacing:.06em;color:var(--nc);text-shadow:0 1px 3px rgba(0,0,0,.6)}#jcH .bml small{font:700 9.5px Inter,Arial,sans-serif;color:#F3EFD6}'+
+   '#jcH .bmf.z0{--nc:#ff4fa3;--gl:rgba(255,60,150,.45);background:linear-gradient(135deg,#5a0f2e,#a3125a 60%,#6a1040)}#jcH .bmf.z1{--nc:#ffa03c;--gl:rgba(255,150,40,.45);background:linear-gradient(135deg,#5a2a0f,#a8501a 60%,#703010)}#jcH .bmf.z2{--nc:#fff04d;--gl:rgba(255,235,60,.4);background:linear-gradient(135deg,#3a3a12,#6b6a1c 60%,#4a4a14)}#jcH .bmf.z3{--nc:#3dffb4;--gl:rgba(40,255,180,.45);background:linear-gradient(135deg,#0e4a3a,#12805f 60%,#0b5a45)}#jcH .bmf.z4{--nc:#1dffe6;--gl:rgba(30,255,230,.5);background:linear-gradient(135deg,#0b3f4a,#0f7f86 60%,#0a5560)}'+
+   '#jcH .bmt{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}#jcH .bmc{display:flex;flex-direction:column;align-items:center;line-height:1.05;padding:2px 6px;border-radius:7px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.15)}#jcH .bmc i{font:700 8px Inter,sans-serif;font-style:normal;color:#EDE8C8}#jcH .bmc b{font:800 11px ui-monospace,Consolas,monospace}#jcH .bmc.g b{color:#9BE58A}#jcH .bmc.r b{color:#FF9C8E}'+
+   '#jcH .jcsrc{font:600 9px Inter,sans-serif;color:#D9D3A6}'+
+   /* neon tabs, one line */
+   '#jcNav{grid-column:1/4;grid-row:2;display:flex;flex-wrap:nowrap;gap:7px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 5px}#jcNav::-webkit-scrollbar{display:none}#jcNav>a:first-child{margin-left:auto}'+
+   '#jcNav a{flex:0 0 auto;border-radius:5px;padding:4px 11px;font:800 10.5px/1.2 "Segoe UI",Inter,sans-serif;letter-spacing:.3px;color:#10082a!important;text-decoration:none!important;white-space:nowrap;border:0;background:linear-gradient(180deg,var(--n1),var(--n2));box-shadow:0 3px 0 var(--n3),0 0 9px color-mix(in srgb,var(--n1) 55%,transparent),inset 0 1px 0 rgba(255,255,255,.65);transition:transform .12s,box-shadow .12s,filter .12s}'+
+   '#jcNav a:hover{transform:translateY(-1px);filter:brightness(1.08);box-shadow:0 4px 0 var(--n3),0 0 14px var(--n1),inset 0 1px 0 rgba(255,255,255,.7)}#jcNav a:active{transform:translateY(3px);box-shadow:0 0 0 var(--n3),0 0 6px var(--n1)}'+
+   '#jcNav a.on{background:#140a2e;color:var(--n1)!important;box-shadow:0 3px 0 #000,0 0 0 1.5px var(--n1),0 0 12px var(--n1);transform:translateY(1px);pointer-events:none}'+
+   '#jcNav a:nth-child(1){--n1:#39ff14;--n2:#1fd400;--n3:#0f7a00}#jcNav a:nth-child(2){--n1:#00f0ff;--n2:#00b8e6;--n3:#006b87}#jcNav a:nth-child(3){--n1:#ffea00;--n2:#ffc400;--n3:#9a7400}#jcNav a:nth-child(4){--n1:#ff2bd6;--n2:#e000b0;--n3:#7d0063}'+
+   '#jcNav a:nth-child(5){--n1:#ff8a00;--n2:#ff5e00;--n3:#953400}#jcNav a:nth-child(6){--n1:#b4ff00;--n2:#7fe000;--n3:#457a00}#jcNav a:nth-child(7){--n1:#ff3864;--n2:#ff0044;--n3:#8a0026}#jcNav a:nth-child(8){--n1:#a66bff;--n2:#7c3cff;--n3:#40188f}'+
+   '@media(max-width:1240px){#jcH{grid-template-columns:1fr 1fr}#jcH .hbr{grid-column:1/3;grid-row:1}#jcH .hl{grid-column:1;grid-row:2}#jcH .hr{grid-column:2;grid-row:2}#jcNav{grid-column:1/3;grid-row:3}}'+
+   '@media(max-width:700px){#jcH{grid-template-columns:1fr}#jcH .hbr,#jcH .hl,#jcH .hr,#jcNav{grid-column:1/2;grid-row:auto}#jcH .hr{align-items:flex-start}#jcH h1{font-size:34px!important}#jcH #jcMood{white-space:normal;text-align:center}}'+
+   '@media(prefers-reduced-motion:reduce){#jcMood,#jcMood::after,#jcMood.mdIn{animation:none!important}}';
+  document.head.appendChild(css);
+  var H=document.createElement('div'); H.id='jcH'; H.className='jch';
+  H.innerHTML='<div class="hl"></div><div class="hbr"><h1>Joshi\'s Corner</h1><span id="jcMood">🌤 reading the market mood…</span></div><div class="hr"><div class="bmw" id="jcBm"><div class="bmz">🌡 <b>MARKET BAROMETER</b><span class="mu">loading…</span></div></div></div>'+
+    '<nav id="jcNav">'+PG.map(function(g){ return '<a href="'+g[0]+'"'+(g[0]===here?' class="on"':'')+'>'+g[1]+'</a>'; }).join('')+'</nav>';
+  var hl=H.querySelector('.hl'), hr=H.querySelector('.hr');
+  var tk=old.querySelector('#tk'); if(tk){ hl.appendChild(tk); } else { tk=document.createElement('div'); tk.id='tk'; hl.appendChild(tk); }
+  /* keep the page's own live bits (status line, update notes, Macro dashboard's trend / live / clock / timer) - their ids stay the same */
+  ['#st','#upd','#global-trend-badge'].forEach(function(q){ var e=old.querySelector(q); if(e){ e.classList.add('jcx'); hl.appendChild(e); } });
+  var sys=old.querySelector('.system-status'); if(sys){ sys.style.cssText='display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;transform:scale(.85);transform-origin:right center;margin:0'; hr.appendChild(sys); }
+  old.parentNode.insertBefore(H,old); old.style.display='none';
+  /* mood + barometer */
+  var mood=H.querySelector('#jcMood'), bm=H.querySelector('#jcBm');
+  function setMood(z,fg,src){ var m=MO[z], t=m[0]+' Market mood: '+m[1]+(fg!=null?' ('+Math.round(fg)+')':'')+' · '+m[2];
+    if(mood.textContent!==t){ mood.textContent=t; mood.dataset.z=z; mood.classList.remove('mdIn'); void mood.offsetWidth; mood.classList.add('mdIn'); }
+    mood.title='From the Market barometer ('+src+')'; }
+  function lite(q){ var c=[], v=q['^INDIAVIX']; if(v&&v[0]>0) c.push(['India VIX '+v[0].toFixed(1),Math.max(0,Math.min(100,(25-v[0])/15*100))]);
+    [['^NSEI','Nifty'],['^NSEBANK','Bank Nifty'],['^BSESN','Sensex']].forEach(function(s){ var x=q[s[0]]; if(x&&x[0]>0&&x[1]>0){ var ch=(x[0]/x[1]-1)*100; c.push([s[1]+' '+ch.toFixed(2)+'%',Math.max(0,Math.min(100,50+ch*25))]); } });
+    if(!c.length) return; var fg=c.reduce(function(a,b){return a+b[1];},0)/c.length, z=fg<25?0:fg<45?1:fg<55?2:fg<75?3:4, lab=['EXTREME FEAR','FEAR','NEUTRAL','GREED','EXTREME GREED'][z],
+      wx=fg>=75?['🔥','Overheated · avoid chasing']:fg>=55?['⚠️','Getting risky · tighten stops']:fg>=45?['⚖️','Balanced · stock-specific']:fg>=25?['🛒','Opportunity building · stagger buys']:['💎','Opportunity · accumulate in stages'];
+    bm.innerHTML='<div class="bmf z'+z+'" title="Quick reading from: '+c.map(function(x){return x[0];}).join(' · ')+'&#10;Open the Watchlist for the full reading (breadth of ~500 stocks)"><span class="bmi">'+wx[0]+'</span><span class="bms"><small>FEAR &amp; GREED</small><b>'+fg.toFixed(0)+'</b></span><span class="bml"><em>'+lab+'</em><small>'+wx[1]+'</small></span></div><span class="jcsrc">index-based</span>';
+    setMood(z,fg,'quick reading from India VIX and the index moves'); }
+  function paint(){ var b=null; try{ b=JSON.parse(localStorage.getItem('jc_baro')||'null'); }catch(e){}
+    if(b&&b.html&&Date.now()-b.t<15*60000){ bm.innerHTML=b.html; if(b.z!=null) setMood(b.z,b.fg,'Watchlist · Fear & Greed of ~500 stocks'); return true; } 
+    if(window.JCQ) lite(window.JCQ); return false; }
+  paint(); setInterval(paint,20000); addEventListener('storage',function(e){ if(e.key==='jc_baro') paint(); }); addEventListener('jcq',paint);
+})();
 /* Joshi's Corner - live index strip on every page (header, top left): Nifty, Bank Nifty, Crude, USD/INR, Dollar Index.
    Every 20 s while the market is open (Mon-Fri 9:15-15:30 IST), every 2 min otherwise (crude / dollar keep moving); paused when the tab is hidden.
    Uses #tk if the page has it (Portfolio), else adds its own strip in the header's left cell, above any status line. */
@@ -28,7 +96,7 @@
     pull(); }
   function f(v,dg){ return v.toLocaleString('en-IN',{minimumFractionDigits:dg,maximumFractionDigits:dg}); }
   function pull(){ if(!el||document.hidden) return; last=Date.now();
-    fetch(BK+'?action=liveq&symbols='+encodeURIComponent(TK.map(function(t){return t[0];}).join(','))).then(function(r){ return r.json(); }).then(function(j){ var q=(j&&j.q)||{};
+    fetch(BK+'?action=liveq&symbols='+encodeURIComponent(TK.map(function(t){return t[0];}).concat(['^INDIAVIX']).join(','))).then(function(r){ return r.json(); }).then(function(j){ var q=(j&&j.q)||{}; window.JCQ=q; try{ dispatchEvent(new Event('jcq')); }catch(e){}
       el.innerHTML=TK.map(function(t){ var x=q[t[0]]; if(!x||!(x[0]>0)) return '<span><i>'+t[1]+'</i>–</span>'; var ch=x[1]>0?(x[0]/x[1]-1)*100:null;
         return '<span><i>'+t[1]+'</i>'+f(x[0],x[0]<200?2:0)+(ch!=null?' <b class="'+(ch>=0?'u':'d')+'">'+(ch>=0?'▲':'▼')+Math.abs(ch).toFixed(2)+'%</b>':'')+'</span>'; }).join('')+(open()?'<span class="lv" title="live - every 20 seconds">● LIVE</span>':''); }).catch(function(){}); }
   if(document.readyState==='loading') addEventListener('DOMContentLoaded',mount); else mount();

@@ -1,5 +1,6 @@
 | Date (IST) | Change |
 |---|---|
+| 2026-11-30o | One header on all 8 pages, same as the Watchlist (indices, title + animated mood, Market Barometer, fluorescent tab tiles). Other pages show the Watchlist's barometer reading, or a quick index-based one. Floating Close button no longer turns into a pink 'Bring TV back'. |
 | 2026-11-30n | Watchlist header rows use explicit column spans (full-width tab row on every screen size). |
 | 2026-11-30m | Watchlist tab row spans the full header width on laptops. |
 | 2026-11-30l | Watchlist header on laptops below 1240px: title on top, indices and barometer below, tabs scroll from the first one. |
