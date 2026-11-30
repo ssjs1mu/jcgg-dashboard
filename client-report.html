@@ -66,7 +66,7 @@ ul.pts{margin:4px 0 0;padding-left:16px}ul.pts li{margin:2px 0;break-inside:avoi
 <div class="noprint"><select id="lang" title="Language"><option value="en">English</option><option value="hi">हिंदी</option><option value="bn">বাংলা</option></select><span id="phint" style="align-self:center;background:#fff8e6;border:1px solid #E8C96A;border-radius:8px;padding:6px 10px;font:700 11.5px var(--ff);color:#6b4d0e;box-shadow:0 3px 10px rgba(0,0,0,.15)">In the print window: More settings → untick “Headers and footers”</span><button id="bpr" onclick="window.print()">⬇ Save as PDF / Print</button><button id="bcl" onclick="repClose()" style="background:#8a8466">✕ Close</button></div>
 <div id="root"><div id="msg">Preparing the report…</div></div>
 <script src="jc-params.js?v=1"></script>
-<script src="pf-core.js?v=160"></script>
+<script src="pf-core.js?v=161"></script>
 <script src="client-report-i18n.js?v=48"></script>
 <script>/* close the report tab; if the browser refuses (tab not opened by a script), go back to Portfolio instead */
 function repClose(){ try{ window.close(); }catch(e){} setTimeout(()=>{ if(!window.closed) location.replace('portfolio.html'); },250); }</script>
@@ -275,11 +275,12 @@ async function buildOne(){
     <div class="note" style="margin-top:4px">${R.s2note(FD_RATES.map(x=>x[1]).filter((v,i,a)=>a.indexOf(v)===i).join('% / '),SB_RATES.map(x=>x[1]).join('% / '))} ${R.taxNote}</div>`,250);
 
   /* 3 · every DP holding */
+  const HS=new Set(H.filter(h=>h.q>0).map(h=>h.sym));   /* notes below the table only for shares in it - a demerger in a stock sold long ago is left out */
   const plT=H.reduce((a,h)=>a+(h.pl||0),0);
   table(SN.hold,R.s3,`<tr><th class="l">${R.thShare}</th><th class="l">${R.thSec}</th><th>${R.thQty}</th><th>${R.thAvg}</th><th>${R.thNow}</th><th>${R.thVal}</th><th>${R.thGain}</th><th>${R.thPct}</th><th>${R.thPort}</th></tr>`,26,
     H.map(h=>{ const f=FU[h.sym]; return r1(`<tr><td class="l"><b>${esc(h.sym)}</b>${h.since?' <span class="mu">'+R.since(dmy(h.since))+'</span>':''}</td><td class="l mu">${esc((f&&f.sec)||'–')}</td><td>${num(h.q)}</td><td>${h.avg!=null?num(h.avg,2):'–'}</td><td>${h.p?num(h.p,2):'–'}</td><td><b>${inr(h.v)}</b></td><td class="${cl(h.pl)}">${h.pl!=null?inr(h.pl):'–'}</td><td class="${cl(h.pl)}">${h.pl!=null&&h.c?pc(h.pl/h.c*100,1):'–'}</td><td>${hv?(h.v/hv*100).toFixed(1)+'%':'–'}</td></tr>`); }),
     {tot:`<tr class="tot"><td class="l" colspan="5">${R.total}</td><td>${inr(hv)}</td><td class="${cl(plT)}">${inr(plT)}</td><td></td><td>100%</td></tr>`,
-     note:other.filter(r=>/demerger/i.test(r.a.sub)).map(r=>R.demerger(esc(r.sym),dlong(r.a.ex),r.q<10,num(r.q))).join(' ')+' '+R.prices(asOf,M.asOf?dlong(M.asOf):'',M.dpac?esc(M.dpac):'')});
+     note:other.filter(r=>/demerger/i.test(r.a.sub)&&(HS.has(r.sym)||(r.a.child&&HS.has(r.a.child)))).map(r=>R.demerger(esc(r.sym),dlong(r.a.ex),r.q<10,num(r.q))).join(' ')+' '+R.prices(asOf,M.asOf?dlong(M.asOf):'',M.dpac?esc(M.dpac):'')});
 
   /* ledger balance (option) */
   SUP=!O.led;
