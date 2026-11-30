@@ -1,5 +1,6 @@
 | Date (IST) | Change |
 |---|---|
+| 2026-11-30z8 | 'Sold without a holding' ignores rounding left-overs (e.g. S1MU056 ITCHOTELS from the ITC demerger: 12 sold of 12.5). |
 | 2026-11-30z7 | Client report opens again (name clash in the 30z6 change fixed). |
 | 2026-11-30z6 | Client report: demerger notes under 'What You Hold' only for shares still held (or the new company from it). |
 | 2026-11-30z5 | Grouped trade-book corrections can be recorded as one undo step. |

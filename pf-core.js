@@ -291,11 +291,11 @@ function compute(TR,STAT,rateOf){
   const lots={}, real=[], warn=[], short=[], xout=[], today=todayS(), IR=STAT.int/100;
   parts.filter(p=>p.type==='D').forEach(p=>{ const k=p.c+'|'+p.sym; const L=lots[k]=lots[k]||[];
     if(p.side!=='S'){ L.push({c:p.c,sym:p.sym,d:p.d,q:p.q,cost:p.nr,tag:p.tag,by:p.by}); return; }
-    let q=p.q; while(q>0&&L.length){ const l=L[0], m=Math.min(q,l.q), dd=Math.max(0,days(addD(l.d,1),p.d)), cst=m*l.cost;
+    let q=p.q; while(q>1e-6&&L.length){ const l=L[0], m=Math.min(q,l.q), dd=Math.max(0,days(addD(l.d,1),p.d)), cst=m*l.cost;
       if(p.tag==='TOUT') xout.push({c:p.c,sym:p.sym,bd:l.d,d:p.d,q:m,cost:cst,by:l.by});   /* sent to another DP: leaves at cost, no P&L */
       else real.push({c:p.c,sym:p.sym,bd:l.d,sd:p.d,q:m,buy:l.cost,sell:p.nr,pl:m*(p.nr-l.cost),cost:cst,days:dd,hc:0,bBy:l.by,sBy:p.by,btag:l.tag});   // interest only while open
       l.q-=m; q-=m; if(l.q<=1e-9) L.shift(); }
-    if(q>0){ warn.push(p.c+' sold '+q+' '+p.sym+' on '+dmy(p.d)+' without a holding in this trade book'); short.push({c:p.c,sym:p.sym,d:p.d,q,r:p.r,adj:p.adj||1}); } });
+    if(q>1e-6){ q=Math.round(q*1e4)/1e4; warn.push(p.c+' sold '+q+' '+p.sym+' on '+dmy(p.d)+' without a holding in this trade book');   /* a rounding left-over (e.g. demerger shares 12.5 -> 12 sold) is not a short sale */ short.push({c:p.c,sym:p.sym,d:p.d,q,r:p.r,adj:p.adj||1}); } });
   const hold=[]; Object.values(lots).forEach(L=>L.forEach(l=>{ if(l.q>1e-9){ const dd=Math.max(0,days(addD(l.d,1),today)); hold.push(Object.assign({},l,{days:dd,hc:l.tag==='DPO'||l.tag==='TIN'?0:l.q*l.cost*IR*dd/365})); } }));   /* DP-only start position: nobody funded it - no holding interest */
   /* intraday P&L per client + symbol + day */
   const intra={}; parts.filter(p=>p.type==='I').forEach(p=>{ const k=p.c+'|'+p.sym+'|'+p.d; const x=intra[k]=intra[k]||{c:p.c,sym:p.sym,d:p.d,q:0,b:0,s:0,chg:0,bys:{}}; x.bys[byOf(p)]=1;
@@ -867,7 +867,7 @@ async function driveSave(type,name,files,again,P){ if(!files.length) return null
 /* ---------- Drive -> this device: newest upload of every client and type, so an upload on the phone app shows on the laptop too.
    A Drive file loads when it is newer than this device's own upload / removal of that client (jc_pf_sync). ---------- */
 /* ---------- upload progress: every upload shows 3 steps - read the file · saved in the app · backed up to Google Drive ---------- */
-const BUILD='2026-11-30z7';
+const BUILD='2026-11-30z8';
 let PROG=null;
 function progCss(){ if(document.getElementById('pfProgCss')) return; const s=document.createElement('style'); s.id='pfProgCss';
   s.textContent=`#pfProg{position:fixed;inset:0;background:rgba(30,28,10,.45);z-index:10000;display:flex;align-items:center;justify-content:center;font:14px Inter,system-ui,sans-serif}
@@ -1201,7 +1201,7 @@ async function histRange(sym){ if(HISTC[sym]) return HISTC[sym]; const u='https:
     (x.timestamp||[]).forEach((t,i)=>{ if(q.low[i]!=null) m[new Date((t+19800)*1000).toISOString().slice(0,10)]={l:q.low[i],h:q.high[i],c:q.close[i]}; }); return HISTC[sym]=m; }catch(e){ return HISTC[sym]={}; } }
 function tally(trades,dpH,ST,rateOf){ ST=ST||stat(); const A=(CA&&CA.a)||[], E=compute(caAdjust(trades),ST,rateOf||(()=>({bd:0,bi:0,dp:0}))), g={};
   E.short.forEach(s=>{ const k=s.c+'|'+s.sym, x=g[k]=g[k]||{c:s.c,sym:s.sym,q:0,first:s.d,rate:s.r,sells:[]}; x.q+=s.q; x.sells.push(s); if(s.d<x.first){ x.first=s.d; x.rate=s.r; } });
-  const gaps=Object.values(g).map(x=>{ x.q=Math.round(x.q*1e4)/1e4; x.acts=A.filter(a=>a.s===x.sym&&(a.t==='bonus'||a.t==='split')&&a.ex<=x.first); return x; });
+  const gaps=Object.values(g).map(x=>{ x.q=Math.round(x.q*1e4)/1e4; return x; }).filter(x=>x.q>0).map(x=>{ x.acts=A.filter(a=>a.s===x.sym&&(a.t==='bonus'||a.t==='split')&&a.ex<=x.first); return x; });
   /* book vs DP */
   const book={}; E.hold.forEach(h=>{ const k=h.c+'|'+h.sym; book[k]=(book[k]||0)+h.q; });
   const dp={}, info={}; Object.keys(dpH||{}).forEach(c=>(dpH[c]||[]).forEach(x=>{ const k=c+'|'+dpKey(x); dp[k]=(dp[k]||0)+x.q; info[k]=x; }));
