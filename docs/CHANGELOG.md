@@ -1,5 +1,6 @@
 | Date (IST) | Change |
 |---|---|
+| 2026-11-30n | Watchlist header rows use explicit column spans (full-width tab row on every screen size). |
 | 2026-11-30m | Watchlist tab row spans the full header width on laptops. |
 | 2026-11-30l | Watchlist header on laptops below 1240px: title on top, indices and barometer below, tabs scroll from the first one. |
 | 2026-11-30k | TV volume-boost button shows just the % so it fits the control bar. |
