@@ -1,5 +1,6 @@
 | Date (IST) | Change |
 |---|---|
+| 2026-11-30w | Portfolio: brokerage rates read from ledgers once per data change, not on every redraw. |
 | 2026-11-30v | Portfolio speed: the book is worked out once and reused until data changes (price ticks no longer redo 7,000+ trades); prices fetched 3 batches at a time, no overlapping refreshes, no redraw when nothing moved; Drive backup check skips the full hash when nothing changed. |
 | 2026-11-30u | Passcode / client-code / DELETE questions open in the app's own box (the browser prompt is blocked in apps and the Claude browser). Passcode stays on this device only. |
 | 2026-11-30t | Portfolio Audit remarks: saved while typing; the list no longer redraws under the cursor on Drive sync (only when trades / ledger / DP really change); table kept clear of the Calls panel. |

@@ -117,7 +117,7 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
  <details class="pan" id="rates"><summary>⚙ Brokerage, Charges &amp; Interest (Per Client)</summary><div class="in" id="ratesIn"></div></details>
  <div class="note">Uploads are kept in this browser and a copy (client codes only, no personal details) is saved to Google Drive by type and client code. Intraday = the part of a client's buys and sells in the same symbol on the same day that offsets; the rest is delivery. Net rate includes brokerage and all charges (buy: rate + charges, sell: rate − charges). Holding cost = interest on the net cost of each delivery lot from T+1 to today (open) or to the sale date (closed). Prices: live during market hours, last close otherwise.</div>
 </div>
-<script src="pf-core.js?v=152"></script>
+<script src="pf-core.js?v=153"></script>
 <script>
 'use strict';
 /* header index strip: shared appbar.js (fills #tk) */
@@ -163,7 +163,7 @@ async function loadTrades(){ const r=await PF.loadTrades(); TR=(GF||GR)?r.trades
 /* the full book is worked out once and reused until trades, ledger, DP, rates, marks or the day change - a price tick does not redo 7,000+ trades */
 const CKX=/^jc_pf_(dstat|sync|seen|state_.*|dirty|drive|tab|client|hv|audit)$/;
 function ckSig(){ const o=[]; try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(!/^jc_pf_/.test(k)||CKX.test(k)) continue; const v=localStorage.getItem(k)||''; o.push(k+':'+v.length+':'+v.slice(-64)); } }catch(e){} return o.sort().join('|')+'#'+PF.todayS()+'#'+JSON.stringify(STAT); }
-let CE=null, CTR=null, COP=null, CSG='';
+let CE=null, CTR=null, COP=null, CSG=''; let CBL=null, CBTR=null, CBSG='';
 function compute(){ const sg=ckSig(); if(CE&&TR===CTR&&OPEN===COP&&sg===CSG) return CE;
   const E=PF.fundAdj(PF.compute(PF.caAdjust(TR.concat(OPEN)),STAT,rateOf)); E.lr=PF.recovery(E); CE=E; CTR=TR; COP=OPEN; CSG=sg; return E; }
 
@@ -218,7 +218,7 @@ function render(){ PIX=null; return PF.memo(render0); }   /* stored data is read
 function render0(){
   if(!TR) return;
   if(TR&&TR.length) PF.autoAlias(TR,PF.dp().H);   /* same ISIN, new name: link before any total is worked out */
-  if(TR&&TR.length){ const BL=PF.brkFromLedgers(TR); let ch=false;   /* the client's rate in ⚙ = the rate read from its ledger, unless typed by hand */
+  if(TR&&TR.length){ let BL; if(CBL&&CBTR===TR&&CBSG===ckSig()) BL=CBL; else { BL=CBL=PF.brkFromLedgers(TR); CBTR=TR; CBSG=ckSig(); } let ch=false;   /* ledger rates re-read only when the data changed */   /* the client's rate in ⚙ = the rate read from its ledger, unless typed by hand */
     Object.keys(BL).forEach(c=>{ const X=RATES[c]||{}, L=BL[c]; if(L.bd==null||(X.hist&&X.hist.length)) return; if(X.src==='ledger'||!(X.bd>0)){ const n=Object.assign({},X,{bd:L.bd,bi:L.bi!=null?L.bi:X.bi,bmin:L.bmin||0,src:'ledger'}); if(JSON.stringify(n)!==JSON.stringify(X)){ RATES[c]=n; ch=true; } } });
     if(ch){ LS.set('jc_pf_rates',RATES); $('ratesIn').dataset.n=''; } }
   const E=compute(), LG=PF.led(), clients=[...new Set([...TR.map(t=>t.c),...OPEN.map(t=>t.c),...Object.keys(LG.E),...Object.keys(LG.bal),...Object.keys(PF.dp().H)])].filter(okG).sort(); CLIST=clients;
