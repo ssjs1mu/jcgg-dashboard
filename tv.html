@@ -9,10 +9,12 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 #bar button{border:1px solid #e0cd96;background:rgba(18,35,63,.85);color:#fff;border-radius:999px;padding:6px 11px;font:800 12px Inter,system-ui,Segoe UI,Arial,sans-serif;min-width:36px}
 #st{position:absolute;left:8px;top:8px;z-index:2;font:800 11px ui-monospace,Consolas,monospace;background:rgba(0,0,0,.55);padding:3px 8px;border-radius:6px}
 body.idle #bar{opacity:.25}
+#snd{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:3;border:0;border-radius:999px;padding:8px 16px;font:800 13px Inter,system-ui,Arial,sans-serif;background:#d81f26;color:#fff;display:none}
 </style></head><body>
 <video id="v" playsinline autoplay></video>
 <div id="st">connecting…</div>
-<div id="bar"><button id="mu" title="Sound on / off">🔊</button><button id="lv" title="Jump to live">⚡ Live</button><button id="sz" title="Bigger / smaller">⇕</button><button id="fl" title="Float over other apps">⧉</button><button id="x" title="Close the TV">✕</button></div>
+<button id="snd" title="Turn the sound on">🔊 Tap for sound</button>
+<div id="bar"><button id="mu" title="Sound on / off">🔊</button><button id="bo" title="Volume maximizer: 100% → 150% → 200% → 300%">🔈 100%</button><button id="b10" title="Back 10 seconds">⟲ 10s</button><button id="lv" title="Jump to live">⚡ Live</button><button id="sz" title="Bigger / smaller">⇕</button><button id="fl" title="Float over other apps">⧉</button><button id="x" title="Close the TV">✕</button></div>
 <script>
 (function(){
  const $=id=>document.getElementById(id), v=$('v'), st=$('st');
@@ -20,21 +22,32 @@ body.idle #bar{opacity:.25}
  let hls=null, fails=0; const ch=window.BroadcastChannel?new BroadcastChannel('jc-tv'):null, me='d'+Math.random().toString(36).slice(2);
  const lib=()=>window.Hls?Promise.resolve():new Promise((ok,no)=>{ const e=document.createElement('script'); e.src=LIB; e.onload=ok; e.onerror=()=>no(new Error('player blocked')); document.head.appendChild(e); });
  const stop=()=>{ try{ hls&&hls.destroy(); }catch(e){} hls=null; try{ v.pause(); v.removeAttribute('src'); v.load(); }catch(e){} };
+ /* volume maximizer: sound routed through an amplifier (gain) + limiter (compressor, so a 3x boost does not crackle). Only for the hls.js player
+    (same-origin media) - a browser playing the stream natively keeps its normal volume. Level kept in jc_tv_boost. */
+ const AB={ctx:null,g:null,lv:+(localStorage.getItem('jc_tv_boost')||1)||1};
+ function boost(lv){ if(lv!=null){ AB.lv=lv; try{ localStorage.setItem('jc_tv_boost',lv); }catch(e){} }
+   if(!hls||(!AB.ctx&&AB.lv<=1)) return; try{ if(!AB.ctx){ const C=window.AudioContext||window.webkitAudioContext; if(!C) return; AB.ctx=new C(); const s=AB.ctx.createMediaElementSource(v), cp=AB.ctx.createDynamicsCompressor();
+       cp.threshold.value=-14; cp.knee.value=10; cp.ratio.value=6; cp.attack.value=0.003; cp.release.value=0.25; AB.g=AB.ctx.createGain(); s.connect(AB.g); AB.g.connect(cp); cp.connect(AB.ctx.destination); }
+     if(AB.ctx.state!=='running') AB.ctx.resume().catch(()=>{}); AB.g.gain.value=AB.lv; }catch(e){} }
+ const BL=[1,1.5,2,3], blab=()=>'🔈 '+Math.round(AB.lv*100)+'%';
+ function soundOn(){ v.muted=false; v.volume=1; boost(); v.play().catch(()=>{}); }
  async function start(){ st.textContent='connecting…'; stop();
   try{ const [,r]=await Promise.all([lib(),fetch(TOK,{cache:'no-store'})]); if(!r.ok) throw new Error('token '+r.status); let tk=String((await r.json()).video_token||''); if(!tk) throw new Error('no token'); if(tk[0]!=='?') tk='?akes='+tk;
    if(window.Hls&&Hls.isSupported()){ hls=new Hls({maxBufferLength:10,backBufferLength:6,liveSyncDuration:6,liveMaxLatencyDuration:12,maxLiveSyncPlaybackRate:1.5,liveDurationInfinity:true,startLevel:1,capLevelToPlayerSize:true,enableWorker:true});
      hls.on(Hls.Events.MANIFEST_PARSED,()=>{ try{ let cap=0; hls.levels.forEach((l,i)=>{ if(l.height<=480) cap=i; }); hls.autoLevelCapping=cap; }catch(e){} });
      hls.loadSource(SRC+tk); hls.attachMedia(v); hls.on(Hls.Events.ERROR,(e,d)=>{ if(d&&d.fatal) fail(d.details); }); }
    else if(v.canPlayType('application/vnd.apple.mpegurl')) v.src=SRC+tk; else throw new Error('cannot play this stream');
-   v.play().catch(()=>{ v.muted=true; mu(); v.play().catch(()=>{}); }); fails=0; st.textContent='● LIVE · Zee Business'; if(ch) ch.postMessage({t:'play',me}); setTimeout(()=>{ st.style.display='none'; },4000);
+   boost(); v.muted=false; v.play().catch(()=>{ v.muted=true; mu(); v.play().catch(()=>{}); }); fails=0; st.textContent='● LIVE · Zee Business'; if(ch) ch.postMessage({t:'play',me}); setTimeout(()=>{ st.style.display='none'; },4000);
   }catch(e){ fail(String(e.message||e)); } }
  function fail(why){ fails++; stop(); st.style.display=''; if(fails>=3){ st.textContent='TV not reachable ('+why+') — tap ⚡ to retry'; return; } st.textContent='retrying '+fails+'/3…'; setTimeout(start,3000*fails); }
- const mu=()=>{ $('mu').textContent=v.muted?'🔇':'🔊'; };
- $('mu').onclick=()=>{ v.muted=!v.muted; if(!v.muted) v.play().catch(()=>{}); mu(); };
- const live=()=>{ if(!hls){ fails=0; start(); return; } const lp=hls.liveSyncPosition; if(lp!=null&&isFinite(lp)) v.currentTime=lp; v.play().catch(()=>{}); };
+ const mu=()=>{ $('mu').textContent=v.muted?'🔇':'🔊'; $('snd').style.display=v.muted?'':'none'; $('bo').textContent=blab(); };
+ $('mu').onclick=()=>{ if(v.muted) soundOn(); else v.muted=true; mu(); }; $('snd').onclick=()=>{ soundOn(); mu(); }; v.addEventListener('volumechange',mu);
+ $('bo').onclick=()=>{ const i=BL.indexOf(AB.lv); boost(BL[(i+1)%BL.length]); if(v.muted) soundOn(); mu(); };
+ let BACK10=0; $('b10').onclick=()=>{ try{ v.currentTime=Math.max(0,v.currentTime-10); BACK10=Date.now(); }catch(e){} v.play().catch(()=>{}); };
+ const live=()=>{ BACK10=0; if(!hls){ fails=0; start(); return; } const lp=hls.liveSyncPosition; if(lp!=null&&isFinite(lp)) v.currentTime=lp; v.play().catch(()=>{}); };
  $('lv').onclick=live; $('sz').onclick=()=>{ location.href='jcapp://tvsize'; }; $('fl').onclick=()=>{ location.href='jcapp://tvpip'; }; $('x').onclick=()=>{ stop(); location.href='jcapp://tvclose'; };
  /* stay at the live edge; resume when the app comes back */
- setInterval(()=>{ if(!hls||document.hidden) return; const lp=hls.liveSyncPosition; if(lp!=null&&isFinite(lp)&&v.currentTime<lp-10) v.currentTime=lp; if(v.paused) v.play().catch(()=>{}); },5000);
+ setInterval(()=>{ if(!hls||document.hidden||Date.now()-BACK10<20000) return; const lp=hls.liveSyncPosition; if(lp!=null&&isFinite(lp)&&v.currentTime<lp-10) v.currentTime=lp; if(v.paused) v.play().catch(()=>{}); },5000);
  document.addEventListener('visibilitychange',()=>{ if(!document.hidden) live(); });
  let t=null; const wake=()=>{ document.body.classList.remove('idle'); clearTimeout(t); t=setTimeout(()=>document.body.classList.add('idle'),4000); }; ['touchstart','mousemove'].forEach(e=>addEventListener(e,wake)); wake();
  start();

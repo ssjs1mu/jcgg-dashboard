@@ -113,7 +113,10 @@ table.rbt{min-width:1100px}table.rbt td{white-space:normal;text-align:left;verti
 table.rpt{width:100%;min-width:0!important}table.rpt th{text-align:left;width:38%;color:#9ee7ff;position:static;cursor:default}table.rpt td{text-align:left;white-space:normal}
 .tvb{border:1px solid #a8873a;border-radius:14px;padding:6px;background:linear-gradient(145deg,#2a2210,#121c2c);box-shadow:0 6px 0 #0a1320,0 10px 18px rgba(0,0,0,.45)}
 .tvh{display:flex;justify-content:space-between;align-items:center;font:800 11px Inter,Arial,sans-serif;color:var(--gold);padding:0 2px 4px}.tvh span{color:var(--mu);font-weight:600}
-.tvv{position:relative;aspect-ratio:16/9;background:#000;border-radius:9px;overflow:hidden}.tvv video{width:100%;height:100%;display:block;cursor:pointer}
+.tvv{position:relative;aspect-ratio:16/9;background:#000;border-radius:9px;overflow:hidden}
+.tvov{position:absolute;top:5px;right:5px;display:flex;gap:4px;z-index:3;opacity:.35;transition:opacity .25s}.tvv:hover .tvov,.tvov:focus-within{opacity:1}
+.tvov button{border:1px solid #e0cd96;background:rgba(18,35,63,.85);color:#fff;border-radius:999px;padding:3px 8px;font:800 11px Inter,Arial,sans-serif;cursor:pointer}
+.tvsnd{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:3;border:0;border-radius:999px;padding:6px 14px;font:800 12px Inter,Arial,sans-serif;background:#d81f26;color:#fff;cursor:pointer;display:none;box-shadow:0 2px 8px rgba(0,0,0,.5)}.tvv video{width:100%;height:100%;display:block;cursor:pointer}
 .tvgo{position:absolute;inset:0;margin:auto;width:max-content;height:max-content;border:0;border-radius:18px;padding:7px 12px;font:800 12px Inter,Arial,sans-serif;background:#d81f26;color:#fff;cursor:pointer}
 .tvc select{flex:1.6;min-width:0;border:1px solid #3a5476;background:#13213a;color:#e8eef8;border-radius:7px;padding:3px 0;font:700 11px Arial}.tvc{display:flex;gap:4px;margin-top:5px}.tvc button{flex:1;border:1px solid #3a5476;background:#13213a;color:#e8eef8;border-radius:7px;padding:3px 0;cursor:pointer;font:700 12px Arial}
 @media(max-width:820px){.tvb{flex:0 0 220px}}
@@ -218,7 +221,7 @@ body *{letter-spacing:.01em!important;text-shadow:none!important;font-variant-nu
 <div class="app">
 <nav class="tiles" id="tiles" aria-label="Sections">
  <div class="tvb" id="tvBadge"><div class="tvh" id="tvHd" title="Click to open the TV as a section (joins the 2 × 2 view)"><b>📺 LIVE TV ⤢</b><span id="tvSt">Zee Business</span></div>
-  <div id="tvHome"><div class="tvhm" id="tvAway">▣ showing in the TV section</div><div class="tvv" id="tvBox"><video id="wtv" playsinline muted></video><button type="button" id="tvGo" class="tvgo" title="Play Zee Business live">▶ Watch live</button></div></div>
+  <div id="tvHome"><div class="tvhm" id="tvAway">▣ showing in the TV section</div><div class="tvv" id="tvBox"><video id="wtv" playsinline muted></video><button type="button" id="tvGo" class="tvgo" title="Play Zee Business live with sound">▶ Watch live</button><div class="tvov"><button type="button" id="tvMu2" title="Sound on / off">🔇</button><button type="button" id="tvBo" title="Volume maximizer: 100% → 150% → 200% → 300%">🔈 100%</button><button type="button" id="tvB10" title="Back 10 seconds">⟲ 10s</button><button type="button" id="tvRf" title="Refresh - jump to live now">↻ Live</button></div><button type="button" id="tvSnd" class="tvsnd" title="Turn the sound on">🔊 Tap for sound</button></div></div>
   <div class="tvc"><button type="button" id="tvMu" title="Sound on / off">🔇</button><button type="button" id="tvJ" title="Jump to live now (skip the delay)">⚡</button><select id="tvQ" title="Picture quality: a lower quality stays closer to live on a slow line"><option value="a480">Auto ≤480p</option><option value="240">240p</option><option value="360">360p</option><option value="480">480p</option><option value="720">720p</option><option value="amax">Auto (max)</option></select><button type="button" id="tvRe" title="Reconnect">↻</button><button type="button" id="tvPi" title="Pop out (stays on top, keeps playing while you use the tiles)">⧉</button><button type="button" id="tvOff" title="Stop">■</button></div></div>
  <div class="wctl"><button type="button" class="mb" id="multiB" title="Open up to 4 sections as a 2 x 2 square (stocks as rows, click a row for details); a 5th opens as a popup">▣ 2 × 2 view</button><button type="button" class="mb wauto" id="wAuto" title="Tile wheel: rolls by itself; stops while you point at it or scroll it">⟳</button></div>
  <div class="wheel" id="wheel"><div class="wtrack" id="wtrack">
@@ -733,16 +736,30 @@ function applyQ(){ if(!hls||!hls.levels||!hls.levels.length) return; const L=hls
  else if(Q==='amax'){ hls.autoLevelCapping=-1; hls.currentLevel=-1; }
  else { let idx=-1; L.forEach((l,i)=>{ if(l.height<=+Q) idx=i; }); if(idx<0) idx=0; hls.autoLevelCapping=-1; hls.currentLevel=idx; } }
 if(qs) qs.onchange=()=>{ Q=qs.value; try{ localStorage.setItem('jc_tv_q',Q); }catch(e){} applyQ(); };
+ /* volume maximizer: sound routed through an amplifier (gain) + limiter (compressor, so a 3x boost does not crackle). Only for the hls.js player
+    (same-origin media) - a browser playing the stream natively keeps its normal volume. Level kept in jc_tv_boost. */
+ const AB={ctx:null,g:null,lv:+(localStorage.getItem('jc_tv_boost')||1)||1};
+ function boost(lv){ if(lv!=null){ AB.lv=lv; try{ localStorage.setItem('jc_tv_boost',lv); }catch(e){} }
+   if(!hls||(!AB.ctx&&AB.lv<=1)) return; try{ if(!AB.ctx){ const C=window.AudioContext||window.webkitAudioContext; if(!C) return; AB.ctx=new C(); const s=AB.ctx.createMediaElementSource(v), cp=AB.ctx.createDynamicsCompressor();
+       cp.threshold.value=-14; cp.knee.value=10; cp.ratio.value=6; cp.attack.value=0.003; cp.release.value=0.25; AB.g=AB.ctx.createGain(); s.connect(AB.g); AB.g.connect(cp); cp.connect(AB.ctx.destination); }
+     if(AB.ctx.state!=='running') AB.ctx.resume().catch(()=>{}); AB.g.gain.value=AB.lv; }catch(e){} }
+ const BL=[1,1.5,2,3], blab=()=>'🔈 '+Math.round(AB.lv*100)+'%';
+ function soundOn(){ v.muted=false; v.volume=1; boost(); v.play().catch(()=>{}); }
 async function start(){ on=true; go.style.display='none'; st.textContent='connecting…'; stop();
   try{ const [,r]=await Promise.all([lib(),fetch(TOK,{cache:'no-store'})]); if(!r.ok) throw new Error('token '+r.status); let tk=String((await r.json()).video_token||''); if(!tk) throw new Error('no token'); if(tk[0]!=='?') tk='?akes='+tk;
    if(window.Hls&&Hls.isSupported()){ hls=new Hls({maxBufferLength:10,backBufferLength:6,liveSyncDuration:6,liveMaxLatencyDuration:12,maxLiveSyncPlaybackRate:1.5,liveDurationInfinity:true,startLevel:1,capLevelToPlayerSize:true,abrEwmaDefaultEstimate:900000,abrBandWidthFactor:0.8,abrBandWidthUpFactor:0.6,enableWorker:true}); window.WTVH=hls; hls.on(Hls.Events.MANIFEST_PARSED,applyQ); hls.loadSource(SRC+tk); hls.attachMedia(v); hls.on(Hls.Events.ERROR,(e,d)=>{ if(d&&d.fatal) fail(d.details); }); }
    else if(v.canPlayType('application/vnd.apple.mpegurl')) v.src=SRC+tk; else throw new Error('browser cannot play this stream');
-   v.play().catch(()=>{}); fails=0; st.innerHTML='<span style="color:#3dffb4">● LIVE</span>'; if(ch) ch.postMessage({t:'play',me}); svj('jc_wl_tv',1);
+   boost(); v.play().catch(()=>{ v.muted=true; v.play().catch(()=>{}); }); syncMu(); fails=0; st.innerHTML='<span style="color:#3dffb4">● LIVE</span>'; if(ch) ch.postMessage({t:'play',me}); svj('jc_wl_tv',1);
   }catch(e){ fail(String(e.message||e)); } }
  function fail(why){ fails++; stop(); if(fails>=3){ on=false; go.style.display=''; go.textContent='▶ Retry'; st.textContent='not reachable ('+why+')'; return; } st.textContent='retrying '+fails+'/3…'; setTimeout(start,3000*fails); }
  function off(msg){ on=false; stop(); go.style.display=''; go.textContent='▶ Watch live'; st.textContent=msg||'Zee Business'; }
- go.onclick=start; const jb=$('tvJ'); if(jb) jb.onclick=()=>{ if(!on){ start(); return; } const lp=hls&&hls.liveSyncPosition; if(lp!=null&&isFinite(lp)) v.currentTime=lp; v.play().catch(()=>{}); }; $('tvRe').onclick=()=>{ fails=0; start(); }; $('tvOff').onclick=()=>{ off(); svj('jc_wl_tv',0); };
- const mute=()=>{ v.muted=!v.muted; if(!v.muted) v.play().catch(()=>{}); $('tvMu').textContent=v.muted?'🔇':'🔊'; }; $('tvMu').onclick=mute; v.onclick=mute;
+ go.onclick=()=>{ soundOn(); start(); };   /* the tap that starts the TV also turns the sound on (browsers allow sound after a tap) */ const jb=$('tvJ'); if(jb) jb.onclick=()=>{ if(!on){ start(); return; } const lp=hls&&hls.liveSyncPosition; if(lp!=null&&isFinite(lp)) v.currentTime=lp; v.play().catch(()=>{}); }; $('tvRe').onclick=()=>{ fails=0; start(); }; $('tvOff').onclick=()=>{ off(); svj('jc_wl_tv',0); };
+ function syncMu(){ const t=v.muted?'🔇':'🔊'; $('tvMu').textContent=t; $('tvMu2').textContent=t; $('tvSnd').style.display=on&&v.muted?'':'none'; $('tvBo').textContent=blab(); }
+ const mute=()=>{ if(v.muted) soundOn(); else v.muted=true; syncMu(); }; $('tvMu').onclick=mute; $('tvMu2').onclick=mute; v.onclick=mute; v.addEventListener('volumechange',syncMu); v.addEventListener('playing',syncMu);
+ $('tvSnd').onclick=()=>{ soundOn(); syncMu(); };
+ $('tvBo').onclick=()=>{ const i=BL.indexOf(AB.lv); boost(BL[(i+1)%BL.length]); if(v.muted) soundOn(); syncMu(); };
+ $('tvB10').onclick=()=>{ if(!on) return; try{ v.currentTime=Math.max(0,v.currentTime-10); BACK10=Date.now(); }catch(e){} v.play().catch(()=>{}); };
+ $('tvRf').onclick=()=>{ BACK10=0; if(!on){ soundOn(); start(); return; } const lp=hls&&hls.liveSyncPosition; if(lp!=null&&isFinite(lp)) v.currentTime=lp; else { fails=0; start(); } v.play().catch(()=>{}); };
  /* pop-out: an always-on-top window WITH its own buttons (⤺ Back, sound, ↻); browsers without that get the plain picture-in-picture */
  let pip=null; const box=$('tvBox');
  const ph=document.createElement('div'); ph.className='tvph'; ph.innerHTML='📺 Playing in the pop-out window<button type="button" class="tvbk">⤺ Bring TV back here</button>';
@@ -768,7 +785,7 @@ async function start(){ on=true; go.style.display='none'; st.textContent='connec
  v.addEventListener('leavepictureinpicture',()=>{ ph.remove(); $('tvPi').textContent='⧉'; $('tvPi').title='Pop out (stays on top while you work)'; });
  if(ch) ch.onmessage=e=>{ if(e.data&&e.data.t==='play'&&e.data.me!==me&&on) off('playing in another tab'); };
  /* stay at the live edge: after a pause, a hidden tab or a slow network the player can fall minutes behind - jump back to live */
- const edge=()=>{ if(!hls) return; const lp=hls.liveSyncPosition; if(lp!=null&&isFinite(lp)&&v.currentTime<lp-8){ v.currentTime=lp; } if(v.paused&&on) v.play().catch(()=>{}); };
+ let BACK10=0; const edge=()=>{ if(!hls) return; if(Date.now()-BACK10<20000) return; const lp=hls.liveSyncPosition; if(lp!=null&&isFinite(lp)&&v.currentTime<lp-8){ v.currentTime=lp; } if(v.paused&&on) v.play().catch(()=>{}); };
  const lag=()=>{ const pd=hls&&hls.playingDate; return pd?Math.round((Date.now()-pd.getTime())/1000):null; };
  setInterval(()=>{ if(!on||!hls) return; edge(); const L=lag(); if(L!=null&&L>=0&&L<3600) st.innerHTML='<span style="color:'+(L<=25?'#3dffb4':L<=60?'#ffd24a':'#ff8f9a')+'">● LIVE</span> <span title="How far the picture is behind the clock (the channel itself is usually 10-25 s behind)">⏱ '+L+' s</span>'; if(L!=null&&L>40){ fails=0; start(); }   /* more than 40 s behind the clock: reconnect to the live edge */
   if(L!=null&&L>30) st.innerHTML='<span style="color:#ff8f9a">⚠ TV '+L+' s behind - trust the live prices, not the anchor</span>'; },10000);
@@ -1274,7 +1291,7 @@ new MutationObserver(()=>chDecorate()).observe(document.body,{childList:true,sub
   window.addEventListener('beforeunload',e=>{ if(popped()){ e.preventDefault(); e.returnValue=''; } });
 })();
 </script>
-<script src="pf-core.js?v=133"></script>
+<script src="pf-core.js?v=134"></script>
 <script>
 /* ===== Profit-booking pop-up: client holdings (Portfolio page data, same browser) checked against the Watchlist parameters =====
    Holding in profit after holding interest AND

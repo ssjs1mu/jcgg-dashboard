@@ -1,5 +1,6 @@
 | Date (IST) | Change |
 |---|---|
+| 2026-11-30d | Live TV (Watchlist and the app's docked TV): ▶ Watch live now starts with sound; red '🔊 Tap for sound' button whenever the browser forces mute; on-screen buttons 🔊 / 🔇, volume maximizer 🔈 100% → 150% → 200% → 300% (amplifier with limiter, remembered), ⟲ 10s back, ↻ Live. |
 | 2026-11-30c | Macro Dashboard: market open / closed dot now from each quote's last trade time (open = traded in the last 30 min) instead of the GitHub snapshot's age - US futures, Asian indices and commodities show open when trading. USD/INR uses the offshore round-the-clock quote (INR=X) when it is newer. |
 | 2026-11-30b | Live index strip (Nifty, Bank Nifty, Crude, USD/INR, Dollar Index) on every page header via appbar.js - every 20 s in market hours with a ● LIVE mark, every 2 min otherwise, paused when the tab is hidden. |
 | 2026-11-30a | Trading / Investment marking in Script-Wise view (Mark column: sets every client holding the script; 'Mixed' when clients differ) and per client in the script pop-up. Placed By (S1MY ⇄ Self) can now be switched in the client and stock trade pop-ups too, not only the Trade Book. |
