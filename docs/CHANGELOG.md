@@ -1,5 +1,6 @@
 | Date (IST) | Change |
 |---|---|
+| 2026-11-30z7 | Client report opens again (name clash in the 30z6 change fixed). |
 | 2026-11-30z6 | Client report: demerger notes under 'What You Hold' only for shares still held (or the new company from it). |
 | 2026-11-30z5 | Grouped trade-book corrections can be recorded as one undo step. |
 | 2026-11-30z4 | ↶ Undo always opens its list (faded when nothing to undo). |
