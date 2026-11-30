@@ -1,5 +1,6 @@
 | Date (IST) | Change |
 |---|---|
+| 2026-11-30h | Index strip colours kept as set (the Watchlist theme no longer re-colours them). |
 | 2026-11-30g | Index strip: bright text on dark headers (was dulled by the Watchlist theme). |
 | 2026-11-30f | Index strip readable on light headers (Watchlist): dark text, green / red arrows; colours follow the background. Watchlist header on narrower screens keeps the strip visible. |
 | 2026-11-30e | Headers put back: the index strip no longer shifts header items - Watchlist: indices top left (line 1 Nifty · Bank Nifty · Sensex, line 2 Crude · USDINR · DXY), Market Barometer top right above the tabs; other pages: strip stacked above the page's own status line in the same cell; trading screens untouched. Portfolio title and tab sizes restored. |

@@ -5,7 +5,8 @@
   if(window.top!==window||window.JCTICK) return; window.JCTICK=1;
   var BK='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec';
   var TK=[['^NSEI','Nifty'],['^NSEBANK','Bank Nifty'],['^BSESN','Sensex'],['CL=F','Crude $'],['INR=X','USDINR'],['DX-Y.NYB','DXY']], el=null, last=0;   /* line 1: Nifty · Bank Nifty · Sensex · line 2: Crude · USDINR · DXY */
-  var css=document.createElement('style'); css.textContent='#jcTk,#tk{display:grid;grid-template-columns:repeat(3,auto);gap:1px 10px;justify-content:start;font:700 11px Inter,system-ui,sans-serif;color:#EDE8C8;line-height:1.35}'+
+  var css=document.createElement('style'); css.dataset.ssj='1';   /* the Watchlist theme re-colours page styles - not this one */
+  css.textContent='#jcTk,#tk{display:grid;grid-template-columns:repeat(3,auto);gap:1px 10px;justify-content:start;font:700 11px Inter,system-ui,sans-serif;color:#EDE8C8;line-height:1.35}'+
     'html body #jcTk:not(.lt),html body #tk:not(.lt),html body #jcTk:not(.lt) span,html body #tk:not(.lt) span{color:#F6F1D8!important;font-size:11.5px}'+
     'html body #jcTk.lt span,html body #tk.lt span{color:#2E2C14!important;font-size:11.5px}'+
     /* light header background: dark text */
