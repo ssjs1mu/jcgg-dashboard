@@ -72,7 +72,9 @@ let BGRP=null; const bseGrp=sym=>{ if(!ISIN||!ISIN.b) return ''; if(!BGRP){ BGRP
 const onNSE=sym=>{ if(!ISIN||!ISIN.i) return true; if(!ONSE){ ONSE=new Set(Object.values(ISIN.i)); } return ONSE.has(sym); }; let ONSE=null;
 /* exchange of a fill: BSE / BOM in the file, or (blank) a scrip that is not listed on NSE at all (BSE-only, e.g. NWIL); blank otherwise = NSE */
 const exOfP=p=>{ const e=String(p.ex||'').toUpperCase(); return /BSE|BOM/.test(e)?'BSE':/MCX|NCD|CDS/.test(e)?e:(!e&&p.sym&&!onNSE(p.sym)&&bseGrp(p.sym)?'BSE':'NSE'); };
-const grpFee=p=>exOfP(p)==='BSE'?(BSE_GRP_FEE[bseGrp(p.sym)]||0):0;   /* special % or 0 */
+/* the group ON THE TRADE DATE comes first (BSE trade files carry it in the series column, e.g. X / Z / A); today's group (isin.json) only when the file has none - a scrip moved from X to Z later must not be charged 1% for an old trade */
+const grpAt=p=>{ const g=String(p.ser||'').trim().toUpperCase(); return /^(A|B|T|M|MT|X|XT|Z|ZP|SS|ST|P|R|E|F|G|IF|MS|TS|W|Y)$/.test(g)?g:bseGrp(p.sym); };
+const grpFee=p=>exOfP(p)==='BSE'?(BSE_GRP_FEE[grpAt(p)]||0):0;   /* special % or 0 */
 /* a client's own rate wins; where it has none, the rate worked out from that client's ledger bills (jc_pf_brkled) is used before the default */
 /* date-wise rates: RATES[c].hist = [{from:'YYYY-MM-DD', bd, bi, bmin, bdc, bic, bminFrom, dmin, imin, dp, amc, pledge, scheme}, ...];
    every entry dated on or before the trade date is laid over the client's base rates in date order (an entry may carry only
@@ -867,7 +869,7 @@ async function driveSave(type,name,files,again,P){ if(!files.length) return null
 /* ---------- Drive -> this device: newest upload of every client and type, so an upload on the phone app shows on the laptop too.
    A Drive file loads when it is newer than this device's own upload / removal of that client (jc_pf_sync). ---------- */
 /* ---------- upload progress: every upload shows 3 steps - read the file · saved in the app · backed up to Google Drive ---------- */
-const BUILD='2026-11-30z8';
+const BUILD='2026-11-30z9';
 let PROG=null;
 function progCss(){ if(document.getElementById('pfProgCss')) return; const s=document.createElement('style'); s.id='pfProgCss';
   s.textContent=`#pfProg{position:fixed;inset:0;background:rgba(30,28,10,.45);z-index:10000;display:flex;align-items:center;justify-content:center;font:14px Inter,system-ui,sans-serif}
@@ -1066,7 +1068,7 @@ function caRows(trades,dpH,A){ A=A||(CA&&CA.a)||[]; const out=[], today=todayS()
    so the client's real brokerage rate comes out of the ledger, and any day that does not agree is flagged ---------- */
 function ledgerRecon(c,trades,ST,RX){ ST=ST||stat(); const L=(led().E||{})[c]; const T=trades.filter(t=>t.c===c); if(!L||!L.length||!T.length) return null;
   const E=compute(caAdjust(T),ST,()=>({bd:0,bi:0,dp:0})), g={};
-  E.parts.forEach(p=>{ if(p.tag==='TIN'||p.tag==='TOUT') return; const x=g[p.d]=g[p.d]||{d:p.d,net:0,stat:0,tD:0,tI:0,n:0,man:0,ex:{}}; x.ex[exOfP(p)]=1; x.net+=(p.side==='S'?-1:1)*p.v; x.stat+=p.chg; x.statOff=(x.statOff||0)+p.chgOff; x[p.type==='I'?'tI':'tD']+=p.v; x.n++; if(p.man||p.edited) x.man++; });
+  E.parts.forEach(p=>{ if(p.tag==='TIN'||p.tag==='TOUT'||((p.tag==='IPO'||p.tag==='DPO')&&p.side!=='S')) return; const x=g[p.d]=   /* IPO allotments (paid from the bank, ASBA) and DP-only openings are not in the broker's bill */g[p.d]||{d:p.d,net:0,stat:0,tD:0,tI:0,n:0,man:0,ex:{}}; x.ex[exOfP(p)]=1; x.net+=(p.side==='S'?-1:1)*p.v; x.stat+=p.chg; x.statOff=(x.statOff||0)+p.chgOff; x[p.type==='I'?'tI':'tD']+=p.v; x.n++; if(p.man||p.edited) x.man++; });
   const bills={}, other=[]; L.forEach(e=>{ if(e.k!=='bill') return; const m=String(e.n||'').match(/\((\d\d)\/(\d\d)\/(\d\d)\)/); if(!m){ other.push(e); return; } const d='20'+m[3]+'-'+m[2]+'-'+m[1]; bills[d]=(bills[d]||0)+e.dr-e.cr; });
   const gst=1+ST.gst/100, med=a=>{ a=a.filter(x=>isFinite(x)).sort((x,y)=>x-y); return a.length?a[Math.floor(a.length/2)]:null; };
   const days=Object.values(g).filter(x=>bills[x.d]!=null&&!x.man).map(x=>Object.assign(x,{bill:bills[x.d],brk:(bills[x.d]-x.net-x.stat)/gst}));
