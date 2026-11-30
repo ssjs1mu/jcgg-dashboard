@@ -91,7 +91,7 @@
   .lpg{color:#0b9e5f;font-weight:800}.lpr{color:#d0143c;font-weight:800}.lpw{color:#9fb0c6}
   .jcs .lpbox{margin-top:5px;padding:4px 8px;border-radius:8px;background:rgba(255,255,255,.7);font:800 13px ui-monospace,Consolas,monospace;color:#1b2333}.jcs .lpbox .lp{font-size:15px}
   .jt .lpg{color:#35f0a8}.jt .lpr{color:#ff6b9d}.jt .lp.lup{color:#35f0a8}.jt .lp.ldn{color:#ff6b9d}
-  #jcTiles{position:fixed;right:12px;bottom:60px;z-index:2147480990;width:208px;display:flex;flex-direction:column;gap:5px;font-family:Inter,"Segoe UI",Arial,sans-serif}
+  #jcTiles{position:fixed;right:12px;bottom:60px;z-index:2147480990;width:208px;max-height:calc(100vh - 230px);overflow-y:auto;scrollbar-width:thin;display:flex;flex-direction:column;gap:5px;font-family:Inter,"Segoe UI",Arial,sans-serif}
   #jcTiles:empty{display:none}#jcTiles *{box-sizing:border-box}#jcTiles .jcth button,.jt .jx{all:unset;cursor:pointer;color:#9fb0c6;font-size:12px;line-height:1}#jcTiles .jcth{height:auto;white-space:nowrap;display:flex;align-items:center;gap:6px;background:#1a1408;border:1px solid #e0cd96;color:#e0cd96;border-radius:9px;padding:3px 8px;font:900 11px Inter,Arial;cursor:move;touch-action:none;user-select:none}
   #jcTiles .jcth span{color:#9fb0c6;font-weight:700}#jcTiles .jcth button{margin-left:auto}
   .jt{position:relative;border-radius:9px;padding:4px 8px 4px 9px;border:1.5px solid;color:#eef3fb;cursor:pointer;font:700 11px ui-monospace,Consolas,monospace;box-shadow:0 6px 16px rgba(0,0,0,.45);line-height:1.35}
