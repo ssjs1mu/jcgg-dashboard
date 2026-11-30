@@ -847,7 +847,7 @@ async function driveSave(type,name,files,again,P){ if(!files.length) return null
 /* ---------- Drive -> this device: newest upload of every client and type, so an upload on the phone app shows on the laptop too.
    A Drive file loads when it is newer than this device's own upload / removal of that client (jc_pf_sync). ---------- */
 /* ---------- upload progress: every upload shows 3 steps - read the file · saved in the app · backed up to Google Drive ---------- */
-const BUILD='2026-11-30u';
+const BUILD='2026-11-30v';
 let PROG=null;
 function progCss(){ if(document.getElementById('pfProgCss')) return; const s=document.createElement('style'); s.id='pfProgCss';
   s.textContent=`#pfProg{position:fixed;inset:0;background:rgba(30,28,10,.45);z-index:10000;display:flex;align-items:center;justify-content:center;font:14px Inter,system-ui,sans-serif}
@@ -1277,7 +1277,9 @@ function stateApply(st){ const D=(st&&st.data)||{}; let ok=true; Object.keys(D).
 let ST_LAST='';
 async function stateSync(){ if(!ST_STARTED){ ST_STARTED=true;
     /* every 2 s: if the data changed since the last save, save once it has been still for 2 s (a burst of changes = one save) */
-    setInterval(()=>{ if(!ST_READY) return; const h=hsh(stRaw()); if(h===localStorage.getItem('jc_pf_state_h')){ ST_LAST=h; return; } if(h!==ST_LAST){ ST_LAST=h; return; } if(!ST_BUSY) statePush(); },2000);
+    let CSIG=null, CSAT=0; const cheap=()=>{ const o=[]; try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(!/^jc_pf_/.test(k)||SKIP.has(k)) continue; const v=localStorage.getItem(k)||''; o.push(k+':'+v.length+':'+v.slice(-64)+':'+v.slice(0,32)); } }catch(e){} return o.sort().join('|'); };
+    setInterval(()=>{ if(!ST_READY) return; const cs=cheap(); if(cs===CSIG&&ST_LAST===localStorage.getItem('jc_pf_state_h')&&Date.now()-CSAT<60000) return; CSIG=cs; CSAT=Date.now();   /* nothing changed: skip the full hash (a full check still runs once a minute) */
+      const h=hsh(stRaw()); if(h===localStorage.getItem('jc_pf_state_h')){ ST_LAST=h; return; } if(h!==ST_LAST){ ST_LAST=h; return; } if(!ST_BUSY) statePush(); },2000);
     document.addEventListener('visibilitychange',()=>{ if(!document.hidden) stateSync().catch(()=>0); }); window.addEventListener('beforeunload',()=>{ if(hsh(stRaw())!==localStorage.getItem('jc_pf_state_h')) lsRaw('jc_pf_dirty','1'); }); }
   if(!akey()){ driveStat({ok:false,why:'passcode'}); return {n:0}; }
   const sh=localStorage.getItem('jc_pf_state_h'), dirty=localStorage.getItem('jc_pf_dirty')==='1'||(!!sh&&hsh(stRaw())!==sh);

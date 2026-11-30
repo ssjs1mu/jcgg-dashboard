@@ -117,7 +117,7 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
  <details class="pan" id="rates"><summary>⚙ Brokerage, Charges &amp; Interest (Per Client)</summary><div class="in" id="ratesIn"></div></details>
  <div class="note">Uploads are kept in this browser and a copy (client codes only, no personal details) is saved to Google Drive by type and client code. Intraday = the part of a client's buys and sells in the same symbol on the same day that offsets; the rest is delivery. Net rate includes brokerage and all charges (buy: rate + charges, sell: rate − charges). Holding cost = interest on the net cost of each delivery lot from T+1 to today (open) or to the sale date (closed). Prices: live during market hours, last close otherwise.</div>
 </div>
-<script src="pf-core.js?v=151"></script>
+<script src="pf-core.js?v=152"></script>
 <script>
 'use strict';
 /* header index strip: shared appbar.js (fills #tk) */
@@ -160,21 +160,31 @@ const hasLed=()=>{ const L=PF.led(); return Object.keys(L.E).length+Object.keys(
 async function loadTrades(){ const r=await PF.loadTrades(); TR=(GF||GR)?r.trades.filter(t=>okG(t.c)):r.trades; OPEN=(r.open||[]).filter(okG); TRsrc=esc(r.src)+((GF||GR)?' · filtered: '+esc([GF&&'family '+GF,GR&&'referral '+GR].filter(Boolean).join(', ')):''); }
 
 /* ---------- engine (shared: pf-core.js) ---------- */
-function compute(){ const E=PF.fundAdj(PF.compute(PF.caAdjust(TR.concat(OPEN)),STAT,rateOf)); E.lr=PF.recovery(E); return E; }
+/* the full book is worked out once and reused until trades, ledger, DP, rates, marks or the day change - a price tick does not redo 7,000+ trades */
+const CKX=/^jc_pf_(dstat|sync|seen|state_.*|dirty|drive|tab|client|hv|audit)$/;
+function ckSig(){ const o=[]; try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(!/^jc_pf_/.test(k)||CKX.test(k)) continue; const v=localStorage.getItem(k)||''; o.push(k+':'+v.length+':'+v.slice(-64)); } }catch(e){} return o.sort().join('|')+'#'+PF.todayS()+'#'+JSON.stringify(STAT); }
+let CE=null, CTR=null, COP=null, CSG='';
+function compute(){ const sg=ckSig(); if(CE&&TR===CTR&&OPEN===COP&&sg===CSG) return CE;
+  const E=PF.fundAdj(PF.compute(PF.caAdjust(TR.concat(OPEN)),STAT,rateOf)); E.lr=PF.recovery(E); CE=E; CTR=TR; COP=OPEN; CSG=sg; return E; }
 
 /* ---------- ledger file: balance per client (positive = Dr, client owes) ---------- */
 function ledgerBal(c){ return PF.ledFresh(c,TR||[])?PF.ledBal(c):null; }   /* a ledger that ends before the client's last trade is an old period - its balance is not today's cash */
 
 /* ---------- prices ---------- */
-async function prices(force){ const D=PF.dp(), dx=Object.values(D.H).flat().map(xinfo);
+let PBUSY=false;
+async function prices(force){ if(PBUSY) return; PBUSY=true; try{ return await prices0(force); } finally{ PBUSY=false; } }
+async function prices0(force){ const D=PF.dp(), dx=Object.values(D.H).flat().map(xinfo);
   const ts=new Set(TR.map(t=>t.sym)), kids=PF.DEMERGERS.concat(PF.userDm()).concat(((CA0&&CA0.a)||[]).filter(a=>a.t==='demerger'&&a.child)).filter(d=>ts.has(d.s)).map(d=>d.child);   /* demerged shares (e.g. SCILAL from SCI) are not in the trade book but need a price */
   const ns=[...new Set([...ts,...kids,...dx.filter(i=>i.nse).map(i=>i.nse)])].map(s=>s+'.NS'), bs=[...new Set(dx.filter(i=>i.bt).map(i=>i.bt))].map(s=>s+'.BO'), all=[...ns,...bs]; if(!all.length) return;
-  try{ for(let k=0;k<all.length;k+=40){ const c=new AbortController(); setTimeout(()=>c.abort(),15000);
-      const j=await fetch(BACKEND+'?action=liveq&symbols='+encodeURIComponent(all.slice(k,k+40).join(',')),{signal:c.signal}).then(r=>r.json());
-      if(j&&j.q) Object.keys(j.q).forEach(s=>{ const q=j.q[s]; if(!(q&&q[0]>0)) return; const o={p:q[0],pc:q[1],t:q[7]}; if(/\.BO$/.test(s)) QB[s.slice(0,-3)]=o; else Q[s.replace(/\.NS$/,'')]=o; }); }
-    Qat=Date.now(); calcRSI();
+  let moved=!Qat||force;   /* batches of 40, three at a time; redraw only if a price actually moved */
+  try{ const B=[]; for(let k=0;k<all.length;k+=40) B.push(all.slice(k,k+40)); let bi=0;
+    const one=async()=>{ while(bi<B.length){ const b=B[bi++]; const c=new AbortController(), to=setTimeout(()=>c.abort(),15000);
+      try{ const j=await fetch(BACKEND+'?action=liveq&symbols='+encodeURIComponent(b.join(',')),{signal:c.signal}).then(r=>r.json());
+        if(j&&j.q) Object.keys(j.q).forEach(s=>{ const q=j.q[s]; if(!(q&&q[0]>0)) return; const o={p:q[0],pc:q[1],t:q[7]}, bo=/\.BO$/.test(s), key=bo?s.slice(0,-3):s.replace(/\.NS$/,''), M=bo?QB:Q, old=M[key]; if(!old||old.p!==o.p||old.pc!==o.pc) moved=true; M[key]=o; }); }
+      catch(e){ console.warn('prices',e); } finally{ clearTimeout(to); } } };
+    await Promise.all([one(),one(),one()]); Qat=Date.now(); if(moved) calcRSI();
   }catch(e){ console.warn('prices',e); }
-  render(); }
+  if(moved) render(); }
 /* daily closes for RSI-14 (Wilder); during the session the live price stands in for today's close */
 async function daily(sym){ const u='https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(sym+'.NS')+'?range=1y&interval=1d&includePrePost=false';
   const j=await fetch(BACKEND+'?action=fetch&url='+encodeURIComponent(u)).then(r=>r.json()); const x=j&&j.chart&&j.chart.result&&j.chart.result[0]; if(!x) throw new Error('no history');
