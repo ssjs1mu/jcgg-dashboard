@@ -6,6 +6,8 @@
   var BK='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec';
   var TK=[['^NSEI','Nifty'],['^NSEBANK','Bank Nifty'],['^BSESN','Sensex'],['CL=F','Crude $'],['INR=X','USDINR'],['DX-Y.NYB','DXY']], el=null, last=0;   /* line 1: Nifty · Bank Nifty · Sensex · line 2: Crude · USDINR · DXY */
   var css=document.createElement('style'); css.textContent='#jcTk,#tk{display:grid;grid-template-columns:repeat(3,auto);gap:1px 10px;justify-content:start;font:700 11px Inter,system-ui,sans-serif;color:#EDE8C8;line-height:1.35}'+
+    'html body #jcTk:not(.lt),html body #tk:not(.lt),html body #jcTk:not(.lt) span,html body #tk:not(.lt) span{color:#F6F1D8!important;font-size:11.5px}'+
+    'html body #jcTk.lt span,html body #tk.lt span{color:#2E2C14!important;font-size:11.5px}'+
     /* light header background: dark text */
     '#jcTk.lt,#tk.lt{color:#2E2C14!important}html #jcTk.lt i,html #tk.lt i{color:#6b6a4a!important}html #jcTk.lt b.u,html #tk.lt b.u{color:#0a7a2f!important}html #jcTk.lt b.d,html #tk.lt b.d{color:#c0201a!important}#jcTk.lt .lv,#tk.lt .lv{color:#0a7a2f!important}'+
     '.jcL{grid-column:1;grid-row:1;display:flex;flex-direction:column;gap:3px;align-self:center;min-width:0}#jcTk span,#tk span{white-space:nowrap}html #jcTk i,html #tk i{font-style:normal;color:#D9D3A6!important;font-weight:600;margin-right:3px}'+
