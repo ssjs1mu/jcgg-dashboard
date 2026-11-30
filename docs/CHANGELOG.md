@@ -1,5 +1,6 @@
 | Date (IST) | Change |
 |---|---|
+| 2026-11-30z5 | Grouped trade-book corrections can be recorded as one undo step. |
 | 2026-11-30z4 | ↶ Undo always opens its list (faded when nothing to undo). |
 | 2026-11-30z3 | ↶ Undo / ↷ Redo for the trade book (Portfolio toolbar, also on Portfolio Audit): every upload, hand entry, edit, delete, Placed By change, removal and transfer-in is recorded (last 25, on this device); the list shows what each change added / removed. |
 | 2026-11-30z2 | Ticker labels shortened (details in the hover note). |
