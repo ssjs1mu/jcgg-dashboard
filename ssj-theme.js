@@ -196,7 +196,7 @@
         if (m.type === 'attributes') doEl(m.target);
         else for (var j = 0; j < m.addedNodes.length; j++) {
           var n = m.addedNodes[j];
-          if (n.nodeType === 1) { if (n.tagName === 'STYLE') { try { doRules(n.sheet.cssRules); n.dataset.ssj = '1'; } catch (e) { } } else doTree(n); }
+          if (n.nodeType === 1) { if (n.tagName === 'STYLE') { if (n.dataset.ssj) continue; try { doRules(n.sheet.cssRules); n.dataset.ssj = '1'; } catch (e) { } } else doTree(n); }
         }
       }
       hookCharts();
