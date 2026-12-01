@@ -202,7 +202,7 @@ async function saveDirty(d){ if(d.v){ await store(); d.v=false; d.c=false; } els
 let JZ=null;
 const jszip=()=>JZ||(JZ=new Promise((res,rej)=>{ if(window.JSZip) return res(window.JSZip); const s=document.createElement('script'); s.src='lib/jszip.min.js'; s.onload=()=>res(window.JSZip); s.onerror=()=>{ JZ=null; rej(new Error('zip library did not load')); }; document.head.appendChild(s); }));
 const TPL={audit:'AP_Audit_Report.docx',ctcl:'List_of_CTCL.xlsx',und:'Undertaking_Declaration_from_AP.docx',tc:'Trade_Confirmation.xlsx'};
-async function tpl(k){ const Z=await jszip(), r=await fetch('templates/ap/'+TPL[k]+'?v=1'); if(!r.ok) throw new Error('template '+TPL[k]+' missing'); return Z.loadAsync(await r.arrayBuffer()); }
+async function tpl(k){ const Z=await jszip(), r=await fetch('templates/ap/'+TPL[k]+'?v=2'); if(!r.ok) throw new Error('template '+TPL[k]+' missing'); return Z.loadAsync(await r.arrayBuffer()); }
 const xe=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 function fillSheet(x,map){ return x.replace(/<c r="([A-Z]+\d+)"([^>]*?) t="inlineStr"><is><t>([^<]*)<\/t><\/is><\/c>/g,(m,r,a,t)=>{ if(t.indexOf('{{')<0) return m;
   const one=t.match(/^\{\{([A-Z0-9_]+)\}\}$/); if(one){ const v=map[one[1]]; if(v===''||v==null) return '<c r="'+r+'"'+a+'/>'; if(typeof v==='number') return '<c r="'+r+'"'+a+' t="n"><v>'+v+'</v></c>'; }
@@ -221,7 +221,10 @@ async function file(k,p){ const tag=p.st===1?MON[p.e%12]+'-'+Math.floor(p.e/12):
       ct=ct.replace('</Types>','<Override PartName="/xl/worksheets/sheet'+n+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
       add+='<sheet xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" name="'+xe(nm)+'" sheetId="'+n+'" state="visible" r:id="rIdAP'+n+'"/>'; });
     z.file('xl/workbook.xml',wb.replace('</sheets>',add+'</sheets>')); z.file('xl/_rels/workbook.xml.rels',rl); z.file('[Content_Types].xml',ct); }
-  const b64=await z.generateAsync({type:'base64',compression:'DEFLATE'}); return {name:base+'_'+tag+'.'+ext,mime:MIME[ext],b64}; }
+  const b64=await z.generateAsync({type:'base64',compression:'DEFLATE'}); return {name:base+'_'+tag+'.'+ext,mime:MIME[ext],b64,pdf:ext==='docx'?'doc':'sheet',land:k==='ctcl'}; }
+/* attachment type: pdf (Google-converted, page-aligned A4) | both | office */
+const attOf=f=>{ const a=C.att||'pdf'; return a==='office'?Object.assign({},f,{pdf:undefined}):Object.assign({},f,{keep:a==='both'}); };
+async function pdfPreview(k,p){ const kk=await key(); if(!kk) throw new Error('admin passcode needed'); const j=await post({action:'ap_pdf',key:kk,files:[Object.assign({},await file(k,p),{keep:false})]}); save64(j.files[0]); }
 function save64(f){ const a=document.createElement('a'), u=Uint8Array.from(atob(f.b64),c=>c.charCodeAt(0)); a.href=URL.createObjectURL(new Blob([u],{type:f.mime})); a.download=f.name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); }
 
 /* ---------- checks before sending ---------- */
@@ -259,7 +262,8 @@ async function review(){ const ks=[...document.querySelectorAll('.apPick:checked
     (S.rm?'<tr><th>Relationship Manager</th><td>'+inp('v:br.rm',B.rm)+'</td></tr>':'')+
     (S.prn?'<tr><th>Printout e-mail</th><td>'+inp('v:br.prn',B.prn)+' <small>saved for next time</small></td></tr>':'')+
     (mail?'<tr><th>From</th><td>'+inp('v:br.from',B.from)+'<small>must be a verified "Send mail as" address of the backend\'s Gmail; blank = the backend account itself. Sender name = AP name. Replies and a copy go to this address.</small></td></tr><tr><th>Subject</th><td><input id="apSubj" value="'+esc(subj0)+'" style="width:100%"></td></tr>':'')+
-    '<tr><th>Attachments</th><td>'+ks.map(k=>'<button type="button" data-dl="'+k+'">⬇ '+esc(TPL[k])+'</button>').join(' ')+' <small>- the broker\'s own Word / Excel files, filled. Download to check.</small></td></tr></table>'+
+    '<tr><th>Attach as</th><td><select id="apAtt">'+[['pdf','PDF (page-aligned A4) - recommended'],['both','PDF + Word / Excel'],['office','Word / Excel only']].map(o=>'<option value="'+o[0]+'"'+((C.att||'pdf')===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></td></tr>'+
+    '<tr><th>Check files</th><td>'+ks.map(k=>'<span style="white-space:nowrap"><button type="button" data-pdf="'+k+'">⬇ PDF</button><button type="button" data-dl="'+k+'">⬇ '+esc(TPL[k].split('.').pop())+'</button> '+esc(DOCS.find(d=>d.k===k).n)+'</span>').join(' &nbsp; ')+'<br><small>The broker\'s own formats, filled. ⬇ PDF shows exactly what is attached (made by Google, A4, rows never split).</small></td></tr></table>'+
     '<div id="apGaps"></div>'+(mail?'<h4>Mail body <small>(click to edit)</small></h4><div class="apDoc" id="apBody" contenteditable="true">'+body0+'</div>':'')+
     ks.map(k=>'<h4>📎 '+esc(nm(k))+' · '+esc(P[k].lab)+' <small>(every value can be edited)</small></h4><div class="apDoc">'+build(k,'edit',P[k])+'</div>').join('');
   const showGaps=()=>{ const g=gaps(ks,S); $('apGaps').innerHTML=g.length?'<div class="apErr"><b>Fix before sending:</b><ul>'+g.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':''; return g; };
@@ -268,10 +272,10 @@ async function review(){ const ks=[...document.querySelectorAll('.apPick:checked
     if(showGaps().length) return toast('Fix the items in red first',true);
     const bt=w.querySelector('.apMf .pri'); bt.disabled=true; bt.textContent='Preparing…'; const done=[], t=Date.now();
     try{ await saveDirty(dirty);
-      if(mail){ const files=[]; for(const k of ks) files.push(await file(k,P[k]));
+      if(mail){ const files=[]; for(const k of ks) files.push(attOf(await file(k,P[k])));
         const kk=await key(); if(!kk) throw new Error('admin passcode needed to send');
         const subject=$('apSubj').value, html=$('apBody').innerHTML, base={action:'ap_mail',key:kk,approved:true,subject,html,files,from:V.ap.name||'',sender:String(V.br.from||'').trim()};
-        if(S.comp){ bt.textContent='Sending to compliance…'; await post(Object.assign({},base,{to:V.br.to,cc:V.br.cc||''})); done.push('Compliance');
+        if(S.comp){ bt.textContent=(C.att||'pdf')==='office'?'Sending to compliance…':'Making PDFs + sending to compliance…'; await post(Object.assign({},base,{to:V.br.to,cc:V.br.cc||''})); done.push('Compliance');
           ks.forEach(x=>C.sent.push({k:x,e:P[x].e,lab:P[x].lab,t})); C.log.unshift({t,docs:ks,per,to:'Compliance @'+(String(V.br.to).split('@')[1]||'')+(V.br.cc?' + CC':''),ok:true}); }
         if(S.rm){ bt.textContent='Sending to RM…'; await post(Object.assign({},base,{to:V.br.rm,cc:''})); done.push('Relationship Manager'); C.log.unshift({t,docs:ks,per,to:'RM @'+(String(V.br.rm).split('@')[1]||''),ok:true}); }
         if(S.prn){ bt.textContent='Sending printout copy…'; await post(Object.assign({},base,{to:V.br.prn,cc:'',subject:'PRINT - '+subject})); done.push('Printout mail'); C.log.unshift({t,docs:ks,per,to:'Printout @'+(String(V.br.prn).split('@')[1]||''),ok:true}); } }
@@ -280,7 +284,9 @@ async function review(){ const ks=[...document.querySelectorAll('.apPick:checked
     catch(e){ bt.disabled=false; bt.textContent=lbl; C.log.unshift({t:Date.now(),docs:ks,per,ok:false,to:done.length?'after '+done.join(' + '):'',err:e.message}); saveLocal(); paint();
       toast((done.length?'Done: '+done.join(' + ')+'. ':'')+'Stopped: '+e.message,true); } },'pri']]);
   bindEdits(w,dirty); showGaps(); w.addEventListener('input',()=>{ clearTimeout(w._g); w._g=setTimeout(showGaps,400); });
-  w.addEventListener('click',async e=>{ const b=e.target.closest('[data-dl],[data-tcreset],[data-redest]'); if(!b) return;
+  $('apAtt').onchange=e=>{ C.att=e.target.value; dirty.c=true; };
+  w.addEventListener('click',async e=>{ const b=e.target.closest('[data-dl],[data-pdf],[data-tcreset],[data-redest]'); if(!b) return;
+    if(b.dataset.pdf){ const t0=b.textContent; try{ b.disabled=true; b.textContent='making PDF…'; await pdfPreview(b.dataset.pdf,P[b.dataset.pdf]); }catch(x){ toast(x.message,true); } b.disabled=false; b.textContent=t0; return; }
     if(b.dataset.redest!=null){ w.remove(); await saveDirty(dirty); return review(); }
     if(b.dataset.dl){ try{ b.disabled=true; save64(await file(b.dataset.dl,P[b.dataset.dl])); }catch(x){ toast(x.message,true); } b.disabled=false; }
     else if(b.dataset.tcreset){ if(C.ov) delete C.ov['tc|'+b.dataset.tcreset]; dirty.c=true; const box=b.closest('.apDoc'); box.innerHTML=build('tc','edit',P.tc); } }); }
