@@ -108,7 +108,7 @@ function modal(title,body,btns){ const w=document.createElement('div'); w.classN
 
 /* ---------- vault editor ---------- */
 const FA=[['name','AP name (as registered)'],['pan','PAN'],['nseReg','NSE AP registration no.'],['nseDt','NSE registration date','date'],['bseReg','BSE AP registration no.'],['bseDt','BSE registration date','date'],['mcxReg','MCX AP registration no.'],['mcxDt','MCX registration date','date'],['addr','Address of AP office','ta'],['pic','Person-in-charge'],['phone','Contact no. of person-in-charge']];
-const FB=[['name','Broker (Trading Member) name'],['city','Broker city (for the undertaking)'],['addr','Broker address (audit report header)','ta'],['to','1 · Compliance e-mail - To'],['cc','Compliance CC (optional, comma separated)'],['rm','2 · Relationship Manager e-mail'],['rmName','Relationship Manager name (optional)']];
+const FB=[['name','Broker (Trading Member) name'],['city','Broker city (for the undertaking)'],['addr','Broker address (audit report header)','ta'],['to','1 · Compliance e-mail - To'],['cc','Compliance CC (optional, comma separated)'],['rm','2 · Relationship Manager e-mail'],['rmName','Relationship Manager name (optional)'],['prn','3 · Printout e-mail (where print copies go)']];
 const GR={ctcl:{n:3,c:[['uid','User ID'],['seg','Segment'],['user','User name'],['loc','CTCL operating location address'],['res','Residential address'],['off','Office address'],['op','Actual CTCL operating person']]},
   bank:{n:5,c:[['bank','Bank name'],['br','Branch'],['ac','Account no.'],['rem','Remark']]},demat:{n:5,c:[['dp','DP name'],['dpid','DP ID'],['cid','Client ID'],['rem','Remark']]}};
 const nmMap=()=>{ const o={}; String((V&&V.names)||'').split(/\n/).forEach(l=>{ const i=l.indexOf('='); if(i>0){ const c=l.slice(0,i).trim().toUpperCase(); if(c) o[c]=l.slice(i+1).trim(); } }); return o; };
@@ -226,7 +226,7 @@ function save64(f){ const a=document.createElement('a'), u=Uint8Array.from(atob(
 
 /* ---------- checks before sending ---------- */
 function gaps(ks,S){ const o=[], A=(V&&V.ap)||{}, B=(V&&V.br)||{}, em=x=>/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(String(x||'').trim()); S=S||{comp:true};
-  if(S.comp&&!em(B.to)) o.push('Compliance e-mail (To) is empty or not valid'); if(S.comp&&B.cc&&!String(B.cc).split(/[,;\s]+/).filter(Boolean).every(em)) o.push('Compliance CC has an invalid address'); if(S.rm&&!em(B.rm)) o.push('Relationship Manager e-mail is empty or not valid'); if(!B.name) o.push('Broker name is empty'); if(!A.name) o.push('AP name is empty');
+  if(S.comp&&!em(B.to)) o.push('Compliance e-mail (To) is empty or not valid'); if(S.comp&&B.cc&&!String(B.cc).split(/[,;\s]+/).filter(Boolean).every(em)) o.push('Compliance CC has an invalid address'); if(S.rm&&!em(B.rm)) o.push('Relationship Manager e-mail is empty or not valid'); if(S.prn&&!em(B.prn)) o.push('Printout e-mail is empty or not valid'); if(!B.name) o.push('Broker name is empty'); if(!A.name) o.push('AP name is empty');
   if(ks.includes('audit')){ if(!A.pan) o.push('PAN is empty'); if(!A.nseReg&&!A.bseReg) o.push('No AP registration number'); C.ans.forEach((a,i)=>{ if(!a) o.push('Audit point '+(i+1)+' has no answer'); }); }
   if(ks.includes('ctcl')&&!rowsOf('ctcl').some(r=>r.uid||r.user)) o.push('List of CTCL has no rows');
   if(ks.includes('und')&&!rowsOf('bank').some(r=>r.bank||r.ac)) o.push('Undertaking has no bank account');
@@ -236,9 +236,9 @@ function gaps(ks,S){ const o=[], A=(V&&V.ap)||{}, B=(V&&V.br)||{}, em=x=>/^[^\s@
 /* step 1: whom to send - 1 Compliance (To + CC) · 2 Relationship Manager · 3 Printout; remembered as the next default */
 function pickTo(){ const B=(V&&V.br)||{}, d=C.dest||{comp:true}, row=(k,t,s)=>'<label class="apPk"><input type="checkbox" data-dest="'+k+'"'+(d[k]?' checked':'')+'><span><b>'+t+'</b><small>'+s+'</small></span></label>';
   return new Promise(res=>{ const w=modal('📨 Send to - choose first',
-    row('comp','1 · Compliance (with CC)','To: '+esc(B.to||'not saved yet')+(B.cc?' · CC: '+esc(B.cc):''))+row('rm','2 · Relationship Manager',esc(B.rm||'not saved yet')+(B.rmName?' ('+esc(B.rmName)+')':''))+row('prn','3 · Printout','prints the filled documents on this device - nothing is mailed')+
+    row('comp','1 · Compliance (with CC)','To: '+esc(B.to||'not saved yet')+(B.cc?' · CC: '+esc(B.cc):''))+row('rm','2 · Relationship Manager',esc(B.rm||'not saved yet')+(B.rmName?' ('+esc(B.rmName)+')':''))+row('prn','3 · Printout','mail to '+esc(B.prn||'not saved yet - add it on the next screen'))+'<label class="apPk" style="margin-left:28px"><input type="checkbox" data-dest="loc"'+(d.loc?' checked':'')+'><span><b>also print on this device</b><small>optional</small></span></label>'+
     '<div class="apNote">Addresses come from the saved details (✎ Personal details); they can still be changed on the next screen.</div>',
-    [['Cancel',c=>{ c(); res(null); }],['Next ›',(c,w)=>{ const s={}; w.querySelectorAll('[data-dest]').forEach(i=>{ if(i.checked) s[i.dataset.dest]=true; }); if(!Object.keys(s).length) return toast('Choose at least one',true); C.dest=s; c(); res(s); },'pri']]);
+    [['Cancel',c=>{ c(); res(null); }],['Next ›',(c,w)=>{ const s={}; w.querySelectorAll('[data-dest]').forEach(i=>{ if(i.checked) s[i.dataset.dest]=true; }); if(!s.comp&&!s.rm&&!s.prn&&!s.loc) return toast('Choose at least one',true); C.dest=s; c(); res(s); },'pri']]);
     w.querySelector('[data-x]').onclick=()=>{ w.remove(); res(null); }; }); }
 function printDocs(ks,P){ const f=document.createElement('iframe'); f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0'; document.body.appendChild(f);
   const css='@page{size:A4;margin:14mm}body{font:10.5pt Arial,sans-serif;color:#000}table.t{border-collapse:collapse;width:100%;margin:6px 0}table.t td,table.t th{border:1px solid #000;padding:3px 6px;vertical-align:top;text-align:left;font-size:9.5pt}.dc{text-align:center}p{margin:0 0 7px}ol{margin:4px 0 8px 22px}.pg{page-break-after:always}.pg:last-child{page-break-after:auto}.tcb table.t{page-break-after:always}.tcb table.t:last-child{page-break-after:auto}';
@@ -247,21 +247,22 @@ function printDocs(ks,P){ const f=document.createElement('iframe'); f.style.cssT
   setTimeout(()=>{ f.contentWindow.focus(); f.contentWindow.print(); setTimeout(()=>f.remove(),60000); },400); }
 async function review(){ const ks=[...document.querySelectorAll('.apPick:checked')].map(i=>i.value); if(!ks.length) return toast('Tick at least one document',true);
   if(!(await unlock())) return; const S=await pickTo(); if(!S) return;
-  const P=Object.fromEntries(ks.map(k=>[k,current(k)])), A=V.ap||{}, B=V.br||{}, dirty={}, mail=S.comp||S.rm;
+  const P=Object.fromEntries(ks.map(k=>[k,current(k)])), A=V.ap||{}, B=V.br||{}, dirty={}, mail=S.comp||S.rm||S.prn;
   const per=[...new Set(ks.map(k=>P[k].lab))].join(' / '), nm=k=>DOCS.find(d=>d.k===k).n;
   const subj0='AP Compliance - '+(A.name||'')+(A.nseReg?' ('+A.nseReg+')':'')+' - '+ks.map(nm).join(', ')+' - '+per;
   const body0='<p>Dear Sir / Madam,</p><p>Please find attached the following AP compliance documents in your prescribed formats:</p><ol>'+ks.map(k=>'<li>'+nm(k)+' - '+esc(P[k].lab)+'</li>').join('')+'</ol>'+
     '<p>Authorised Person: '+esc(A.name||'')+(A.nseReg?'<br>NSE AP Reg. No.: '+esc(A.nseReg):'')+(A.bseReg?'<br>BSE AP Reg. No.: '+esc(A.bseReg):'')+'</p><p>Regards,<br>'+esc(A.name||'')+'<br>'+esc(A.phone||'')+'</p>';
   const inp=(p,v)=>'<input class="apIn" data-p="'+p+'" value="'+esc(v||'')+'" style="width:100%">';
-  const body='<table class="apKV"><tr><th>Send to</th><td>'+[S.comp?'<b>1 · Compliance</b> (with CC)':'',S.rm?'<b>2 · Relationship Manager</b>':'',S.prn?'<b>3 · Printout</b>':''].filter(Boolean).join(' &nbsp;+&nbsp; ')+' <button type="button" data-redest>change</button></td></tr>'+
+  const body='<table class="apKV"><tr><th>Send to</th><td>'+[S.comp?'<b>1 · Compliance</b> (with CC)':'',S.rm?'<b>2 · Relationship Manager</b>':'',S.prn?'<b>3 · Printout</b> (mail)':'',S.loc?'<b>print here</b>':''].filter(Boolean).join(' &nbsp;+&nbsp; ')+' <button type="button" data-redest>change</button></td></tr>'+
     (S.comp?'<tr><th>Compliance To</th><td>'+inp('v:br.to',B.to)+'</td></tr><tr><th>CC</th><td>'+inp('v:br.cc',B.cc)+'</td></tr>':'')+
     (S.rm?'<tr><th>Relationship Manager</th><td>'+inp('v:br.rm',B.rm)+'</td></tr>':'')+
+    (S.prn?'<tr><th>Printout e-mail</th><td>'+inp('v:br.prn',B.prn)+' <small>saved for next time</small></td></tr>':'')+
     (mail?'<tr><th>From</th><td>your Google account (a copy of each mail comes to you)</td></tr><tr><th>Subject</th><td><input id="apSubj" value="'+esc(subj0)+'" style="width:100%"></td></tr>':'')+
     '<tr><th>Attachments</th><td>'+ks.map(k=>'<button type="button" data-dl="'+k+'">⬇ '+esc(TPL[k])+'</button>').join(' ')+' <small>- the broker\'s own Word / Excel files, filled. Download to check.</small></td></tr></table>'+
     '<div id="apGaps"></div>'+(mail?'<h4>Mail body <small>(click to edit)</small></h4><div class="apDoc" id="apBody" contenteditable="true">'+body0+'</div>':'')+
     ks.map(k=>'<h4>📎 '+esc(nm(k))+' · '+esc(P[k].lab)+' <small>(every value can be edited)</small></h4><div class="apDoc">'+build(k,'edit',P[k])+'</div>').join('');
   const showGaps=()=>{ const g=gaps(ks,S); $('apGaps').innerHTML=g.length?'<div class="apErr"><b>Fix before sending:</b><ul>'+g.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':''; return g; };
-  const lbl='✓ Approve & '+[mail?'send':'',S.prn?'print':''].filter(Boolean).join(' + ');
+  const lbl='✓ Approve & '+[mail?'send':'',S.loc?'print':''].filter(Boolean).join(' + ');
   const w=modal('📨 Review - check and edit every detail',body,[['Close',async c=>{ c(); await saveDirty(dirty); }],[lbl,async(c,w)=>{
     if(showGaps().length) return toast('Fix the items in red first',true);
     const bt=w.querySelector('.apMf .pri'); bt.disabled=true; bt.textContent='Preparing…'; const done=[], t=Date.now();
@@ -271,8 +272,9 @@ async function review(){ const ks=[...document.querySelectorAll('.apPick:checked
         const subject=$('apSubj').value, html=$('apBody').innerHTML, base={action:'ap_mail',key:kk,approved:true,subject,html,files,from:V.ap.name||''};
         if(S.comp){ bt.textContent='Sending to compliance…'; await post(Object.assign({},base,{to:V.br.to,cc:V.br.cc||''})); done.push('Compliance');
           ks.forEach(x=>C.sent.push({k:x,e:P[x].e,lab:P[x].lab,t})); C.log.unshift({t,docs:ks,per,to:'Compliance @'+(String(V.br.to).split('@')[1]||'')+(V.br.cc?' + CC':''),ok:true}); }
-        if(S.rm){ bt.textContent='Sending to RM…'; await post(Object.assign({},base,{to:V.br.rm,cc:''})); done.push('Relationship Manager'); C.log.unshift({t,docs:ks,per,to:'RM @'+(String(V.br.rm).split('@')[1]||''),ok:true}); } }
-      if(S.prn){ printDocs(ks,P); done.push('Printout'); C.log.unshift({t,docs:ks,per,to:'Printout',ok:true}); }
+        if(S.rm){ bt.textContent='Sending to RM…'; await post(Object.assign({},base,{to:V.br.rm,cc:''})); done.push('Relationship Manager'); C.log.unshift({t,docs:ks,per,to:'RM @'+(String(V.br.rm).split('@')[1]||''),ok:true}); }
+        if(S.prn){ bt.textContent='Sending printout copy…'; await post(Object.assign({},base,{to:V.br.prn,cc:'',subject:'PRINT - '+subject})); done.push('Printout mail'); C.log.unshift({t,docs:ks,per,to:'Printout @'+(String(V.br.prn).split('@')[1]||''),ok:true}); } }
+      if(S.loc){ printDocs(ks,P); done.push('Printed here'); C.log.unshift({t,docs:ks,per,to:'Printed on device',ok:true}); }
       C.log=C.log.slice(0,60); await push(false); c(); toast('Done: '+done.join(' + ')+(mail?' - a copy of each mail is in your mailbox':'')); }
     catch(e){ bt.disabled=false; bt.textContent=lbl; C.log.unshift({t:Date.now(),docs:ks,per,ok:false,to:done.length?'after '+done.join(' + '):'',err:e.message}); saveLocal(); paint();
       toast((done.length?'Done: '+done.join(' + ')+'. ':'')+'Stopped: '+e.message,true); } },'pri']]);
@@ -309,7 +311,7 @@ function paint(){ const box=$('apBox'); if(!box) return; const has=!!vaultStr(),
   const log=C.log.length?C.log.slice(0,12).map(l=>'<tr><td>'+new Date(l.t).toLocaleString('en-IN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+'</td><td>'+l.docs.map(k=>(DOCS.find(d=>d.k===k)||{n:k}).n).join(', ')+'</td><td>'+esc(l.per||'')+'</td><td>'+(l.manual?'marked sent':esc(l.to||''))+'</td><td>'+(l.ok?'<span class="b g">OK</span>':'<span class="b r">Failed</span> <small>'+esc(l.err||'')+'</small>')+'</td></tr>').join(''):'<tr><td colspan="5" style="color:#677489">Nothing sent yet.</td></tr>';
   box.innerHTML='<div class="bar">Vault: '+st+'<button data-act="unlock">'+(V?'🔒 Lock':'🔓 Unlock')+'</button><button data-act="edit">✎ Personal details</button><button data-act="dl" title="Encrypted file - useless without the password">⬇ Vault file</button><button data-act="imp">⬆ Import file</button><span id="apSync" style="margin-left:auto;font-size:11px;color:'+(SYNC[1]?'#c0392b':'#677489')+'">'+esc(SYNC[0]||(akey()?'':'☁ Drive copy needs the admin passcode'))+'</span></div>'+
     '<div class="sx"><table><tr><th></th><th>Document (broker format)</th><th>Interval</th><th>Send on day</th><th>Period</th><th>Status</th><th>Last sent</th><th></th></tr>'+rows+'</table></div>'+
-    '<div class="bar">Send to: 1 Compliance '+(V?'<b>'+esc((V.br||{}).to||'not set')+'</b>'+((V.br||{}).cc?' + CC':''):MK)+' · 2 RM '+(V?'<b>'+esc((V.br||{}).rm||'not set')+'</b>':MK)+' · 3 Printout'+' · Order type in confirmations <select data-lm>'+['Limit','Market'].map(o=>'<option'+(C.lm===o?' selected':'')+'>'+o+'</option>').join('')+'</select><button data-act="send" class="apGo" style="margin-left:auto">📨 Send / print ticked</button></div>'+
+    '<div class="bar">Send to: 1 Compliance '+(V?'<b>'+esc((V.br||{}).to||'not set')+'</b>'+((V.br||{}).cc?' + CC':''):MK)+' · 2 RM '+(V?'<b>'+esc((V.br||{}).rm||'not set')+'</b>':MK)+' · 3 Printout '+(V?'<b>'+esc((V.br||{}).prn||'not set')+'</b>':MK)+' · Order type in confirmations <select data-lm>'+['Limit','Market'].map(o=>'<option'+(C.lm===o?' selected':'')+'>'+o+'</option>').join('')+'</select><button data-act="send" class="apGo" style="margin-left:auto">📨 Send / print ticked</button></div>'+
     '<details class="pad"><summary><b>Audit report - 30 points</b> <small>('+C.ans.filter(Boolean).length+' / 30 answered · '+C.ans.filter(a=>a==='Non-complied').length+' non-complied)</small></summary><div class="sx"><table><tr><th>#</th><th>Point (broker\'s wording)</th><th>Complied / non-complied</th><th>Remarks</th></tr>'+ans+'</table></div></details>'+
     '<div class="sx"><table><tr><th>Sent on</th><th>Documents</th><th>Period</th><th>To</th><th>Result</th></tr>'+log+'</table></div>';
 }
