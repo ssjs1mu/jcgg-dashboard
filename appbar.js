@@ -12,7 +12,7 @@
   var MO=[['💎','Extreme fear','Fear is on sale - quality gets cheap, buy in small steps 🙏'],['🌥','Fearful','Clouds pass - protect capital, pick your spots calmly'],['⚖️','Balanced','Calm market - let the stocks tell their own story'],['🌤','Cheerful','Markets are smiling - ride the trend, trail your stops 🌿'],['☀️','Euphoric','Sunshine everywhere - book some profits, stay humble ✨']];
   var css=document.createElement('style'); css.dataset.ssj='1';
   css.textContent=
-   '#jcH{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:14px;align-items:center;gap:4px 14px;margin:6px 6px 8px;padding:6px 10px 6px 14px;border-radius:14px;background:radial-gradient(120% 140% at 50% -20%,#7a7410 0%,#4d4a06 45%,#2e2c04 100%);border:1px solid rgba(232,201,106,.55);color:#F3EFD6;box-shadow:0 6px 18px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,241,168,.25);font-family:Inter,system-ui,sans-serif;position:relative;z-index:5}'+'#jcH::after{content:"";position:absolute;left:14px;right:14px;bottom:0;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#E8C96A,transparent);opacity:.7}'+
+   '#jcH{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:14px;align-items:center;gap:4px 14px;margin:6px 6px 8px;padding:6px 10px 6px 14px;border-radius:14px;background:radial-gradient(120% 140% at 50% -20%,#7a7410 0%,#4d4a06 45%,#2e2c04 100%);border:1px solid rgba(232,201,106,.55);color:#F3EFD6;box-shadow:0 6px 18px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,241,168,.25);font-family:Inter,system-ui,sans-serif;position:relative;z-index:5}'+
    '#jcH .hl{grid-column:1;grid-row:1;background:rgba(0,0,0,.22);border:1px solid rgba(255,241,168,.18);border-radius:10px;padding:5px 9px;justify-self:start;display:flex;flex-direction:column;gap:3px;min-width:0;align-self:center}#jcH .hl .st,#jcH .hl .upd,#jcH .hl .jcx{font:600 10.5px Inter,sans-serif!important;color:#EDE8C8!important;background:none!important;margin:0!important;padding:0!important;border:0!important}'+
    '#jcH .hbr{grid-column:2;grid-row:1/3;display:flex;flex-direction:column;align-items:center;gap:3px}'+
    '#jcH h1{font:400 40px/1 "Brush Script MT","Segoe Script",cursive!important;letter-spacing:0!important;color:#e0c27a!important;text-shadow:0 2px 8px rgba(0,0,0,.35)!important;margin:0!important;padding:0!important;white-space:nowrap;text-align:center;background:none!important;-webkit-text-fill-color:#e0c27a!important}'+
@@ -42,7 +42,7 @@
   document.head.appendChild(css);
   var H=document.createElement('div'); H.id='jcH'; H.className='jch';
   H.innerHTML='<div class="hl"></div><div class="hbr"><h1>Joshi\'s Corner</h1><span id="jcMood">🌤 reading the market mood…</span></div><div class="hr"><div id="jcTVs"></div><div class="bmw" id="jcBm" style="display:none"></div></div>'+
-    '<div id="jcMenu"><button type="button" title="All pages">☰ '+((PG.find(function(g){ return g[0]===here; })||['',''])[1])+' ▾</button><nav id="jcNav">'+PG.map(function(g){ return '<a href="'+g[0]+'"'+(g[0]===here?' class="on"':'')+'>'+g[1]+'</a>'; }).join('')+'</nav></div>';
+    '<div id="jcBelt"></div>'+'<div id="jcMenu"><button type="button" title="All pages">☰ '+((PG.find(function(g){ return g[0]===here; })||['',''])[1])+' ▾</button><nav id="jcNav">'+PG.map(function(g){ return '<a href="'+g[0]+'"'+(g[0]===here?' class="on"':'')+'>'+g[1]+'</a>'; }).join('')+'</nav></div>';
   var hl=H.querySelector('.hl'), hr=H.querySelector('.hr');
   var tk=old.querySelector('#tk'); if(tk){ hl.appendChild(tk); } else { tk=document.createElement('div'); tk.id='tk'; hl.appendChild(tk); }
   /* keep the page's own live bits (status line, update notes, Macro dashboard's trend / live / clock / timer) - their ids stay the same */
@@ -55,7 +55,7 @@
   if(!/JoshisCornerApp/.test(navigator.userAgent)){ var tv=H.querySelector('#jcTVs'), sc=document.createElement('script'); sc.src='jc-tv.js?v=2'; sc.onload=function(){ if(window.JCTV) JCTV.mount(tv); }; document.head.appendChild(sc); }
   /* mood + barometer */
   var mood=H.querySelector('#jcMood'), bm=H.querySelector('#jcBm');
-  function setMood(z,fg,src){ var m=MO[z], t=m[0]+' Market mood: '+m[1]+(fg!=null?' ('+Math.round(fg)+')':'')+' · '+m[2];
+  function setMood(z,fg,src){ window.JCMZ=z; try{ dispatchEvent(new Event('jcmood')); }catch(e){} var m=MO[z], t=m[0]+' Market mood: '+m[1]+(fg!=null?' ('+Math.round(fg)+')':'')+' · '+m[2];
     if(mood.textContent!==t){ mood.textContent=t; mood.dataset.z=z; mood.classList.remove('mdIn'); void mood.offsetWidth; mood.classList.add('mdIn'); }
     mood.title='From the Market barometer ('+src+')'; }
   function lite(q){ var c=[], v=q['^INDIAVIX']; if(v&&v[0]>0) c.push(['India VIX '+v[0].toFixed(1),Math.max(0,Math.min(100,(25-v[0])/15*100))]);
@@ -123,4 +123,72 @@
   b.addEventListener('click',function(){ b.classList.add('spin');
     var done=function(){ var u=new URL(location.href); u.searchParams.set('_r',Date.now()); if(!u.searchParams.has('app')) u.searchParams.set('app','1'); location.replace(u.toString()); };
     try{ (window.caches?caches.keys().then(function(k){ return Promise.all(k.map(function(x){ return caches.delete(x); })); }):Promise.resolve()).then(done,done); }catch(e){ done(); } });
+})();
+/* Joshi's Corner - 🐂 / 🐻 market-mood belt along the bottom of the header (every page with the shared header).
+   The belt is the Nifty price scale: today's S2 (left) to R2 (right) from yesterday's classic pivots, widened to today's range.
+   Bullish mood (Market barometer zone 3-4, else Nifty up): a bull walks in from the left to where Nifty trades now and today's Nifty chart
+   shows in green behind it, over the ground it covered. Bearish mood (zone 0-1, else Nifty down): a bear walks in from the right and the
+   chart shows in red over its ground. Dashed lines = live levels (S1 / Pivot / R1 and today's low / high): above the price they are where a
+   rally can TRAP BULLS, below the price where a fall can TRAP BEARS. Data: the header's live quote (JCQ) + Nifty 5-minute and daily bars. */
+(function(){
+  if(window.top!==window||window.JCBELT) return; window.JCBELT=1;
+  var BK='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec';
+  var css=document.createElement('style'); css.dataset.ssj='1';
+  css.textContent='#jcBelt{grid-column:1/-1;grid-row:3;position:relative;height:30px;margin:2px 2px 0;border-radius:9px;overflow:hidden;background:linear-gradient(180deg,rgba(0,0,0,.42),rgba(0,0,0,.25));border:1px solid rgba(232,201,106,.35);cursor:help}'+
+    '#jcBelt svg.bg{position:absolute;inset:0;width:100%;height:100%}#jcBelt .lb{position:absolute;top:1px;font:800 8.5px Inter,Arial,sans-serif;color:#F3EFD6;white-space:nowrap;transform:translateX(-50%);text-shadow:0 1px 2px #000;pointer-events:none}'+
+    '#jcBelt .lb.tb{color:#ffb3c6}#jcBelt .lb.tr{color:#9ff0c8}#jcBelt .ed{position:absolute;bottom:1px;font:800 8.5px Inter,Arial,sans-serif;color:#E8C96A;text-shadow:0 1px 2px #000}'+
+    '#jcBelt .an{position:absolute;bottom:0;width:44px;height:28px;transition:left 3.2s cubic-bezier(.35,.05,.35,1);filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}#jcBelt .an svg{width:100%;height:100%;overflow:visible}'+
+    '#jcBelt .an .lg{transform-box:fill-box;transform-origin:50% 0}#jcBelt .an.walk .lg.a{animation:jcLeg .5s ease-in-out infinite alternate}#jcBelt .an.walk .lg.b{animation:jcLeg .5s ease-in-out infinite alternate-reverse}'+
+    '#jcBelt .an.walk .bd{animation:jcBob .5s ease-in-out infinite alternate}#jcBelt .an:not(.walk) .bd{animation:jcBreathe 2.4s ease-in-out infinite}'+
+    '@keyframes jcLeg{from{transform:rotate(-22deg)}to{transform:rotate(22deg)}}@keyframes jcBob{from{transform:translateY(0)}to{transform:translateY(-1.5px)}}@keyframes jcBreathe{50%{transform:translateY(-.8px)}}'+
+    '#jcBelt .px{position:absolute;bottom:1px;font:900 9px Inter,Arial,sans-serif;color:#fff;background:rgba(0,0,0,.55);border-radius:4px;padding:0 4px;transform:translateX(-50%);white-space:nowrap;transition:left 3.2s cubic-bezier(.35,.05,.35,1)}'+
+    '@media(prefers-reduced-motion:reduce){#jcBelt .an,#jcBelt .px{transition:none}#jcBelt .an *{animation:none!important}}';
+  /* simple original silhouettes, drawn facing the way they walk */
+  var BULL='<svg viewBox="0 0 44 28"><g class="bd"><path d="M5 12 Q3 16 1 19" stroke="#2b1a08" stroke-width="1.6" fill="none"/><ellipse cx="17" cy="14" rx="12" ry="7" fill="#3a2410"/><ellipse cx="31" cy="11" rx="6" ry="4.6" fill="#4a2e14"/>'+
+    '<path d="M29 7 Q27 1 22 2 M33 7 Q35 1 40 2" stroke="#F3E6C0" stroke-width="1.7" fill="none" stroke-linecap="round"/><circle cx="34" cy="10" r=".9" fill="#fff"/><ellipse cx="36" cy="13" rx="2" ry="1.4" fill="#6a4426"/></g>'+
+    '<rect class="lg a" x="9" y="19" width="2.6" height="8" rx="1" fill="#2b1a08"/><rect class="lg b" x="13" y="19" width="2.6" height="8" rx="1" fill="#2b1a08"/><rect class="lg a" x="21" y="19" width="2.6" height="8" rx="1" fill="#2b1a08"/><rect class="lg b" x="25" y="19" width="2.6" height="8" rx="1" fill="#2b1a08"/></svg>';
+  var BEAR='<svg viewBox="0 0 44 28"><g class="bd"><ellipse cx="26" cy="14" rx="13" ry="7.5" fill="#2a1c12"/><circle cx="11" cy="11" r="5.6" fill="#33231a"/><circle cx="9" cy="5.8" r="1.9" fill="#33231a"/><circle cx="14" cy="6" r="1.9" fill="#33231a"/>'+
+    '<ellipse cx="6.5" cy="12.6" rx="2.6" ry="2" fill="#5a4030"/><circle cx="5" cy="12" r=".9" fill="#000"/><circle cx="9.5" cy="9.8" r=".9" fill="#fff"/><circle cx="39" cy="12" r="1.6" fill="#2a1c12"/></g>'+
+    '<rect class="lg a" x="15" y="19" width="3" height="8" rx="1.2" fill="#1d130c"/><rect class="lg b" x="19" y="19" width="3" height="8" rx="1.2" fill="#1d130c"/><rect class="lg a" x="30" y="19" width="3" height="8" rx="1.2" fill="#1d130c"/><rect class="lg b" x="34" y="19" width="3" height="8" rx="1.2" fill="#1d130c"/></svg>';
+  var el=null, D=null, M=null, side=null, an=null, px=null, lastPos=null;
+  function f(v){ return Math.round(v).toLocaleString('en-IN'); }
+  function getJ(u){ return fetch(BK+'?action=fetch&url='+encodeURIComponent(u),{cache:'no-store'}).then(function(r){ return r.json(); }); }
+  function bars(range,iv){ var u='https://query1.finance.yahoo.com/v8/finance/chart/%5ENSEI?range='+range+'&interval='+iv+'&includePrePost=false';
+    return fetch(u,{cache:'no-store'}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).catch(function(){ return getJ(u); }).then(function(j){ var x=j.chart.result[0], q=x.indicators.quote[0];
+      return (x.timestamp||[]).map(function(t,i){ return {t:t,d:new Date((t+19800)*1000).toISOString().slice(0,10),h:q.high[i],l:q.low[i],c:q.close[i]}; }).filter(function(b){ return b.c!=null; }); }); }
+  function loadDaily(){ return bars('10d','1d').then(function(B){ D=B; }).catch(function(){}); }
+  function loadIntra(){ return bars('1d','5m').then(function(B){ M=B; }).catch(function(){}); }
+  function today(){ return new Date(Date.now()+19800000).toISOString().slice(0,10); }
+  function draw(){ if(!el||!D||D.length<2) return; var q=(window.JCQ||{})['^NSEI'], td=today(), k=D[D.length-1].d===td?D.length-2:D.length-1, p0=D[k];
+    var P=(p0.h+p0.l+p0.c)/3, R1=2*P-p0.l, S1=2*P-p0.h, R2=P+(p0.h-p0.l), S2=P-(p0.h-p0.l);
+    var ltp=q&&q[0]>0?q[0]:(M&&M.length?M[M.length-1].c:D[D.length-1].c), pc=q&&q[1]>0?q[1]:p0.c, dh=q&&q[3]>0?q[3]:null, dl=q&&q[4]>0?q[4]:null;
+    var lo=Math.min(S2,dl||S2,ltp)*0.999, hi=Math.max(R2,dh||R2,ltp)*1.001, W=el.clientWidth||600, H=30, X=function(v){ return (v-lo)/(hi-lo)*W; };
+    var z=window.JCMZ, bull=z!=null&&z!==2?z>=3:ltp>=pc, ch=(ltp/pc-1)*100, xp=Math.max(22,Math.min(W-22,X(ltp)));
+    /* today's Nifty chart (time across the belt), shown only over the ground the animal covered */
+    var pts=(M||[]).filter(function(b){ return b.d===td; }), path='';
+    if(pts.length>1){ var mn=Math.min.apply(null,pts.map(function(b){ return b.l; })), mx=Math.max.apply(null,pts.map(function(b){ return b.h; })), sp=(mx-mn)||1;
+      path=pts.map(function(b,i){ return (i?'L':'M')+(i/(pts.length-1)*W).toFixed(1)+' '+(H-3-(b.c-mn)/sp*(H-8)).toFixed(1); }).join(' '); }
+    var col=bull?'#18c98f':'#ff4d6d', clip=bull?'<rect x="0" y="0" width="'+xp+'" height="'+H+'"/>':'<rect x="'+xp+'" y="0" width="'+(W-xp)+'" height="'+H+'"/>';
+    var svg='<svg class="bg" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none"><defs><clipPath id="jcCov">'+clip+'</clipPath><linearGradient id="jcGr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+col+'" stop-opacity=".75"/><stop offset="1" stop-color="'+col+'" stop-opacity=".12"/></linearGradient></defs>'+
+      '<g clip-path="url(#jcCov)"><rect x="0" y="0" width="'+W+'" height="'+H+'" fill="'+col+'" opacity=".16"/>'+(path?'<path d="'+path+' L'+W+' '+H+' L0 '+H+' Z" fill="url(#jcGr)"/><path d="'+path+'" fill="none" stroke="'+col+'" stroke-width="1.4"/>':'')+'</g>';
+    var L=[['S1',S1],['Pivot',P],['R1',R1]]; if(dl) L.push(['Day low',dl]); if(dh) L.push(['Day high',dh]);
+    var lbl='';
+    L.forEach(function(a){ var x=X(a[1]); if(x<30||x>W-30) return; var up=a[1]>ltp; svg+='<line x1="'+x.toFixed(1)+'" y1="0" x2="'+x.toFixed(1)+'" y2="'+H+'" stroke="'+(up?'#ff8aa8':'#7dffc4')+'" stroke-width="1" stroke-dasharray="3 3" opacity=".85"/>';
+      lbl+='<span class="lb '+(up?'tb':'tr')+'" style="left:'+x.toFixed(0)+'px" title="'+a[0]+' '+f(a[1])+(up?' - resistance above the price: a rally that fails here traps bulls':' - support below the price: a fall that fails here traps bears')+'">'+a[0]+' '+f(a[1])+(up?' · bull trap':' · bear trap')+'</span>'; });
+    svg+='</svg>';
+    var key=bull?'B':'S';
+    if(side!==key){ side=key; el.innerHTML=''; an=document.createElement('div'); an.className='an walk'; an.innerHTML=bull?BULL:BEAR; px=document.createElement('span'); px.className='px'; lastPos=null; }
+    var bg=el.querySelector('svg.bg'), lbs=el.querySelectorAll('.lb,.ed'); if(bg) bg.remove(); for(var i=0;i<lbs.length;i++) lbs[i].remove();
+    el.insertAdjacentHTML('afterbegin',svg+lbl+'<span class="ed" style="left:4px">S2 '+f(S2)+'</span><span class="ed" style="right:4px">R2 '+f(R2)+'</span>');
+    if(!an.parentNode){ el.appendChild(an); el.appendChild(px); an.style.left=(bull?-44:W)+'px'; px.style.left=(bull?0:W)+'px'; void an.offsetWidth; }
+    px.innerHTML='Nifty '+f(ltp)+' <b style="color:'+(ch>=0?'#7dffc4':'#ff8aa8')+'">'+(ch>=0?'+':'')+ch.toFixed(2)+'%</b>';
+    var tgt=(xp-22).toFixed(0)+'px'; if(lastPos!==tgt){ lastPos=tgt; an.classList.add('walk'); an.style.left=tgt; px.style.left=xp.toFixed(0)+'px'; clearTimeout(an._t); an._t=setTimeout(function(){ an.classList.remove('walk'); },3300); }
+    el.title=(bull?'🐂 Bullish mood':'🐻 Bearish mood')+' · Nifty '+f(ltp)+' ('+(ch>=0?'+':'')+ch.toFixed(2)+'%) between S2 '+f(S2)+' and R2 '+f(R2)+' · pivot '+f(P)+' · dashed lines = live levels (bull trap above, bear trap below)'; }
+  function open(){ var n=new Date(Date.now()+19800000), d=n.getUTCDay(), m=n.getUTCHours()*60+n.getUTCMinutes(); return d>0&&d<6&&m>=555&&m<=930; }
+  function start(){ el=document.getElementById('jcBelt'); if(!el) return; document.head.appendChild(css);
+    Promise.all([loadDaily(),loadIntra()]).then(draw);
+    addEventListener('jcq',draw); addEventListener('jcmood',draw); addEventListener('resize',function(){ lastPos=null; draw(); });
+    setInterval(function(){ if(document.hidden) return; if(open()) loadIntra().then(draw); },120000);
+    setInterval(function(){ if(!document.hidden) loadDaily().then(draw); },3600000); }
+  if(document.readyState==='loading') addEventListener('DOMContentLoaded',start); else setTimeout(start,0);
 })();
