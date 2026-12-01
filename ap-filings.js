@@ -202,7 +202,7 @@ async function saveDirty(d){ if(d.v){ await store(); d.v=false; d.c=false; } els
 let JZ=null;
 const jszip=()=>JZ||(JZ=new Promise((res,rej)=>{ if(window.JSZip) return res(window.JSZip); const s=document.createElement('script'); s.src='lib/jszip.min.js'; s.onload=()=>res(window.JSZip); s.onerror=()=>{ JZ=null; rej(new Error('zip library did not load')); }; document.head.appendChild(s); }));
 const TPL={audit:'AP_Audit_Report.docx',ctcl:'List_of_CTCL.xlsx',und:'Undertaking_Declaration_from_AP.docx',tc:'Trade_Confirmation.xlsx'};
-async function tpl(k){ const Z=await jszip(), r=await fetch('templates/ap/'+TPL[k]+'?v=3'); if(!r.ok) throw new Error('template '+TPL[k]+' missing'); return Z.loadAsync(await r.arrayBuffer()); }
+async function tpl(k){ const Z=await jszip(), r=await fetch('templates/ap/'+TPL[k]+'?v=4'); if(!r.ok) throw new Error('template '+TPL[k]+' missing'); return Z.loadAsync(await r.arrayBuffer()); }
 const xe=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 function fillSheet(x,map){ return x.replace(/<c r="([A-Z]+\d+)"([^>]*?) t="inlineStr"><is><t>([^<]*)<\/t><\/is><\/c>/g,(m,r,a,t)=>{ if(t.indexOf('{{')<0) return m;
   const one=t.match(/^\{\{([A-Z0-9_]+)\}\}$/); if(one){ const v=map[one[1]]; if(v===''||v==null) return '<c r="'+r+'"'+a+'/>'; if(typeof v==='number') return '<c r="'+r+'"'+a+' t="n"><v>'+v+'</v></c>'; }
@@ -210,6 +210,7 @@ function fillSheet(x,map){ return x.replace(/<c r="([A-Z]+\d+)"([^>]*?) t="inlin
 const MIME={docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};
 async function file(k,p){ const tag=p.st===1?MON[p.e%12]+'-'+Math.floor(p.e/12):p.from.slice(0,7)+'_to_'+p.to.slice(0,7), base=TPL[k].replace(/\.(docx|xlsx)$/,''), ext=TPL[k].split('.').pop(), z=await tpl(k);
   if(ext==='docx'){ const m=mapOf(k,p); let x=await z.file('word/document.xml').async('string');
+    x=x.replace(/<w:tr[ >](?:(?!<\/w:tr>)[\s\S])*?<\/w:tr>/g,tr=>{ const ph=tr.match(/\{\{((?:BK|DM)\d+_[A-Z])\}\}/g); return ph&&ph.every(q=>!String(m[q.slice(2,-2)]||'').trim())?'':tr; });   // undertaking: drop empty bank / DP rows so it fits one page
     x=x.replace(/\{\{([A-Z0-9_]+)\}\}/g,(q,n)=>xe(m[n]).split('\n').join('</w:t><w:br/><w:t xml:space="preserve">')); z.file('word/document.xml',x); }
   else if(k==='ctcl'){ const x=await z.file('xl/worksheets/sheet1.xml').async('string'); z.file('xl/worksheets/sheet1.xml',fillSheet(x,mapOf(k,p))); }
   else { const BL=blocksOf(p).filter(b=>b.rows.some(r=>r&&String(r.sym||'').trim())); if(!BL.length) throw new Error('no trade confirmations for '+p.lab);
