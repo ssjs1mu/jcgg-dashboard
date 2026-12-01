@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '25 10 * * 1-5'    # 15:55 IST
-    - cron: '35 14 * * 1-5'    # 20:05 IST - re-run on Yahoo's final daily bars
+    - cron: '5 12 * * 1-5'     # 17:35 IST - re-run on Yahoo's final daily bars, final before the 18:00 Buzzer switch
 permissions:
   contents: write
 concurrency:
