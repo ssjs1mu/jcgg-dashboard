@@ -8,7 +8,7 @@
 (function(){
   if(window.top!==window||window.JCSIG) return;   // not inside frames
   const BACKEND='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec';
-  const ME=Math.random().toString(36).slice(2), IS_WL=/watchlist\.html/.test(location.pathname);
+  const ME=Math.random().toString(36).slice(2), IS_WL=/watchlist\.html/.test(location.pathname), IS_PRI=IS_WL||/buzzer\.html/.test(location.pathname);   /* the Watchlist or Buzzer does the scanning when open */
   const ist=()=>new Date(Date.now()+19800000), day=()=>ist().toISOString().slice(0,10), mins=()=>{ const n=ist(); return n.getUTCHours()*60+n.getUTCMinutes(); };
   const fx=v=>v==null||!isFinite(v)?'–':Number(v).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -74,8 +74,8 @@
 
   /* ---------- one tab works, all tabs show ---------- */
   const LK='jc_sig_lead', SK=()=>'jc_sig_'+day();
-  function lead(){ const l=ld(LK,null), now=Date.now(); if(IS_WL||!l||l.id===ME||now-l.ts>45000){ sv(LK,{id:ME,ts:now,wl:IS_WL}); return true; } return false; }   // the Watchlist always takes over; otherwise the first tab, until it goes quiet
-  async function scan(){ if(!window_()||document.hidden&&!IS_WL) return; if(!lead()) return;
+  function lead(){ const l=ld(LK,null), now=Date.now(); if((IS_PRI&&!(l&&l.wl&&!IS_WL&&now-l.ts<45000))||!l||l.id===ME||now-l.ts>45000){ sv(LK,{id:ME,ts:now,wl:IS_WL}); return true; } return false; }   // the Watchlist always takes over; otherwise the first tab, until it goes quiet
+  async function scan(){ if(!window_()||document.hidden&&!IS_PRI) return; if(!lead()) return;
     try{ const R=await rows(); if(R.length<200) return; const frac=Math.max((mins()-555)/375,0.04), top=im(R,frac,await cons()).slice(0,15);
       const S=ld(SK(),{list:[],seen:{}}); let added=0;
       top.forEach((c,i)=>{ const k=c.s+'|'+c.d; if(S.seen[k]) return; S.seen[k]=1; added++;
@@ -135,7 +135,7 @@
   const mount=()=>{ document.body.appendChild(box); document.body.appendChild(bell); document.body.appendChild(L); }; if(document.body) mount(); else addEventListener('DOMContentLoaded',mount);
   const shown=new Set(ld('jc_sig_shown_'+day(),[]));
   const tm=t=>new Date(t+19800000).toISOString().slice(11,16);
-  const chartHref=s=>IS_WL?'#':'watchlist.html#chart='+encodeURIComponent(s);
+  const chartHref=s=>IS_WL?'#':/buzzer\.html/.test(location.pathname)?'#':'watchlist.html#chart='+encodeURIComponent(s);
   const KC={'Sector leader':['LEADER','🟢 SECTOR LEADER'],'Sector laggard':['LAGGARD','🔴 SECTOR LAGGARD'],'Index heavyweight':['HEAVY','🏋 INDEX HEAVYWEIGHT'],'Quality bounce':['BOUNCE','💜 QUALITY BOUNCE']};
   function card(x){ setTimeout(lpPoll,300); const el=document.createElement('div'), ks=(x.src||[]).map(k=>KC[k]).filter(Boolean), cls=ks.length>1?'MIX':ks.length?ks[0][0]:'MIX'; el.className='jcs k '+cls+' '+(x.side==='BUY'?'b':'s'); el.dataset.k=x.k; el.dataset.s=x.s;
     el.innerHTML=`<button class="x" title="Dismiss">✕</button><div class="h"><span class="tagk">${ks.length?ks.map(k=>k[1]).join(" + "):"⚡ DAY-TRADE CALL"}</span><i>${tm(x.t)} IST</i></div>
@@ -146,7 +146,7 @@
      <div class="a"><a class="c" href="${chartHref(x.s)}" data-ch="${esc(x.s)}">📈 Live chart</a><button type="button" class="ok">Got it</button></div>`;
     const kill=()=>{ el.style.transition='opacity .4s,transform .4s'; el.style.opacity=0; el.style.transform='translateX(30px)'; setTimeout(()=>el.remove(),420); };
     el.querySelector('.x').onclick=kill; el.querySelector('.ok').onclick=kill;
-    el.querySelector('[data-ch]').onclick=e=>{ if(IS_WL&&typeof window.chOpen==='function'){ e.preventDefault(); chOpen(x.s+'.NS',x.s); kill(); } };
+    el.querySelector('[data-ch]').onclick=e=>{ if(IS_WL&&typeof window.chOpen==='function'){ e.preventDefault(); chOpen(x.s+'.NS',x.s); kill(); } else if(typeof window.bzChart==='function'){ e.preventDefault(); window.bzChart(x.s); kill(); } };
     const upd=()=>{ const c=window.CB&&window.CB.find(x.s).find(c=>c.src==='IM'&&c.side===x.side), v=el.querySelector('.lvx'); if(c&&v&&typeof window.ltpOf==='function'){ v.innerHTML=window.CB.stHtml(window.CB.track(c,window.ltpOf(x.s)),window.ltpOf(x.s)); } };
     upd(); const iv=setInterval(()=>{ if(!el.isConnected) clearInterval(iv); else upd(); },10000);
     let hover=false; el.onmouseenter=()=>hover=true; el.onmouseleave=()=>hover=false; setTimeout(function t(){ if(hover) setTimeout(t,5000); else kill(); },90000);
@@ -204,6 +204,6 @@
   // a new day starts clean
   try{ Object.keys(localStorage).forEach(k=>{ if(/^jc_sig_(shown_)?\d{4}-/.test(k)&&k.indexOf(day())<0) localStorage.removeItem(k); }); }catch(e){}
   setTimeout(()=>{ showNew(ld(SK(),{list:[]})); },1500);
-  setTimeout(scan,IS_WL?8000:4000); setInterval(scan,IS_WL?30000:60000);
+  setTimeout(scan,IS_PRI?8000:4000); setInterval(scan,IS_PRI?30000:60000);
   window.JCSIG={scan,pick,im,cons,test:x=>{ const S=ld(SK(),{list:[],seen:{}}); const k='TEST'+Date.now(); S.list.unshift(Object.assign({k,t:Date.now(),s:'TESTCO',side:'BUY',en:100,sl:98.5,t1:101.5,t2:103.2,risk:1.5,room:3.2,rr:2.13,pace:2.4,ch:2.1,src:['Big Fish','Vol up breakout'],rank:1},x||{})); sv(SK(),S); showNew(S); }};
 })();
