@@ -125,7 +125,7 @@
     try{ (window.caches?caches.keys().then(function(k){ return Promise.all(k.map(function(x){ return caches.delete(x); })); }):Promise.resolve()).then(done,done); }catch(e){ done(); } });
 })();
 /* Joshi's Corner - 🐂 / 🐻 market-mood belt (header, between the ☰ menu and the TV, every page with the shared header).
-   The belt is the Nifty map for today: MAJOR SUPPORT (S2) · SUPPORT (S1) · TRENDLINE (20-day EMA) · RESISTANCE (R1) · MAJOR RESISTANCE (R2),
+   The belt is the Nifty map for today: MAJOR SUPPORT (S2) · SUPPORT (S1) · TRENDLINE (the day trend decider = pivot) · RESISTANCE (R1) · MAJOR RESISTANCE (R2),
    from yesterday's classic pivots and the daily closes; Nifty's live price sits on it.
    BEARISH mood: the bull stands at SUPPORT pawing the grass; the bear comes running in from the right to where Nifty trades. If support is
    BROKEN the bear hits the bull, the bull falls on the ground and the bear runs on towards major support. BULLISH mood: the mirror - the bear
@@ -163,9 +163,9 @@
   function setImg(sp,name){ sp.querySelector('img').src=IMG+name+'.png'+IV; }
   /* the levels and positions for now */
   function read(){ if(!D||D.length<22) return null; var q=(window.JCQ||{})['^NSEI'], td=today(), k=D[D.length-1].d===td?D.length-2:D.length-1, p0=D[k];
-    var P=(p0.h+p0.l+p0.c)/3, R1=2*P-p0.l, S1=2*P-p0.h, R2=P+(p0.h-p0.l), S2=P-(p0.h-p0.l), cl=D.slice(0,k+1).map(function(b){ return b.c; }), e=cl[0], a=2/21; cl.forEach(function(c){ e=c*a+e*(1-a); });
+    var P=(p0.h+p0.l+p0.c)/3, R1=2*P-p0.l, S1=2*P-p0.h, R2=P+(p0.h-p0.l), S2=P-(p0.h-p0.l), e=P;   /* trendline = the day's trend decider (pivot): above it the day leans up, below it down */
     var ltp=q&&q[0]>0?q[0]:(M&&M.length?M[M.length-1].c:D[D.length-1].c), pc=q&&q[1]>0?q[1]:p0.c, z=window.JCMZ, bull=z!=null&&z!==2?z>=3:ltp>=pc;
-    var lo=Math.min(S2,e,ltp)*0.9985, hi=Math.max(R2,e,ltp)*1.0015;
+    var lo=Math.min(S2,ltp)*0.9985, hi=Math.max(R2,ltp)*1.0015;
     return {P:P,R1:R1,S1:S1,R2:R2,S2:S2,TL:e,ltp:ltp,pc:pc,ch:(ltp/pc-1)*100,bull:bull,broke:bull?ltp>R1:ltp<S1,lo:lo,hi:hi}; }
   function bg(r,W,H,X,run){ var td=today(), pts=(M||[]).filter(function(b){ return b.d===td; }), path='';
     if(pts.length>1){ var mn=Math.min.apply(null,pts.map(function(b){ return b.l; })), mx=Math.max.apply(null,pts.map(function(b){ return b.h; })), sp=(mx-mn)||1;
@@ -173,14 +173,16 @@
     var col=r.bull?'#18c98f':'#ff4d6d', clip=r.bull?'<rect x="0" y="0" width="'+run+'" height="'+H+'"/>':'<rect x="'+run+'" y="0" width="'+(W-run)+'" height="'+H+'"/>';
     var s='<svg class="bg" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none"><defs><clipPath id="jcCov">'+clip+'</clipPath><linearGradient id="jcGr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+col+'" stop-opacity=".7"/><stop offset="1" stop-color="'+col+'" stop-opacity=".1"/></linearGradient></defs>'+
       '<g clip-path="url(#jcCov)"><rect x="0" y="0" width="'+W+'" height="'+H+'" fill="'+col+'" opacity=".14"/>'+(path?'<path d="'+path+' L'+W+' '+H+' L0 '+H+' Z" fill="url(#jcGr)"/><path d="'+path+'" fill="none" stroke="'+col+'" stroke-width="1.4"/>':'')+'</g>', lb='';
-    [['MAJOR S',r.S2,'s','Major support (S2)'],['SUPPORT',r.S1,'s','Support (S1)'],['TREND',r.TL,'t','Trendline - 20-day EMA'],['RESIST',r.R1,'r','Resistance (R1)'],['MAJOR R',r.R2,'r','Major resistance (R2)']].forEach(function(a){ var x=X(a[1]);
-      s+='<line x1="'+x.toFixed(1)+'" y1="10" x2="'+x.toFixed(1)+'" y2="'+H+'" stroke="'+(a[2]==='s'?'#7dffc4':a[2]==='r'?'#ff8aa8':'#ffe38a')+'" stroke-width="1" stroke-dasharray="3 3" opacity=".8"/>';
-      var mj=/MAJOR/.test(a[0]); lb+='<span class="lb '+a[2]+'" style="left:'+Math.max(34,Math.min(W-34,x)).toFixed(0)+'px;'+(mj?'top:auto;bottom:1px':'')+'" title="'+a[3]+' '+f(a[1])+'">'+a[0]+' '+f(a[1])+'</span>'; });
+    var LV=[['MAJOR SUPPORT','MS',r.S2,'s','Major support (S2) - the broader range low'],['SUPPORT','S',r.S1,'s','Support (S1) - the day range low'],['TRENDLINE','TL',r.TL,'t','Trendline - the day trend decider (pivot): above it the day leans up, below it down'],['RESISTANCE','R',r.R1,'r','Resistance (R1) - the day range high'],['MAJOR RESISTANCE','MR',r.R2,'r','Major resistance (R2) - the broader range high']];
+    var pos=LV.map(function(a){ return X(a[2]); }), cw=5.6;
+    LV.forEach(function(a,i){ var x=pos[i]; s+='<line x1="'+x.toFixed(1)+'" y1="11" x2="'+x.toFixed(1)+'" y2="'+H+'" stroke="'+(a[3]==='s'?'#7dffc4':a[3]==='r'?'#ff8aa8':'#ffe38a')+'" stroke-width="'+(a[3]==='t'?1.6:1)+'" stroke-dasharray="'+(a[3]==='t'?'5 3':'3 3')+'" opacity=".85"/>';
+      var gap=Math.min(i?x-pos[i-1]:x*2,i<LV.length-1?pos[i+1]-x:(W-x)*2), full=a[0]+' '+f(a[2]), txt=full.length*cw<gap-6?full:(a[1]+' '+f(a[2])).length*cw<gap-4?a[1]+' '+f(a[2]):a[1];
+      lb+='<span class="lb '+a[3]+'" style="left:'+Math.max(txt.length*cw/2+2,Math.min(W-txt.length*cw/2-2,x)).toFixed(0)+'px" title="'+a[4]+': '+f(a[2])+'">'+txt+'</span>'; });
     return s+'</svg>'+lb; }
   /* the scene: re-staged only when the side (bull / bear) or the break changes; otherwise the runner just trots to the new price */
   function draw(){ el=el||document.getElementById('jcBelt'); if(!el) return; var r=read(); if(!r) return; var W=el.clientWidth||600, H=46, X=function(v){ return Math.max(24,Math.min(W-24,(v-r.lo)/(r.hi-r.lo)*W)); };
     var key=(r.bull?'U':'D')+(r.broke?'X':'')+W, xp=X(r.ltp), xs=X(r.bull?r.R1:r.S1);
-    el.title=(r.bull?'🐂 Bullish mood':'🐻 Bearish mood')+' · Nifty '+f(r.ltp)+' ('+(r.ch>=0?'+':'')+r.ch.toFixed(2)+'%)'+'\nMajor support '+f(r.S2)+' · Support '+f(r.S1)+' · Trendline (20 EMA) '+f(r.TL)+' · Resistance '+f(r.R1)+' · Major resistance '+f(r.R2)+
+    el.title=(r.bull?'🐂 Bullish mood':'🐻 Bearish mood')+' · Nifty '+f(r.ltp)+' ('+(r.ch>=0?'+':'')+r.ch.toFixed(2)+'%)'+'\nMajor support '+f(r.S2)+' · Support '+f(r.S1)+' · Trendline (day trend decider) '+f(r.TL)+' · Resistance '+f(r.R1)+' · Major resistance '+f(r.R2)+
       (r.bull?(r.broke?'\nResistance BROKEN - the bull has knocked the bear over and runs on to major resistance':'\nThe bear guards resistance; the bull charges up from below'):(r.broke?'\nSupport BROKEN - the bear has knocked the bull over and runs on to major support':'\nThe bull holds support, pawing the grass; the bear comes down from above'));
     if(!S||S.key!==key){ stage(r,W,H,X,xp,xs,key); return; }
     var lay=el.querySelectorAll('svg.bg,.lb'); for(var i=0;i<lay.length;i++) lay[i].remove(); el.insertAdjacentHTML('afterbegin',bg(r,W,H,X,r.broke?xp:(r.bull?Math.min(xp,xs-50):Math.max(xp,xs+50))));
