@@ -12,7 +12,7 @@
   var MO=[['💎','Extreme fear','Fear is on sale - quality gets cheap, buy in small steps 🙏'],['🌥','Fearful','Clouds pass - protect capital, pick your spots calmly'],['⚖️','Balanced','Calm market - let the stocks tell their own story'],['🌤','Cheerful','Markets are smiling - ride the trend, trail your stops 🌿'],['☀️','Euphoric','Sunshine everywhere - book some profits, stay humble ✨']];
   var css=document.createElement('style'); css.dataset.ssj='1';
   css.textContent=
-   '#jcH{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:14px;align-items:center;gap:4px 14px;margin:6px 6px 8px;padding:6px 10px 6px 14px;border-radius:14px;background:radial-gradient(120% 140% at 50% -20%,#7a7410 0%,#4d4a06 45%,#2e2c04 100%);border:1px solid rgba(232,201,106,.55);color:#F3EFD6;box-shadow:0 6px 18px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,241,168,.25);font-family:Inter,system-ui,sans-serif;position:relative;z-index:5}'+
+   '#jcH{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:14px;align-items:center;gap:4px 14px;margin:6px 6px 8px;padding:6px 10px 6px 14px;border-radius:14px;background:radial-gradient(120% 140% at 50% -20%,#7a7410 0%,#4d4a06 45%,#2e2c04 100%);border:1px solid rgba(232,201,106,.55);color:#F3EFD6;box-shadow:0 6px 18px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,241,168,.25);font-family:Inter,system-ui,sans-serif;position:relative;z-index:5}'+
    '#jcH .hl{grid-column:1;grid-row:1;background:rgba(0,0,0,.22);border:1px solid rgba(255,241,168,.18);border-radius:10px;padding:5px 9px;justify-self:start;display:flex;flex-direction:column;gap:3px;min-width:0;align-self:center}#jcH .hl .st,#jcH .hl .upd,#jcH .hl .jcx{font:600 10.5px Inter,sans-serif!important;color:#EDE8C8!important;background:none!important;margin:0!important;padding:0!important;border:0!important}'+
    '#jcH .hbr{grid-column:2;grid-row:1;display:flex;flex-direction:column;align-items:center;gap:3px}'+
    '#jcH h1{font:400 40px/1 "Brush Script MT","Segoe Script",cursive!important;letter-spacing:0!important;color:#e0c27a!important;text-shadow:0 2px 8px rgba(0,0,0,.35)!important;margin:0!important;padding:0!important;white-space:nowrap;text-align:center;background:none!important;-webkit-text-fill-color:#e0c27a!important}'+
@@ -36,7 +36,7 @@
    '#jcNav a:hover{transform:translateY(-1px);filter:brightness(1.15);box-shadow:0 4px 0 var(--n3),0 5px 9px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.25)}#jcNav a:active{transform:translateY(3px);box-shadow:0 0 0 var(--n3),0 1px 3px rgba(0,0,0,.4)}'+
    '#jcNav a.on{background:linear-gradient(180deg,#F3DC9A,#C9A24A);color:#2B2200!important;text-shadow:none;border-color:#FFF1C4;box-shadow:0 3px 0 #7A5C12,0 3px 8px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.6);transform:translateY(1px);pointer-events:none}'+
    '#jcNav a:nth-child(1){--n1:#2F5D8C;--n2:#1F3F63;--n3:#12263d}#jcNav a:nth-child(2){--n1:#1F7A7A;--n2:#145656;--n3:#0a3333}#jcNav a:nth-child(3){--n1:#3E5C76;--n2:#2B4257;--n3:#1a2836}#jcNav a:nth-child(4){--n1:#7A2E3A;--n2:#5A1F29;--n3:#341118}#jcNav a:nth-child(5){--n1:#4B5563;--n2:#343B46;--n3:#1f242b}#jcNav a:nth-child(6){--n1:#2E6B4F;--n2:#1F4D38;--n3:#112b1f}#jcNav a:nth-child(7){--n1:#5B3F72;--n2:#412C53;--n3:#251831}#jcNav a:nth-child(8){--n1:#8A5A2B;--n2:#66411D;--n3:#3b250f}#jcNav a:nth-child(9){--n1:#5A6B2E;--n2:#41501F;--n3:#252e10}#jcNav a:nth-child(10){--n1:#C0345F;--n2:#8e2346;--n3:#5a1530}'+
-   '@media(max-width:1200px){#jcH{grid-template-columns:minmax(0,1fr) auto auto}}@media(max-width:920px){#jcTV{--tvw:200px!important}#jcH #jcMood{display:none}#jcH #tk,#jcH #jcTk{grid-template-columns:repeat(2,auto)!important}#jcH .hl{overflow:hidden}#jcH .hbr{grid-row:1}}'+'@media(max-width:1100px){#jcH{gap:4px 8px}#jcH h1{font-size:32px!important}#jcH #jcMood{font-size:10.5px;padding:2px 9px;white-space:normal;text-align:center;max-width:260px}#jcH .hl{padding:4px 7px}}'+
+   '@media(max-width:920px){#jcTV{--tvw:200px!important}#jcH #jcMood{display:none}#jcH #tk,#jcH #jcTk{grid-template-columns:repeat(2,auto)!important}#jcH .hl{overflow:hidden}#jcH .hbr{grid-row:1}}'+'@media(max-width:1100px){#jcH{gap:4px 8px}#jcH h1{font-size:32px!important}#jcH #jcMood{font-size:10.5px;padding:2px 9px;white-space:normal;text-align:center;max-width:260px}#jcH .hl{padding:4px 7px}}'+
    '@media(max-width:700px){#jcH{grid-template-columns:1fr}#jcH .hbr,#jcH .hl,#jcH .hr,#jcR2{grid-column:1/2;grid-row:auto}#jcH .hr{align-items:flex-start}#jcH h1{font-size:34px!important}#jcH #jcMood{white-space:normal;text-align:center}}'+
    '@media(prefers-reduced-motion:reduce){#jcMood,#jcMood::after,#jcMood.mdIn{animation:none!important}}';
   document.head.appendChild(css);
@@ -137,30 +137,15 @@
   css.textContent='#jcBelt{flex:1 1 auto;min-width:0;position:relative;height:38px;margin:0;border-radius:9px;overflow:hidden;background:linear-gradient(180deg,rgba(0,0,0,.42),rgba(0,0,0,.25));border:1px solid rgba(232,201,106,.35);cursor:help}'+
     '#jcBelt svg.bg{position:absolute;inset:0;width:100%;height:100%}#jcBelt .lb{position:absolute;top:1px;font:800 8.5px Inter,Arial,sans-serif;color:#F3EFD6;white-space:nowrap;transform:translateX(-50%);text-shadow:0 1px 2px #000;pointer-events:none}'+
     '#jcBelt .lb.tb{color:#ffb3c6}#jcBelt .lb.tr{color:#9ff0c8}#jcBelt .ed{position:absolute;bottom:1px;font:800 8.5px Inter,Arial,sans-serif;color:#E8C96A;text-shadow:0 1px 2px #000}'+
-    '#jcBelt .an{position:absolute;bottom:0;width:64px;height:38px;z-index:2;transition:left 3.2s cubic-bezier(.35,.05,.35,1);filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}#jcBelt .an svg{width:100%;height:100%;overflow:visible}'+
+    '#jcBelt .an{position:absolute;bottom:0;width:64px;height:38px;z-index:2;display:flex;align-items:flex-end;justify-content:center;transition:left 3.2s cubic-bezier(.35,.05,.35,1);filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}#jcBelt .an img{height:36px;width:auto;display:block;transform-origin:50% 100%}'+
     '#jcBelt .an .lg{transform-box:fill-box;transform-origin:50% 0}#jcBelt .an.walk .lg.a{animation:jcLeg .5s ease-in-out infinite alternate}#jcBelt .an.walk .lg.b{animation:jcLeg .5s ease-in-out infinite alternate-reverse}'+
-    '#jcBelt .an.walk .bd{animation:jcBob .5s ease-in-out infinite alternate}#jcBelt .an:not(.walk) .bd{animation:jcBreathe 2.4s ease-in-out infinite}'+
-    '@keyframes jcLeg{from{transform:rotate(-22deg)}to{transform:rotate(22deg)}}@keyframes jcBob{from{transform:translateY(0)}to{transform:translateY(-1.5px)}}@keyframes jcBreathe{50%{transform:translateY(-.8px)}}'+
+    '#jcBelt .an.walk .bd{animation:jcBob .42s ease-in-out infinite alternate}#jcBelt .an:not(.walk) .bd{animation:jcBreathe 2.4s ease-in-out infinite}'+
+    '@keyframes jcLeg{from{transform:rotate(-22deg)}to{transform:rotate(22deg)}}@keyframes jcBob{from{transform:translateY(0) rotate(-2.5deg)}to{transform:translateY(-2.5px) rotate(2.5deg)}}@keyframes jcBreathe{50%{transform:translateY(-.8px)}}'+
     '#jcBelt .px{position:absolute;bottom:1px;font:900 9px Inter,Arial,sans-serif;color:#fff;background:rgba(0,0,0,.55);border-radius:4px;padding:0 4px;transform:translateX(-50%);white-space:nowrap;transition:left 3.2s cubic-bezier(.35,.05,.35,1)}'+
     '@media(prefers-reduced-motion:reduce){#jcBelt .an,#jcBelt .px{transition:none}#jcBelt .an *{animation:none!important}}';
   /* simple original silhouettes, drawn facing the way they walk */
-  /* lifelike silhouettes (original drawings): a charging bull - heavy shoulders, head low, horns forward - and a walking bear with its shoulder
-     hump; shaded bodies with a light rim so they stand out on the dark belt; the four legs swing in a walking gait */
-  var LG=function(x,y,h,w,c,cls){ return '<path class="lg '+cls+'" d="M'+x+' '+y+' l'+w+' 0 l'+(-w*0.15)+' '+h+' l'+(w*0.35)+' 0 l0 3 l'+(-w*1.3)+' 0 l0 -3 l'+(w*0.25)+' 0 Z" fill="'+c+'"/>'; };
-  var BULL='<svg viewBox="0 0 100 60"><defs><linearGradient id="jcBg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b4424"/><stop offset=".55" stop-color="#3a2212"/><stop offset="1" stop-color="#1c1008"/></linearGradient></defs>'+
-    LG(20,36,17,6,'#24150a','b')+LG(64,36,17,6.5,'#24150a','a')+
-    '<g class="bd"><path d="M10 26 C6 31 4 38 5 45 M5 45 l-2 4 l4 -1 Z" stroke="#e9d6a8" stroke-width="1.4" fill="#e9d6a8"/>'+
-    '<path d="M9 24 C14 18 28 17 40 16 C48 9 60 8 67 14 C73 17 79 20 84 24 C89 27 94 30 97 35 C98 39 93 41 88 39 C84 38 80 36 76 36 C72 39 67 41 61 41 L27 41 C18 41 12 36 9 30 Z" fill="url(#jcBg1)" stroke="#f3dca0" stroke-width=".9"/>'+
-    '<path d="M60 14 C64 22 64 32 60 40" stroke="#8a5a30" stroke-width="1" fill="none" opacity=".6"/>'+
-    '<path d="M80 22 C82 14 88 9 95 10" stroke="#f6ecd2" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M78 21 C79 15 83 11 88 11" stroke="#cdbf9c" stroke-width="1.8" fill="none" stroke-linecap="round"/>'+
-    '<circle cx="88.5" cy="28.5" r="1.3" fill="#fff"/><circle cx="96" cy="35.5" r="1.1" fill="#000"/></g>'+
-    LG(28,36,17,6,'#3a2212','a')+LG(72,36,17,6.5,'#3a2212','b')+'</svg>';
-  var BEAR='<svg viewBox="0 0 100 60"><defs><linearGradient id="jcBg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a6446"/><stop offset=".5" stop-color="#5a3c26"/><stop offset="1" stop-color="#2e1d12"/></linearGradient></defs>'+
-    LG(72,36,16,8,'#2a1a10','a')+LG(26,36,16,8,'#2a1a10','b')+
-    '<g class="bd"><path d="M94 30 C94 22 88 15 78 14 C70 10 61 9 53 11 C45 9 37 11 31 15 C25 16 19 19 15 23 C11 24 7 26 5 29 C3 32 6 35 10 34 C14 34 17 36 19 39 L82 41 C90 41 94 36 94 30 Z" fill="url(#jcBg2)" stroke="#f3dca0" stroke-width=".9"/>'+
-    '<circle cx="23" cy="15.5" r="2.6" fill="#5a3c26" stroke="#f3dca0" stroke-width=".7"/><circle cx="18" cy="17.5" r="2.2" fill="#5a3c26" stroke="#f3dca0" stroke-width=".7"/>'+
-    '<path d="M5 29 C7 27 10 27 12 29" fill="#c8a27a"/><circle cx="4.6" cy="30" r="1.4" fill="#000"/><circle cx="14" cy="24.5" r="1.1" fill="#fff"/><path d="M53 11 C57 18 57 28 52 38" stroke="#3a2416" stroke-width="1" fill="none" opacity=".6"/></g>'+
-    LG(34,36,16,8,'#4a3020','a')+LG(80,36,16,8,'#4a3020','b')+'</svg>';
+  /* realistic bull and bear (photo-style images generated for Joshi's Corner, cut out): the bull faces right, the bear faces left */
+  var BULL='<img class="bd" src="icons/bull.png?v=1" alt="bull" draggable="false">', BEAR='<img class="bd" src="icons/bear.png?v=1" alt="bear" draggable="false">';
   var el=null, D=null, M=null, side=null, an=null, px=null, lastPos=null;
   function f(v){ return Math.round(v).toLocaleString('en-IN'); }
   function getJ(u){ return fetch(BK+'?action=fetch&url='+encodeURIComponent(u),{cache:'no-store'}).then(function(r){ return r.json(); }); }
