@@ -90,7 +90,8 @@ function levels(s){ const B=DAY[s]; if(!B||B.length<3) return []; const k=B[B.le
   const W20=B.slice(-20), W60=B.slice(-60); L.push(['20D High',Math.max(...W20.map(b=>b.h))],['20D Low',Math.min(...W20.map(b=>b.l))],['60D High',Math.max(...W60.map(b=>b.h))],['60D Low',Math.min(...W60.map(b=>b.l))]);
   return L.map(([n,v])=>({n,v})); }
 /* the level nearest a price: "≈ R1 ₹5,827" when within 0.6%, else the closest one with its distance */
-function near(s,x){ const L=levels(s); if(!L.length||!(x>0)) return ''; const n=L.slice().sort((a,b)=>Math.abs(a.v-x)-Math.abs(b.v-x))[0], g=(n.v/x-1)*100;
+function near(s,x){ const L=levels(s); if(!L.length||!(x>0)) return ''; const mx=L.reduce((a,b)=>b.v>a.v?b:a), mn=L.reduce((a,b)=>b.v<a.v?b:a);
+  if(x>mx.v*1.006) return `<span class="lv" title="above every pivot and the 60-day high - open sky, trail the SL">▲ open sky · ${mx.n} ${rs(mx.v)}</span>`; if(x<mn.v*0.994) return `<span class="lv" title="below every pivot and the 60-day low">▼ below all · ${mn.n} ${rs(mn.v)}</span>`; const n=L.slice().sort((a,b)=>Math.abs(a.v-x)-Math.abs(b.v-x))[0], g=(n.v/x-1)*100;
   return `<span class="lv" title="nearest level to ${fx(x)}">${Math.abs(g)<=0.6?'≈':g>0?'↑':'↓'} <b>${n.n}</b> ${rs(n.v)}${Math.abs(g)>0.6?' ('+(g>0?'+':'')+g.toFixed(1)+'%)':''}</span>`; }
 /* ---------- the frozen call book (kept until the call closes; one per stock and type) ---------- */
 const BK='jc_callboard2', book=()=>{ try{ return JSON.parse(localStorage.getItem(BK)||'{}'); }catch(e){ return {}; } }, save=b=>{ try{ localStorage.setItem(BK,JSON.stringify(b)); }catch(e){} };
