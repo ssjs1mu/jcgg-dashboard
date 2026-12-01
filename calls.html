@@ -5,41 +5,57 @@
 *{box-sizing:border-box}body{margin:0;background:#F4F1E4;color:#2E2C14;font:600 12.5px Inter,"Segoe UI",system-ui,Arial,sans-serif}
 .hd{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 14px;background:linear-gradient(90deg,#3f3c00,#6b6500);color:#fff}
 .hd h1{margin:0;font:400 30px/1 "Brush Script MT","Segoe Script",cursive;color:#E8C96A}.hd h2{margin:0;font:900 16px Inter}.hd .st{margin-left:auto;font:700 11.5px ui-monospace,Consolas,monospace}.hd a{color:#E8C96A;font-weight:800}
-.wrap{padding:10px 12px;max-width:1600px;margin:0 auto}
+.wrap{padding:10px 12px;max-width:1800px;margin:0 auto}
 .note{background:#FFF8DC;border:1px solid #E8C96A;border-radius:8px;padding:6px 10px;margin-bottom:8px;font-size:12px}
-.leg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.leg .lg{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid #E5DFC0;border-radius:999px;padding:2px 8px 2px 2px;font:700 11px Inter}
-.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px;margin-bottom:8px}.sum div{background:#fff;border:1px solid #E5DFC0;border-radius:8px;padding:4px 8px}.sum span{display:block;font:800 10px Inter;color:#7a775c;text-transform:uppercase}.sum b{font:900 17px ui-monospace,Consolas,monospace}
-.tb{overflow:auto;border:1px solid #CFC9A3;border-radius:8px;background:#fff}
-table{border-collapse:collapse;width:100%}th{position:sticky;top:0;z-index:2;background:#3f3c00;color:#fff;font:800 10.5px Inter;text-transform:uppercase;letter-spacing:.03em;padding:6px;border:1px solid #57530f;white-space:nowrap}
-td{border:1px solid #E5DFC0;padding:4px 6px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}td.l{text-align:left}td.c{text-align:center}tr:nth-child(4n+1) td,tr:nth-child(4n+2) td{background:#FBFAF3}
-tr.row:hover td{background:#FFF4CC}tr.cl td{opacity:.72}
+.leg{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px}.leg .lg{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid #E5DFC0;border-radius:999px;padding:1px 8px 1px 1px;font:700 10.5px Inter}
+.bar2{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}.bar2 .sum{display:flex;flex-wrap:wrap;gap:6px;flex:1}.bar2 .sum div{background:#fff;border:1px solid #E5DFC0;border-radius:8px;padding:3px 9px;cursor:help}.bar2 .sum span{font:800 10px Inter;color:#7a775c;text-transform:uppercase;margin-right:5px}.bar2 .sum b{font:900 15px ui-monospace,Consolas,monospace}
+.flt button{border:1px solid #CFC9A3;background:#fff;border-radius:7px;padding:3px 10px;font:800 11px Inter;cursor:pointer}.flt button.on{background:#3f3c00;color:#fff;border-color:#3f3c00}
+.tb{overflow:auto;border:1px solid #CFC9A3;border-radius:8px;background:#fff;max-height:78vh}
+table{border-collapse:collapse;width:100%}th{position:sticky;top:0;z-index:3;background:#3f3c00;color:#fff;font:800 10.5px Inter;text-transform:uppercase;letter-spacing:.03em;padding:6px 5px;border:1px solid #57530f;white-space:nowrap;cursor:help}
+td{border:1px solid #E5DFC0;padding:3px 5px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;vertical-align:top}td.l{text-align:left}td.c{text-align:center}
+tr.row:nth-of-type(odd) td{background:#FBFAF3}tr.row:hover td{background:#FFF4CC}tr.cl td{opacity:.7}body.no345 .t345{display:none}
 .cal{display:inline-block;min-width:44px;text-align:center;padding:2px 8px;border-radius:6px;font:900 11px Inter;color:#fff}.cal.B{background:#0F9A72}.cal.S{background:#C0345F}
-.sym{font:900 13px Inter}.sm{display:block;font:600 10px Inter;color:#7a775c}
-.up{color:#0F9A72}.dn{color:#C0345F}.mu{color:#7a775c}
-.trg{display:inline-block;padding:2px 8px;border-radius:999px;font:900 10.5px Inter;color:#fff}.trg.W{background:#7d8ea8}.trg.A{background:#2F6FD0}.trg.T1{background:#14b38a}.trg.T2{background:#0F9A72}.trg.SL{background:#C0345F}
-.pb{display:flex;align-items:center;gap:5px}.pb i{display:block;width:70px;height:8px;border-radius:5px;background:#EEE9D2;overflow:hidden}.pb i b{display:block;height:100%}
-.ic{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;margin:1px;font-size:13px;color:#fff;position:relative;cursor:help;box-shadow:0 1px 2px rgba(0,0,0,.25)}
-.ic[data-tip]:hover::after{content:attr(data-tip);position:absolute;z-index:50;bottom:120%;left:50%;transform:translateX(-50%);width:230px;white-space:normal;text-align:left;background:#2E2C14;color:#fff;font:600 11px/1.35 Inter;padding:6px 8px;border-radius:7px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
-.ic[data-tip]:hover::before{content:'';position:absolute;bottom:105%;left:50%;transform:translateX(-50%);border:6px solid transparent;border-top-color:#2E2C14;z-index:51}
+.ty{display:inline-block;padding:1px 7px;border-radius:6px;font:900 10px Inter;color:#fff}.ty.SW{background:#2F6FD0}.ty.RV{background:#7b2ff7}.ty.ID{background:#e67e22}
+.sym{font:900 13px Inter}.sm{display:block;font:600 10px Inter;color:#7a775c}.lv{display:block;font:700 9.5px Inter;color:#6d6a4f;white-space:nowrap}.lv b{color:#3f3c00}
+.up{color:#0F9A72}.dn{color:#C0345F}.mu{color:#7a775c}.hit{background:#DDF5EC!important}.hitS{background:#FBE3E1!important}
+.trg{display:inline-block;padding:2px 8px;border-radius:999px;font:900 10.5px Inter;color:#fff}.trg.W{background:#7d8ea8}.trg.A{background:#2F6FD0}.trg.T{background:#0F9A72}.trg.SL{background:#C0345F}.trg.TR{background:#D98A00}
+.pb{display:flex;align-items:center;gap:4px}.pb i{display:block;width:56px;height:8px;border-radius:5px;background:#EEE9D2;overflow:hidden}.pb i b{display:block;height:100%}
+.ic{display:inline-grid;place-items:center;width:23px;height:23px;border-radius:50%;margin:1px;font-size:12.5px;color:#fff;position:relative;cursor:help;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+[data-tip]{position:relative}[data-tip]:hover::after{content:attr(data-tip);position:absolute;z-index:60;bottom:115%;left:50%;transform:translateX(-50%);width:240px;white-space:normal;text-align:left;background:#2E2C14;color:#fff;font:600 11px/1.35 Inter;padding:6px 8px;border-radius:7px;box-shadow:0 6px 18px rgba(0,0,0,.35);text-transform:none;letter-spacing:0}
+th[data-tip]:hover::after{top:110%;bottom:auto}
 .chb{border:1px solid #CFC9A3;background:#fff;border-radius:6px;padding:2px 7px;cursor:pointer;font-size:14px}.chb.on{background:#3f3c00;color:#fff}
 tr.chr td{background:#FBFAF3!important;padding:8px;text-align:left}
+.blink{animation:bl .9s ease-in-out 2}@keyframes bl{50%{background:#FFE58A}}
 </style></head><body>
 <div class="hd"><h1>Joshi's Corner</h1><h2>📋 Call Board <span style="color:#E8C96A">· SAMPLE for approval</span></h2><a href="watchlist.html">← Watchlist</a><span class="st" id="st">loading…</span></div>
 <div class="wrap">
- <div class="note">Sample of the standard call table. Every call is <b>🔒 frozen</b> when it first appears: side, entry, SL, Tg1 and Tg2 never change. After that it is tracked against the live price: <b>Waiting</b> → <b>Active</b> → <b>Tg1 Hit</b> (SL moves to entry) → <b>Tg2 Hit</b>, or <b>SL Hit</b>. <b>% Probability</b> updates live: the chance of reaching Tg1 / Tg2 before the SL from the current price, adjusted by the call's strength. Hover any icon for its meaning · tap 📈 for the call's chart.</div>
+ <div class="note">Every call is <b>🔒 frozen</b> when it appears (entry, SL, targets never change) and tracked with the live price every 10 s. <b>Trail SL</b> moves up as targets are hit (Tg1 → entry, Tg2 → Tg1 …) and follows the price by 1.5 ATR, so a stock that keeps running is held to Tg5 for the maximum gain. Under every price: the nearest level (Pivot, R1-R3, S1-S3, 20 / 60-day high-low). Three kinds of call: <span class="ty SW">SWING</span> daily trend · <span class="ty RV">REVERSAL</span> trend turning · <span class="ty ID">INTRADAY</span> 15-minute bars, today only. Hover any heading or icon for its meaning · tap 📈 for the chart.</div>
  <div class="leg" id="leg"></div>
- <div class="sum" id="sum"></div>
- <div class="tb"><table><thead><tr><th>#</th><th>Call</th><th>Symbol</th><th>LTP</th><th title="Per share: risk to SL : reward to Tg2">Risk : Reward</th><th>Entry</th><th>SL</th><th>Tg1</th><th>Tg2</th><th>Triggered</th><th title="Chance of reaching Tg1 / Tg2 before SL, live">% Probability</th><th>Indicators</th><th>Chart</th></tr></thead><tbody id="tb"><tr><td colspan="13" class="c mu">loading price history…</td></tr></tbody></table></div>
+ <div class="bar2"><div class="sum" id="sum"></div><span class="flt" id="flt"></span><span class="flt"><button id="t345" class="on" title="Show / hide targets 3, 4 and 5">Tg3-Tg5</button></span></div>
+ <div class="tb"><table><thead><tr>
+  <th>#</th><th data-tip="SWING = daily trend call (days to weeks) · REVERSAL = trend turning (O=H / O=L at a base or top, RSI extreme turning) · INTRADAY = 15-minute bars, exit by 15:15">Type</th><th>Call</th><th>Symbol</th><th>LTP</th>
+  <th data-tip="Per share: risk to the first SL : reward to Tg2">Risk : Reward</th><th>Entry</th><th data-tip="First stop-loss, frozen with the call">SL</th>
+  <th data-tip="Trailing stop-loss now: Tg1 hit → entry, Tg2 → Tg1, Tg3 → Tg2 …, and never further than 1.5 ATR from the best price since entry. Exit when the price closes beyond it.">Trail SL</th>
+  <th>Tg1</th><th>Tg2</th><th class="t345">Tg3</th><th class="t345">Tg4</th><th class="t345">Tg5</th>
+  <th data-tip="Waiting (entry not reached) · Active · Tg n Hit · Trail Exit (closed at the trailing SL with profit) · SL Hit">Triggered</th>
+  <th data-tip="Live chance of reaching the next target and Tg5 before the trailing SL, from the current price, tilted by the call's strength">% Probability</th>
+  <th data-tip="STRENGTH 0-100 (sort order): half from conviction (how many trend, momentum, volume and structure checks agree), up to 30 for money-flow speed (volume x day range %), up to 20 for how close the price is to the entry. Higher = stronger and faster to act.">Strength</th>
+  <th>Indicators</th><th>Chart</th></tr></thead><tbody id="tb"><tr><td colspan="19" class="c mu">loading price history…</td></tr></tbody></table></div>
 </div>
-<script src="jc-params.js?v=1"></script><script src="pf-core.js?v=168"></script><script src="call-std.js?v=1"></script><script src="jc-chart.js?v=1"></script>
+<script src="jc-params.js?v=1"></script><script src="pf-core.js?v=168"></script><script src="call-std.js?v=1"></script><script src="jc-chart.js?v=2"></script>
 <script>
 const BACKEND='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec';
-const $=id=>document.getElementById(id), fx=v=>v==null||!isFinite(v)?'–':Number(v).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}), esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const ist=()=>new Date(Date.now()+19800000), today=()=>ist().toISOString().slice(0,10), hm=()=>ist().toISOString().slice(11,16);
-const mktOpen=()=>{ const n=ist(), d=n.getUTCDay(), m=n.getUTCHours()*60+n.getUTCMinutes(); return d>0&&d<6&&m>=555&&m<=930; };
-/* ---------- icon catalogue: every indicator / scanner gets one icon, its colour and what it means ---------- */
+const $=id=>document.getElementById(id), esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fx=v=>v==null||!isFinite(v)?'–':Number(v).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}), rs=v=>v==null||!isFinite(v)?'–':'₹'+fx(v);
+const ist=()=>new Date(Date.now()+19800000), today=()=>ist().toISOString().slice(0,10), hm=()=>ist().toISOString().slice(11,16), mins=()=>{ const n=ist(); return n.getUTCHours()*60+n.getUTCMinutes(); };
+const mktOpen=()=>{ const d=ist().getUTCDay(), m=mins(); return d>0&&d<6&&m>=555&&m<=930; }, tick=x=>Math.round(x*20)/20;
+/* ---------- icon catalogue: one icon per indicator / scanner, its colour and its meaning ---------- */
 const ICON={
-  HH:['📶','#0F9A72','Higher Highs & Higher Lows','price made a higher high and a higher low bar after bar - a fresh up-leg'],
+  SW:['📅','#2F6FD0','Swing call','daily-chart trend call - hold days to weeks, trail the SL'],
+  RV:['🔄','#7b2ff7','Trend reversal','the trend is turning: O=H / O=L at a base or top, or RSI turning from an extreme, confirmed by price'],
+  ID:['⏱','#e67e22','Intraday call','15-minute bars, today only - square off by 15:15'],
+  BL:['🧨','#ff3d00','Blast mode','Tg1 crossed with rising volume and fast money - the trail SL follows the price and targets Tg3-Tg5 stay open for the maximum gain'],
+  HH:['📶','#0F9A72','Higher Highs & Higher Lows','higher high and higher low bar after bar - a fresh up-leg'],
   LL:['📉','#C0345F','Lower Highs & Lower Lows','lower high and lower low bar after bar - a pullback / down-leg'],
   OHT:['🔝','#C0345F','Open = High at the top','opened at the day high after a rally - sellers took over, the top is likely in'],
   OHB:['🛡','#14b38a','Open = High at a base','opened at the high after a pullback into support - a base; the turn up usually follows'],
@@ -49,68 +65,105 @@ const ICON={
   VOL:['🔊','#2F6FD0','Volume rising','volume 1.3x+ the 20-day average - money is flowing in'],
   EMA:['〽️','#2F6FD0','EMA 9 > 21 > 50 stacked','short, medium and longer trend all point the same way'],
   RSIR:['🎯','#6b7a90','RSI in the room band','RSI 45-65 (BUY) / 35-55 (SELL) - momentum with room to run'],
-  RSIH:['🔥','#D98A00','RSI hot / cold','RSI above 75 (overbought) or below 25 (oversold) - book part profit / tighten SL'],
-  IN:['📦','#6b7a90','Inside bar','today stays inside yesterday\'s range - coiling before the next move'],
+  RSIH:['🔥','#D98A00','RSI hot / cold','RSI above 75 or below 25 - book part profit / tighten SL'],
+  IN:['📦','#6b7a90','Inside bar','inside yesterday\'s range - coiling before the next move'],
   HI:['🏔','#0F9A72','Near 60-day high','within 3% of the 60-day high - breakout zone'],
   LO:['🕳','#C0345F','Near 60-day low','within 3% of the 60-day low - breakdown zone'],
   EX:['⚡','#e84393','≤1% to entry','price is within 1% of the entry - can be executed now'],
   FL:['💸','#f107a3','Fast money','money-flow speed high (volume x day range) - moves quickly'],
   FZ:['🔒','#12233f','Frozen call','entry, SL and targets locked when the call appeared - tracked with the live price']};
-function iconsOf(bd){ return (bd||[]).map(b=>{ let k=b.k; if(k==='OH') k=/top/.test(b.t)?'OHT':/base/.test(b.t)?'OHB':null; if(k==='RSI') k=/room/.test(b.t)?'RSIR':'RSIH'; return k&&ICON[k]?{k,t:b.t,tip:b.tip}:null; }).filter(Boolean); }
+function iconsOf(bd){ return (bd||[]).map(b=>{ let k=b.k; if(k==='OH') k=/top/.test(b.t)?'OHT':/base/.test(b.t)?'OHB':null; if(k==='RSI') k=/room/.test(b.t)?'RSIR':'RSIH'; return k&&ICON[k]?{k,t:b.t}:null; }).filter(Boolean); }
 const ic=(k,extra)=>{ const I=ICON[k]; return `<span class="ic" style="background:${I[1]}" data-tip="${esc(I[2]+' - '+I[3]+(extra?' · '+extra:''))}">${I[0]}</span>`; };
 $('leg').innerHTML=Object.keys(ICON).map(k=>`<span class="lg">${ic(k)}${esc(ICON[k][2])}</span>`).join('');
-/* ---------- symbols: the Watchlist's NSE stocks (or a sample set) ---------- */
+/* ---------- stocks: the Watchlist's NSE stocks (or a sample set) ---------- */
 let W=[]; try{ W=(JSON.parse(localStorage.getItem('jc_watch')||'null')||[]).filter(w=>w&&w.s&&w.x!=='BO').map(w=>w.s); }catch(e){}
-if(!W.length) W=['APOLLO','HDFCBANK','RELIANCE','TCS','INFY','ICICIBANK','SBIN','BEL','HAL','TATAMOTORS','ITC','LT'];
+if(!W.length) W=['HDFCBANK','RELIANCE','TCS','INFY','ICICIBANK','SBIN','BEL','HAL','ITC','LT'];
 W=[...new Set(['APOLLO',...W])].slice(0,25);
 async function J(u,ms){ const c=new AbortController(), t=setTimeout(()=>c.abort(),ms||25000); try{ const r=await fetch(u,{cache:'no-store',signal:c.signal}); if(!r.ok) throw new Error(r.status); return await r.json(); } finally{ clearTimeout(t); } }
 async function yahoo(sym,range,iv){ const u='https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(sym+'.NS')+'?range='+range+'&interval='+iv+'&includePrePost=false';
-  let j; try{ j=await J(u,15000); }catch(e){ j=await J(BACKEND+'?action=fetch&url='+encodeURIComponent(u)); }
+  let j; try{ j=await J(u,12000); }catch(e){ j=await J(BACKEND+'?action=fetch&url='+encodeURIComponent(u)); }
   const x=j.chart.result[0], q=x.indicators.quote[0]; return (x.timestamp||[]).map((t,i)=>({t,d:new Date((t+19800)*1000).toISOString().slice(0,10),o:q.open[i],h:q.high[i],l:q.low[i],c:q.close[i],v:q.volume[i]||0})).filter(b=>b.c!=null&&b.h!=null); }
-const DAY={}, LTP={}, SIG={};
-/* ---------- the frozen call book (kept across days until the call closes) ---------- */
-const BK='jc_callboard', book=()=>{ try{ return JSON.parse(localStorage.getItem(BK)||'{}'); }catch(e){ return {}; } }, save=b=>{ try{ localStorage.setItem(BK,JSON.stringify(b)); }catch(e){} };
-function freeze(sym,s){ const b=book(); const o=b[sym]; if(o&&!o.closed) return o; if(!s||!s.lv||(s.call!=='BUY'&&s.call!=='SELL')) return o||null;
-  if(o&&o.closed&&o.day===today()) return o;   /* one call per stock per day */
-  const c=b[sym]={sym,side:s.call,en:s.lv.en,sl0:s.lv.sl,sl:s.lv.sl,t1:s.lv.t1,t2:s.lv.t2,day:today(),at:hm(),rank:s.rk,conv:s.conv,bd:s.bd,st:'W',hit:{}}; save(b); return c; }
+const DAY={}, M15={}, LTP={}, PREV={}, SIG={};
+/* ---------- levels: yesterday's classic pivots + 20 / 60-day high-low ---------- */
+function levels(s){ const B=DAY[s]; if(!B||B.length<3) return []; const k=B[B.length-1].d===today()?B.length-2:B.length-1, p=B[k], P=(p.h+p.l+p.c)/3;
+  const L=[['Pivot',P],['R1',2*P-p.l],['R2',P+(p.h-p.l)],['R3',p.h+2*(P-p.l)],['S1',2*P-p.h],['S2',P-(p.h-p.l)],['S3',p.l-2*(p.h-P)],['Prev H',p.h],['Prev L',p.l]];
+  const W20=B.slice(-20), W60=B.slice(-60); L.push(['20D High',Math.max(...W20.map(b=>b.h))],['20D Low',Math.min(...W20.map(b=>b.l))],['60D High',Math.max(...W60.map(b=>b.h))],['60D Low',Math.min(...W60.map(b=>b.l))]);
+  return L.map(([n,v])=>({n,v})); }
+/* the level nearest a price: "≈ R1 ₹5,827" when within 0.6%, else the closest one with its distance */
+function near(s,x){ const L=levels(s); if(!L.length||!(x>0)) return ''; const n=L.slice().sort((a,b)=>Math.abs(a.v-x)-Math.abs(b.v-x))[0], g=(n.v/x-1)*100;
+  return `<span class="lv" title="nearest level to ${fx(x)}">${Math.abs(g)<=0.6?'≈':g>0?'↑':'↓'} <b>${n.n}</b> ${rs(n.v)}${Math.abs(g)>0.6?' ('+(g>0?'+':'')+g.toFixed(1)+'%)':''}</span>`; }
+/* ---------- the frozen call book (kept until the call closes; one per stock and type) ---------- */
+const BK='jc_callboard2', book=()=>{ try{ return JSON.parse(localStorage.getItem(BK)||'{}'); }catch(e){ return {}; } }, save=b=>{ try{ localStorage.setItem(BK,JSON.stringify(b)); }catch(e){} };
+function snapT(s,en,R,d){ const J=SIG[s]&&SIG[s].J, L=levels(s).map(x=>x.v).concat(J?J.pivH.concat(J.pivL):[]);
+  const T=[]; [1,2,3,4,5].forEach(m=>{ const x=en+d*m*R, c=L.filter(v=>Math.abs(v-x)<=0.3*R&&d*(v-en)>0).sort((a,b)=>Math.abs(a-x)-Math.abs(b-x))[0]; let t=tick(c!=null?c:x); if(T.length&&d*(t-T[T.length-1])<=0) t=tick(T[T.length-1]+d*R); T.push(t); }); return T; }
+function freeze(key,s,ty,side,en,sl,info){ const b=book(), o=b[key]; if(o&&!o.closed) return o; if(o&&o.closed&&o.day===today()) return o;
+  const d=side==='BUY'?1:-1; let R=Math.abs(en-sl); const cap=(ty==='ID'?1.5:3)/100*en; if(R>cap){ R=cap; sl=en-d*R; }   /* risk capped: 3% swing / reversal, 1.5% intraday */
+  if(!(R>0)) return o||null; const c=b[key]={key,sym:s,ty,side,en:tick(en),sl0:tick(sl),tsl:tick(sl),t:snapT(s,en,R,d),R,atr:info.atr||R,best:en,day:today(),at:hm(),str:info.str,conv:info.conv,bd:info.bd,st:'W',hit:{}}; save(b); return c; }
 function track(c,p){ if(!c||c.closed||!(p>0)) return c; const d=c.side==='BUY'?1:-1, b=book(); let ch=false;
-  if(c.st==='W'&&d*(p-c.en)>=0||c.st==='W'&&Math.abs(p/c.en-1)<0.001){ c.st='A'; c.hit.A=hm(); ch=true; }
-  if(c.st!=='W'){ if(!c.hit.T1&&d*(p-c.t1)>=0){ c.hit.T1=hm(); c.st='T1'; c.sl=c.en; ch=true; }
-    if(d*(p-c.t2)>=0){ c.hit.T2=hm(); c.st='T2'; c.closed=1; c.exit=c.t2; ch=true; }
-    else if(d*(p-c.sl)<=0){ c.st=c.hit.T1?'T1X':'SL'; c.hit.X=hm(); c.closed=1; c.exit=c.sl; ch=true; } }
-  if(ch){ b[c.sym]=c; save(b); } return c; }
-/* live probability: chance of reaching the target before the stop from here (driftless walk = distance share), tilted by the call's strength */
-function prob(c,p,tg){ if(!c||!(p>0)) return null; const d=c.side==='BUY'?1:-1; if(c.hit[tg]) return 100; if(c.closed) return 0;
-  const sl=c.sl, base=Math.max(0,Math.min(1,d*(p-sl)/(d*(c[tg.toLowerCase()]-sl)))), edge=((c.rank||50)-50)/250; return Math.round(Math.max(2,Math.min(98,(base+edge)*100))); }
-const TRG={W:['Waiting','W','entry not reached yet'],A:['Active','A','entry done - running'],T1:['Tg1 Hit','T1','Tg1 reached, SL moved to entry'],T2:['Tg2 Hit','T2','Tg2 reached - closed in profit'],SL:['SL Hit','SL','stop-loss hit - closed'],T1X:['Tg1 + SL@Entry','T1','Tg1 booked, rest stopped at entry']};
-const pbar=v=>v==null?'–':`<span class="pb"><i><b style="width:${v}%;background:${v>=60?'#0F9A72':v>=40?'#D98A00':'#C0345F'}"></b></i><b>${v}%</b></span>`;
-const OPEN={};
-const CHN={};
-function paint(){ Object.keys(OPEN).forEach(s=>{ const el=$('ch_'+s); if(el&&el.firstChild) CHN[s]=el.firstChild; }); const b=book(), rows=W.map(s=>({s,c:b[s],sg:SIG[s]})).filter(r=>r.c||r.sg);
-  const ord=r=>r.c?(r.c.closed?2:r.c.st==='W'?1:0):3;
-  rows.sort((x,y)=>ord(x)-ord(y)||((y.c&&y.c.rank)||(y.sg&&y.sg.rk)||-999)-((x.c&&x.c.rank)||(x.sg&&x.sg.rk)||-999));
-  const C=rows.filter(r=>r.c), n=k=>C.filter(r=>r.c.st===k).length;
-  $('sum').innerHTML=[['Calls',C.length],['Active',n('A')+n('T1')],['Waiting',n('W')],['Tg Hit',n('T2')+n('T1X')],['SL Hit',n('SL')],['No Call',rows.length-C.length]].map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('');
-  $('tb').innerHTML=rows.map((r,i)=>{ const c=r.c, p=LTP[r.s], sg=r.sg, I=iconsOf((sg&&sg.bd)||(c&&c.bd));
-    if(!c) return `<tr class="row"><td>${i+1}</td><td class="c mu">${sg?sg.call:'–'}</td><td class="l"><span class="sym">${r.s}</span><span class="sm">no fresh call · conviction ${sg?sg.conv:'–'}</span></td><td>${fx(p)}</td><td colspan="7" class="c mu">waiting for BUY / SELL conviction 45+</td><td class="l">${I.map(x=>ic(x.k,x.t)).join('')}</td><td class="c"><button class="chb" data-ch="${r.s}" title="Chart with all indicators">📈</button></td></tr>`+(OPEN[r.s]?`<tr class="chr"><td colspan="13"><div id="ch_${r.s}"></div></td></tr>`:'');
-    const d=c.side==='BUY'?1:-1, R=Math.abs(c.en-c.sl0), RW=Math.abs(c.t2-c.en), T=TRG[c.st], pl=p&&c.st!=='W'?d*((c.closed?c.exit:p)/c.en-1)*100:null;
-    return `<tr class="row${c.closed?' cl':''}"><td>${i+1}</td><td class="c"><span class="cal ${d>0?'B':'S'}">${c.side}</span></td>
-      <td class="l"><span class="sym">${c.sym}</span><span class="sm">🔒 ${c.day.slice(8)}-${c.day.slice(5,7)} ${c.at} · rank ${c.rank!=null?c.rank:'–'}</span></td>
-      <td><b>${fx(p)}</b>${pl!=null?`<span class="sm ${pl>=0?'up':'dn'}">${pl>=0?'+':''}${pl.toFixed(2)}%</span>`:''}</td>
-      <td class="c" title="1 : ${(RW/R).toFixed(1)}">Rs ${fx(R)} : Rs ${fx(RW)}<span class="sm">1 : ${(RW/R).toFixed(1)}</span></td>
-      <td>${fx(c.en)}</td><td class="dn">${fx(c.sl)}${c.sl!==c.sl0?'<span class="sm">was '+fx(c.sl0)+'</span>':''}</td><td class="up">${fx(c.t1)}${c.hit.T1?'<span class="sm">✓ '+c.hit.T1+'</span>':''}</td><td class="up">${fx(c.t2)}${c.hit.T2?'<span class="sm">✓ '+c.hit.T2+'</span>':''}</td>
-      <td class="c"><span class="trg ${T[1]}" title="${T[2]}">${T[0]}</span>${c.hit.A?'<span class="sm">in '+c.hit.A+'</span>':''}</td>
-      <td class="l">${pbar(prob(c,p,'T1'))}<span class="sm">Tg1</span>${pbar(prob(c,p,'T2'))}<span class="sm">Tg2</span></td>
-      <td class="l">${ic('FZ','frozen '+c.at)}${I.map(x=>ic(x.k,x.t)).join('')}</td>
-      <td class="c"><button class="chb${OPEN[r.s]?' on':''}" data-ch="${r.s}" title="Chart with all indicators and the call's levels">📈</button></td></tr>`+(OPEN[r.s]?`<tr class="chr"><td colspan="13"><div id="ch_${r.s}"></div></td></tr>`:''); }).join('');
-  document.querySelectorAll('[data-ch]').forEach(bt=>bt.onclick=()=>{ const s=bt.dataset.ch; OPEN[s]=!OPEN[s]; if(!OPEN[s]) delete CHN[s]; paint(); });
-  Object.keys(OPEN).filter(s=>OPEN[s]).forEach(s=>{ const el=$('ch_'+s); if(!el) return; if(CHN[s]){ el.appendChild(CHN[s]); return; } const c=book()[s];
-    JCChart.mount(el,{sym:s,tf:'D',call:c?{side:c.side,en:c.en,sl:c.sl,t1:c.t1,t2:c.t2}:null,load:async tf=>tf==='D'?DAY[s].slice(-180):tf==='60'?agg(await yahoo(s,'1mo','15m'),4):await yahoo(s,'5d','15m')}); }); }
-function agg(B,k){ const o=[]; let d=null; B.forEach(b=>{ if(!d||o[o.length-1].n>=k||o[o.length-1].d!==b.d){ o.push({t:b.t,d:b.d,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v,n:1}); } else { const x=o[o.length-1]; x.h=Math.max(x.h,b.h); x.l=Math.min(x.l,b.l); x.c=b.c; x.v+=b.v; x.n++; } }); return o; }
-async function live(){ try{ const j=await J(BACKEND+'?action=liveq&symbols='+encodeURIComponent(W.map(s=>s+'.NS').join(',')),20000); if(j&&j.q) Object.keys(j.q).forEach(k=>{ const q=j.q[k]; if(q&&q[0]>0) LTP[k.replace('.NS','')]=q[0]; }); }catch(e){} }
-function run(){ W.forEach(s=>{ const B=DAY[s]; if(!B) return; try{ SIG[s]=PF.wlSig(B,LTP[s]||null); }catch(e){ SIG[s]=null; } const c=freeze(s,SIG[s]); if(c) track(c,LTP[s]||B[B.length-1].c); });
-  paint(); $('st').innerHTML=(mktOpen()?'<b style="color:#35f0a8">● LIVE</b> ':'market closed · ')+hm()+' IST · '+Object.keys(DAY).length+' stocks'; }
+  if(c.st==='W'&&(d*(p-c.en)>=0||Math.abs(p/c.en-1)<0.0015)){ c.st='A'; c.hit.A=hm(); ch=true; }
+  if(c.st!=='W'){ if(d*(p-c.best)>0){ c.best=p; ch=true; }
+    for(let i=0;i<5;i++) if(!c.hit['T'+(i+1)]&&d*(p-c.t[i])>=0){ c.hit['T'+(i+1)]=hm(); c.st='T'+(i+1); ch=true; }
+    const n=[1,2,3,4,5].filter(i=>c.hit['T'+i]).length; let ts=n?(n===1?c.en:c.t[n-2]):c.sl0;   /* step trail: Tg1 -> entry, Tg2 -> Tg1 ... */
+    if(n) ts=d>0?Math.max(ts,c.best-1.5*c.atr):Math.min(ts,c.best+1.5*c.atr);                   /* and 1.5 ATR behind the best price once Tg1 is in */
+    ts=tick(d>0?Math.max(ts,c.tsl):Math.min(ts,c.tsl)); if(ts!==c.tsl){ c.tsl=ts; ch=true; }
+    if(c.hit.T5){ c.closed=1; c.st='T5'; c.exit=c.t[4]; }
+    else if(d*(p-c.tsl)<=0){ c.closed=1; c.exit=c.tsl; c.hit.X=hm(); c.st=n?'TR':'SL'; ch=true; }
+    if(c.ty==='ID'&&!c.closed&&mins()>=915&&mktOpen()){ c.closed=1; c.exit=p; c.hit.X=hm(); c.st='EOD'; ch=true; } }
+  if(ch){ b[c.key]=c; save(b); } return c; }
+function prob(c,p,i){ if(!c||!(p>0)) return null; const d=c.side==='BUY'?1:-1; if(c.hit['T'+(i+1)]) return 100; if(c.closed) return 0;
+  const base=Math.max(0,Math.min(1,d*(p-c.tsl)/(d*(c.t[i]-c.tsl)))), edge=((c.str||50)-50)/250; return Math.round(Math.max(1,Math.min(99,(base+edge)*100))); }
+const pbar=(v,l)=>v==null?'':`<span class="pb" title="${l}"><i><b style="width:${v}%;background:${v>=60?'#0F9A72':v>=40?'#D98A00':'#C0345F'}"></b></i><b>${v}%</b> <span class="mu" style="font-size:9.5px">${l}</span></span>`;
+/* ---------- three call engines, one standard ---------- */
+function reversal(s){ const J=SIG[s]&&SIG[s].J; if(!J) return null; const p=J.ltp;
+  const buy=((J.oh&&J.oh.ctx==='base'&&J.oh.conf)||(J.ol&&J.ol.ctx==='base'&&J.ol.conf)||(J.rsi<38&&J.hh>=1))&&p>J.prevH*0.998,
+        sell=((J.oh&&J.oh.ctx==='top'&&J.oh.conf)||(J.ol&&J.ol.ctx==='top'&&J.ol.conf)||(J.rsi>65&&J.ll>=1))&&p<J.prevL*1.002;
+  if(buy) return {side:'BUY',en:p,sl:J.S2*0.998}; if(sell) return {side:'SELL',en:p,sl:J.R2*1.002}; return null; }
+function engines(s){ const out=[], D=SIG[s]; if(!D) return out;
+  if(D.lv&&(D.call==='BUY'||D.call==='SELL')) out.push(['SW',D.call,D.lv.en,D.lv.sl,{atr:D.J&&D.J.atr,str:D.rk,conv:D.conv,bd:D.bd}]);
+  const R=reversal(s); if(R) out.push(['RV',R.side,R.en,R.sl,{atr:D.J.atr,str:D.rk,conv:D.conv,bd:D.bd}]);
+  const I=SIG[s+'|15']; if(I&&I.lv&&(I.call==='BUY'||I.call==='SELL')&&mktOpen()&&mins()>=565&&mins()<=885) out.push(['ID',I.call,I.lv.en,I.lv.sl,{atr:I.J&&I.J.atr,str:I.rk,conv:I.conv,bd:I.bd}]);
+  return out; }
+let FLT='ALL'; const TYN={ALL:'All',SW:'Swing',RV:'Reversal',ID:'Intraday',OPEN:'Open Only'};
+$('flt').innerHTML=Object.keys(TYN).map(k=>`<button data-f="${k}" class="${k===FLT?'on':''}">${TYN[k]}</button>`).join('');
+$('flt').onclick=e=>{ const b=e.target.closest('[data-f]'); if(!b) return; FLT=b.dataset.f; $('flt').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); paint(); };
+$('t345').onclick=()=>{ document.body.classList.toggle('no345'); $('t345').classList.toggle('on'); };
+const OPEN={}, CHN={}, STL={W:['Waiting','W','entry not reached yet'],A:['Active','A','entry done - running'],SL:['SL Hit','SL','first stop-loss hit - closed'],TR:['Trail Exit','TR','closed at the trailing SL - profit kept'],EOD:['Squared Off','TR','intraday call closed at 15:15'],T5:['Tg5 Hit','T','all targets done']};
+function paint(){ Object.keys(OPEN).forEach(k=>{ const el=$('ch_'+k); if(el&&el.firstChild) CHN[k]=el.firstChild; });
+  const ALL=Object.values(book()).filter(c=>W.includes(c.sym)); let rows=ALL.slice(); const noCall=W.filter(s=>!ALL.some(c=>c.sym===s&&!c.closed)&&SIG[s]);
+  if(FLT==='OPEN') rows=rows.filter(c=>!c.closed); else if(FLT!=='ALL') rows=rows.filter(c=>c.ty===FLT);
+  const ord=c=>c.closed?2:c.st==='W'?1:0; rows.sort((a,b)=>ord(a)-ord(b)||(b.str||0)-(a.str||0));
+  const n=f=>ALL.filter(f).length;
+  $('sum').innerHTML=[['Calls',ALL.length,'all frozen calls'],['Active',n(c=>!c.closed&&c.st!=='W'),'running now'],['Waiting',n(c=>c.st==='W'),'entry not reached'],['Profit Exits',n(c=>c.closed&&c.st!=='SL'),'closed with profit (target or trail exit)'],['SL Hit',n(c=>c.st==='SL'),'closed at the first stop-loss']].map(([k,v,t])=>`<div title="${t}"><span>${k}</span><b>${v}</b></div>`).join('');
+  const H=rows.map((c,i)=>{ const s=c.sym, p=LTP[s], d=c.side==='BUY'?1:-1, R=Math.abs(c.en-c.sl0), I=iconsOf(c.bd), nx=[0,1,2,3,4].find(j=>!c.hit['T'+(j+1)]), done=c.closed, st=STL[c.st]||['Tg'+c.st.slice(1)+' Hit','T','target reached, SL trailed'];
+      const pl=c.st!=='W'?d*((done?c.exit:p)/c.en-1)*100:null, J=SIG[s]&&SIG[s].J, blast=!done&&c.hit.T1&&J&&(J.vrMax>=1.3||J.flow>=4);
+      const tg=j=>`<td class="${j>1?'t345 ':''}${c.hit['T'+(j+1)]?'hit':''}" data-tip="Tg${j+1} = entry ${d>0?'+':'-'} ${j+1} x risk, moved to the nearest real level${c.hit['T'+(j+1)]?' · hit at '+c.hit['T'+(j+1)]:''}"><b class="up">${rs(c.t[j])}</b>${c.hit['T'+(j+1)]?' ✓':''}${near(s,c.t[j])}</td>`;
+      return `<tr class="row${done?' cl':''}" data-k="${c.key}"><td>${i+1}</td><td class="c"><span class="ty ${c.ty}">${{SW:'SWING',RV:'REVERSAL',ID:'INTRADAY'}[c.ty]}</span></td><td class="c"><span class="cal ${d>0?'B':'S'}">${c.side}</span></td>
+        <td class="l"><span class="sym">${s}</span><span class="sm">🔒 ${c.day.slice(8)}-${c.day.slice(5,7)} ${c.at}</span></td>
+        <td><b>${rs(done?c.exit:p)}</b>${pl!=null?`<span class="sm ${pl>=0?'up':'dn'}">${pl>=0?'+':''}${pl.toFixed(2)}%</span>`:''}${near(s,p)}</td>
+        <td class="c">${rs(R)} : ${rs(Math.abs(c.t[1]-c.en))}<span class="sm">1 : ${(Math.abs(c.t[1]-c.en)/R).toFixed(1)}</span></td>
+        <td><b>${rs(c.en)}</b>${near(s,c.en)}</td><td class="dn ${c.st==='SL'?'hitS':''}">${rs(c.sl0)}${near(s,c.sl0)}</td>
+        <td class="${c.tsl!==c.sl0?'up':'dn'}"><b>${rs(c.tsl)}</b>${c.tsl!==c.sl0?'<span class="sm">locks '+(d*(c.tsl/c.en-1)*100>=0?'+':'')+(d*(c.tsl/c.en-1)*100).toFixed(1)+'%</span>':''}${near(s,c.tsl)}</td>
+        ${[0,1,2,3,4].map(tg).join('')}
+        <td class="c"><span class="trg ${st[1]}" title="${st[2]}">${st[0]}</span>${c.hit.A?'<span class="sm">in '+c.hit.A+(c.hit.X?' · out '+c.hit.X:'')+'</span>':''}</td>
+        <td class="l">${nx!=null&&!done?pbar(prob(c,p,nx),'Tg'+(nx+1))+pbar(prob(c,p,4),'Tg5'):'<span class="mu">closed</span>'}</td>
+        <td class="c"><b>${c.str!=null?Math.round(c.str):'–'}</b><span class="sm">conv ${c.conv}</span></td>
+        <td class="l" style="min-width:150px;white-space:normal">${ic(c.ty)}${blast?ic('BL'):''}${ic('FZ','frozen '+c.at)}${I.map(x=>ic(x.k,x.t)).join('')}</td>
+        <td class="c"><button class="chb${OPEN[c.key]?' on':''}" data-ch="${c.key}" title="Chart: all indicators and this call's levels">📈</button></td></tr>`+(OPEN[c.key]?`<tr class="chr"><td colspan="19"><div id="ch_${c.key}"></div></td></tr>`:''); }).join('');
+  $('tb').innerHTML=(H||'<tr><td colspan="19" class="c mu">No calls.</td></tr>')+(FLT==='ALL'&&noCall.length?`<tr><td colspan="19" class="l mu">No fresh call now: ${noCall.map(s=>`<b>${s}</b> ${rs(LTP[s])}`).join(' · ')}</td></tr>`:'');
+  document.querySelectorAll('[data-ch]').forEach(bt=>bt.onclick=()=>{ const k=bt.dataset.ch; OPEN[k]=!OPEN[k]; if(!OPEN[k]) delete CHN[k]; paint(); });
+  Object.keys(OPEN).filter(k=>OPEN[k]).forEach(k=>{ const el=$('ch_'+k); if(!el) return; if(CHN[k]){ el.appendChild(CHN[k]); return; } const c=book()[k]; if(!c) return; const s=c.sym;
+    JCChart.mount(el,{sym:s+' · '+c.ty,tf:c.ty==='ID'?'15':'D',call:{side:c.side,en:c.en,sl:c.tsl,sl0:c.sl0,t:c.t},load:async tf=>tf==='D'?DAY[s].slice(-180):tf==='60'?agg(await yahoo(s,'1mo','15m'),4):(M15[s]&&M15[s].length?M15[s]:await yahoo(s,'5d','15m'))}); });
+  document.querySelectorAll('tr.row').forEach(tr=>{ const c=book()[tr.dataset.k]; if(c&&PREV[c.sym]!=null&&PREV[c.sym]!==LTP[c.sym]) tr.cells[4].classList.add('blink'); }); }
+function agg(B,k){ const o=[]; B.forEach(b=>{ const x=o[o.length-1]; if(!x||x.n>=k||x.d!==b.d) o.push({t:b.t,d:b.d,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v,n:1}); else { x.h=Math.max(x.h,b.h); x.l=Math.min(x.l,b.l); x.c=b.c; x.v+=b.v; x.n++; } }); return o; }
+async function live(){ try{ const j=await J(BACKEND+'?action=liveq&symbols='+encodeURIComponent(W.map(s=>s+'.NS').join(',')),15000); if(j&&j.q) Object.keys(j.q).forEach(k=>{ const q=j.q[k], s=k.replace('.NS',''); if(q&&q[0]>0){ PREV[s]=LTP[s]; LTP[s]=q[0]; } }); }catch(e){} }
+function run(){ W.forEach(s=>{ const B=DAY[s]; if(!B) return; try{ SIG[s]=PF.wlSig(B,LTP[s]||null); }catch(e){ SIG[s]=null; }
+    const M=M15[s]; if(M&&M.length>40){ try{ SIG[s+'|15']=PF.wlSig(M,LTP[s]||null); }catch(e){} }
+    engines(s).forEach(([ty,side,en,sl,info])=>freeze(s+'|'+ty,s,ty,side,en,sl,info));
+    Object.values(book()).filter(c=>c.sym===s&&!c.closed).forEach(c=>track(c,LTP[s]||B[B.length-1].c)); });
+  paint(); $('st').innerHTML=(mktOpen()?'<b style="color:#35f0a8">● LIVE</b> ':'market closed · ')+ist().toISOString().slice(11,19)+' IST · '+Object.keys(DAY).length+' stocks · prices every 10 s'; }
+async function load15(){ let i=0; const one=async()=>{ while(i<W.length){ const s=W[i++]; try{ M15[s]=await yahoo(s,'5d','15m'); }catch(e){} } }; await Promise.all([one(),one(),one(),one()]); }
 (async()=>{ let i=0; const one=async()=>{ while(i<W.length){ const s=W[i++]; try{ DAY[s]=await yahoo(s,'1y','1d'); }catch(e){} $('st').textContent='loading '+Object.keys(DAY).length+' / '+W.length; } };
-  await Promise.all([one(),one(),one(),one(),one()]); W.forEach(s=>{ if(DAY[s]&&!LTP[s]) LTP[s]=DAY[s][DAY[s].length-1].c; }); await live(); run();
-  setInterval(async()=>{ if(document.hidden||!mktOpen()) return; await live(); run(); },20000); })();
+  await Promise.all([one(),one(),one(),one(),one()]); W.forEach(s=>{ if(DAY[s]&&!LTP[s]) LTP[s]=DAY[s][DAY[s].length-1].c; }); await live(); run(); load15().then(run);
+  setInterval(async()=>{ if(document.hidden||!mktOpen()) return; await live(); run(); },10000);
+  setInterval(async()=>{ if(document.hidden||!mktOpen()) return; await load15(); run(); },120000); })();
 </script></body></html>

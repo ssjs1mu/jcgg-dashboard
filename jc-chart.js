@@ -38,7 +38,7 @@
       if(on.vw&&!daily){ const vw=[]; let d0=null,pv=0,vv=0; B.forEach(b=>{ const d=new Date((b.t+19800)*1000).toISOString().slice(0,10); if(d!==d0){ d0=d; pv=0; vv=0; } pv+=(b.h+b.l+b.c)/3*(b.v||0); vv+=b.v||0; vw.push(vv?pv/vv:null); }); line(vw,'#e84393',2,'VWAP',2); }
       const PL=(p,col,t,st,w)=>p!=null&&cs.createPriceLine({price:p,color:col,lineWidth:w||1,lineStyle:st==null?2:st,axisLabelVisible:true,title:t});
       if(on.pv&&n>1){ const p=B[n-2], P=(p.h+p.l+p.c)/3; [['R2',P+(p.h-p.l)],['R1',2*P-p.l],['P',P],['S1',2*P-p.h],['S2',P-(p.h-p.l)]].forEach(([k,v])=>PL(v,'#6d7f99',k,1)); }
-      const K=o.call; if(on.call&&K&&K.en){ PL(K.en,'#12233f','🔒 ENTRY '+(K.side||''),0,2); PL(K.sl,'#C0345F','SL',0,2); PL(K.t1,'#0F9A72','T1',0,2); PL(K.t2,'#0F9A72','T2',0,1); }
+      const K=o.call; if(on.call&&K&&K.en){ PL(K.en,'#12233f','🔒 ENTRY '+(K.side||''),0,2); if(K.sl0!=null&&K.sl0!==K.sl) PL(K.sl0,'#C0345F','first SL',2,1); PL(K.sl,K.sl0!=null&&K.sl0!==K.sl?'#D98A00':'#C0345F',K.sl0!=null&&K.sl0!==K.sl?'TRAIL SL':'SL',0,2); (K.t||[K.t1,K.t2]).forEach((v,i)=>v!=null&&PL(v,'#0F9A72','T'+(i+1),i<2?0:2,i<2?2:1)); }
       let pane=1;
       if(on.rsi){ const r=Array(n).fill(null); let G=0,Lo=0; for(let i=1;i<n;i++){ const d=c[i]-c[i-1]; if(i<=14){ G+=Math.max(d,0); Lo+=Math.max(-d,0); if(i===14){ G/=14; Lo/=14; r[i]=Lo?100-100/(1+G/Lo):100; } } else { G=(G*13+Math.max(d,0))/14; Lo=(Lo*13+Math.max(-d,0))/14; r[i]=Lo?100-100/(1+G/Lo):100; } }
         const s=line(r,'#d98a00',1.5,'RSI 14',0,pane); s.createPriceLine({price:70,color:'#C0345F',lineWidth:1,lineStyle:2,axisLabelVisible:false}); s.createPriceLine({price:30,color:'#0F9A72',lineWidth:1,lineStyle:2,axisLabelVisible:false}); pane++; }
