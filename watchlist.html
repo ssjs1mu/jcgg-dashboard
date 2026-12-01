@@ -312,8 +312,8 @@ html[data-mood="0"] #mood{--mc:#ff3b3b}html[data-mood="1"] #mood{--mc:#ff9b2f}ht
  <th title="Rank by conviction">#</th><th title="Symbol and exchange">Symbol</th><th title="Last traded price">LTP</th><th title="Change vs previous close">Chg %</th>
  <th title="Rule-based call: BUY, SELL or AVOID">Call</th><th title="0-100: how many of the trend, momentum and volume checks agree">Conviction</th>
  <th title="Entry at the current price">Entry</th><th title="Exit / stop-loss: beyond EMA 21 and at least 1 ATR away">Exit (SL)</th><th title="1 x risk">T1</th><th title="2 x risk">T2</th><th title="3 x risk">T3</th>
- <th title="Average volume of the last 3 bars against the 20 bars before (Rise above 1.15x, Fall below 0.85x)">Volume</th><th title="Exponential moving average, 9 bars">EMA 9</th><th title="Exponential moving average, 21 bars">EMA 21</th>
- <th title="EMA 9 above (bull) or below (bear) EMA 21; cross age in bars">9 / 21</th><th title="Remove from the watchlist"></th></tr></thead><tbody id="tb"></tbody></table></div>
+ <th title="Trading Call Standard badges that meet the criteria: HH-HL / LH-LL, O=H / O=L top or base, volume breakout, low-volume move, EMA 9/21/50 stack, RSI, inside bar, near 60-day high, ≤1% to entry, fast money (hover a badge)">Badges</th><th title="A = breakout above the 3-bar high · B = dip to the 3-bar low · the plan the price is closer to is shown first · ✖ = cancel level (a close beyond it ends the call)">Plan A / B</th><th title="Money-flow speed = volume (x 20-day average) x day range (ATR %) - higher moves faster">Flow</th>
+ <th title="Sort order: conviction + money-flow speed + closeness to entry - top performing, fast executable trades first">Rank</th><th title="Remove from the watchlist"></th></tr></thead><tbody id="tb"></tbody></table></div>
 </section>
 <section class="pn" id="p_ol"><div class="rb" id="olT"></div></section>
 <section class="pn" id="p_oh"><div class="rb" id="ohT"></div></section>
@@ -412,11 +412,14 @@ function analyse(w){ const B=BARS[key(w)]; if(!B) return null; if(B.bad) return 
   if(vr!=null&&vr>q('WL_VOL_HI',1.15)) s+=mv>0?wV:mv<0?-wV:0;
   if(cross!=null&&cross<=q('WL_CROSS_BARS',3)) s+=bull?wC:-wC;
   if(vr!=null&&vr<q('WL_VOL_LO',0.85)) s*=q('WL_VOL_DAMP',0.8);
+  let J=null; try{ if(window.JCC){ J=JCC.study(D,ltpLive); if(J) s+=JCC.points(J); } }catch(e){ J=null; }   /* Trading Call Standard: HH-HL / LH-LL, O=H / O=L in context, volume, EMA 9/21/50 stack */
   s=Math.max(-100,Math.min(100,Math.round(s)));
   const cs=q('WL_CALL_SCORE',45), call=s>=cs?'BUY':s<=-cs?'SELL':'AVOID';
-  let lv=null; if(call!=='AVOID'&&A){ const dir=call==='BUY'?1:-1, dist=Math.abs(ltpLive-e21[L])+q('WL_RISK_EXTRA_ATR',0.25)*A, risk=Math.min(q('WL_SL_MAX_ATR',3)*A,Math.max(q('WL_SL_MIN_ATR',1)*A,dist)), en=tick(ltpLive);
+  let lv=null, pl=null; if(J&&call!=='AVOID'){ pl=JCC.plans(J,call); const N=pl.N; lv={en:tick(N.en),sl:tick(N.sl),t1:tick(N.t1),t2:tick(N.t2),t3:tick(N.t3)}; }
+  if(!lv&&call!=='AVOID'&&A){ const dir=call==='BUY'?1:-1, dist=Math.abs(ltpLive-e21[L])+q('WL_RISK_EXTRA_ATR',0.25)*A, risk=Math.min(q('WL_SL_MAX_ATR',3)*A,Math.max(q('WL_SL_MIN_ATR',1)*A,dist)), en=tick(ltpLive);
     lv={en,sl:tick(en-dir*risk),t1:tick(en+dir*risk),t2:tick(en+dir*2*risk),t3:tick(en+dir*3*risk)}; }
-  return {ltp:ltpLive,chg:pc?(ltpLive/pc-1)*100:null,score:s,conv:Math.abs(s),call,lv,vr,mv,e9:e9[L],e21:e21[L],bull,cross,rsi:R14,src:B.src,dp:ltpLive<10?2:2};
+  const bd=J?JCC.badges(J,call==='SELL'?'SELL':'BUY',pl):[], rk=J?JCC.rank(Math.abs(s),J,pl,call):(call==='AVOID'?-100:Math.abs(s)*0.5);
+  return {ltp:ltpLive,chg:pc?(ltpLive/pc-1)*100:null,score:s,conv:Math.abs(s),call,lv,vr,mv,e9:e9[L],e21:e21[L],bull,cross,rsi:R14,src:B.src,dp:ltpLive<10?2:2,J,pl,bd,rk,flow:J?J.flow:null};
 }
 
 /* ---------- paint ---------- */
@@ -473,14 +476,15 @@ function rowHtml(w,r,i){ const k=key(w), ex=w.x==='BO'?'BSE':'NSE', del=`<button
    <td><div class="cv"><i><b style="width:${r.conv}%;background:${col}"></b></i><span class="${cc}" style="font-weight:800;min-width:26px">${r.conv}</span></div></td>
    ${fz?(()=>{ const fc=fz.d>0?'up':'dn'; return `<td>${fx(fz.en)}<div style="font-size:10px;white-space:nowrap">${CB.stHtml(fz,r.ltp)}${r.call==='AVOID'?' <span class="mu">· call faded, still tracked</span>':''}</div></td><td class="dn">${CB.slHtml(fz)}</td><td>${CB.tHtml(fz,0,fc)}</td><td>${CB.tHtml(fz,1,fc)}</td><td>${CB.tHtml(fz,2,fc)}${fz.t.length>3?'<div style="font-size:10.5px">'+fz.t.slice(3).map((v,j)=>'T'+(j+4)+' '+CB.tHtml(fz,j+3,fc)).join(' · ')+'</div>':''}</td>`; })()
    :`<td>${L.en?fx(L.en):'–'}</td><td class="dn">${L.sl?fx(L.sl):'–'}</td><td class="${cc}">${L.t1?fx(L.t1):'–'}</td><td class="${cc}">${L.t2?fx(L.t2):'–'}</td><td class="${cc}">${L.t3?fx(L.t3):'–'}</td>`}
-   <td>${vt}</td><td>${fx(r.e9)}</td><td>${fx(r.e21)}</td>
-   <td class="c"><span class="tag ${r.bull?'bull':'bear'}">${r.bull?'9 > 21 bull':'9 < 21 bear'}</span><span class="mu" style="font-size:10.5px">${xa}</span></td>
+   <td style="min-width:150px;white-space:normal" title="${r.bull?'EMA 9 > 21 bull':'EMA 9 < 21 bear'}${esc(xa)} · EMA 9 ${fx(r.e9)} · EMA 21 ${fx(r.e21)} · volume ${r.vr!=null?r.vr.toFixed(1)+'x':'–'}">${window.JCC?JCC.badgeHtml(r.bd):vt}</td>
+   <td style="font-size:11px;white-space:nowrap">${r.pl?[r.pl.P,r.pl.P===r.pl.A?r.pl.B:r.pl.A].map((p,j)=>`<div${j?' class="mu"':''} title="${esc(p.trig)}">${j?'':'▶ '}${p.k==='BREAKOUT'||p.k==='BREAKDOWN'?'A':'B'} ${fx(p.en)} · SL ${fx(p.sl)} · T ${fx(p.t1)}/${fx(p.t2)}</div>`).join('')+`<div class="dn">✖ ${esc(r.pl.cancelTxt)}</div>`:'<span class="mu">–</span>'}</td>
+   <td>${r.flow!=null?r.flow.toFixed(1):'–'}</td><td class="c"><b>${r.rk!=null?r.rk:'–'}</b></td>
    <td class="c">${del}</td></tr>`; }
 function paint(){ const tb=$('tb'); if(typeof critPaint==='function'&&!paint.inCrit){ paint.inCrit=1; try{ critPaint(); }catch(e){ }finally{ paint.inCrit=0; }   /* the buttons can never stop the table from drawing */ }
   if(!W.length){ tb.innerHTML='<tr><td colspan="16" class="empty">The watchlist is empty. Type a symbol above, choose the exchange and press <b>+ Add</b>.</td></tr>'; return; }
   const live=mkt().open;   /* market closed: nothing is trading, so rows never glide, prices never flash and the order stays put */
   const first={}; if(live) [...tb.rows].forEach(tr=>{ if(tr.dataset.k) first[tr.dataset.k]=tr.getBoundingClientRect().top; });
-  const byConv=(a,b)=>((b.r&&b.r.conv!=null)?b.r.conv:-1)-((a.r&&a.r.conv!=null)?a.r.conv:-1)||(a.w.s<b.w.s?-1:1);
+  const byConv=(a,b)=>((b.r&&b.r.rk!=null)?b.r.rk:-1e3)-((a.r&&a.r.rk!=null)?a.r.rk:-1e3)||((b.r&&b.r.conv!=null)?b.r.conv:-1)-((a.r&&a.r.conv!=null)?a.r.conv:-1)||(a.w.s<b.w.s?-1:1);   /* Trading Call Standard rank: conviction + money flow + closeness to entry */
   let order=W.filter(w=>!CF||(R[key(w)]&&R[key(w)].H&&R[key(w)].H[CF])).map(w=>({w,r:R[key(w)]}));
   if(live){ order.sort(byConv); paint.frz=null; }
   else { if(!paint.frz&&W.every(w=>R[key(w)])) { paint.frz={}; W.map(w=>({w,r:R[key(w)]})).sort(byConv).forEach((o,i)=>paint.frz[key(o.w)]=i); }
@@ -1330,7 +1334,7 @@ new MutationObserver(()=>chDecorate()).observe(document.body,{childList:true,sub
   window.addEventListener('beforeunload',e=>{ if(popped()){ e.preventDefault(); e.returnValue=''; } });
 })();
 </script>
-<script src="pf-core.js?v=167"></script>
+<script src="pf-core.js?v=168"></script>
 <script>
 /* ===== Profit-booking pop-up: client holdings (Portfolio page data, same browser) checked against the Watchlist parameters =====
    Holding in profit after holding interest AND
@@ -1507,6 +1511,6 @@ new MutationObserver(()=>chDecorate()).observe(document.body,{childList:true,sub
   document.addEventListener('visibilitychange',()=>{ if(!document.hidden) check(); });
 })();
 </script>
-<script src="signals.js?v=11"></script>
+<script src="call-std.js?v=1"></script><script src="signals.js?v=11"></script>
 <script src="appbar.js?v=10"></script>
 </body></html>

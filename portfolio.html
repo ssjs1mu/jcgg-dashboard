@@ -135,7 +135,7 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
  <details class="pan" id="rates"><summary>⚙ Brokerage, Charges &amp; Interest (Per Client)</summary><div class="in" id="ratesIn"></div></details>
  <div class="note">Uploads are kept in this browser and a copy (client codes only, no personal details) is saved to Google Drive by type and client code. Intraday = the part of a client's buys and sells in the same symbol on the same day that offsets; the rest is delivery. Net rate includes brokerage and all charges (buy: rate + charges, sell: rate − charges). Holding cost = interest on the net cost of each delivery lot from T+1 to today (open) or to the sale date (closed). Prices: live during market hours, last close otherwise.</div>
 </div>
-<script src="pf-core.js?v=167"></script>
+<script src="pf-core.js?v=168"></script>
 <script>
 'use strict';
 /* header index strip: shared appbar.js (fills #tk) */
@@ -238,7 +238,7 @@ function tkData(){ if(!TR) return null; const E=compute(), G={};
   const best=A.filter(a=>a.day>0).sort((a,b)=>b.day-a.day).slice(0,15), worst=A.filter(a=>a.day<0).sort((a,b)=>a.day-b.day).slice(0,15);
   const af=ALF(), al=A.map(a=>{ let w=null; if(a.ret!=null&&Math.abs(a.ret)<=3){ if(a.day>=0.3) w=['▲ lifting off cost','U']; else if(a.day<=-0.3) w=[a.p<a.ac?'▼ below cost':'▼ slipping to cost','D']; else w=['≈ at cost','N']; }
       const op=chOpen(a.F), cl=chClosed(a.F), ch=af==='open'?op:af==='closed'?cl:op.concat(cl), ww=af==='closed'?null:w;
-      return (ww||ch.length)?Object.assign({},a,{w:ww,ch}):null; }).filter(Boolean).sort((a,b)=>(b.ch.length?1:0)-(a.ch.length?1:0)||Math.abs(a.ret||99)-Math.abs(b.ret||99)).slice(0,20);
+      return (ww||ch.length)?Object.assign({},a,{w:ww,ch}):null; }).filter(Boolean).sort((a,b)=>(b.ch.length?1:0)-(a.ch.length?1:0)||((CALL[b.sym]&&CALL[b.sym].rk!=null?CALL[b.sym].rk:-1e3)-(CALL[a.sym]&&CALL[a.sym].rk!=null?CALL[a.sym].rk:-1e3))||Math.abs(a.ret||99)-Math.abs(b.ret||99)).slice(0,20);   /* live calls first, then by the Trading Call Standard rank (conviction + money flow + closeness to entry) */
   return {best,worst,al}; }
 const tkTag=(F,ch)=>{ const L=ch||chOpen(F); return L.length?L.slice(0,3).map(t=>`<i class="tg ${t[2]&&t[2]!=='open'?'X':t[1]}" title="${t[2]==='sl'?'closed - stop-loss hit':t[2]==='t2'?'closed - target 2 done':'open'}">${esc(t[0])}${t[2]==='sl'?' · 🛑 SL hit':t[2]==='t2'?' · 🎯 T2 done':''}</i>`).join(''):''; };
 function tkItem(a,mode){ const d=`<b class="${a.day>=0?'up':'dn'}">${a.day>=0?'▲':'▼'}${Math.abs(a.day).toFixed(2)}%</b>`, rt=a.ret!=null?`<small class="${a.ret>=0?'up':'dn'}">P&amp;L ${a.ret>=0?'+':''}${a.ret.toFixed(1)}%</small>`:'';
@@ -268,6 +268,9 @@ function tkOpen(sym){ const E=compute(), inC=x=>(CL==='ALL'||x.c===CL); swPop(E,
   const box=document.createElement('div'); box.className='tkcall';
   box.innerHTML=`<div class="t">⚡ Live Calls &amp; Triggers <small class="mu">LTP ${p?fx(p):'–'}${q&&q.pc?' · '+pc((q.p/q.pc-1)*100)+' today':''} · same rules as the Watchlist</small></div><div style="margin:3px 0 6px">${chipsH}</div>`+
     (R.length?`<div class="sx"><table class="x"><thead><tr><th class="l">Source</th><th class="l">Side</th><th>Entry</th><th>SL</th><th>T1</th><th>T2</th><th class="l">Why</th><th class="l">Now</th></tr></thead><tbody>${R.map(r=>`<tr><td class="l"><b>${r[0]}</b></td><td class="l"><b class="${/BUY|UP/.test(r[1])?'up':/SELL|DOWN/.test(r[1])?'dn':'mu'}">${esc(r[1])}</b></td><td>${fx(r[2])}</td><td class="dn">${r[3]!=null?fx(r[3]):'–'}</td><td class="up">${r[4]!=null?fx(r[4]):'–'}</td><td class="up">${r[5]!=null?fx(r[5]):'–'}</td><td class="l" style="white-space:normal;max-width:260px;font-size:11px">${esc(r[6])}</td><td class="l">${r[7]}</td></tr>`).join('')}</tbody></table></div>`:'<div class="mu" style="font-size:12px">No live call on this stock right now.</div>');
+  if(dc&&dc.J&&window.JCC){ const sd=document.createElement('div'); sd.style.margin='6px 0';   /* Trading Call Standard: badges, plan A / B, cancel level, flow, rank */
+    sd.innerHTML='<div class="t" style="font-weight:900;margin-bottom:3px">📐 Trading Call Standard <small class="mu">badges · plan A breakout / B dip · cancel level · money flow</small></div>'+JCC.table([{sym,call:dc.call,conv:dc.conv,ltp:p,chg:q&&q.pc?(q.p/q.pc-1)*100:null,j:{S:dc.J,pl:dc.pl,badges:dc.bd,rank:dc.rk}}]);
+    box.appendChild(sd); }
   pb.insertBefore(box,pb.firstChild); }
 heatLoad(); setInterval(()=>{ if(!document.hidden){ heatLoad(); tkPaint(); } },60000);
 /* daily closes for RSI-14 (Wilder); during the session the live price stands in for today's close */
@@ -294,7 +297,7 @@ function callCell(sym){ const c=CALL[sym], T=wlTrig(sym); if(!c&&!T.length) retu
   const tr=T.map(g=>`<span class="chip ${g.dir==='U'?'pf':'ls'}" title="${esc(g.why)} fired at ${fx(g.px)} and is still holding - from the Watchlist triggers">${g.dir==='U'?'▲':'▼'} ${esc(g.why.split(' · ')[0])}</span>`).join('');
   if(!c) return '<td class="l">'+tr+'</td>';
   const k=c.call, lv=c.lv, act=k==='BUY'?'Add / re-enter':k==='SELL'?'Book profit / exit':'No fresh trade - hold', cl=k==='BUY'?'up':k==='SELL'?'dn':'mu';
-  return `<td class="l" title="Watchlist daily call: ${esc(act)} · score ${c.score} · RSI ${c.rsi!=null?c.rsi.toFixed(0):'–'}${lv?' · entry '+fx(lv.en)+' · stop-loss '+fx(lv.sl)+' · T1 '+fx(lv.t1)+' · T2 '+fx(lv.t2)+' · T3 '+fx(lv.t3):''}"><b class="${cl}">${k}</b> <span class="mu">${c.score>0?'+':''}${c.score}</span>${lv?`<div class="mu" style="font-size:10px;white-space:nowrap">E ${fx(lv.en)} · SL ${fx(lv.sl)} · T1 ${fx(lv.t1)} · T2 ${fx(lv.t2)}</div>`:''}${tr?'<div>'+tr+'</div>':''}</td>`; }
+  return `<td class="l" title="Watchlist daily call: ${esc(act)} · score ${c.score} · RSI ${c.rsi!=null?c.rsi.toFixed(0):'–'}${lv?' · entry '+fx(lv.en)+' · stop-loss '+fx(lv.sl)+' · T1 '+fx(lv.t1)+' · T2 '+fx(lv.t2)+' · T3 '+fx(lv.t3):''}"><b class="${cl}">${k}</b> <span class="mu">${c.score>0?'+':''}${c.score}</span>${lv?`<div class="mu" style="font-size:10px;white-space:nowrap">E ${fx(lv.en)} · SL ${fx(lv.sl)} · T1 ${fx(lv.t1)} · T2 ${fx(lv.t2)}</div>`:''}${c.bd&&c.bd.length&&window.JCC?'<div style="white-space:normal;max-width:220px">'+JCC.badgeHtml(c.bd)+'</div>':''}${tr?'<div>'+tr+'</div>':''}</td>`; }
 const chips=a=>a.map(x=>`<span class="chip ${x.c}${x.b?' b'+x.b:''}">${esc(x.t)}</span>`).join('');
 const mktOpen=()=>{ const n=ist(), d=n.getUTCDay(), m=n.getUTCHours()*60+n.getUTCMinutes(); return d>0&&d<6&&m>=555&&m<=930; };
 
@@ -1294,6 +1297,6 @@ $('mf').onchange=()=>{ MF=$('mf').value; LS.set('jc_pf_mf',MF); render(); };
 (async()=>{ try{ [ISM,CA0]=await Promise.all([PF.isinMap().catch(()=>ISM),PF.corpActs()]); await loadTrades(); render(); await prices(); history(); clSoon(); }catch(e){ $('body').innerHTML='<div class="warn">Could not load trades: '+esc(e.message)+'</div>'; } })();
 setInterval(()=>{ if(mktOpen()&&!document.hidden) prices(); },30000);
 </script>
-<script src="signals.js?v=11"></script>
+<script src="call-std.js?v=1"></script><script src="signals.js?v=11"></script>
 <script src="appbar.js?v=10"></script>
 </body></html>

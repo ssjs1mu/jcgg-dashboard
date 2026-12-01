@@ -17,6 +17,7 @@ Usage: OLD=/tmp/old.json OUT=/tmp/plans.json python pipeline/next_day.py
 """
 import concurrent.futures as cf, datetime as dt, json, os, urllib.parse, urllib.request
 import hn_tracker as H
+import call_std as CS   # Trading Call Standard (mirror of call-std.js)
 
 IST = H.IST
 UA = H.UA
@@ -119,7 +120,7 @@ def main():
             if rs is not None and (55 <= rs <= 75 if d > 0 else 25 <= rs <= 45): pts.append(1); why.append('RSI %.0f' % rs)
             if (sy in BF and d > 0) or (sy in BS and d < 0): pts.append(1.5); why.append('Big Fish today' if d > 0 else 'Tail Fish today')
             if d > 0 and H.eq2(o, l) and p > pc: pts.append(1); why.append('Open = Low')
-            if d < 0 and H.eq2(o, h) and p < pc: pts.append(1); why.append('Open = High')
+            # Open = High is judged with the daily bars below (TOP after a rally = sell, BASE after a pullback = no short)
             fl_ = [x for x in sector_flow.get(sy, []) if x[1] == d]
             if fl_: pts.append(1.5); why.append('%s money %s (%+.1f%%)' % (fl_[0][0], 'flowing in' if d > 0 else 'leaving', fl_[0][2]))
             if (sy, d) in imc: pts.append(1); why.append(' + '.join(H.KIND[k] for k in imc[(sy, d)]))
@@ -142,6 +143,14 @@ def main():
         o_, h_, l_, p_ = B[-1][1], B[-1][2], B[-1][3], B[-1][4]; d = c['d']
         trend = (p_ > e9[-1] > e21[-1]) if d > 0 else (p_ < e9[-1] < e21[-1])
         sc_ = c['sc'] + (1.5 if trend else -1)
+        S = CS.study(B); sp = CS.points(S) * d          # structure points for this side (+ = with the call)
+        sc_ += sp / 8.0
+        if S and S['oh'] and S['oh']['ago'] <= 1:
+            if d < 0 and S['oh']['ctx'] == 'top': c['why'].append('Open = High at the top')
+            if d < 0 and S['oh']['ctx'] == 'base': sc_ -= 1.5; c['why'].append('Open = High at a base - no short')
+        if S and S['hh'] >= 2 and d > 0: c['why'].append('HH-HL x%d' % S['hh'])
+        if S and S['ll'] >= 2 and d < 0: c['why'].append('LH-LL x%d' % S['ll'])
+        if S and S['weak']: c['why'].append('low-volume %s' % ('rise' if S['up'] >= 2 else 'fall'))
         if trend: c['why'].append('EMA 9 %s EMA 21, close %s EMA 9' % ('>' if d > 0 else '<', 'above' if d > 0 else 'below'))
         if not a or sc_ < 5:
             continue
@@ -155,12 +164,16 @@ def main():
         mh, ml, wh, wl = (c['r'] + [None] * 15)[10:14]
         lv = sorted(x for x in (mh, wh) if x and x > en + 2.2 * R) if d > 0 else sorted((x for x in (ml, wl) if x and x < en - 2.2 * R), reverse=True)
         t3 = lv[0] if lv and abs(lv[0] - en) <= 4 * R else en + d * 3 * R
+        T = CS.snap_targets(S, d, en, R) if S else [en + d * R, en + d * 2 * R]
+        exe = abs(en / p_ - 1) * 100; conv = min(100.0, max(0.0, sc_ / 12 * 100))
         calls.append({'s': c['s'], 'side': 'BUY' if d > 0 else 'SELL', 'd': d, 'score': round(sc_, 1), 'why': c['why'],
                       'close': round(p_, 2), 'dh': round(h_, 2), 'dl': round(l_, 2), 'chg': round((p_ / B[-2][4] - 1) * 100, 2),
-                      'entry': round(en, 2), 'stop': round(st, 2), 't1': round(en + d * R, 2), 't2': round(en + d * 2 * R, 2), 't3': round(t3, 2),
+                      'entry': round(en, 2), 'stop': round(st, 2), 't1': round(T[0], 2), 't2': round(T[1], 2), 't3': round(t3, 2),
+                      'plan': 'BREAKOUT' if d > 0 else 'BREAKDOWN', 'cancel': round(S['S1'] if d > 0 else S['R1'], 2) if S else None,
+                      'badges': CS.badges(S, d), 'flow': round(S['flow'], 1) if S and S['flow'] is not None else None, 'rank': CS.rank(conv, S, exe),
                       'risk': round(risk, 2), 'atr': round(a, 2), 'rsi': round(rs, 1) if rs else None, 'e9': round(e9[-1], 2), 'e21': round(e21[-1], 2),
                       'sector': (sector_flow.get(c['s']) or [('', 0, 0)])[0][0]})
-    calls.sort(key=lambda x: -x['score'])
+    calls.sort(key=lambda x: (-x['rank'], -x['score']))   # Trading Call Standard: conviction + money flow + closeness to entry
     longs = [x for x in calls if x['d'] > 0][:12]; shorts = [x for x in calls if x['d'] < 0][:6]
     plan = {'for': nd.isoformat(), 'from': today, 'made': now.isoformat(timespec='seconds'), 'calls': longs + shorts,
             'rules': {'valid_from': '09:15', 'valid_to': '14:00', 'gap_skip_pct': 1.5, 'exit_by': '15:15'}}

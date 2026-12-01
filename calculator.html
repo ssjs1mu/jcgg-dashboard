@@ -374,6 +374,10 @@ function swingPlans(A,cmp,MJ,P){
   if(lvl){ const ent=lvl*1.002, p=JCR.plan(s,ent); out.push(mk({k:'str',lab:'🔵 Buy on strength — close above '+fx(lvl),lo:ent,hi:ent,stop:p.stop,why:p.why,size:'Needs 1.3x volume on the day',inr:false})); }
   const t=A.trig&&A.trig[0]; if(t&&t.p.entry<=cmp*1.10&&!out.some(o=>o.k==='str'&&Math.abs(o.hi/t.p.entry-1)<0.015)) out.push(mk({k:'pos',lab:'⚪ Positional — '+t.label.toLowerCase(),lo:t.p.entry,hi:t.p.entry,stop:t.p.stop,why:t.p.why,size:'Needs 1.3x volume',inr:false}));
   return out; }
+/* 📐 Trading Call Standard (call-std.js): the same badges, plan A breakout / B dip, cancel level, flow and rank as the Watchlist and Portfolio */
+function stdCall(cmp,E){ if(!window.JCC||!S.bars) return ''; try{ const J=JCC.study(S.bars,cmp); if(!J) return ''; const pt=JCC.points(J), side=pt<=-15&&E.verdict!=='RIGHT'?'SELL':'BUY', conv=Math.round(E.pass/Math.max(1,E.total)*100), pl=JCC.plans(J,side);
+  return '<div style="margin-top:8px"><b style="font:900 12.5px Inter,system-ui,sans-serif;color:var(--navy)">📐 Trading Call Standard</b> <span class="mu" style="font-size:11px">badges · plan A breakout / B dip · ✖ cancel level · money flow · same format on every page</span>'+
+    JCC.table([{sym:S.sym,call:side,conv,ltp:cmp,j:{S:J,pl,badges:JCC.badges(J,side,pl),rank:JCC.rank(conv,J,pl,side)}}])+'</div>'; }catch(e){ return ''; } }
 function advisory(cmp,lv,op,MJ,P){
   let A; try{ A=JCR.advisory(S.bars,cmp,todayS(),mktOpen()?null:lv,op); }catch(e){ A=null; } if(!A) return '<div class="adv"><div class="ah"><b class="t">🛡 Advisory</b><small>needs at least 60 sessions of history</small></div></div>';
   const E=A.E, s=A.S, K=E.verdict==='RIGHT'?'OK':E.verdict==='RISKY'?'WAIT':'AVOID', pl=swingPlans(A,cmp,MJ,P); S.rep={A,pl,K};
@@ -384,7 +388,7 @@ function advisory(cmp,lv,op,MJ,P){
   const rec=pl.length?`<div class="sx"><table class="x"><thead><tr><th>Setup</th><th style="text-align:right">Buy at / range</th><th style="text-align:right">Stop (closing basis)</th><th style="text-align:right">Exit T1</th><th style="text-align:right">Exit T2</th><th style="text-align:right">Duration</th><th style="text-align:right">Risk</th><th>Size</th></tr></thead><tbody>${pl.map(p=>`<tr${p.inr?' style="background:#eef8f2"':''}><td style="white-space:normal;min-width:210px;font:800 12px Inter,system-ui,Segoe UI,Arial,sans-serif">${esc(p.lab)}${p.inr?' <span class="ok">· IN RANGE NOW</span>':''}</td><td class="n"><b>${p.lo===p.hi?fx(p.hi):fx(p.lo)+' – '+fx(p.hi)}</b></td><td class="n dn"><b>${fx(p.stop)}</b>${sub(esc(p.why))}</td><td class="n up"><b>${fx(p.t1)}</b>${sub('+'+((p.t1/p.hi-1)*100).toFixed(1)+'%')}</td><td class="n up"><b>${fx(p.t2)}</b>${sub('+'+((p.t2/p.hi-1)*100).toFixed(1)+'%')}</td><td class="n">T1 ${ses(p.s1)}<br>T2 ${ses(p.s2)}</td><td class="n">${fx(p.R)} (${p.rp.toFixed(1)}%)</td><td style="white-space:normal;font:600 11.5px Inter,system-ui,Segoe UI,Arial,sans-serif">${esc(p.size)}</td></tr>`).join('')}</tbody></table></div>`:`<div class="tip">No clean level near the price — re-check after the next close.</div>`;
   const rows=E.rows.map(r=>`<tr><td>${esc(r.name)}${r.crit?' <span class="no" title="critical rule">●</span>':''}</td><td class="c ${r.ok===true?'okc':r.ok===false?'noc':''}">${r.ok===true?'<span class="ok">✔</span>':r.ok===false?'<span class="no">✖</span>':'<span class="na">–</span>'}</td><td>${esc(r.val)}</td><td style="white-space:normal;min-width:210px;font:700 11.5px Inter,system-ui,Segoe UI,Arial,sans-serif">${r.ok===false?esc(r.need||r.fix):''}</td></tr>`).join('');
   return `<div class="adv"><div class="ah"><b class="t">🛡 ${esc(S.sym)} · recommendation</b><span class="vd2 ${K}">${esc(head)}</span><small>CMP ${fx(cmp)} · ${esc(stamp)} IST · ${E.pass}/${E.total} trend rules passed</small> ${bandSel()}</div>
-   <div style="padding:8px 10px">${rec}
+   <div style="padding:8px 10px">${rec}${stdCall(cmp,E)}
    <div class="tip" style="margin-top:8px;background:#f3f5f9;border-color:#dfe4ec;color:#3c4759">Support and resistance come from the major zones (Fibonacci retracement, Classic / Camarilla / CPR pivots, DMAs). Duration = rough sessions from the stock's daily range (ATR ${s.atr?fx(s.atr):'–'}) and its ${priceBand()}% daily price band, not a promise. Size = (1% of client capital) ÷ risk per share, same quantity for every client. Book ⅓ at T1, ⅓ at T2, trail the rest under the 20-DMA ${fx(s.e20)}; exit only on a <b>closing</b> basis below the stop. If stopped out, re-buy only on a close above ${fx(s.hi20)} with 1.3x volume or a retest of ${fx(s.lo20)} with momentum turning up.</div>
    <details style="margin-top:8px"><summary style="cursor:pointer;font:800 12px Inter,system-ui,Segoe UI,Arial,sans-serif;color:var(--navy)">▸ Why — the 11 entry rules (${E.pass}/${E.total} passed)</summary><div class="sx" style="margin-top:6px"><table class="x"><thead><tr><th>Entry rule (must be true to buy)</th><th></th><th>Reading now (with price levels)</th><th>To pass — price / level needed</th></tr></thead><tbody>${rows}</tbody></table></div></details></div></div>`; }
 
@@ -596,6 +600,6 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&CW.on) cwClose(); 
   try{ S.tf=localStorage.getItem('jc_pv_tf')||'D'; }catch(e){}
   if(h){ const [s,ex]=h.split(':'); $('sym').value=s; $('ex').value=ex==='BO'?'BO':'NS'; go(); } })();
 </script>
-<script src="signals.js?v=11"></script>
+<script src="call-std.js?v=1"></script><script src="signals.js?v=11"></script>
 <script src="appbar.js?v=10"></script>
 </body></html>
