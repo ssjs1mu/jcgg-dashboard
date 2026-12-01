@@ -26,10 +26,16 @@ th[data-tip]:hover::after{top:110%;bottom:auto}
 .chb{border:1px solid #CFC9A3;background:#fff;border-radius:6px;padding:2px 7px;cursor:pointer;font-size:14px}.chb.on{background:#3f3c00;color:#fff}
 tr.chr td{background:#FBFAF3!important;padding:8px;text-align:left}tr.chr td>div{position:sticky;left:0;width:min(1500px,calc(100vw - 50px))}
 .blink{animation:bl .9s ease-in-out 2}@keyframes bl{50%{background:#FFE58A}}
+td .ic{animation:pulse 4s ease-in-out infinite}td .ic:nth-child(3n+2){animation-delay:1.3s}td .ic:nth-child(3n){animation-delay:2.6s}
+@keyframes pulse{0%,78%,100%{transform:scale(1);box-shadow:0 1px 2px rgba(0,0,0,.25);filter:none}86%{transform:scale(1.28);box-shadow:0 0 0 4px rgba(255,214,0,.55),0 0 12px rgba(255,214,0,.9);filter:brightness(1.25)}}
+.tr{display:block;margin-top:2px;font:900 20px/1 Inter;animation:tb 1s steps(2,start) infinite}.tr.u{color:#0F9A72}.tr.d{color:#C0345F}.tr.f{color:#9aa0a6;animation:none;font-size:15px}@keyframes tb{to{visibility:hidden}}
+.cb{border:1px solid #CFC9A3;background:#fff;border-radius:6px;padding:0 5px;cursor:pointer;font-size:13px;margin-left:4px;vertical-align:middle}.cb:hover{background:#3f3c00}
+.pop{position:fixed;z-index:9000;top:70px;left:50%;transform:translateX(-50%);width:min(1100px,94vw);height:min(620px,84vh);min-width:420px;min-height:300px;resize:both;overflow:hidden;background:#fff;border:2px solid #3f3c00;border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.45);display:flex;flex-direction:column}
+.pop .ph{display:flex;align-items:center;gap:8px;padding:5px 10px;background:#3f3c00;color:#fff;cursor:move;font:900 13px Inter;user-select:none}.pop .ph button{margin-left:auto;border:0;background:#C0345F;color:#fff;border-radius:6px;padding:2px 9px;font:900 12px Inter;cursor:pointer}
+.pop .pc{flex:1;min-height:0;padding:6px}.pop .jch{height:100%;display:flex;flex-direction:column}.pop .jch .box{flex:1;height:auto;min-height:160px}.pop .rz{font:600 10px Inter;color:#E8C96A}
 </style></head><body>
 <div class="hd"><h1>Joshi's Corner</h1><h2>📋 Call Board <span style="color:#E8C96A">· SAMPLE for approval</span></h2><a href="watchlist.html">← Watchlist</a><span class="st" id="st">loading…</span></div>
 <div class="wrap">
- <div class="note">Every call is <b>🔒 frozen</b> when it appears (entry, SL, targets never change) and tracked with the live price every 10 s. <b>Trail SL</b> moves up as targets are hit (Tg1 → entry, Tg2 → Tg1 …) and follows the price by 1.5 ATR, so a stock that keeps running is held to Tg5 for the maximum gain. Under every price: the nearest level (Pivot, R1-R3, S1-S3, 20 / 60-day high-low). Three kinds of call: <span class="ty SW">SWING</span> daily trend · <span class="ty RV">REVERSAL</span> trend turning · <span class="ty ID">INTRADAY</span> 15-minute bars, today only. Hover any heading or icon for its meaning · tap 📈 for the chart.</div>
  <div class="leg" id="leg"></div>
  <div class="bar2"><div class="sum" id="sum"></div><span class="flt" id="flt"></span><span class="flt"><button id="t345" class="on" title="Show / hide targets 3, 4 and 5">Tg3-Tg5</button></span></div>
  <div class="tb"><table><thead><tr>
@@ -40,7 +46,8 @@ tr.chr td{background:#FBFAF3!important;padding:8px;text-align:left}tr.chr td>div
   <th data-tip="Waiting (entry not reached) · Active · Tg n Hit · Trail Exit (closed at the trailing SL with profit) · SL Hit">Triggered</th>
   <th data-tip="Live chance of reaching the next target and Tg5 before the trailing SL, from the current price, tilted by the call's strength">% Probability</th>
   <th data-tip="STRENGTH 0-100 (sort order): half from conviction (how many trend, momentum, volume and structure checks agree), up to 30 for money-flow speed (volume x day range %), up to 20 for how close the price is to the entry. Higher = stronger and faster to act.">Strength</th>
-  <th>Indicators</th><th>Chart</th></tr></thead><tbody id="tb"><tr><td colspan="19" class="c mu">loading price history…</td></tr></tbody></table></div>
+  <th>Indicators</th></tr></thead><tbody id="tb"><tr><td colspan="18" class="c mu">loading price history…</td></tr></tbody></table></div>
+ <div class="note" style="margin-top:8px">Every call is <b>🔒 frozen</b> when it appears (entry, SL, targets never change) and tracked with the live price every 10 s. <b>Trail SL</b> moves up as targets are hit (Tg1 → entry, Tg2 → Tg1 …) and follows the price by 1.5 ATR, so a stock that keeps running is held to Tg5 for the maximum gain. Under every price: the nearest level (Pivot, R1-R3, S1-S3, 20 / 60-day high-low). Three kinds of call: <span class="ty SW">SWING</span> daily trend · <span class="ty RV">REVERSAL</span> trend turning · <span class="ty ID">INTRADAY</span> 15-minute bars, today only. Hover any heading or icon for its meaning · tap 📈 beside a symbol for its chart (pop-up: move and resize it) · ▲ / ▼ under the call = the instant trend.</div>
 </div>
 <script src="jc-params.js?v=1"></script><script src="pf-core.js?v=168"></script><script src="call-std.js?v=1"></script><script src="jc-chart.js?v=2"></script>
 <script>
@@ -128,8 +135,8 @@ let FLT='ALL'; const TYN={ALL:'All',SW:'Swing',RV:'Reversal',ID:'Intraday',OPEN:
 $('flt').innerHTML=Object.keys(TYN).map(k=>`<button data-f="${k}" class="${k===FLT?'on':''}">${TYN[k]}</button>`).join('');
 $('flt').onclick=e=>{ const b=e.target.closest('[data-f]'); if(!b) return; FLT=b.dataset.f; $('flt').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); paint(); };
 $('t345').onclick=()=>{ document.body.classList.toggle('no345'); $('t345').classList.toggle('on'); };
-const OPEN={}, CHN={}, STL={W:['Waiting','W','entry not reached yet'],A:['Active','A','entry done - running'],SL:['SL Hit','SL','first stop-loss hit - closed'],TR:['Trail Exit','TR','closed at the trailing SL - profit kept'],EOD:['Squared Off','TR','intraday call closed at 15:15'],T5:['Tg5 Hit','T','all targets done']};
-function paint(){ Object.keys(OPEN).forEach(k=>{ const el=$('ch_'+k); if(el&&el.firstChild) CHN[k]=el.firstChild; });
+const STL={W:['Waiting','W','entry not reached yet'],A:['Active','A','entry done - running'],SL:['SL Hit','SL','first stop-loss hit - closed'],TR:['Trail Exit','TR','closed at the trailing SL - profit kept'],EOD:['Squared Off','TR','intraday call closed at 15:15'],T5:['Tg5 Hit','T','all targets done']};
+function paint(){
   const ALL=Object.values(book()).filter(c=>W.includes(c.sym)); let rows=ALL.slice(); const noCall=W.filter(s=>!ALL.some(c=>c.sym===s&&!c.closed)&&SIG[s]);
   if(FLT==='OPEN') rows=rows.filter(c=>!c.closed); else if(FLT!=='ALL') rows=rows.filter(c=>c.ty===FLT);
   const ord=c=>c.closed?2:c.st==='W'?1:0; rows.sort((a,b)=>ord(a)-ord(b)||(b.str||0)-(a.str||0));
@@ -138,8 +145,8 @@ function paint(){ Object.keys(OPEN).forEach(k=>{ const el=$('ch_'+k); if(el&&el.
   const H=rows.map((c,i)=>{ const s=c.sym, p=LTP[s], d=c.side==='BUY'?1:-1, R=Math.abs(c.en-c.sl0), I=iconsOf(c.bd), nx=[0,1,2,3,4].find(j=>!c.hit['T'+(j+1)]), done=c.closed, st=STL[c.st]||['Tg'+c.st.slice(1)+' Hit','T','target reached, SL trailed'];
       const pl=c.st!=='W'?d*((done?c.exit:p)/c.en-1)*100:null, J=SIG[s]&&SIG[s].J, blast=!done&&c.hit.T1&&J&&(J.vrMax>=1.3||J.flow>=4);
       const tg=j=>`<td class="${j>1?'t345 ':''}${c.hit['T'+(j+1)]?'hit':''}" data-tip="Tg${j+1} = entry ${d>0?'+':'-'} ${j+1} x risk, moved to the nearest real level${c.hit['T'+(j+1)]?' · hit at '+c.hit['T'+(j+1)]:''}"><b class="up">${rs(c.t[j])}</b>${c.hit['T'+(j+1)]?' ✓':''}${near(s,c.t[j])}</td>`;
-      return `<tr class="row${done?' cl':''}" data-k="${c.key}"><td>${i+1}</td><td class="c"><span class="ty ${c.ty}">${{SW:'SWING',RV:'REVERSAL',ID:'INTRADAY'}[c.ty]}</span></td><td class="c"><span class="cal ${d>0?'B':'S'}">${c.side}</span></td>
-        <td class="l"><span class="sym">${s}</span><span class="sm">🔒 ${c.day.slice(8)}-${c.day.slice(5,7)} ${c.at}</span></td>
+      return `<tr class="row${done?' cl':''}" data-k="${c.key}"><td>${i+1}</td><td class="c"><span class="ty ${c.ty}">${{SW:'SWING',RV:'REVERSAL',ID:'INTRADAY'}[c.ty]}</span></td><td class="c"><span class="cal ${d>0?'B':'S'}">${c.side}</span>${trend(s)}</td>
+        <td class="l"><span class="sym">${s}</span><button class="cb" data-ch="${c.key}" title="Open the chart of ${s} (${c.ty}) - all indicators and this call's levels; drag the title bar to move, drag the corner to resize">📈</button><span class="sm">🔒 ${c.day.slice(8)}-${c.day.slice(5,7)} ${c.at}</span></td>
         <td><b>${rs(done?c.exit:p)}</b>${pl!=null?`<span class="sm ${pl>=0?'up':'dn'}">${pl>=0?'+':''}${pl.toFixed(2)}%</span>`:''}${near(s,p)}</td>
         <td class="c">${rs(R)} : ${rs(Math.abs(c.t[1]-c.en))}<span class="sm">1 : ${(Math.abs(c.t[1]-c.en)/R).toFixed(1)}</span></td>
         <td><b>${rs(c.en)}</b>${near(s,c.en)}</td><td class="dn ${c.st==='SL'?'hitS':''}">${rs(c.sl0)}${near(s,c.sl0)}</td>
@@ -148,13 +155,21 @@ function paint(){ Object.keys(OPEN).forEach(k=>{ const el=$('ch_'+k); if(el&&el.
         <td class="c"><span class="trg ${st[1]}" title="${st[2]}">${st[0]}</span>${c.hit.A?'<span class="sm">in '+c.hit.A+(c.hit.X?' · out '+c.hit.X:'')+'</span>':''}</td>
         <td class="l">${nx!=null&&!done?pbar(prob(c,p,nx),'Tg'+(nx+1))+pbar(prob(c,p,4),'Tg5'):'<span class="mu">closed</span>'}</td>
         <td class="c"><b>${c.str!=null?Math.round(c.str):'–'}</b><span class="sm">conv ${c.conv}</span></td>
-        <td class="l" style="min-width:150px;white-space:normal">${ic(c.ty)}${blast?ic('BL'):''}${ic('FZ','frozen '+c.at)}${I.map(x=>ic(x.k,x.t)).join('')}</td>
-        <td class="c"><button class="chb${OPEN[c.key]?' on':''}" data-ch="${c.key}" title="Chart: all indicators and this call's levels">📈</button></td></tr>`+(OPEN[c.key]?`<tr class="chr"><td colspan="19"><div id="ch_${c.key}"></div></td></tr>`:''); }).join('');
-  $('tb').innerHTML=(H||'<tr><td colspan="19" class="c mu">No calls.</td></tr>')+(FLT==='ALL'&&noCall.length?`<tr><td colspan="19" class="l mu">No fresh call now: ${noCall.map(s=>`<b>${s}</b> ${rs(LTP[s])}`).join(' · ')}</td></tr>`:'');
-  document.querySelectorAll('[data-ch]').forEach(bt=>bt.onclick=()=>{ const k=bt.dataset.ch; OPEN[k]=!OPEN[k]; if(!OPEN[k]) delete CHN[k]; paint(); });
-  Object.keys(OPEN).filter(k=>OPEN[k]).forEach(k=>{ const el=$('ch_'+k); if(!el) return; if(CHN[k]){ el.appendChild(CHN[k]); return; } const c=book()[k]; if(!c) return; const s=c.sym;
-    JCChart.mount(el,{sym:s+' · '+c.ty,tf:c.ty==='ID'?'15':'D',call:{side:c.side,en:c.en,sl:c.tsl,sl0:c.sl0,t:c.t},load:async tf=>tf==='D'?DAY[s].slice(-180):tf==='60'?agg(await yahoo(s,'1mo','15m'),4):(M15[s]&&M15[s].length?M15[s]:await yahoo(s,'5d','15m'))}); });
+        <td class="l" style="min-width:150px;white-space:normal">${ic(c.ty)}${blast?ic('BL'):''}${ic('FZ','frozen '+c.at)}${I.map(x=>ic(x.k,x.t)).join('')}</td></tr>`; }).join('');
+  $('tb').innerHTML=(H||'<tr><td colspan="18" class="c mu">No calls.</td></tr>')+(FLT==='ALL'&&noCall.length?`<tr><td colspan="18" class="l mu">No fresh call now: ${noCall.map(s=>`<b>${s}</b> ${rs(LTP[s])}`).join(' · ')}</td></tr>`:'');
+  document.querySelectorAll('[data-ch]').forEach(bt=>bt.onclick=()=>chartPop(bt.dataset.ch));
   document.querySelectorAll('tr.row').forEach(tr=>{ const c=book()[tr.dataset.k]; if(c&&PREV[c.sym]!=null&&PREV[c.sym]!==LTP[c.sym]) tr.cells[4].classList.add('blink'); }); }
+/* instant trend under the call: last tick direction, else the last 15-minute bar, else today's change */
+function trend(s){ const p=LTP[s], q=PREV[s]; let d=0; if(p!=null&&q!=null&&p!==q) d=p>q?1:-1; else { const M=M15[s]; if(M&&M.length>1){ const a=M[M.length-1]; d=a.c>a.o?1:a.c<a.o?-1:0; } else { const B=DAY[s]; if(B&&B.length>1) d=Math.sign(B[B.length-1].c-B[B.length-2].c); } }
+  return d>0?'<span class="tr u" title="moving up right now">▲</span>':d<0?'<span class="tr d" title="moving down right now">▼</span>':'<span class="tr f" title="no change">▬</span>'; }
+/* chart in a pop-up window: drag the title bar to move it, drag the bottom-right corner to resize */
+let POP=null; function chartPop(k){ const c=book()[k]; if(!c) return; const s=c.sym; if(POP){ POP.ch&&POP.ch.destroy(); POP.el.remove(); }
+  const el=document.createElement('div'); el.className='pop'; el.innerHTML=`<div class="ph">📈 ${s} · ${{SW:'Swing',RV:'Reversal',ID:'Intraday'}[c.ty]} · ${c.side} 🔒 ${rs(c.en)} <span class="rz">drag here to move · corner to resize</span><button title="Close (Esc)">✕</button></div><div class="pc"></div>`;
+  document.body.appendChild(el); POP={el}; el.querySelector('button').onclick=()=>{ POP.ch&&POP.ch.destroy(); el.remove(); POP=null; };
+  const h=el.querySelector('.ph'); h.onmousedown=e=>{ if(e.target.tagName==='BUTTON') return; const r=el.getBoundingClientRect(), dx=e.clientX-r.left, dy=e.clientY-r.top; el.style.transform='none';
+    const mv=ev=>{ el.style.left=Math.max(0,ev.clientX-dx)+'px'; el.style.top=Math.max(0,ev.clientY-dy)+'px'; }, up=()=>{ removeEventListener('mousemove',mv); removeEventListener('mouseup',up); }; addEventListener('mousemove',mv); addEventListener('mouseup',up); };
+  JCChart.mount(el.querySelector('.pc'),{sym:s+' · '+c.ty,tf:c.ty==='ID'?'15':'D',call:{side:c.side,en:c.en,sl:c.tsl,sl0:c.sl0,t:c.t},load:async tf=>tf==='D'?DAY[s].slice(-180):tf==='60'?agg(await yahoo(s,'1mo','15m'),4):(M15[s]&&M15[s].length?M15[s]:await yahoo(s,'5d','15m'))}).then(x=>{ if(POP&&POP.el===el) POP.ch=x; }); }
+addEventListener('keydown',e=>{ if(e.key==='Escape'&&POP){ POP.ch&&POP.ch.destroy(); POP.el.remove(); POP=null; } });
 function agg(B,k){ const o=[]; B.forEach(b=>{ const x=o[o.length-1]; if(!x||x.n>=k||x.d!==b.d) o.push({t:b.t,d:b.d,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v,n:1}); else { x.h=Math.max(x.h,b.h); x.l=Math.min(x.l,b.l); x.c=b.c; x.v+=b.v; x.n++; } }); return o; }
 async function live(){ try{ const j=await J(BACKEND+'?action=liveq&symbols='+encodeURIComponent(W.map(s=>s+'.NS').join(',')),15000); if(j&&j.q) Object.keys(j.q).forEach(k=>{ const q=j.q[k], s=k.replace('.NS',''); if(q&&q[0]>0){ PREV[s]=LTP[s]; LTP[s]=q[0]; } }); }catch(e){} }
 function run(){ W.forEach(s=>{ const B=DAY[s]; if(!B) return; try{ SIG[s]=PF.wlSig(B,LTP[s]||null); }catch(e){ SIG[s]=null; }
