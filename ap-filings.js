@@ -108,7 +108,7 @@ function modal(title,body,btns){ const w=document.createElement('div'); w.classN
 
 /* ---------- vault editor ---------- */
 const FA=[['name','AP name (as registered)'],['pan','PAN'],['nseReg','NSE AP registration no.'],['nseDt','NSE registration date','date'],['bseReg','BSE AP registration no.'],['bseDt','BSE registration date','date'],['mcxReg','MCX AP registration no.'],['mcxDt','MCX registration date','date'],['addr','Address of AP office','ta'],['pic','Person-in-charge'],['phone','Contact no. of person-in-charge']];
-const FB=[['name','Broker (Trading Member) name'],['city','Broker city (for the undertaking)'],['addr','Broker address (audit report header)','ta'],['to','Compliance e-mail - To'],['cc','CC (optional, comma separated)']];
+const FB=[['name','Broker (Trading Member) name'],['city','Broker city (for the undertaking)'],['addr','Broker address (audit report header)','ta'],['to','1 · Compliance e-mail - To'],['cc','Compliance CC (optional, comma separated)'],['rm','2 · Relationship Manager e-mail'],['rmName','Relationship Manager name (optional)']];
 const GR={ctcl:{n:3,c:[['uid','User ID'],['seg','Segment'],['user','User name'],['loc','CTCL operating location address'],['res','Residential address'],['off','Office address'],['op','Actual CTCL operating person']]},
   bank:{n:5,c:[['bank','Bank name'],['br','Branch'],['ac','Account no.'],['rem','Remark']]},demat:{n:5,c:[['dp','DP name'],['dpid','DP ID'],['cid','Client ID'],['rem','Remark']]}};
 const nmMap=()=>{ const o={}; String((V&&V.names)||'').split(/\n/).forEach(l=>{ const i=l.indexOf('='); if(i>0){ const c=l.slice(0,i).trim().toUpperCase(); if(c) o[c]=l.slice(i+1).trim(); } }); return o; };
@@ -154,14 +154,14 @@ function tcMap(b){ const m={B_NAME:((V&&V.br)||{}).name||'',CNAME:nmMap()[b.c]||
 /* ---------- on-screen documents: pub (masked) | edit (every value is a field) ---------- */
 const MK='<span class="apMk">🔒 in vault</span>';
 let MODE='pub';
-const fv=(path,v,w)=>MODE==='edit'?'<input class="apIn" data-p="'+path+'" value="'+esc(v)+'"'+(w?' style="width:'+w+'"':'')+'>':MK;
-const fa=(path,v)=>MODE==='edit'?'<textarea class="apIn" data-p="'+path+'" rows="2">'+esc(v)+'</textarea>':MK;
+const fv=(path,v,w)=>MODE==='edit'?'<input class="apIn" data-p="'+path+'" value="'+esc(v)+'"'+(w?' style="width:'+w+'"':'')+'>':MODE==='show'?esc(v):MK;
+const fa=(path,v)=>MODE==='edit'?'<textarea class="apIn" data-p="'+path+'" rows="2">'+esc(v)+'</textarea>':MODE==='show'?esc(v).replace(/\n/g,'<br>'):MK;
 const fc=(path,v,w)=>MODE==='edit'?'<input class="apIn" data-p="'+path+'" value="'+esc(v)+'"'+(w?' style="width:'+w+'"':'')+'>':esc(v);   // not personal: shown in public too
 function build(k,mode,p){ MODE=mode; const A=(V&&V.ap)||{}, B=(V&&V.br)||{}, E=MODE==='edit';
   if(k==='audit') return '<p class="dc" style="font-weight:bold;font-size:13pt;margin:0">'+fv('v:br.name',B.name||'','60%')+' - AP AUDIT REPORT</p><p class="dc">'+fa('v:br.addr',B.addr||'')+'</p>'+
     '<table class="t"><tr><th style="width:40px">Sr. No.</th><th>PARTICULARS</th><th>REMARKS</th></tr>'+
     '<tr><td>1</td><td>AP Name / PAN NO.</td><td>'+fv('v:ap.name',A.name||'','55%')+' – '+fv('v:ap.pan',A.pan||'','35%')+'</td></tr>'+
-    '<tr><td>2.</td><td>AP Registration No. &amp; Date of Registration</td><td>'+['nse','bse','mcx'].map(x=>x.toUpperCase()+'- '+fv('v:ap.'+x+'Reg',A[x+'Reg']||'','45%')+' &nbsp; Date '+(E?'<input class="apIn" type="date" data-p="v:ap.'+x+'Dt" value="'+esc(A[x+'Dt']||'')+'">':MK)).join('<br>')+'</td></tr>'+
+    '<tr><td>2.</td><td>AP Registration No. &amp; Date of Registration</td><td>'+['nse','bse','mcx'].map(x=>x.toUpperCase()+'- '+fv('v:ap.'+x+'Reg',A[x+'Reg']||'','45%')+' &nbsp; Date '+(E?'<input class="apIn" type="date" data-p="v:ap.'+x+'Dt" value="'+esc(A[x+'Dt']||'')+'">':MODE==='show'?dmy(A[x+'Dt']||''):MK)).join('<br>')+'</td></tr>'+
     '<tr><td>3.</td><td>Address of Authorized Person</td><td>'+fa('v:ap.addr',A.addr||'')+'</td></tr><tr><td>4.</td><td>Name of Person-in-charge</td><td>'+fv('v:ap.pic',A.pic||'')+'</td></tr>'+
     '<tr><td>5.</td><td>Contact Number of Person- in- charge</td><td>'+fv('v:ap.phone',A.phone||'')+'</td></tr><tr><td>6.</td><td>Audit Period</td><td>'+fc('o:audit|'+p.e+'.period',perText(p),'100%')+'</td></tr></table>'+
     '<p>Following points are verified as part of audit supervision and we confirm that information provided is true to the best of our knowledge</p>'+
@@ -171,19 +171,19 @@ function build(k,mode,p){ MODE=mode; const A=(V&&V.ap)||{}, B=(V&&V.br)||{}, E=M
   if(k==='ctcl') return '<table class="t"><tr><th colspan="8" style="text-align:center">LIST OF CTCL (NSE/BSE/MCX)</th></tr><tr><th>Sr. No.</th><th>USER ID</th><th>Segment</th><th>USER NAME</th><th>CTCL operating Location Address</th><th>Residentional Address</th><th>Officer Address</th><th>Actual CTCL Operating Person</th></tr>'+
     rowsOf('ctcl').map((r,i)=>'<tr><td>'+(i+1)+'</td>'+['uid','seg','user','loc','res','off','op'].map(f=>'<td>'+fv('v:ctcl.'+i+'.'+f,r[f]||'','100%')+'</td>').join('')+'</tr>').join('')+'</table>';
   if(k==='und'){ const bn=fv('v:br.name',B.name||'','40%'), tb=(g,cols,h)=>'<table class="t"><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+rowsOf(g).map((r,i)=>'<tr>'+cols.map(c=>'<td>'+fv('v:'+g+'.'+i+'.'+c,r[c]||'','100%')+'</td>').join('')+'</tr>').join('')+'</table>';
-    return '<p class="dc" style="font-weight:bold;font-size:13pt">UNDERTAKING / DECLARATION</p><p>To,<br>'+bn+'<br>'+fv('v:br.city',B.city||'','30%')+'</p><p>Dear Sir,</p><p>I/ We hereby confirm following: -</p><ol>'+UND.map(t=>'<li>'+esc(t).replace(/\{B\}/g,MODE==='edit'?'<b>'+esc(B.name||'(broker name)')+'</b>':MK)+'</li>').join('')+'</ol>'+
+    return '<p class="dc" style="font-weight:bold;font-size:13pt">UNDERTAKING / DECLARATION</p><p>To,<br>'+bn+'<br>'+fv('v:br.city',B.city||'','30%')+'</p><p>Dear Sir,</p><p>I/ We hereby confirm following: -</p><ol>'+UND.map(t=>'<li>'+esc(t).replace(/\{B\}/g,MODE==='edit'?'<b>'+esc(B.name||'(broker name)')+'</b>':MODE==='show'?esc(B.name||''):MK)+'</li>').join('')+'</ol>'+
       '<p><b>Bank Accounts</b></p>'+tb('bank',['bank','br','ac','rem'],['Bank Name','Branch','Account No.','Remark'])+'<p><b>Demat Accounts</b></p>'+tb('demat',['dp','dpid','cid','rem'],['DP Name','DP ID','Client ID','Remark'])+
       '<p><br>Yours sincerely,</p><p>Signature/s: ________________________________</p><p>Name/s: _________'+fv('v:ap.name',A.name||'','40%')+'_______</p><p>(Name &amp; Signature of authorized person)<br>To be signed with Rubber Stamp in case of Proprietorship, Partnership, Corporate.</p>'; }
   if(k==='tc'){ const BL=blocksOf(p); if(!BL.length) return '<p class="apNote">No client orders in the portfolio trades for '+esc(p.lab)+'.</p>';
-    const list=E?BL:BL.slice(0,2), NM=nmMap(), T='o:tc|'+p.e+'.blocks.';
+    const list=MODE==='pub'?BL.slice(0,2):BL, NM=nmMap(), T='o:tc|'+p.e+'.blocks.';
     return (E?'<div class="apNote">'+BL.length+' confirmation sheets (one per client per day, one Excel tab each). Edit any cell; clear the script to drop a row; the 2 blank rows add new orders. <button type="button" data-tcreset="'+p.e+'">↺ Rebuild from trades</button></div>':'')+
       list.map((b,bi)=>{ const R=E?b.rows.concat([{},{}]):b.rows, cf=(ri,f,v,w)=>E?'<input class="apIn" data-p="'+T+bi+'.rows.'+ri+'.'+f+'" value="'+esc(v==null?'':v)+'"'+(w?' style="width:'+w+'"':'')+'>':esc(v==null?'':v);
-      return '<table class="t" style="margin-bottom:14px"><tr><th colspan="12" style="text-align:center">'+fv('v:br.name',B.name||'','50%')+'</th></tr><tr><td colspan="12">Client Name :- '+(E?'<input class="apIn" data-p="n:'+esc(b.c)+'" value="'+esc(NM[b.c]||'')+'" style="width:40%">':MK)+'</td></tr><tr><td colspan="12">Client Code :- <b>'+esc(b.c)+'</b></td></tr><tr><td colspan="12">Date :- '+dmy(b.d)+'</td></tr>'+
+      return '<table class="t" style="margin-bottom:14px"><tr><th colspan="12" style="text-align:center">'+fv('v:br.name',B.name||'','50%')+'</th></tr><tr><td colspan="12">Client Name :- '+(E?'<input class="apIn" data-p="n:'+esc(b.c)+'" value="'+esc(NM[b.c]||'')+'" style="width:40%">':MODE==='show'?esc(NM[b.c]||''):MK)+'</td></tr><tr><td colspan="12">Client Code :- <b>'+esc(b.c)+'</b></td></tr><tr><td colspan="12">Date :- '+dmy(b.d)+'</td></tr>'+
       '<tr><td colspan="12" style="text-align:center"><b>ORDER / TRADE CONFIRMATION</b></td></tr><tr><td colspan="12">Dear Sir,</td></tr><tr><td colspan="12">Kindly Place the follwing order in my above mentioned Code</td></tr>'+
       '<tr><th>Sr. No.</th><th>Script Details</th><th>Exchange</th><th>Segment</th><th>Expiry Date</th><th>Strike Price</th><th>Option Type</th><th>Quantity</th><th>Tentative Rate</th><th>Buy/Sell</th><th>Limit / Market</th><th>Order Time</th></tr>'+
       R.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+cf(i,'sym',x.sym,'110px')+'</td><td>'+cf(i,'ex',x.ex,'48px')+'</td><td>'+cf(i,'seg',x.seg,'40px')+'</td><td>'+cf(i,'exp',x.exp,'70px')+'</td><td>'+cf(i,'strike',x.strike,'54px')+'</td><td>'+cf(i,'opt',x.opt,'40px')+'</td><td>'+cf(i,'q',x.q,'60px')+'</td><td>'+cf(i,'r',x.r,'70px')+'</td><td>'+cf(i,'bs',x.bs,'44px')+'</td><td>'+cf(i,'lm',x.lm,'54px')+'</td><td>'+cf(i,'time',x.time,'60px')+'</td></tr>').join('')+
       '<tr><td colspan="12">I Undertake to honour all the obligations arising out the aforesaid transactions and shall be solely responsible for any losses incurred consequent to the same.</td></tr><tr><td colspan="12" style="height:40px;vertical-align:bottom">Signature of the Client</td></tr></table>'; }).join('')+
-      (E?'':'<p class="apNote">Public view: first 2 of '+BL.length+' confirmation sheets. All are shown and editable when unlocked.</p>'); }
+      (MODE!=='pub'?'':'<p class="apNote">Public view: first 2 of '+BL.length+' confirmation sheets. All are shown and editable when unlocked.</p>'); }
   return ''; }
 
 /* path setter for the editable fields: v: vault · c: settings · o: per-period overrides (settings) · n: client name (vault) */
@@ -225,37 +225,60 @@ async function file(k,p){ const tag=p.st===1?MON[p.e%12]+'-'+Math.floor(p.e/12):
 function save64(f){ const a=document.createElement('a'), u=Uint8Array.from(atob(f.b64),c=>c.charCodeAt(0)); a.href=URL.createObjectURL(new Blob([u],{type:f.mime})); a.download=f.name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); }
 
 /* ---------- checks before sending ---------- */
-function gaps(ks){ const o=[], A=(V&&V.ap)||{}, B=(V&&V.br)||{};
-  if(!B.to) o.push('Broker compliance e-mail (To) is empty'); if(!B.name) o.push('Broker name is empty'); if(!A.name) o.push('AP name is empty');
+function gaps(ks,S){ const o=[], A=(V&&V.ap)||{}, B=(V&&V.br)||{}, em=x=>/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(String(x||'').trim()); S=S||{comp:true};
+  if(S.comp&&!em(B.to)) o.push('Compliance e-mail (To) is empty or not valid'); if(S.comp&&B.cc&&!String(B.cc).split(/[,;\s]+/).filter(Boolean).every(em)) o.push('Compliance CC has an invalid address'); if(S.rm&&!em(B.rm)) o.push('Relationship Manager e-mail is empty or not valid'); if(!B.name) o.push('Broker name is empty'); if(!A.name) o.push('AP name is empty');
   if(ks.includes('audit')){ if(!A.pan) o.push('PAN is empty'); if(!A.nseReg&&!A.bseReg) o.push('No AP registration number'); C.ans.forEach((a,i)=>{ if(!a) o.push('Audit point '+(i+1)+' has no answer'); }); }
   if(ks.includes('ctcl')&&!rowsOf('ctcl').some(r=>r.uid||r.user)) o.push('List of CTCL has no rows');
   if(ks.includes('und')&&!rowsOf('bank').some(r=>r.bank||r.ac)) o.push('Undertaking has no bank account');
   return o; }
 
 /* ---------- review (every value editable) → approve → send ---------- */
+/* step 1: whom to send - 1 Compliance (To + CC) · 2 Relationship Manager · 3 Printout; remembered as the next default */
+function pickTo(){ const B=(V&&V.br)||{}, d=C.dest||{comp:true}, row=(k,t,s)=>'<label class="apPk"><input type="checkbox" data-dest="'+k+'"'+(d[k]?' checked':'')+'><span><b>'+t+'</b><small>'+s+'</small></span></label>';
+  return new Promise(res=>{ const w=modal('📨 Send to - choose first',
+    row('comp','1 · Compliance (with CC)','To: '+esc(B.to||'not saved yet')+(B.cc?' · CC: '+esc(B.cc):''))+row('rm','2 · Relationship Manager',esc(B.rm||'not saved yet')+(B.rmName?' ('+esc(B.rmName)+')':''))+row('prn','3 · Printout','prints the filled documents on this device - nothing is mailed')+
+    '<div class="apNote">Addresses come from the saved details (✎ Personal details); they can still be changed on the next screen.</div>',
+    [['Cancel',c=>{ c(); res(null); }],['Next ›',(c,w)=>{ const s={}; w.querySelectorAll('[data-dest]').forEach(i=>{ if(i.checked) s[i.dataset.dest]=true; }); if(!Object.keys(s).length) return toast('Choose at least one',true); C.dest=s; c(); res(s); },'pri']]);
+    w.querySelector('[data-x]').onclick=()=>{ w.remove(); res(null); }; }); }
+function printDocs(ks,P){ const f=document.createElement('iframe'); f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0'; document.body.appendChild(f);
+  const css='@page{size:A4;margin:14mm}body{font:10.5pt Arial,sans-serif;color:#000}table.t{border-collapse:collapse;width:100%;margin:6px 0}table.t td,table.t th{border:1px solid #000;padding:3px 6px;vertical-align:top;text-align:left;font-size:9.5pt}.dc{text-align:center}p{margin:0 0 7px}ol{margin:4px 0 8px 22px}.pg{page-break-after:always}.pg:last-child{page-break-after:auto}.tcb table.t{page-break-after:always}.tcb table.t:last-child{page-break-after:auto}';
+  const html=ks.map(k=>'<div class="pg'+(k==='tc'?' tcb':'')+'">'+build(k,'show',P[k])+'</div>').join('');
+  f.contentDocument.open(); f.contentDocument.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>AP compliance documents</title><style>'+css+'</style></head><body>'+html+'</body></html>'); f.contentDocument.close();
+  setTimeout(()=>{ f.contentWindow.focus(); f.contentWindow.print(); setTimeout(()=>f.remove(),60000); },400); }
 async function review(){ const ks=[...document.querySelectorAll('.apPick:checked')].map(i=>i.value); if(!ks.length) return toast('Tick at least one document',true);
-  if(!(await unlock())) return; const P=Object.fromEntries(ks.map(k=>[k,current(k)])), A=V.ap||{}, B=V.br||{}, dirty={};
+  if(!(await unlock())) return; const S=await pickTo(); if(!S) return;
+  const P=Object.fromEntries(ks.map(k=>[k,current(k)])), A=V.ap||{}, B=V.br||{}, dirty={}, mail=S.comp||S.rm;
   const per=[...new Set(ks.map(k=>P[k].lab))].join(' / '), nm=k=>DOCS.find(d=>d.k===k).n;
   const subj0='AP Compliance - '+(A.name||'')+(A.nseReg?' ('+A.nseReg+')':'')+' - '+ks.map(nm).join(', ')+' - '+per;
   const body0='<p>Dear Sir / Madam,</p><p>Please find attached the following AP compliance documents in your prescribed formats:</p><ol>'+ks.map(k=>'<li>'+nm(k)+' - '+esc(P[k].lab)+'</li>').join('')+'</ol>'+
     '<p>Authorised Person: '+esc(A.name||'')+(A.nseReg?'<br>NSE AP Reg. No.: '+esc(A.nseReg):'')+(A.bseReg?'<br>BSE AP Reg. No.: '+esc(A.bseReg):'')+'</p><p>Regards,<br>'+esc(A.name||'')+'<br>'+esc(A.phone||'')+'</p>';
-  const body='<table class="apKV"><tr><th>From</th><td>your Google account (a copy comes to you)</td></tr><tr><th>To</th><td><input class="apIn" data-p="v:br.to" value="'+esc(B.to||'')+'" style="width:100%"></td></tr><tr><th>CC</th><td><input class="apIn" data-p="v:br.cc" value="'+esc(B.cc||'')+'" style="width:100%"></td></tr>'+
-    '<tr><th>Subject</th><td><input id="apSubj" value="'+esc(subj0)+'" style="width:100%"></td></tr><tr><th>Attachments</th><td>'+ks.map(k=>'<button type="button" data-dl="'+k+'">⬇ '+esc(TPL[k])+'</button>').join(' ')+' <small>- the broker\'s own Word / Excel files, filled. Download to check before sending.</small></td></tr></table>'+
-    '<div id="apGaps"></div><h4>Mail body <small>(click to edit)</small></h4><div class="apDoc" id="apBody" contenteditable="true">'+body0+'</div>'+
+  const inp=(p,v)=>'<input class="apIn" data-p="'+p+'" value="'+esc(v||'')+'" style="width:100%">';
+  const body='<table class="apKV"><tr><th>Send to</th><td>'+[S.comp?'<b>1 · Compliance</b> (with CC)':'',S.rm?'<b>2 · Relationship Manager</b>':'',S.prn?'<b>3 · Printout</b>':''].filter(Boolean).join(' &nbsp;+&nbsp; ')+' <button type="button" data-redest>change</button></td></tr>'+
+    (S.comp?'<tr><th>Compliance To</th><td>'+inp('v:br.to',B.to)+'</td></tr><tr><th>CC</th><td>'+inp('v:br.cc',B.cc)+'</td></tr>':'')+
+    (S.rm?'<tr><th>Relationship Manager</th><td>'+inp('v:br.rm',B.rm)+'</td></tr>':'')+
+    (mail?'<tr><th>From</th><td>your Google account (a copy of each mail comes to you)</td></tr><tr><th>Subject</th><td><input id="apSubj" value="'+esc(subj0)+'" style="width:100%"></td></tr>':'')+
+    '<tr><th>Attachments</th><td>'+ks.map(k=>'<button type="button" data-dl="'+k+'">⬇ '+esc(TPL[k])+'</button>').join(' ')+' <small>- the broker\'s own Word / Excel files, filled. Download to check.</small></td></tr></table>'+
+    '<div id="apGaps"></div>'+(mail?'<h4>Mail body <small>(click to edit)</small></h4><div class="apDoc" id="apBody" contenteditable="true">'+body0+'</div>':'')+
     ks.map(k=>'<h4>📎 '+esc(nm(k))+' · '+esc(P[k].lab)+' <small>(every value can be edited)</small></h4><div class="apDoc">'+build(k,'edit',P[k])+'</div>').join('');
-  const showGaps=()=>{ const g=gaps(ks); $('apGaps').innerHTML=g.length?'<div class="apErr"><b>Fix before sending:</b><ul>'+g.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':''; return g; };
-  const w=modal('📨 Review before sending - check and edit every detail',body,[['Close',async c=>{ c(); await saveDirty(dirty); }],['✓ Approve & send',async(c,w)=>{
+  const showGaps=()=>{ const g=gaps(ks,S); $('apGaps').innerHTML=g.length?'<div class="apErr"><b>Fix before sending:</b><ul>'+g.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':''; return g; };
+  const lbl='✓ Approve & '+[mail?'send':'',S.prn?'print':''].filter(Boolean).join(' + ');
+  const w=modal('📨 Review - check and edit every detail',body,[['Close',async c=>{ c(); await saveDirty(dirty); }],[lbl,async(c,w)=>{
     if(showGaps().length) return toast('Fix the items in red first',true);
-    const bt=w.querySelector('.apMf .pri'); bt.disabled=true; bt.textContent='Preparing files…';
-    try{ await saveDirty(dirty); const files=[]; for(const k of ks) files.push(await file(k,P[k]));
-      const k=await key(); if(!k){ bt.disabled=false; bt.textContent='✓ Approve & send'; return toast('Admin passcode needed to send',true); }
-      bt.textContent='Sending…'; await post({action:'ap_mail',key:k,approved:true,to:V.br.to,cc:V.br.cc||'',subject:$('apSubj').value,html:$('apBody').innerHTML,files,from:V.ap.name||''});
-      const t=Date.now(), dom=String(V.br.to).split('@')[1]||''; ks.forEach(x=>C.sent.push({k:x,e:P[x].e,lab:P[x].lab,t}));
-      C.log.unshift({t,docs:ks,per,to:'@'+dom,ok:true}); C.log=C.log.slice(0,60); await push(false); c(); toast('Sent to the broker - a copy is in your mailbox'); }
-    catch(e){ bt.disabled=false; bt.textContent='✓ Approve & send'; C.log.unshift({t:Date.now(),docs:ks,per,ok:false,err:e.message}); saveLocal(); paint();
-      toast(/send_mail|permission|authoriz|unknown action/i.test(e.message)?'Mail not available yet - deploy the new Apps Script version and allow mail permission':'Not sent: '+e.message,true); } },'pri']]);
+    const bt=w.querySelector('.apMf .pri'); bt.disabled=true; bt.textContent='Preparing…'; const done=[], t=Date.now();
+    try{ await saveDirty(dirty);
+      if(mail){ const files=[]; for(const k of ks) files.push(await file(k,P[k]));
+        const kk=await key(); if(!kk) throw new Error('admin passcode needed to send');
+        const subject=$('apSubj').value, html=$('apBody').innerHTML, base={action:'ap_mail',key:kk,approved:true,subject,html,files,from:V.ap.name||''};
+        if(S.comp){ bt.textContent='Sending to compliance…'; await post(Object.assign({},base,{to:V.br.to,cc:V.br.cc||''})); done.push('Compliance');
+          ks.forEach(x=>C.sent.push({k:x,e:P[x].e,lab:P[x].lab,t})); C.log.unshift({t,docs:ks,per,to:'Compliance @'+(String(V.br.to).split('@')[1]||'')+(V.br.cc?' + CC':''),ok:true}); }
+        if(S.rm){ bt.textContent='Sending to RM…'; await post(Object.assign({},base,{to:V.br.rm,cc:''})); done.push('Relationship Manager'); C.log.unshift({t,docs:ks,per,to:'RM @'+(String(V.br.rm).split('@')[1]||''),ok:true}); } }
+      if(S.prn){ printDocs(ks,P); done.push('Printout'); C.log.unshift({t,docs:ks,per,to:'Printout',ok:true}); }
+      C.log=C.log.slice(0,60); await push(false); c(); toast('Done: '+done.join(' + ')+(mail?' - a copy of each mail is in your mailbox':'')); }
+    catch(e){ bt.disabled=false; bt.textContent=lbl; C.log.unshift({t:Date.now(),docs:ks,per,ok:false,to:done.length?'after '+done.join(' + '):'',err:e.message}); saveLocal(); paint();
+      toast((done.length?'Done: '+done.join(' + ')+'. ':'')+'Stopped: '+e.message,true); } },'pri']]);
   bindEdits(w,dirty); showGaps(); w.addEventListener('input',()=>{ clearTimeout(w._g); w._g=setTimeout(showGaps,400); });
-  w.addEventListener('click',async e=>{ const b=e.target.closest('[data-dl],[data-tcreset]'); if(!b) return;
+  w.addEventListener('click',async e=>{ const b=e.target.closest('[data-dl],[data-tcreset],[data-redest]'); if(!b) return;
+    if(b.dataset.redest!=null){ w.remove(); await saveDirty(dirty); return review(); }
     if(b.dataset.dl){ try{ b.disabled=true; save64(await file(b.dataset.dl,P[b.dataset.dl])); }catch(x){ toast(x.message,true); } b.disabled=false; }
     else if(b.dataset.tcreset){ if(C.ov) delete C.ov['tc|'+b.dataset.tcreset]; dirty.c=true; const box=b.closest('.apDoc'); box.innerHTML=build('tc','edit',P.tc); } }); }
 function preview(k){ const p=current(k); if(!p) return toast('This document is switched off',true); const S=!!V, dirty={};
@@ -286,7 +309,7 @@ function paint(){ const box=$('apBox'); if(!box) return; const has=!!vaultStr(),
   const log=C.log.length?C.log.slice(0,12).map(l=>'<tr><td>'+new Date(l.t).toLocaleString('en-IN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+'</td><td>'+l.docs.map(k=>(DOCS.find(d=>d.k===k)||{n:k}).n).join(', ')+'</td><td>'+esc(l.per||'')+'</td><td>'+(l.manual?'marked sent':esc(l.to||''))+'</td><td>'+(l.ok?'<span class="b g">OK</span>':'<span class="b r">Failed</span> <small>'+esc(l.err||'')+'</small>')+'</td></tr>').join(''):'<tr><td colspan="5" style="color:#677489">Nothing sent yet.</td></tr>';
   box.innerHTML='<div class="bar">Vault: '+st+'<button data-act="unlock">'+(V?'🔒 Lock':'🔓 Unlock')+'</button><button data-act="edit">✎ Personal details</button><button data-act="dl" title="Encrypted file - useless without the password">⬇ Vault file</button><button data-act="imp">⬆ Import file</button><span id="apSync" style="margin-left:auto;font-size:11px;color:'+(SYNC[1]?'#c0392b':'#677489')+'">'+esc(SYNC[0]||(akey()?'':'☁ Drive copy needs the admin passcode'))+'</span></div>'+
     '<div class="sx"><table><tr><th></th><th>Document (broker format)</th><th>Interval</th><th>Send on day</th><th>Period</th><th>Status</th><th>Last sent</th><th></th></tr>'+rows+'</table></div>'+
-    '<div class="bar">Mail to broker compliance: '+(V?'<b>'+esc((V.br||{}).to||'not set')+'</b>':MK)+' · Order type in confirmations <select data-lm>'+['Limit','Market'].map(o=>'<option'+(C.lm===o?' selected':'')+'>'+o+'</option>').join('')+'</select><button data-act="send" class="apGo" style="margin-left:auto">📨 Review &amp; send ticked</button></div>'+
+    '<div class="bar">Send to: 1 Compliance '+(V?'<b>'+esc((V.br||{}).to||'not set')+'</b>'+((V.br||{}).cc?' + CC':''):MK)+' · 2 RM '+(V?'<b>'+esc((V.br||{}).rm||'not set')+'</b>':MK)+' · 3 Printout'+' · Order type in confirmations <select data-lm>'+['Limit','Market'].map(o=>'<option'+(C.lm===o?' selected':'')+'>'+o+'</option>').join('')+'</select><button data-act="send" class="apGo" style="margin-left:auto">📨 Send / print ticked</button></div>'+
     '<details class="pad"><summary><b>Audit report - 30 points</b> <small>('+C.ans.filter(Boolean).length+' / 30 answered · '+C.ans.filter(a=>a==='Non-complied').length+' non-complied)</small></summary><div class="sx"><table><tr><th>#</th><th>Point (broker\'s wording)</th><th>Complied / non-complied</th><th>Remarks</th></tr>'+ans+'</table></div></details>'+
     '<div class="sx"><table><tr><th>Sent on</th><th>Documents</th><th>Period</th><th>To</th><th>Result</th></tr>'+log+'</table></div>';
 }
