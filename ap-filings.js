@@ -12,7 +12,11 @@ const BE='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqS
 const $=id=>document.getElementById(id), esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ist=()=>new Date(Date.now()+19800000), todayS=()=>ist().toISOString().slice(0,10), dmy=s=>s?s.slice(8,10)+'-'+s.slice(5,7)+'-'+s.slice(0,4):'';
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const DOCS=[{k:'audit',n:'AP Audit Report',f:'docx',e:'H',d:7},{k:'ctcl',n:'List of CTCL (NSE / BSE / MCX)',f:'xlsx',e:'H',d:7},{k:'und',n:'Undertaking / Declaration from AP',f:'docx',e:'Y',d:7},{k:'tc',n:'Order / Trade Confirmations',f:'xlsx',e:'M',d:5}];
+const DOCS=[{k:'audit',n:'AP Audit Report',f:'docx',e:'H',d:7},{k:'ctcl',n:'List of CTCL (NSE / BSE / MCX)',f:'xlsx',e:'H',d:7},{k:'und',n:'Undertaking / Declaration from AP',f:'docx',e:'Y',d:7},{k:'tc',n:'Order / Trade Confirmations',f:'xlsx',e:'M',d:5},
+  {k:'sig',n:'Signed scans of Audit Report, CTCL, Undertaking',up:1,e:'H',d:10},{k:'bank',n:'Bank statements (all accounts)',up:1,e:'H',d:7},{k:'demat',n:'Demat statement / passbook copy',up:1,e:'Y',d:7},
+  {k:'voice',n:'Voice / call recordings',up:1,e:'M',d:7},{k:'tcs',n:'Signed order confirmations (walkthrough clients)',up:1,e:'M',d:7},{k:'visit',n:'Visitor register (scan)',up:1,e:'M',d:7},
+  {k:'compl',n:'Investor complaint register (scan)',up:1,e:'M',d:7},{k:'photo',n:'Photos / video - notice board & office',up:1,e:'H',d:7}];
+const isUp=k=>!!(DOCS.find(d=>d.k===k)||{}).up, FORMS=k=>!isUp(k);
 const STEP={M:1,Q:3,H:6,Y:12}, EVN={M:'Monthly',Q:'Quarterly',H:'Half-yearly',Y:'Yearly',off:'Off'};
 const PTS=['Notice board of the Trading Member containing all details/information prescribed from time to time, are displayed at the AP/s location.',
 'AP is operating from registered address as reported to the exchange','Branch/AP records/data are properly maintained with confidentially in a secure manner including sufficient backup.',
@@ -49,6 +53,7 @@ const UND=['I/We assure not to give any kind of fix return or give guarantee to 
 /* ---------- settings (not secret) ---------- */
 const CFG0=()=>({t:0,ans:PTS.map((_,i)=>i===3?'':'Complied'),rmk:PTS.map(()=>''),sch:Object.fromEntries(DOCS.map(d=>[d.k,{e:d.e,d:d.d}])),lm:'Limit',sent:[],log:[]});
 let C; try{ C=Object.assign(CFG0(),JSON.parse(localStorage.getItem('jc_ap_cfg')||'{}')); }catch(e){ C=CFG0(); }
+const norm=()=>{ DOCS.forEach(d=>{ if(!C.sch[d.k]) C.sch[d.k]={e:d.e,d:d.d}; }); C.evn=C.evn||{}; }; norm();
 const vaultStr=()=>{ try{ return localStorage.getItem('jc_ap_vault')||''; }catch(e){ return ''; } };
 let V=null, PW=null, LOCKT=0;   // unlocked vault + password: memory only
 const akey=()=>{ try{ return localStorage.getItem('jc_admin_key')||''; }catch(e){ return ''; } };
@@ -80,7 +85,7 @@ function saveLocal(){ C.t=Date.now(); C.due=dueList(); try{ localStorage.setItem
 async function push(withVault){ saveLocal(); const k=akey(); if(!k){ paint(); return; } try{ await post({action:'ap_save',key:k,cfg:JSON.stringify(C),vault:withVault?vaultStr():undefined}); setSync('☁ saved to Drive '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})); }catch(e){ setSync('☁ not saved: '+e.message,true); } paint(); }
 async function pull(){ const k=akey(); if(!k) return; try{ const j=await post({action:'ap_load',key:k}); let sc={}; try{ sc=JSON.parse(j.cfg||'{}'); }catch(e){}
     const st=sc.t||0, lt=C.t||0;
-    if(st>lt){ C=Object.assign(CFG0(),sc); try{ localStorage.setItem('jc_ap_cfg',JSON.stringify(C)); if(j.vault) localStorage.setItem('jc_ap_vault',j.vault); }catch(e){} }
+    if(st>lt){ C=Object.assign(CFG0(),sc); norm(); try{ localStorage.setItem('jc_ap_cfg',JSON.stringify(C)); if(j.vault) localStorage.setItem('jc_ap_vault',j.vault); }catch(e){} }
     else if(st<lt||(!j.vault&&vaultStr())){ await push(true); return; }
     else if(j.vault&&!vaultStr()) try{ localStorage.setItem('jc_ap_vault',j.vault); }catch(e){}
     setSync('☁ in step with Drive'); paint(); }catch(e){ setSync('☁ '+e.message,true); } }
@@ -238,6 +243,9 @@ function gaps(ks,S){ const o=[], A=(V&&V.ap)||{}, B=(V&&V.br)||{}, em=x=>/^[^\s@
   return o; }
 
 /* ---------- review (every value editable) → approve → send ---------- */
+function evList(k,p){ const L=evOf(k,p.e), O=evOf(k).filter(x=>x.e!==p.e);
+  const row=(x,on)=>'<label style="display:flex;gap:8px;align-items:center;padding:2px 0"><input type="checkbox" data-evsel="'+k+'" value="'+x.id+'"'+(on?' checked':'')+'> '+esc(x.name)+' <small style="color:#677489">'+KB(x.size)+' · '+esc(x.lab)+(x.size>MAXF?' · too large to mail':'')+'</small></label>';
+  return (L.length?L.map(x=>row(x,true)).join(''):'<p class="apNote">No file uploaded for this period yet.</p>')+(O.length?'<details><summary class="apNote">files from other periods ('+O.length+')</summary>'+O.map(x=>row(x,false)).join('')+'</details>':''); }
 /* step 1: whom to send - 1 Compliance (To + CC) · 2 Relationship Manager · 3 Printout; remembered as the next default */
 function pickTo(){ const B=(V&&V.br)||{}, d=C.dest||{comp:true}, row=(k,t,s)=>'<label class="apPk"><input type="checkbox" data-dest="'+k+'"'+(d[k]?' checked':'')+'><span><b>'+t+'</b><small>'+s+'</small></span></label>';
   return new Promise(res=>{ const w=modal('📨 Send to - choose first',
@@ -255,7 +263,7 @@ async function review(){ const ks=[...document.querySelectorAll('.apPick:checked
   const P=Object.fromEntries(ks.map(k=>[k,current(k)])), A=V.ap||{}, B=V.br||{}, dirty={}, mail=S.comp||S.rm||S.prn;
   const per=[...new Set(ks.map(k=>P[k].lab))].join(' / '), nm=k=>DOCS.find(d=>d.k===k).n;
   const subj0='AP Compliance - '+(A.name||'')+(A.nseReg?' ('+A.nseReg+')':'')+' - '+ks.map(nm).join(', ')+' - '+per;
-  const body0='<p>Dear Sir / Madam,</p><p>Please find attached the following AP compliance documents in your prescribed formats:</p><ol>'+ks.map(k=>'<li>'+nm(k)+' - '+esc(P[k].lab)+'</li>').join('')+'</ol>'+
+  const body0='<p>Dear Sir / Madam,</p><p>Please find attached the following AP compliance documents and records:</p><ol>'+ks.map(k=>'<li>'+nm(k)+' - '+esc(P[k].lab)+'</li>').join('')+'</ol>'+
     '<p>Authorised Person: '+esc(A.name||'')+(A.nseReg?'<br>NSE AP Reg. No.: '+esc(A.nseReg):'')+(A.bseReg?'<br>BSE AP Reg. No.: '+esc(A.bseReg):'')+'</p><p>Regards,<br>'+esc(A.name||'')+'<br>'+esc(A.phone||'')+'</p>';
   const inp=(p,v)=>'<input class="apIn" data-p="'+p+'" value="'+esc(v||'')+'" style="width:100%">';
   const body='<table class="apKV"><tr><th>Send to</th><td>'+[S.comp?'<b>1 · Compliance</b> (with CC)':'',S.rm?'<b>2 · Relationship Manager</b>':'',S.prn?'<b>3 · Printout</b> (mail)':'',S.loc?'<b>print here</b>':''].filter(Boolean).join(' &nbsp;+&nbsp; ')+' <button type="button" data-redest>change</button></td></tr>'+
@@ -264,34 +272,45 @@ async function review(){ const ks=[...document.querySelectorAll('.apPick:checked
     (S.prn?'<tr><th>Printout e-mail</th><td>'+inp('v:br.prn',B.prn)+' <small>saved for next time</small></td></tr>':'')+
     (mail?'<tr><th>From</th><td>'+inp('v:br.from',B.from)+'<small>must be a verified "Send mail as" address of the backend\'s Gmail; blank = the backend account itself. Sender name = AP name. Replies and a copy go to this address.</small></td></tr><tr><th>Subject</th><td><input id="apSubj" value="'+esc(subj0)+'" style="width:100%"></td></tr>':'')+
     '<tr><th>Attach as</th><td><select id="apAtt">'+[['pdf','PDF (page-aligned A4) - recommended'],['both','PDF + Word / Excel'],['office','Word / Excel only']].map(o=>'<option value="'+o[0]+'"'+((C.att||'pdf')===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></td></tr>'+
-    '<tr><th>Check files</th><td>'+ks.map(k=>'<span style="white-space:nowrap"><button type="button" data-pdf="'+k+'">⬇ PDF</button><button type="button" data-dl="'+k+'">⬇ '+esc(TPL[k].split('.').pop())+'</button> '+esc(DOCS.find(d=>d.k===k).n)+'</span>').join(' &nbsp; ')+'<br><small>The broker\'s own formats, filled. ⬇ PDF shows exactly what is attached (made by Google, A4, rows never split).</small></td></tr></table>'+
+    '<tr><th>Check files</th><td>'+ks.filter(FORMS).map(k=>'<span style="white-space:nowrap"><button type="button" data-pdf="'+k+'">⬇ PDF</button><button type="button" data-dl="'+k+'">⬇ '+esc(TPL[k].split('.').pop())+'</button> '+esc(DOCS.find(d=>d.k===k).n)+'</span>').join(' &nbsp; ')+'<br><small>The broker\'s own formats, filled. ⬇ PDF shows exactly what is attached (made by Google, A4, rows never split).</small></td></tr></table>'+
     '<div id="apGaps"></div>'+(mail?'<h4>Mail body <small>(click to edit)</small></h4><div class="apDoc" id="apBody" contenteditable="true">'+body0+'</div>':'')+
-    ks.map(k=>'<h4>📎 '+esc(nm(k))+' · '+esc(P[k].lab)+' <small>(every value can be edited)</small></h4><div class="apDoc">'+build(k,'edit',P[k])+'</div>').join('');
-  const showGaps=()=>{ const g=gaps(ks,S); $('apGaps').innerHTML=g.length?'<div class="apErr"><b>Fix before sending:</b><ul>'+g.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':''; return g; };
+    ks.map(k=>isUp(k)?'<h4>📎 '+esc(nm(k))+' · '+esc(P[k].lab)+' <small>(uploaded files - untick to leave out)</small> <button type="button" data-up="'+k+'">⬆ add files</button></h4><div class="apDoc" data-evbox="'+k+'">'+evList(k,P[k])+'</div>'
+      :'<h4>📎 '+esc(nm(k))+' · '+esc(P[k].lab)+' <small>(every value can be edited)</small></h4><div class="apDoc">'+build(k,'edit',P[k])+'</div>').join('');
+  const showGaps=()=>{ const g=gaps(ks,S).concat(ks.filter(isUp).filter(k=>!w||!w.querySelector('[data-evsel="'+k+'"]:checked')).map(k=>'No file ticked for '+nm(k)+' ('+P[k].lab+') - upload or untick it in the list')); $('apGaps').innerHTML=g.length?'<div class="apErr"><b>Fix before sending:</b><ul>'+g.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':''; return g; };
   const lbl='✓ Approve & '+[mail?'send':'',S.loc?'print':''].filter(Boolean).join(' + ');
-  const w=modal('📨 Review - check and edit every detail',body,[['Close',async c=>{ c(); await saveDirty(dirty); }],[lbl,async(c,w)=>{
+  let w=null; w=modal('📨 Review - check and edit every detail',body,[['Close',async c=>{ c(); await saveDirty(dirty); }],[lbl,async(c,w)=>{
     if(showGaps().length) return toast('Fix the items in red first',true);
     const bt=w.querySelector('.apMf .pri'); bt.disabled=true; bt.textContent='Preparing…'; const done=[], t=Date.now();
     try{ await saveDirty(dirty);
-      if(mail){ const files=[]; for(const k of ks) files.push(attOf(await file(k,P[k])));
+      if(mail){ const forms=[]; for(const k of ks.filter(FORMS)) forms.push(attOf(await file(k,P[k])));
+        const evSel=[...w.querySelectorAll('[data-evsel]:checked')].map(i=>(V.ev||[]).find(x=>x.id===i.value)).filter(Boolean), parts=[]; let cur=[], sz=0;
+        evSel.forEach(x=>{ if(sz+x.size>MAXF&&(cur.length||parts.length===0&&forms.length)){ parts.push(cur); cur=[]; sz=0; } cur.push(x); sz+=x.size; }); parts.push(cur);
         const kk=await key(); if(!kk) throw new Error('admin passcode needed to send');
-        const subject=$('apSubj').value, html=$('apBody').innerHTML, base={action:'ap_mail',key:kk,approved:true,subject,html,files,from:V.ap.name||'',sender:String(V.br.from||'').trim()};
-        if(S.comp){ bt.textContent=(C.att||'pdf')==='office'?'Sending to compliance…':'Making PDFs + sending to compliance…'; await post(Object.assign({},base,{to:V.br.to,cc:V.br.cc||''})); done.push('Compliance');
-          ks.forEach(x=>C.sent.push({k:x,e:P[x].e,lab:P[x].lab,t})); C.log.unshift({t,docs:ks,per,to:'Compliance @'+(String(V.br.to).split('@')[1]||'')+(V.br.cc?' + CC':''),ok:true}); }
-        if(S.rm){ bt.textContent='Sending to RM…'; await post(Object.assign({},base,{to:V.br.rm,cc:''})); done.push('Relationship Manager'); C.log.unshift({t,docs:ks,per,to:'RM @'+(String(V.br.rm).split('@')[1]||''),ok:true}); }
-        if(S.prn){ bt.textContent='Sending printout copy…'; await post(Object.assign({},base,{to:V.br.prn,cc:'',subject:'PRINT - '+subject})); done.push('Printout mail'); C.log.unshift({t,docs:ks,per,to:'Printout @'+(String(V.br.prn).split('@')[1]||''),ok:true}); } }
-      if(S.loc){ printDocs(ks,P); done.push('Printed here'); C.log.unshift({t,docs:ks,per,to:'Printed on device',ok:true}); }
+        const subject=$('apSubj').value, html=$('apBody').innerHTML, N=parts.length;
+        const sendTo=async(lbl,to,cc,subj)=>{ let pdfs=null;
+          for(let i=0;i<N;i++){ bt.textContent=lbl+(N>1?' · part '+(i+1)+' of '+N:'')+'…'; const att=(i===0?forms:[]).slice();
+            for(const x of parts[i]){ const u=await getDec(x.id); att.push({name:x.name,mime:x.mime,b64:await toB64(u)}); }
+            const j=await post({action:'ap_mail',key:kk,approved:true,ret:i===0&&!pdfs,subject:subj+(N>1?' (part '+(i+1)+' of '+N+')':''),html:i===0?html:'<p>Part '+(i+1)+' of '+N+' - continued from the earlier mail with the same subject.</p>',files:att,from:V.ap.name||'',sender:String(V.br.from||'').trim(),to,cc});
+            if(i===0) pdfs=j.pdfs||[]; }
+          await keepRecord(lbl,ks,P,per,pdfs,evSel.map(x=>x.id),html); };
+        if(S.comp){ await sendTo('Compliance',V.br.to,V.br.cc||'',subject); done.push('Compliance');
+          ks.forEach(x=>C.sent.push({k:x,e:P[x].e,lab:P[x].lab,t})); C.log.unshift({t,docs:ks,per,to:'Compliance @'+(String(V.br.to).split('@')[1]||'')+(V.br.cc?' + CC':'')+(N>1?' · '+N+' mails':''),ok:true}); }
+        if(S.rm){ await sendTo('Relationship Manager',V.br.rm,'',subject); done.push('Relationship Manager'); C.log.unshift({t,docs:ks,per,to:'RM @'+(String(V.br.rm).split('@')[1]||'')+(N>1?' · '+N+' mails':''),ok:true}); }
+        if(S.prn){ await sendTo('Printout',V.br.prn,'','PRINT - '+subject); done.push('Printout mail'); C.log.unshift({t,docs:ks,per,to:'Printout @'+(String(V.br.prn).split('@')[1]||'')+(N>1?' · '+N+' mails':''),ok:true}); }
+        await store(); }
+      if(S.loc){ printDocs(ks.filter(FORMS),P); done.push('Printed here'); C.log.unshift({t,docs:ks,per,to:'Printed on device',ok:true}); }
       C.log=C.log.slice(0,60); await push(false); c(); toast('Done: '+done.join(' + ')+(mail?' - a copy of each mail is in your mailbox':'')); }
     catch(e){ bt.disabled=false; bt.textContent=lbl; C.log.unshift({t:Date.now(),docs:ks,per,ok:false,to:done.length?'after '+done.join(' + '):'',err:e.message}); saveLocal(); paint();
       toast((done.length?'Done: '+done.join(' + ')+'. ':'')+'Stopped: '+e.message,true); } },'pri']]);
-  bindEdits(w,dirty); showGaps(); w.addEventListener('input',()=>{ clearTimeout(w._g); w._g=setTimeout(showGaps,400); });
+  bindEdits(w,dirty); showGaps(); w.addEventListener('input',()=>{ clearTimeout(w._g); w._g=setTimeout(showGaps,400); }); w.addEventListener('change',e=>{ if(e.target.dataset.evsel!=null) showGaps(); });
   $('apAtt').onchange=e=>{ C.att=e.target.value; dirty.c=true; };
-  w.addEventListener('click',async e=>{ const b=e.target.closest('[data-dl],[data-pdf],[data-tcreset],[data-redest]'); if(!b) return;
+  w.addEventListener('click',async e=>{ const b=e.target.closest('[data-dl],[data-pdf],[data-tcreset],[data-redest],[data-up]'); if(!b) return;
+    if(b.dataset.up){ const k=b.dataset.up; upload(k,P[k].e,()=>{ w.querySelector('[data-evbox="'+k+'"]').innerHTML=evList(k,P[k]); showGaps(); }); return; }
     if(b.dataset.pdf){ const t0=b.textContent; try{ b.disabled=true; b.textContent='making PDF…'; await pdfPreview(b.dataset.pdf,P[b.dataset.pdf]); }catch(x){ toast(x.message,true); } b.disabled=false; b.textContent=t0; return; }
     if(b.dataset.redest!=null){ w.remove(); await saveDirty(dirty); return review(); }
     if(b.dataset.dl){ try{ b.disabled=true; save64(await file(b.dataset.dl,P[b.dataset.dl])); }catch(x){ toast(x.message,true); } b.disabled=false; }
     else if(b.dataset.tcreset){ if(C.ov) delete C.ov['tc|'+b.dataset.tcreset]; dirty.c=true; const box=b.closest('.apDoc'); box.innerHTML=build('tc','edit',P.tc); } }); }
-function preview(k){ const p=current(k); if(!p) return toast('This document is switched off',true); const S=!!V, dirty={};
+function preview(k){ if(isUp(k)) return files(k); const p=current(k); if(!p) return toast('This document is switched off',true); const S=!!V, dirty={};
   const w=modal('👁 '+DOCS.find(d=>d.k===k).n+' · '+p.lab+(S?' · edit any value':' · public view'),'<div class="apDoc">'+build(k,S?'edit':'pub',p)+'</div>',
     S?[['⬇ Download '+TPL[k].split('.').pop(),async()=>{ try{ save64(await file(k,p)); }catch(x){ toast(x.message,true); } }],['💾 Save & close',async c=>{ c(); await saveDirty(dirty); toast('Saved'); },'pri']]
      :[['Close',c=>c()],['🔓 Unlock to see and edit',async c=>{ c(); if(await unlock()) preview(k); },'pri']]);
@@ -299,6 +318,54 @@ function preview(k){ const p=current(k); if(!p) return toast('This document is s
     w.addEventListener('click',e=>{ const b=e.target.closest('[data-tcreset]'); if(!b) return; if(C.ov) delete C.ov['tc|'+b.dataset.tcreset]; dirty.c=true; b.closest('.apDoc').innerHTML=build('tc','edit',p); }); } }
 async function markSent(k){ const p=current(k); if(!p||p.next) return; const ok=await ask('Record "'+DOCS.find(d=>d.k===k).n+'" for '+p.lab+' as already sent to the broker (outside the app)?  Type YES:',{title:'Mark as sent',ok:'Record'});
   if(String(ok||'').trim().toUpperCase()!=='YES') return; C.sent.push({k,e:p.e,lab:p.lab,t:Date.now(),manual:true}); C.log.unshift({t:Date.now(),docs:[k],per:p.lab,ok:true,manual:true}); push(false); }
+
+/* ---------- evidence & submission files: encrypted in this browser with the vault password, stored in Drive
+   (AP Compliance › Evidence/<item>/<period> and › Submissions/<date>), index kept inside the encrypted vault ---------- */
+const MAXF=18*1024*1024;
+const toB64=buf=>new Promise(r=>{ const fr=new FileReader(); fr.onload=()=>r(String(fr.result).split(',')[1]||''); fr.readAsDataURL(new Blob([buf])); });
+const fromB64=async b=>new Uint8Array(await (await fetch('data:application/octet-stream;base64,'+b)).arrayBuffer());
+async function sealBytes(buf){ const s=crypto.getRandomValues(new Uint8Array(16)), iv=crypto.getRandomValues(new Uint8Array(12)), n=200000, k=await kdf(PW,s,n);
+  const c=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,buf); return 'JCF1.'+btoa(JSON.stringify({v:1,n,s:b64(s),i:b64(iv)}))+'.'+await toB64(c); }
+async function openBytes(str){ const q=str.split('.'), j=JSON.parse(atob(q[1])), k=await kdf(PW,unb(j.s),j.n); return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb(j.i)},k,await fromB64(q[2]))); }
+const KB=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+const safeLab=p=>p.st===1?p.from.slice(0,7):p.from.slice(0,7)+'_to_'+p.to.slice(0,7);
+const evOf=(k,e)=>((V&&V.ev)||[]).filter(x=>x.k===k&&(e==null||x.e===e));
+async function putEnc(folder,name,bytes){ const kk=await key(); if(!kk) throw new Error('admin passcode needed'); const data=await sealBytes(bytes); return post({action:'ap_ev_put',key:kk,folder,name,data}); }
+async function getDec(id){ const kk=await key(); if(!kk) throw new Error('admin passcode needed'); const j=await post({action:'ap_ev_get',key:kk,id}); return openBytes(j.data); }
+function periodsFor(k){ const e0=lastEnded(k); if(e0==null) return []; const st=STEP[C.sch[k].e]; const o=[]; for(let i=1;i>=-5;i--) o.push(Object.assign(perOf(k,e0+i*st),{run:i===1})); return o; }
+async function upload(k,pe,done){ if(!(await unlock())) return; const d=DOCS.find(x=>x.k===k), PS=periodsFor(k); if(!PS.length) return toast('Interval is Off for this item',true);
+  const cur=current(k), def=pe!=null?pe:(cur?cur.e:PS[1].e);
+  const w=modal('⬆ Upload · '+d.n,'<div class="apNote">Files are encrypted here with your vault password, then saved in Drive › AP Compliance › Evidence. Max '+KB(MAXF)+' per file (mail limit); larger recordings: split or compress first.</div>'+
+    '<table class="apKV"><tr><th>Period</th><td><select id="apUpP">'+PS.map(p=>'<option value="'+p.e+'"'+(p.e===def?' selected':'')+'>'+esc(p.lab)+(p.run?' (running)':'')+'</option>').join('')+'</select></td></tr>'+
+    '<tr><th>Files</th><td><input type="file" id="apUpF" multiple></td></tr></table><div id="apUpS" class="apNote"></div>',
+    [['Close',c=>c()],['⬆ Encrypt & upload',async(c,w)=>{ const fs=[...w.querySelector('#apUpF').files], e=+w.querySelector('#apUpP').value, p=perOf(k,e), st=w.querySelector('#apUpS'), bt=w.querySelector('.apMf .pri');
+      if(!fs.length) return toast('Choose files first',true); bt.disabled=true; let n=0, skip=[];
+      for(const f of fs){ if(f.size>MAXF){ skip.push(f.name+' ('+KB(f.size)+')'); continue; }
+        st.textContent='Encrypting + uploading '+f.name+' ('+KB(f.size)+')…';
+        try{ const j=await putEnc('Evidence/'+k+'/'+safeLab(p),f.name,await f.arrayBuffer()); (V.ev=V.ev||[]).push({id:j.id,k,e,lab:p.lab,name:f.name,mime:f.type||'application/octet-stream',size:f.size,t:Date.now()}); n++; }
+        catch(x){ skip.push(f.name+': '+x.message); } }
+      C.evn[k+'|'+e]=evOf(k,e).length; await store(); bt.disabled=false;
+      st.innerHTML=n+' file(s) saved encrypted.'+(skip.length?'<br><b style="color:#c0392b">Not uploaded:</b> '+skip.map(esc).join('; '):''); w.querySelector('#apUpF').value=''; paint(); if(done&&n) done(); },'pri']]); }
+async function files(k){ if(!(await unlock())) return; const d=DOCS.find(x=>x.k===k), L=evOf(k).sort((a,b)=>b.e-a.e||b.t-a.t);
+  const w=modal('📂 '+d.n,L.length?'<div class="sx"><table><tr><th>Period</th><th>File</th><th>Size</th><th>Uploaded</th><th></th></tr>'+L.map(x=>'<tr><td>'+esc(x.lab)+'</td><td>'+esc(x.name)+'</td><td>'+KB(x.size)+'</td><td>'+new Date(x.t).toLocaleDateString('en-IN')+'</td><td style="white-space:nowrap"><button type="button" data-get="'+x.id+'">⬇ Open</button> <button type="button" data-del="'+x.id+'">🗑</button></td></tr>').join('')+'</table></div>':'<p class="apNote">No files yet.</p>',
+    [['Close',c=>c()],['⬆ Upload',c=>{ c(); upload(k); },'pri']]);
+  w.addEventListener('click',async e=>{ const b=e.target.closest('[data-get],[data-del]'); if(!b) return; const x=V.ev.find(y=>y.id===(b.dataset.get||b.dataset.del)); if(!x) return;
+    if(b.dataset.get){ b.disabled=true; try{ const u=await getDec(x.id), a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([u],{type:x.mime})); a.download=x.name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); }catch(er){ toast(er.message,true); } b.disabled=false; }
+    else { const ok=await ask('Move "'+x.name+'" to the Drive bin and remove it from the list?  Type YES:',{title:'Remove file',ok:'Remove'}); if(String(ok||'').trim().toUpperCase()!=='YES') return;
+      try{ await post({action:'ap_ev_del',key:await key(),id:x.id}); }catch(er){ toast(er.message,true); return; }
+      V.ev=V.ev.filter(y=>y.id!==x.id); C.evn[x.k+'|'+x.e]=evOf(x.k,x.e).length; await store(); b.closest('tr').remove(); paint(); } }); }
+/* submission register: every approved send is kept datewise in Drive (encrypted copies) + Submission_register.csv (no personal data) */
+async function keepRecord(dest,ks,P,per,pdfs,evIds,html){ const day=todayS(), folder='Submissions/'+day, out=[];
+  for(const f of pdfs||[]){ try{ const j=await putEnc(folder,f.name,await fromB64(f.b64)); out.push({id:j.id,name:f.name,size:Math.round(f.b64.length*0.75)}); }catch(e){} }
+  try{ const j=await putEnc(folder,'mail_'+dest.replace(/\W+/g,'_')+'.html',new TextEncoder().encode(html||'')); out.push({id:j.id,name:'mail_'+dest+'.html',size:(html||'').length}); }catch(e){}
+  (V.subs=V.subs||[]).unshift({t:Date.now(),dest,docs:ks,per,files:out,ev:evIds}); V.subs=V.subs.slice(0,200);
+  const evSize=evIds.reduce((a,id)=>a+(((V.ev||[]).find(x=>x.id===id)||{}).size||0),0);
+  try{ await post({action:'ap_reg',key:await key(),row:[dmy(day),new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}),dest,ks.map(k=>DOCS.find(d=>d.k===k).n).join('; '),per,out.length+evIds.length,Math.round((out.reduce((a,x)=>a+x.size,0)+evSize)/1024),'AP Compliance/'+folder]}); }catch(e){} }
+async function register(){ if(!(await unlock())) return; const L=V.subs||[];
+  const w=modal('📁 Submission register (datewise)','<div class="apNote">Drive › Joshi\'s Corner - Client Uploads › AP Compliance › <b>Submissions/&lt;date&gt;</b> (encrypted copies of exactly what was sent) and <b>Submission_register.csv</b> (date, sent to, documents, periods - no personal data).</div>'+
+    (L.length?'<div class="sx"><table><tr><th>Date</th><th>Sent to</th><th>Documents</th><th>Periods</th><th>Files</th></tr>'+L.map(r=>'<tr><td>'+new Date(r.t).toLocaleString('en-IN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+'</td><td>'+esc(r.dest)+'</td><td>'+r.docs.map(k=>esc((DOCS.find(d=>d.k===k)||{n:k}).n)).join('<br>')+'</td><td>'+esc(r.per)+'</td><td>'+
+      r.files.map(f=>'<button type="button" data-get="'+f.id+'" data-n="'+esc(f.name)+'">⬇ '+esc(f.name)+'</button>').join(' ')+(r.ev&&r.ev.length?' <small>+ '+r.ev.length+' evidence file(s)</small>':'')+'</td></tr>').join('')+'</table></div>':'<p class="apNote">No submissions recorded yet.</p>'),[['Close',c=>c()]]);
+  w.addEventListener('click',async e=>{ const b=e.target.closest('[data-get]'); if(!b) return; b.disabled=true; try{ const u=await getDec(b.dataset.get), n=b.dataset.n, a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([u],{type:/\.pdf$/i.test(n)?'application/pdf':/\.html$/i.test(n)?'text/html':'application/octet-stream'})); a.download=n; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); }catch(er){ toast(er.message,true); } b.disabled=false; }); }
 
 /* ---------- vault file download / import ---------- */
 function dl(){ const s=vaultStr(); if(!s) return toast('No vault yet',true); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([s],{type:'text/plain'})); a.download='AP_vault.jcvault'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); }
@@ -308,24 +375,29 @@ function imp(){ const i=document.createElement('input'); i.type='file'; i.accept
 /* ---------- page ---------- */
 function paint(){ const box=$('apBox'); if(!box) return; const has=!!vaultStr(), td=todayS();
   const st=has?(V?'<b style="color:#1f8a5b">🔓 Unlocked</b> <small>(locks after 15 min)</small>':'<b style="color:#9a6a00">🔒 Locked</b>'):'<b style="color:#c0392b">Not set up</b>';
-  const rows=DOCS.map(d=>{ const s=C.sch[d.k], p=current(d.k), last=C.sent.filter(x=>x.k===d.k).sort((a,b)=>b.t-a.t)[0];
+  const rows=DOCS.map((d,ix)=>{ const s=C.sch[d.k], p=current(d.k), last=C.sent.filter(x=>x.k===d.k).sort((a,b)=>b.t-a.t)[0], nf=p?(C.evn[d.k+'|'+p.e]||0):0;
+    const grp=ix===0?'<tr><th colspan="9" style="background:#e8eef7">A · Broker forms - auto-filled, mailed as PDF</th></tr>':ix===4?'<tr><th colspan="9" style="background:#e8eef7">B · Records &amp; evidence the broker asked for - upload here (encrypted in Drive), sent as attachments</th></tr>':'';
     const stat=!p?'<span class="b n">Off</span>':p.next?'<span class="b g">Sent</span> <small>next due '+dmy(p.due)+'</small>':p.due<=td?'<span class="b r">Due '+dmy(p.due)+'</span>':'<span class="b a">Upcoming '+dmy(p.due)+'</span>';
-    return '<tr><td><input type="checkbox" class="apPick" value="'+d.k+'"'+(p&&!p.next&&p.due<=td?' checked':'')+(p?'':' disabled')+'></td><td><b>'+d.n+'</b> <small>.'+d.f+'</small></td>'+
+    return grp+'<tr><td><input type="checkbox" class="apPick" value="'+d.k+'"'+(p&&!p.next&&p.due<=td&&(!d.up||nf)?' checked':'')+(p?'':' disabled')+'></td><td><b>'+d.n+'</b> <small>'+(d.up?'upload':'.'+d.f)+'</small></td><td>'+(d.up?(p?(nf?'<span class="b g">'+nf+' file'+(nf>1?'s':'')+'</span>':'<span class="b a">none yet</span>'):'-'):'<small>auto</small>')+'</td>'+
       '<td><select data-e="'+d.k+'">'+Object.keys(EVN).map(e=>'<option value="'+e+'"'+(s.e===e?' selected':'')+'>'+EVN[e]+'</option>').join('')+'</select></td>'+
       '<td><input data-d="'+d.k+'" type="number" min="1" max="28" value="'+(+s.d||1)+'" style="width:52px"> <small>of next month</small></td>'+
       '<td>'+(p?esc(p.lab):'-')+'</td><td>'+stat+'</td><td>'+(last?dmy(new Date(last.t+19800000).toISOString().slice(0,10))+(last.manual?' <small>(marked)</small>':''):'-')+'</td>'+
-      '<td style="white-space:nowrap"><button data-pv="'+d.k+'">👁 Preview</button>'+(p&&!p.next?' <button data-ms="'+d.k+'" title="Record as already sent outside the app">✓ Mark sent</button>':'')+'</td></tr>'; }).join('');
+      '<td style="white-space:nowrap">'+(d.up?'<button data-up="'+d.k+'">⬆ Upload</button> <button data-pv="'+d.k+'">📂 Files</button>':'<button data-pv="'+d.k+'">👁 Preview</button>')+(p&&!p.next?' <button data-ms="'+d.k+'" title="Record as already sent outside the app">✓ Mark sent</button>':'')+'</td></tr>'; }).join('');
   const ans=PTS.map((t,i)=>'<tr><td class="n">'+(i+1)+'</td><td>'+t+'</td><td><select data-a="'+i+'"'+(C.ans[i]?'':' class="apNeed"')+'>'+['','Complied','Non-complied','N.A.'].map(o=>'<option'+(C.ans[i]===o?' selected':'')+'>'+o+'</option>').join('')+'</select></td><td><input data-rm="'+i+'" value="'+esc(C.rmk[i]||'')+'" placeholder="remarks"></td></tr>').join('');
   const log=C.log.length?C.log.slice(0,12).map(l=>'<tr><td>'+new Date(l.t).toLocaleString('en-IN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+'</td><td>'+l.docs.map(k=>(DOCS.find(d=>d.k===k)||{n:k}).n).join(', ')+'</td><td>'+esc(l.per||'')+'</td><td>'+(l.manual?'marked sent':esc(l.to||''))+'</td><td>'+(l.ok?'<span class="b g">OK</span>':'<span class="b r">Failed</span> <small>'+esc(l.err||'')+'</small>')+'</td></tr>').join(''):'<tr><td colspan="5" style="color:#677489">Nothing sent yet.</td></tr>';
   box.innerHTML='<div class="bar">Vault: '+st+'<button data-act="unlock">'+(V?'🔒 Lock':'🔓 Unlock')+'</button><button data-act="edit">✎ Personal details</button><button data-act="dl" title="Encrypted file - useless without the password">⬇ Vault file</button><button data-act="imp">⬆ Import file</button><span id="apSync" style="margin-left:auto;font-size:11px;color:'+(SYNC[1]?'#c0392b':'#677489')+'">'+esc(SYNC[0]||(akey()?'':'☁ Drive copy needs the admin passcode'))+'</span></div>'+
-    '<div class="sx"><table><tr><th></th><th>Document (broker format)</th><th>Interval</th><th>Send on day</th><th>Period</th><th>Status</th><th>Last sent</th><th></th></tr>'+rows+'</table></div>'+
-    '<div class="bar">Send to: 1 Compliance '+(V?'<b>'+esc((V.br||{}).to||'not set')+'</b>'+((V.br||{}).cc?' + CC':''):MK)+' · 2 RM '+(V?'<b>'+esc((V.br||{}).rm||'not set')+'</b>':MK)+' · 3 Printout '+(V?'<b>'+esc((V.br||{}).prn||'not set')+'</b>':MK)+' · Order type in confirmations <select data-lm>'+['Limit','Market'].map(o=>'<option'+(C.lm===o?' selected':'')+'>'+o+'</option>').join('')+'</select><button data-act="send" class="apGo" style="margin-left:auto">📨 Send / print ticked</button></div>'+
+    '<div class="sx"><table><tr><th></th><th>Requirement</th><th>Files</th><th>Interval</th><th>Send on day</th><th>Period</th><th>Status</th><th>Last sent</th><th></th></tr>'+rows+'</table></div>'+
+    '<div class="bar">Send to: 1 Compliance '+(V?'<b>'+esc((V.br||{}).to||'not set')+'</b>'+((V.br||{}).cc?' + CC':''):MK)+' · 2 RM '+(V?'<b>'+esc((V.br||{}).rm||'not set')+'</b>':MK)+' · 3 Printout '+(V?'<b>'+esc((V.br||{}).prn||'not set')+'</b>':MK)+' · Order type in confirmations <select data-lm>'+['Limit','Market'].map(o=>'<option'+(C.lm===o?' selected':'')+'>'+o+'</option>').join('')+'</select><button data-act="reg">📁 Submission register</button><button data-act="send" class="apGo" style="margin-left:auto">📨 Send / print ticked</button></div>'+
     '<details class="pad"><summary><b>Audit report - 30 points</b> <small>('+C.ans.filter(Boolean).length+' / 30 answered · '+C.ans.filter(a=>a==='Non-complied').length+' non-complied)</small></summary><div class="sx"><table><tr><th>#</th><th>Point (broker\'s wording)</th><th>Complied / non-complied</th><th>Remarks</th></tr>'+ans+'</table></div></details>'+
     '<div class="sx"><table><tr><th>Sent on</th><th>Documents</th><th>Period</th><th>To</th><th>Result</th></tr>'+log+'</table></div>';
+  const SH={audit:'Audit',ctcl:'CTCL',und:'Undertaking',tc:'Form',tcs:'Signed',sig:'Signed',bank:'Bank',demat:'Demat',voice:'Voice',visit:'Visitors',compl:'Complaints',photo:'Photos'};
+  document.querySelectorAll('[data-rq]').forEach(c=>{ const ks=c.dataset.rq.split(','); c.innerHTML=ks.map(k=>{ const p=current(k), lb=ks.length>1?'<small>'+SH[k]+'</small> ':''; if(!p) return lb+'<span class="b n">Off</span>';
+    const nf=C.evn[k+'|'+p.e]||0; return lb+(p.next?'<span class="b g">Sent</span>':(isUp(k)&&!nf?'<span class="b a">no file</span> ':'')+(p.due<=td?'<span class="b r">Due '+dmy(p.due)+'</span>':'<span class="b a">by '+dmy(p.due)+'</span>')); }).join('<br>'); });
 }
 function wire(){ const box=$('apBox'); if(!box) return;
   box.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; const a=b.dataset.act;
     if(a==='unlock') return V?lock():unlock(); if(a==='edit') return edit(); if(a==='dl') return dl(); if(a==='imp') return imp(); if(a==='send') return review();
+    if(a==='reg') return register(); if(b.dataset.up) return upload(b.dataset.up);
     if(b.dataset.pv) return preview(b.dataset.pv); if(b.dataset.ms) return markSent(b.dataset.ms); });
   box.addEventListener('change',e=>{ const t=e.target;
     if(t.dataset.e){ C.sch[t.dataset.e].e=t.value; push(false); } else if(t.dataset.d){ C.sch[t.dataset.d].d=Math.min(28,Math.max(1,+t.value||1)); push(false); }
