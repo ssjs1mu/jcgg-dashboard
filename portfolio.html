@@ -94,7 +94,8 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
 .tkm{display:inline-flex;align-items:center;gap:6px;will-change:transform;font:600 11.5px Inter,sans-serif;color:#1d2430}
 .tkm .ti{cursor:pointer;text-decoration:none;color:inherit;display:inline-flex;align-items:center;gap:4px;padding:1px 4px;border-radius:5px}.tkm .ti:hover{background:rgba(0,0,0,.06)}
 .tkm .ti span{font-weight:900;color:#12233f}.tkm .ti small{font-size:10.5px;font-weight:700}.tkm .sep{color:#b9b37a}
-.tg{font-style:normal;font:800 9.5px Inter,sans-serif;padding:1px 5px;border-radius:4px;white-space:nowrap}.tg.U{background:#DDF1E3;color:#0f6b36}.tg.D{background:#F8DEDE;color:#9c1c1c}.tg.N{background:#ECEADB;color:#5b5a3a}
+.tg{font-style:normal;font:800 9.5px Inter,sans-serif;padding:1px 5px;border-radius:4px;white-space:nowrap}.tg.U{background:#DDF1E3;color:#0f6b36}.tg.D{background:#F8DEDE;color:#9c1c1c}.tg.N{background:#ECEADB;color:#5b5a3a}.tg.X{background:#E4E4E4;color:#555;text-decoration:none}
+.tkr .alf{flex:0 0 auto;font:800 10px Inter,sans-serif;padding:1px 2px;border:1px solid #9DB0C8;border-radius:5px;background:#fff;color:#1F3F63;height:20px}
 .tkcall{border:1px solid #C9D3E2;background:#F5F8FC;border-radius:10px;padding:7px 9px;margin-bottom:8px}.tkcall .t{font:900 12.5px Inter,sans-serif;color:#12233f}
 </style>
 </head><body>
@@ -210,6 +211,12 @@ async function heatLoad(){ if(HEAT&&Date.now()-HEATat<300000) return; try{ const
 const tkFrac=()=>{ const n=ist(), m=n.getUTCHours()*60+n.getUTCMinutes(); return Math.min(1,Math.max((m-555)/375,0.04)); };
 function tkRow(sym){ const b=HEAT&&HEAT[sym], q=QF[sym], L=Q[sym]; if(!b&&!q) return null; const r=b?b.slice():[sym,'',null,null,null,null,null,null,null,'',null,null,null,null,null];
   if(q&&q[0]){ r[2]=q[0]; if(q[1]) r[3]=q[1]; if(q[2]) r[4]=q[2]; if(q[3]) r[5]=q[3]; if(q[4]) r[6]=q[4]; if(q[5]) r[7]=q[5]; } else if(L&&L.p){ r[2]=L.p; if(L.pc) r[3]=L.pc; } return r; }
+/* alert state of a call: open, or closed by stop-loss / target 2 (same test as the popup's 'Now' column) */
+const tkSt=(p,d,sl,t2)=>{ if(!p||sl==null) return 'open'; if(d>0?p<=sl:p>=sl) return 'sl'; if(t2!=null&&(d>0?p>=t2:p<=t2)) return 't2'; return 'open'; };
+const ALF=()=>{ try{ return localStorage.getItem('jc_pf_alf')||'open'; }catch(e){ return 'open'; } };
+const alfSel=()=>{ const v=ALF(); return '<select class="alf" title="Open = live alerts (near cost, live triggers, calls still running) · Closed = calls that hit stop-loss or target 2 today · All">'+[['open','Open'],['closed','Closed'],['all','All']].map(o=>'<option value="'+o[0]+'"'+(v===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>'; };
+document.addEventListener('change',e=>{ if(!e.target.classList||!e.target.classList.contains('alf')) return; try{ localStorage.setItem('jc_pf_alf',e.target.value); }catch(x){} TKOFF.a=0; tkPaint(true); });
+const chOpen=F=>(F&&F.T||[]).filter(t=>!t[2]||t[2]==='open'), chClosed=F=>(F&&F.T||[]).filter(t=>t[2]&&t[2]!=='open');
 function tkFlags(sym){ const r=tkRow(sym), T=[]; let hnt=null; if(!r) return {T,hnt};
   const [s,,p,pc,o,h,l,v,av,,mh,ml,wh,wl,rs]=r, eq=(a,b)=>a!=null&&b!=null&&Math.round(a*100)===Math.round(b*100), pace=av&&v?v/(av*tkFrac()):null, rng=l?(h-l)/l*100:0, fo=o?(p/o-1)*100:0;
   if(p&&pc&&o&&h&&l){
@@ -219,25 +226,26 @@ function tkFlags(sym){ const r=tkRow(sym), T=[]; let hnt=null; if(!r) return {T,
     if(pace!=null&&pace>=2&&p>pc&&((mh!=null&&p>mh)||p>=h)) T.push(['Vol ▲ breakout','U']); if(pace!=null&&pace>=2&&p<pc&&((ml!=null&&p<ml)||p<=l)) T.push(['Vol ▼ breakdown','D']);
     if(wh!=null&&p>=wh) T.push(['52W high','U']); else if(mh!=null&&p>mh) T.push(['1M high','U']);
     if(wl!=null&&p<=wl) T.push(['52W low','D']); else if(ml!=null&&p<ml) T.push(['1M low','D']);
-    try{ if(window.JCSIG&&JCSIG.pick){ const c=JCSIG.pick([r],tkFrac())[0]; if(c) { hnt=c; T.unshift(['💎 HNT '+(c.d>0?'BUY':'SELL'),c.d>0?'U':'D']); } } }catch(e){} }
-  let im=[]; try{ im=((JSON.parse(localStorage.getItem('jc_sig_'+todayS())||'null')||{}).list||[]).filter(x=>x.s===sym); }catch(e){} im.forEach(x=>T.unshift(['⚡ '+x.side,x.side==='BUY'?'U':'D']));
+    try{ if(window.JCSIG&&JCSIG.pick){ const c=JCSIG.pick([r],tkFrac())[0]; if(c) { hnt=c; T.unshift(['💎 HNT '+(c.d>0?'BUY':'SELL'),c.d>0?'U':'D',tkSt(p,c.d,c.stop,c.t2)]); } } }catch(e){} }
+  let im=[]; try{ im=((JSON.parse(localStorage.getItem('jc_sig_'+todayS())||'null')||{}).list||[]).filter(x=>x.s===sym); }catch(e){} im.forEach(x=>T.unshift(['⚡ '+x.side,x.side==='BUY'?'U':'D',tkSt(p,x.side==='BUY'?1:-1,x.sl,x.t2)]));
   const wt=wlTrig(sym); wt.forEach(g=>T.push([(g.dir==='U'?'▲ ':'▼ ')+String(g.why||'').split(' · ')[0],g.dir==='U'?'U':'D']));
-  const dc=CALL[sym]; if(dc&&(dc.call==='BUY'||dc.call==='SELL')) T.push(['📈 '+dc.call,dc.call==='BUY'?'U':'D']);
+  const dc=CALL[sym]; if(dc&&(dc.call==='BUY'||dc.call==='SELL')) T.push(['📈 '+dc.call,dc.call==='BUY'?'U':'D',dc.lv?tkSt(p,dc.call==='BUY'?1:-1,dc.lv.sl,dc.lv.t2):'open']);
   return {T,hnt,im,wt,dc,r}; }
 function tkData(){ if(!TR) return null; const E=compute(), G={};
   E.hold.filter(h=>(CL==='ALL'||h.c===CL)&&okG(h.c)).forEach(h=>{ const g=G[h.sym]=G[h.sym]||{sym:h.sym,q:0,cost:0}; g.q+=h.q; g.cost+=h.q*(h.cost||0); });
   const A=Object.values(G).filter(g=>g.q>0&&Q[g.sym]&&Q[g.sym].p>0&&Q[g.sym].pc>0).map(g=>{ const q=Q[g.sym], ac=g.cost/g.q; return Object.assign(g,{p:q.p,day:(q.p/q.pc-1)*100,ret:ac>0?(q.p/ac-1)*100:null,ac,F:tkFlags(g.sym)}); });
   const best=A.filter(a=>a.day>0).sort((a,b)=>b.day-a.day).slice(0,15), worst=A.filter(a=>a.day<0).sort((a,b)=>a.day-b.day).slice(0,15);
-  const al=A.map(a=>{ let w=null; if(a.ret!=null&&Math.abs(a.ret)<=3){ if(a.day>=0.3) w=['▲ lifting off cost','U']; else if(a.day<=-0.3) w=[a.p<a.ac?'▼ below cost':'▼ slipping to cost','D']; else w=['≈ at cost','N']; }
-      return (w||a.F.T.length)?Object.assign({},a,{w}):null; }).filter(Boolean).sort((a,b)=>(b.F.T.length?1:0)-(a.F.T.length?1:0)||Math.abs(a.ret||99)-Math.abs(b.ret||99)).slice(0,20);
+  const af=ALF(), al=A.map(a=>{ let w=null; if(a.ret!=null&&Math.abs(a.ret)<=3){ if(a.day>=0.3) w=['▲ lifting off cost','U']; else if(a.day<=-0.3) w=[a.p<a.ac?'▼ below cost':'▼ slipping to cost','D']; else w=['≈ at cost','N']; }
+      const op=chOpen(a.F), cl=chClosed(a.F), ch=af==='open'?op:af==='closed'?cl:op.concat(cl), ww=af==='closed'?null:w;
+      return (ww||ch.length)?Object.assign({},a,{w:ww,ch}):null; }).filter(Boolean).sort((a,b)=>(b.ch.length?1:0)-(a.ch.length?1:0)||Math.abs(a.ret||99)-Math.abs(b.ret||99)).slice(0,20);
   return {best,worst,al}; }
-const tkTag=F=>F&&F.T.length?F.T.slice(0,3).map(t=>`<i class="tg ${t[1]}">${esc(t[0])}</i>`).join(''):'';
+const tkTag=(F,ch)=>{ const L=ch||chOpen(F); return L.length?L.slice(0,3).map(t=>`<i class="tg ${t[2]&&t[2]!=='open'?'X':t[1]}" title="${t[2]==='sl'?'closed - stop-loss hit':t[2]==='t2'?'closed - target 2 done':'open'}">${esc(t[0])}${t[2]==='sl'?' · 🛑 SL hit':t[2]==='t2'?' · 🎯 T2 done':''}</i>`).join(''):''; };
 function tkItem(a,mode){ const d=`<b class="${a.day>=0?'up':'dn'}">${a.day>=0?'▲':'▼'}${Math.abs(a.day).toFixed(2)}%</b>`, rt=a.ret!=null?`<small class="${a.ret>=0?'up':'dn'}">P&amp;L ${a.ret>=0?'+':''}${a.ret.toFixed(1)}%</small>`:'';
-  return `<a class="ti" data-tks="${esc(a.sym)}" title="${esc(a.sym)} · LTP ${fx(a.p)} · avg cost ${fx(a.ac)} · tap for live calls"><span>${esc(a.sym)}</span> ${fx(a.p)} ${d} ${rt}${mode==='al'&&a.w?` <i class="tg ${a.w[1]}">${a.w[0]}</i>`:''}${tkTag(a.F)}</a>`; }
+  return `<a class="ti" data-tks="${esc(a.sym)}" title="${esc(a.sym)} · LTP ${fx(a.p)} · avg cost ${fx(a.ac)} · tap for live calls"><span>${esc(a.sym)}</span> ${fx(a.p)} ${d} ${rt}${mode==='al'&&a.w?` <i class="tg ${a.w[1]}">${a.w[0]}</i>`:''}${tkTag(a.F,mode==='al'?a.ch:null)}</a>`; }
 let TKSIG='', TKEL=null; const TKOFF={b:0,w:0,a:0};
-function tkPaint(force){ const D=tkData(); if(!D) return; const L=[['b','🏆 Best Today',D.best,'No holding up today'],['w','📉 Worst Today',D.worst,'No holding down today'],['a','🔔 Alerts',D.al,'No holding near cost or on a trigger']];
+function tkPaint(force){ const D=tkData(); if(!D) return; const L=[['b','🏆 Best Today',D.best,'No holding up today'],['w','📉 Worst Today',D.worst,'No holding down today'],['a','🔔 Alerts',D.al,{open:'No open alert - no holding near cost or on a live trigger',closed:'No closed alert today (no call hit its stop-loss or target 2)',all:'No holding near cost or on a trigger'}[ALF()]]];
   const html=L.map(([k,lab,arr,none])=>{ const it=arr.map(a=>tkItem(a,k==='a'?'al':'')).join('<span class="sep">•</span>');
-    return `<div class="tkr ${k}"><span class="tkl" title="${k==='b'?'Holdings up most today':k==='w'?'Holdings down most today':'Within 3% of average cost (lifting off / slipping below) and holdings on a Watchlist trigger or live call'} - tap a stock for its live calls">${lab}</span><div class="tkv"><div class="tkm" data-k="${k}">${arr.length?it+'<span class="sep">•</span>'+it+'<span class="sep">•</span>':'<span class="mu">'+none+'</span>'}</div></div></div>`; }).join('');
+    return `<div class="tkr ${k}"><span class="tkl" title="${k==='b'?'Holdings up most today':k==='w'?'Holdings down most today':'Within 3% of average cost (lifting off / slipping below) and holdings on a Watchlist trigger or live call'} - tap a stock for its live calls">${lab}</span>${k==='a'?alfSel():''}<div class="tkv"><div class="tkm" data-k="${k}">${arr.length?it+'<span class="sep">•</span>'+it+'<span class="sep">•</span>':'<span class="mu">'+none+'</span>'}</div></div></div>`; }).join('');
   if(!TKEL){ TKEL=document.createElement('div'); TKEL.id='pfTk'; TKEL.className='tkx'; }
   if(force||html!==TKSIG){ TKSIG=html; TKEL.innerHTML=html; } }
 function tkMount(){ tkPaint(); const rw=document.querySelector('.nws .rw'); if(rw){ if(TKEL.parentNode!==rw) rw.appendChild(TKEL); TKEL.classList.remove('full'); return; }
