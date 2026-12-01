@@ -1,5 +1,6 @@
 | Date (IST) | Change |
 |---|---|
+| 2026-12-01 | Portfolio Audit: client buttons list clients with open issues first, then clients with only closed issues - each group sorted by client code. |
 | 2026-12-01 | Portfolio stock pop-up (alerts / best / worst): client rows list open positions first, then closed (sold-out) positions at the back - each group sorted by client code. |
 | 2026-12-01 | Portfolio: Upload › 🧾 Contract Notes - broker contract notes (PDF) read in the browser and compared day by day with the trade book and ledger bill; missing / extra / wrong-date / wrong qty-rate trades fixed in one click (one Undo step); saved notes mark days "verified by contract note" in Charges Reconciliation. Charges: ETFs (ISIN INF…) carry no STT; T2T fills (NSE BE/BZ or a T2T note segment) get their own minimum brokerage per contract note. |
 | 2026-12-01 | Portfolio › 🔔 Alerts ticker: **Open / Closed / All** filter beside the label (remembered on the device, default Open). Every call chip (💎 HNT, ⚡ Index-mover, 📈 Watchlist daily call) now carries its state from the live price - open, or closed by 🛑 SL hit / 🎯 T2 done (same test as the popup's Now column); live triggers and near-cost alerts are always open. Open hides closed calls; Closed lists only holdings whose call closed today, chip marked with the outcome; Best / Worst tickers show open chips only. |

@@ -127,7 +127,7 @@ const ACOL={Trade:'#2F6FD0',Ledger:'#D98A00',DP:'#0F9A72'};
 function auBtns(){ const A=AN(), ar=$('auA').value, sel=$('auC').value, by={};
   AU.filter(x=>!ar||x.area===ar).forEach(x=>{ const o=by[x.c]=by[x.c]||{n:0,cl:0,ar:new Set()}; if(A[x.k]&&A[x.k].cl) o.cl++; else { o.n++; o.ar.add(x.area); } });
   const bg=o=>{ const L=['Trade','Ledger','DP'].filter(a=>o.ar.has(a)).map(a=>ACOL[a]); if(!L.length) return '#B9BEC7'; if(L.length===1) return L[0]; const w=100/L.length; return 'linear-gradient(90deg,'+L.map((c,i)=>c+' '+(i*w)+'% '+((i+1)*w)+'%').join(',')+')'; };
-  const cs=Object.keys(by).sort();
+  const cs=Object.keys(by).sort((a,b)=>((by[b].n>0)-(by[a].n>0))||a.localeCompare(b));   /* clients with open issues first, then only-closed ones - each sorted by client code */
   $('auB').innerHTML=(cs.length?`<button class="aubt all${sel===''?' on':''}" data-c="">All (${cs.length})</button>`:'')+cs.map(c=>{ const o=by[c]; return `<button class="aubt${sel===c?' on':''}" data-c="${esc(c)}" style="background:${bg(o)}" title="${o.n} open${o.cl?' · '+o.cl+' closed':''} · ${[...o.ar].join(', ')||'only closed'}">${esc(c)}<b>${o.n||'✔'}</b></button>`; }).join('');
   $('auB').querySelectorAll('.aubt').forEach(b=>b.onclick=()=>{ $('auC').value=b.dataset.c; AUALL=!b.dataset.c; try{ sessionStorage.setItem('jc_au_c',b.dataset.c); }catch(e){} auPaint(); }); }
 function auUndoBtn(){ const b=$('auU'); if(!b) return; const U=PF.undoList(), l=U[U.length-1]; b.disabled=!U.length; b.textContent='↶ Undo'+(U.length?' ('+U.length+')':''); b.title=l?'Undo: '+l.label:'Nothing to undo'; }
