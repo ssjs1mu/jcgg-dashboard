@@ -141,7 +141,7 @@ function freeze(s,ty,side,en,sl,info,dayKey,T){ if(openOf(s,ty)) return; const d
   c.hz=horizon(c); save(b); }
 function track(c,p,at,am){ if(!c||c.closed||!(p>0)) return; const d=c.side==='BUY'?1:-1, b=book(); let ch=false; const m=am!=null?am:mins(), hm=()=>at||ist().toISOString().slice(11,16);
   if(c.ty==='ND'){ if(c.day!==today()) { if(c.day<today()){ c.closed=1; c.st='X'; c.why2='not traded on its day'; ch=true; } else return; }
-    else if(am==null&&!mktOpen()&&m<555) return;                                                   /* before 09:15: only the re-confirm step below */
+    else if(am==null&&!mktOpen()) return;                                   /* outside the session a next-day call only moves through the bar replay */                                                   /* before 09:15: only the re-confirm step below */
     else if(c.st==='W'&&m>840&&M15[c.sym]&&M15[c.sym].length){ c.closed=1; c.st='X'; c.why2='not triggered by 14:00 - expired'; ch=true; } }
   if(!c.closed&&c.st==='W'&&(d*(p-c.en)>=0||(c.ty!=='ND'&&Math.abs(p/c.en-1)<0.0015))){ c.st='A'; c.hit.A=hm(); ch=true; }
   if(!c.closed&&c.st!=='W'){ if(d*(p-c.best)>0){ c.best=p; ch=true; }
@@ -201,15 +201,15 @@ const NM={}; function names(s){ if(NM[s]) return NM[s]; const n=[s.toLowerCase()
 function newsOf(s){ const N=FEED.news; if(!N) return {n:[],c:[]}; const ns=names(s), hit=x=>{ const t=String(x.title||'').toLowerCase().replace(/[^a-z0-9]/g,''); return ns.some(n=>t.indexOf(n)>=0); }, fresh=x=>Date.now()/1000-(x.t||0)<86400;
   return {n:(N.news||[]).filter(x=>fresh(x)&&hit(x)),c:(N.calls||[]).filter(x=>fresh(x)&&hit(x))}; }
 /* ---------- market alert ticker ---------- */
-const MK=[['^NSEI','Nifty'],['^NSEBANK','Bank Nifty'],['^INDIAVIX','India VIX'],['BZ=F','Brent crude'],['USDINR=X','USD / INR'],['DX-Y.NYB','Dollar index'],['^TNX','US 10Y'],['GC=F','Gold']];
+const MK=[['^NSEI','Nifty'],['^NSEBANK','Bank Nifty'],['^INDIAVIX','India VIX'],['CL=F','Crude (WTI)'],['INR=X','USD / INR'],['DX-Y.NYB','Dollar index'],['^TNX','US 10Y'],['GC=F','Gold']];
 async function macro(){ const A=[]; await Promise.all(MK.map(async([y,n])=>{ try{ const B=await yahoo(y,'3mo','1d'); if(B.length<25) return; FEED[y]=B; }catch(e){} }));
   const chg=y=>{ const B=FEED[y]; return B?(B[B.length-1].c/B[B.length-2].c-1)*100:null; }, G=(t,c)=>A.push(`<span><b class="${c}">${t}</b></span>`);
   ['^NSEI','^NSEBANK'].forEach(y=>{ const B=FEED[y]; if(!B) return; const nm=y==='^NSEI'?'Nifty':'Bank Nifty', p=B[B.length-1].c, L=levels(null,B), n=L.slice().sort((a,b)=>Math.abs(a.v-p)-Math.abs(b.v-p))[0], g=(p/n.v-1)*100, sup=/^S|Low|Pivot|Prev L/.test(n.n)&&p>=n.v;
       G(`${nm} ${fx(p)} ${pc(chg(y))}`,chg(y)>=0?'g':'r'); if(Math.abs(g)<=0.35) G(`${sup?'🟢':'🔴'} ${nm} near ${sup?'support':'resistance'} ${n.n} ${fx(n.v)}`,sup?'g':'r');
       const J=window.JCC&&JCC.study(B); if(J){ if(J.hh>=2) G(`📶 ${nm} higher highs & lows ×${J.hh}`,'g'); if(J.ll>=2) G(`📉 ${nm} lower highs & lows ×${J.ll}`,'r'); if(J.rsi>70) G(`🔥 ${nm} RSI ${J.rsi.toFixed(0)} overbought`,'y'); if(J.rsi<30) G(`🧊 ${nm} RSI ${J.rsi.toFixed(0)} oversold`,'y'); if(J.oh&&!J.oh.ago) G(`${nm} Open = High (${J.oh.ctx})`,J.oh.ctx==='base'?'y':'r'); if(J.ol&&!J.ol.ago) G(`🚀 ${nm} Open = Low`,'g'); } });
   const v=chg('^INDIAVIX'); if(v!=null) G(`India VIX ${pc(v)} - ${v>3?'fear rising, cut position size':v<-3?'fear easing, supportive':'calm'}`,v>3?'r':v<-3?'g':'y');
-  const cr=chg('BZ=F'); if(cr!=null) G(`🛢 Crude ${cr>=0?'rising':'falling'} ${pc(cr)} - ${Math.abs(cr)<0.5?'neutral':cr>0?'bearish for the market (import bill)':'bullish for the market'}`,Math.abs(cr)<0.5?'y':cr>0?'r':'g');
-  const fx_=chg('USDINR=X'); if(fx_!=null) G(`💱 USD/INR ${fx_>=0?'rising':'falling'} ${pc(fx_)} - rupee ${Math.abs(fx_)<0.1?'steady':fx_>0?'weak, negative for the market':'strong, positive for the market'}`,Math.abs(fx_)<0.1?'y':fx_>0?'r':'g');
+  const cr=chg('CL=F'); if(cr!=null) G(`🛢 Crude ${cr>=0?'rising':'falling'} ${pc(cr)} - ${Math.abs(cr)<0.5?'neutral':cr>0?'bearish for the market (import bill)':'bullish for the market'}`,Math.abs(cr)<0.5?'y':cr>0?'r':'g');
+  const fx_=chg('INR=X'); if(fx_!=null) G(`💱 USD/INR ${fx_>=0?'rising':'falling'} ${pc(fx_)} - rupee ${Math.abs(fx_)<0.1?'steady':fx_>0?'weak, negative for the market':'strong, positive for the market'}`,Math.abs(fx_)<0.1?'y':fx_>0?'r':'g');
   const dx=chg('DX-Y.NYB'); if(dx!=null) G(`💵 Dollar index ${pc(dx)} - ${dx>0.3?'FII outflow risk':dx<-0.3?'good for emerging markets':'steady'}`,dx>0.3?'r':dx<-0.3?'g':'y');
   const ty=chg('^TNX'); if(ty!=null) G(`US 10Y yield ${pc(ty)}`,ty>1?'r':ty<-1?'g':'y'); const gd=chg('GC=F'); if(gd!=null) G(`🥇 Gold ${pc(gd)}${gd>1?' - risk-off':''}`,gd>1?'y':'y');
   const F=FEED.fii&&FEED.fii.daily, f=F&&(Array.isArray(F)?F[F.length-1]:Object.entries(F).sort().pop()); if(f){ const x=f[1]||f; G(`🏦 FII ${x.fii_net>=0?'bought':'sold'} ₹${fx(Math.abs(x.fii_net))} cr · DII ${x.dii_net>=0?'bought':'sold'} ₹${fx(Math.abs(x.dii_net))} cr (${f[0]||''})`,x.fii_net>=0?'g':'r'); }
@@ -289,6 +289,7 @@ function run(){ U.forEach(s=>{ const B=DAY[s]; if(!B) return; try{ SIG[s]=PF.wlS
   Object.values(book()).filter(c=>!c.closed).forEach(c=>{ const p=LTP[c.sym]; if(p) track(c,p); });
   modeBar(); paint(); }
 /* one-time fix: next-day calls marked "expired" before replay existed are re-opened so today's bars can decide them */
+try{ if(!localStorage.getItem('jc_bz_mig2')){ const b=book(); Object.values(b).forEach(c=>{ if(c.ty==='ND'&&c.hit&&c.hit.A>'15:30'){ c.closed=0; c.st='W'; c.hit={}; c.tsl=c.sl0; c.best=c.en; delete c.exit; delete c.pl; } }); save(b); localStorage.setItem('jc_bz_mig2','1'); } }catch(e){}
 try{ if(!localStorage.getItem('jc_bz_mig1')){ const b=book(); Object.values(b).forEach(c=>{ if(c.ty==='ND'&&c.st==='X'&&/expired/.test(c.why2||'')){ c.closed=0; c.st='W'; delete c.why2; delete c.hit.X; } }); save(b); localStorage.setItem('jc_bz_mig1','1'); } }catch(e){}
 (async()=>{ modeBar(); await Promise.all([feeds(),loadPlan()]); await loadDay(U); await live(); run(); macro(); load15().then(run);
   setInterval(async()=>{ if(document.hidden) return; if(mktOpen()||MODE()==='C'){ await live(); } run(); },10000);
