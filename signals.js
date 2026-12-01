@@ -135,7 +135,7 @@
   const mount=()=>{ document.body.appendChild(box); document.body.appendChild(bell); document.body.appendChild(L); }; if(document.body) mount(); else addEventListener('DOMContentLoaded',mount);
   const shown=new Set(ld('jc_sig_shown_'+day(),[]));
   const tm=t=>new Date(t+19800000).toISOString().slice(11,16);
-  const chartHref=s=>IS_WL?'#':/buzzer\.html/.test(location.pathname)?'#':'watchlist.html#chart='+encodeURIComponent(s);
+  const chartHref=s=>IS_WL?'#':/buzzer\.html/.test(location.pathname)?'#':'buzzer.html';
   const KC={'Sector leader':['LEADER','🟢 SECTOR LEADER'],'Sector laggard':['LAGGARD','🔴 SECTOR LAGGARD'],'Index heavyweight':['HEAVY','🏋 INDEX HEAVYWEIGHT'],'Quality bounce':['BOUNCE','💜 QUALITY BOUNCE']};
   function card(x){ setTimeout(lpPoll,300); const el=document.createElement('div'), ks=(x.src||[]).map(k=>KC[k]).filter(Boolean), cls=ks.length>1?'MIX':ks.length?ks[0][0]:'MIX'; el.className='jcs k '+cls+' '+(x.side==='BUY'?'b':'s'); el.dataset.k=x.k; el.dataset.s=x.s;
     el.innerHTML=`<button class="x" title="Dismiss">✕</button><div class="h"><span class="tagk">${ks.length?ks.map(k=>k[1]).join(" + "):"⚡ DAY-TRADE CALL"}</span><i>${tm(x.t)} IST</i></div>

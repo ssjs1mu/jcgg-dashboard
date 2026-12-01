@@ -141,7 +141,7 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 <body>
 <header>
  <div class="header-left"><div class="macro-trend-indicator" id="global-trend-badge"><span id="trendTxt">… GLOBAL TREND</span></div></div>
- <div class="header-title"><h1>Joshi's Corner</h1><a class="tbtn" href="indices.html">INDEX MOVERS ▸</a> <a class="tbtn" href="watchlist.html">WATCHLIST ▸</a> <a class="tbtn" href="plan.html">TOMORROW'S CALLS ▸</a> <a class="tbtn" href="calculator.html">PIVOT CALCULATOR ▸</a> <a class="tbtn" href="review.html">PORTFOLIO AUDIT ▸</a> <a class="tbtn" href="portfolio.html">PORTFOLIO ▸</a> <a class="tbtn" href="reports.html">REPORTS ▸</a><div class="subtitle">Macro Intelligence Dashboard (live)</div></div>
+ <div class="header-title"><h1>Joshi's Corner</h1><a class="tbtn" href="indices.html">INDEX MOVERS ▸</a> <a class="tbtn" href="buzzer.html">🔔 BUZZER ▸</a> <a class="tbtn" href="calculator.html">PIVOT CALCULATOR ▸</a> <a class="tbtn" href="review.html">PORTFOLIO AUDIT ▸</a> <a class="tbtn" href="portfolio.html">PORTFOLIO ▸</a> <a class="tbtn" href="reports.html">REPORTS ▸</a><div class="subtitle">Macro Intelligence Dashboard (live)</div></div>
  <div class="system-status"><div class="badge-live" id="live-indicator">CONNECTING…</div><div class="time-box" id="ist-clock">IST: --:--:--</div><div class="timer-box" id="market-timer">CLOSING IN: --:--:--</div></div>
 </header>
 <main>
@@ -402,6 +402,6 @@ loadAll(); setInterval(()=>{ if(!document.hidden) loadAll(); },60000);
   addEventListener('message',e=>{ if(e.origin===location.origin&&e.data&&e.data.jc==='wu-close') P.style.display='none'; });
   addEventListener('keydown',e=>{ if(e.key==='Escape') P.style.display='none'; });
 })();</script>
-<script src="signals.js?v=12"></script>
-<script src="appbar.js?v=23"></script>
+<script src="signals.js?v=13"></script>
+<script src="appbar.js?v=24"></script>
 </body></html>

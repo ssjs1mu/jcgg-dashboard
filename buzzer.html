@@ -50,7 +50,8 @@ details.pf{margin-top:10px;background:#fff;border:1px solid #CFC9A3;border-radiu
  <div class="leg" id="leg"></div>
  <div class="bar2"><div class="sum" id="sum"></div>
   <span class="hz" title="Row colour = expected holding time"><i style="background:#DCEEFF">Intraday</i><i style="background:#FFE3C2">≤ 7 days</i><i style="background:#FFF6CC">8-14 days</i><i style="background:#55602a;color:#fff">15+ days</i></span>
-  <span class="flt" id="flt"></span><span class="flt"><button id="t345" class="on" title="Show / hide targets 3, 4 and 5">Tg3-Tg5</button></span></div>
+  <span class="flt" id="flt"></span><span class="flt"><button id="t345" class="on" title="Show / hide targets 3, 4 and 5">Tg3-Tg5</button> <button id="myB" title="Your stocks + the live scan picks that Buzzer watches for swing, reversal and intraday calls">⭐ My Stocks</button></span></div>
+ <div id="myP" style="display:none;background:#fff;border:1px solid #CFC9A3;border-radius:8px;padding:6px 8px;margin-bottom:6px"></div>
  <div class="tb"><table><thead><tr>
   <th>#</th><th data-tip="SWING = daily trend call · REVERSAL = trend turning (O=H / O=L at a base or top, RSI extreme turning) · INTRADAY = 15-minute bars, square off 15:15 · NEXT-DAY = Tomorrow's breakout plan (made after 15:55, re-confirmed 09:00-09:15). ~n d = expected holding days.">Type</th><th data-tip="BUY / SELL · the blinking arrow under it = the instant trend (last tick, else the last 15-minute bar)">Call</th><th data-tip="Tap 📈 for the chart in a pop-up window (move / resize)">Symbol</th><th>LTP</th>
   <th data-tip="Per share: risk to the first SL : reward to Tg2">Risk : Reward</th><th>Entry</th><th data-tip="First stop-loss, frozen with the call">SL</th>
@@ -117,9 +118,16 @@ let ICF=null; const IMP=['SW','RV','ID','ND','BF','TF','LA','HN','BL','BO','OL',
 $('leg').innerHTML='<div class="lr1">'+IMP.map(lgI).join('')+'</div><div class="lr2">'+Object.keys(ICON).filter(k=>!IMP.includes(k)).map(lgI).join('')+'</div>';
 $('leg').onclick=e=>{ const b=e.target.closest('[data-ic]'); if(!b) return; ICF=ICF===b.dataset.ic?null:b.dataset.ic; $('leg').querySelectorAll('.lg').forEach(x=>x.classList.toggle('on',x.dataset.ic===ICF)); paint(); };
 /* ---------- stocks ---------- */
-let WL=[]; try{ WL=(JSON.parse(localStorage.getItem('jc_watch')||'null')||[]).filter(w=>w&&w.s&&w.x!=='BO').map(w=>w.s); }catch(e){}
-if(!WL.length) WL=['HDFCBANK','RELIANCE','TCS','INFY','ICICIBANK','SBIN','BEL','HAL','ITC','LT'];
-WL=[...new Set(['APOLLO',...WL])].slice(0,25); let U=WL.slice();
+/* Buzzer's own universe (no Watchlist needed): MY = your stocks (kept here, jc_pf_bzmy - goes to Drive with the Portfolio data;
+   first time it starts from the Watchlist list if there is one) + SCAN = the strongest movers of the Nifty 500 right now from the
+   5-minute market snapshot (price move x volume pace, at a 1-month high / low, price 50+, volume 3 lakh+) - refreshed every 10 minutes */
+let MY=(function(){ try{ const m=JSON.parse(localStorage.getItem('jc_pf_bzmy')||'null'); if(m&&m.length) return m; const w=(JSON.parse(localStorage.getItem('jc_watch')||'null')||[]).filter(x=>x&&x.s&&x.x!=='BO').map(x=>x.s); if(w.length) return w.slice(0,30); }catch(e){} return ['APOLLO','HDFCBANK','RELIANCE','TCS','INFY','ICICIBANK','SBIN','BEL','HAL','ITC','LT']; })();
+const saveMy=()=>{ try{ localStorage.setItem('jc_pf_bzmy',JSON.stringify(MY)); }catch(e){} };
+let SCAN=[], WL=MY.slice(), U=WL.slice();
+function scanPicks(){ const H=FEED.heat; if(!H||!H.rows) return; const t=today(), R=H.rows.filter(r=>r[9]===t&&r[2]>=50&&r[7]>=300000&&r[3]>0);
+  const sc=r=>{ const ch=(r[2]/r[3]-1)*100, pace=r[8]?r[7]/r[8]:1, hi=r[10]&&r[2]>=r[10]*0.995, lo=r[11]&&r[2]<=r[11]*1.005; return {s:r[0],ch,v:Math.abs(ch)*Math.min(pace,5)+(hi||lo?3:0)+((H.bf||{})[r[0]]||(H.bs||{})[r[0]]?4:0),up:ch>0}; };
+  const L=R.map(sc).filter(x=>Math.abs(x.ch)>=1.2); const up=L.filter(x=>x.up).sort((a,b)=>b.v-a.v).slice(0,15), dn=L.filter(x=>!x.up).sort((a,b)=>b.v-a.v).slice(0,10);
+  SCAN=up.concat(dn).map(x=>x.s); WL=[...new Set(MY.concat(SCAN))]; WL.forEach(s=>{ if(!U.includes(s)) U.push(s); }); }
 async function J(u,ms,o){ const c=new AbortController(), t=setTimeout(()=>c.abort(),ms||25000); try{ const r=await fetch(u,Object.assign({cache:'no-store',signal:c.signal},o||{})); if(!r.ok) throw new Error(r.status); return await r.json(); } finally{ clearTimeout(t); } }
 async function yahoo(sym,range,iv){ const y=/[\^=]/.test(sym)?sym:sym+'.NS', u='https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(y)+'?range='+range+'&interval='+iv+'&includePrePost=false';
   let j; try{ j=await J(u,12000); }catch(e){ j=await J(BACKEND+'?action=fetch&url='+encodeURIComponent(u)); }
@@ -245,6 +253,15 @@ async function macro(){ const A=[]; await Promise.all(MK.map(async([y,n])=>{ try
   WL.forEach(s=>{ const nw=newsOf(s); if(nw.n[0]) G(`📰 ${s}: ${esc(nw.n[0].title.slice(0,90))}`,'y'); if(nw.c[0]) G(`📺 ${s} ${nw.c[0].act||''} call on ${esc(nw.c[0].src||'')}`,'y'); });
   Object.values(book()).filter(c=>c.hit&&c.hit.T1&&!c.closed&&c.day===today()).forEach(c=>G(`🎯 ${c.sym} ${c.side} Tg1 done - trail SL ${fx(c.tsl)}`,'g'));
   if(A.length) $('bzTk').innerHTML=A.join('')+A.join(''); }
+/* ---------- ⭐ My Stocks: add / remove your own; the scan picks are shown beside them ---------- */
+function myPaint(){ const b=$('myB'); if(b) b.textContent='⭐ My Stocks ('+MY.length+') · Scan ('+SCAN.length+')'; const P=$('myP'); if(!P||P.style.display==='none') return;
+  P.innerHTML=`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b>⭐ My Stocks</b><input id="myIn" placeholder="NSE symbol e.g. TATAPOWER" style="width:190px;padding:3px 6px;border:1px solid #CFC9A3;border-radius:6px;text-transform:uppercase"><button class="cb" id="myAdd" style="font-size:12px;padding:2px 10px">+ Add</button>`+
+    MY.map(x=>`<span class="lg" style="display:inline-flex;gap:4px;align-items:center;background:#FFF8DC;border:1px solid #E8C96A;border-radius:999px;padding:1px 8px;font:800 11px Inter">${esc(x)}<b data-rm="${esc(x)}" style="cursor:pointer;color:#C0345F" title="Remove">✕</b></span>`).join('')+`</div>`+
+    `<div class="mu" style="margin-top:5px;font-size:11px"><b>🔎 Live scan picks</b> (strongest movers of the Nifty 500 now, refreshed every 10 min): ${SCAN.map(esc).join(' · ')||'appear in market hours'}</div>`;
+  const add=()=>{ const v=String($('myIn').value||'').trim().toUpperCase().replace(/\.NS$/,''); if(!/^[A-Z0-9&-]{2,20}$/.test(v)||MY.includes(v)) return; MY.push(v); saveMy(); WL=[...new Set(MY.concat(SCAN))]; if(!U.includes(v)) U.push(v); myPaint(); loadDay(U).then(run); };
+  $('myAdd').onclick=add; $('myIn').onkeydown=e=>{ if(e.key==='Enter') add(); };
+  P.querySelectorAll('[data-rm]').forEach(x=>x.onclick=()=>{ MY=MY.filter(y=>y!==x.dataset.rm); saveMy(); WL=[...new Set(MY.concat(SCAN))]; myPaint(); }); }
+$('myB').onclick=()=>{ const P=$('myP'); P.style.display=P.style.display==='none'?'':'none'; myPaint(); };
 /* ---------- table ---------- */
 let FLT='ALL'; const TYN={ALL:'All',ND:'Next-Day',BF:'Big Fish',TF:'Tail Fish',LA:'Live Alert',HN:'HNT',SW:'Swing',RV:'Reversal',ID:'Intraday',OPEN:'Open Only'};
 $('flt').innerHTML=Object.keys(TYN).map(k=>`<button data-f="${k}" class="${k===FLT?'on':''}">${TYN[k]}</button>`).join('');
@@ -319,13 +336,13 @@ function run(){ U.forEach(s=>{ const B=DAY[s]; if(!B) return; try{ SIG[s]=PF.wlS
 /* one-time fix: next-day calls marked "expired" before replay existed are re-opened so today's bars can decide them */
 try{ if(!localStorage.getItem('jc_bz_mig2')){ const b=book(); Object.values(b).forEach(c=>{ if(c.ty==='ND'&&c.hit&&c.hit.A>'15:30'){ c.closed=0; c.st='W'; c.hit={}; c.tsl=c.sl0; c.best=c.en; delete c.exit; delete c.pl; } }); save(b); localStorage.setItem('jc_bz_mig2','1'); } }catch(e){}
 try{ if(!localStorage.getItem('jc_bz_mig1')){ const b=book(); Object.values(b).forEach(c=>{ if(c.ty==='ND'&&c.st==='X'&&/expired/.test(c.why2||'')){ c.closed=0; c.st='W'; delete c.why2; delete c.hit.X; } }); save(b); localStorage.setItem('jc_bz_mig1','1'); } }catch(e){}
-(async()=>{ modeBar(); await Promise.all([feeds(),loadPlan()]); await loadHN(); loadSig(); await loadDay(U); await live(); run(); macro(); load15().then(run);
+(async()=>{ modeBar(); await Promise.all([feeds(),loadPlan()]); scanPicks(); myPaint(); await loadHN(); loadSig(); await loadDay(U); await live(); run(); macro(); load15().then(run);
   addEventListener('storage',e=>{ if(e.key&&e.key.indexOf('jc_sig_')===0){ loadSig(); run(); } }); setInterval(()=>{ loadSig(); },30000);
-  setInterval(async()=>{ if(document.hidden||!(mktOpen()||mins()<1000)) return; await loadHN(); try{ FEED.heat=await J(GH+'heat/heat.json?x='+Math.floor(Date.now()/120000),20000); }catch(e){} run(); },120000);
+  setInterval(async()=>{ if(document.hidden||!(mktOpen()||mins()<1000)) return; await loadHN(); try{ FEED.heat=await J(GH+'heat/heat.json?x='+Math.floor(Date.now()/120000),20000); }catch(e){} scanPicks(); myPaint(); await loadDay(U); run(); },120000);
   setInterval(async()=>{ if(document.hidden) return; if(mktOpen()||MODE()==='C'){ await live(); } run(); },10000);
   setInterval(async()=>{ if(document.hidden) return; if(mktOpen()){ await load15(); } macro(); },120000);
   setInterval(async()=>{ if(document.hidden) return; const n=U.length; await loadPlan(); if(U.length>n) await loadDay(U); await feeds(); run(); },600000); })();
 </script>
-<script src="signals.js?v=12"></script>
-<script src="appbar.js?v=23"></script>
+<script src="signals.js?v=13"></script>
+<script src="appbar.js?v=24"></script>
 </body></html>
