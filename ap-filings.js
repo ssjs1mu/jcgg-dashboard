@@ -108,7 +108,7 @@ function modal(title,body,btns){ const w=document.createElement('div'); w.classN
 
 /* ---------- vault editor ---------- */
 const FA=[['name','AP name (as registered)'],['pan','PAN'],['nseReg','NSE AP registration no.'],['nseDt','NSE registration date','date'],['bseReg','BSE AP registration no.'],['bseDt','BSE registration date','date'],['mcxReg','MCX AP registration no.'],['mcxDt','MCX registration date','date'],['addr','Address of AP office','ta'],['pic','Person-in-charge'],['phone','Contact no. of person-in-charge']];
-const FB=[['name','Broker (Trading Member) name'],['city','Broker city (for the undertaking)'],['addr','Broker address (audit report header)','ta'],['to','1 · Compliance e-mail - To'],['cc','Compliance CC (optional, comma separated)'],['rm','2 · Relationship Manager e-mail'],['rmName','Relationship Manager name (optional)'],['prn','3 · Printout e-mail (where print copies go)']];
+const FB=[['name','Broker (Trading Member) name'],['city','Broker city (for the undertaking)'],['addr','Broker address (audit report header)','ta'],['to','1 · Compliance e-mail - To'],['cc','Compliance CC (optional, comma separated)'],['rm','2 · Relationship Manager e-mail'],['rmName','Relationship Manager name (optional)'],['prn','3 · Printout e-mail (where print copies go)'],['from','Send mails from (Gmail "Send mail as" address; blank = backend account)']];
 const GR={ctcl:{n:3,c:[['uid','User ID'],['seg','Segment'],['user','User name'],['loc','CTCL operating location address'],['res','Residential address'],['off','Office address'],['op','Actual CTCL operating person']]},
   bank:{n:5,c:[['bank','Bank name'],['br','Branch'],['ac','Account no.'],['rem','Remark']]},demat:{n:5,c:[['dp','DP name'],['dpid','DP ID'],['cid','Client ID'],['rem','Remark']]}};
 const nmMap=()=>{ const o={}; String((V&&V.names)||'').split(/\n/).forEach(l=>{ const i=l.indexOf('='); if(i>0){ const c=l.slice(0,i).trim().toUpperCase(); if(c) o[c]=l.slice(i+1).trim(); } }); return o; };
@@ -227,7 +227,7 @@ function save64(f){ const a=document.createElement('a'), u=Uint8Array.from(atob(
 /* ---------- checks before sending ---------- */
 function gaps(ks,S){ const o=[], A=(V&&V.ap)||{}, B=(V&&V.br)||{}, em=x=>/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(String(x||'').trim()); S=S||{comp:true};
   if(S.comp&&!String(B.to||'').split(/[,;\s]+/).filter(Boolean).every(em)||S.comp&&!String(B.to||'').trim()) o.push('Compliance e-mail (To) is empty or not valid'); if(S.comp&&B.cc&&!String(B.cc).split(/[,;\s]+/).filter(Boolean).every(em)) o.push('Compliance CC has an invalid address'); const ems=x=>{ const L=String(x||'').split(/[,;\s]+/).filter(Boolean); return L.length>0&&L.every(em); };
-  if(S.rm&&!ems(B.rm)) o.push('Relationship Manager e-mail is empty or not valid'); if(S.prn&&!ems(B.prn)) o.push('Printout e-mail is empty or not valid (separate more than one with a comma)'); if(!B.name) o.push('Broker name is empty'); if(!A.name) o.push('AP name is empty');
+  if(S.rm&&!ems(B.rm)) o.push('Relationship Manager e-mail is empty or not valid'); if(S.prn&&!ems(B.prn)) o.push('Printout e-mail is empty or not valid (separate more than one with a comma)'); if(!B.name) o.push('Broker name is empty'); if(String(B.from||'').trim()&&!em(B.from)) o.push('Send-from address is not valid'); if(!A.name) o.push('AP name is empty');
   if(ks.includes('audit')){ if(!A.pan) o.push('PAN is empty'); if(!A.nseReg&&!A.bseReg) o.push('No AP registration number'); C.ans.forEach((a,i)=>{ if(!a) o.push('Audit point '+(i+1)+' has no answer'); }); }
   if(ks.includes('ctcl')&&!rowsOf('ctcl').some(r=>r.uid||r.user)) o.push('List of CTCL has no rows');
   if(ks.includes('und')&&!rowsOf('bank').some(r=>r.bank||r.ac)) o.push('Undertaking has no bank account');
@@ -258,7 +258,7 @@ async function review(){ const ks=[...document.querySelectorAll('.apPick:checked
     (S.comp?'<tr><th>Compliance To</th><td>'+inp('v:br.to',B.to)+'</td></tr><tr><th>CC</th><td>'+inp('v:br.cc',B.cc)+'</td></tr>':'')+
     (S.rm?'<tr><th>Relationship Manager</th><td>'+inp('v:br.rm',B.rm)+'</td></tr>':'')+
     (S.prn?'<tr><th>Printout e-mail</th><td>'+inp('v:br.prn',B.prn)+' <small>saved for next time</small></td></tr>':'')+
-    (mail?'<tr><th>From</th><td>the Google account that runs this app\'s backend (Apps Script owner), shown with your AP name as sender name; replies and a copy of each mail come to that account</td></tr><tr><th>Subject</th><td><input id="apSubj" value="'+esc(subj0)+'" style="width:100%"></td></tr>':'')+
+    (mail?'<tr><th>From</th><td>'+inp('v:br.from',B.from)+'<small>must be a verified "Send mail as" address of the backend\'s Gmail; blank = the backend account itself. Sender name = AP name. Replies and a copy go to this address.</small></td></tr><tr><th>Subject</th><td><input id="apSubj" value="'+esc(subj0)+'" style="width:100%"></td></tr>':'')+
     '<tr><th>Attachments</th><td>'+ks.map(k=>'<button type="button" data-dl="'+k+'">⬇ '+esc(TPL[k])+'</button>').join(' ')+' <small>- the broker\'s own Word / Excel files, filled. Download to check.</small></td></tr></table>'+
     '<div id="apGaps"></div>'+(mail?'<h4>Mail body <small>(click to edit)</small></h4><div class="apDoc" id="apBody" contenteditable="true">'+body0+'</div>':'')+
     ks.map(k=>'<h4>📎 '+esc(nm(k))+' · '+esc(P[k].lab)+' <small>(every value can be edited)</small></h4><div class="apDoc">'+build(k,'edit',P[k])+'</div>').join('');
@@ -270,7 +270,7 @@ async function review(){ const ks=[...document.querySelectorAll('.apPick:checked
     try{ await saveDirty(dirty);
       if(mail){ const files=[]; for(const k of ks) files.push(await file(k,P[k]));
         const kk=await key(); if(!kk) throw new Error('admin passcode needed to send');
-        const subject=$('apSubj').value, html=$('apBody').innerHTML, base={action:'ap_mail',key:kk,approved:true,subject,html,files,from:V.ap.name||''};
+        const subject=$('apSubj').value, html=$('apBody').innerHTML, base={action:'ap_mail',key:kk,approved:true,subject,html,files,from:V.ap.name||'',sender:String(V.br.from||'').trim()};
         if(S.comp){ bt.textContent='Sending to compliance…'; await post(Object.assign({},base,{to:V.br.to,cc:V.br.cc||''})); done.push('Compliance');
           ks.forEach(x=>C.sent.push({k:x,e:P[x].e,lab:P[x].lab,t})); C.log.unshift({t,docs:ks,per,to:'Compliance @'+(String(V.br.to).split('@')[1]||'')+(V.br.cc?' + CC':''),ok:true}); }
         if(S.rm){ bt.textContent='Sending to RM…'; await post(Object.assign({},base,{to:V.br.rm,cc:''})); done.push('Relationship Manager'); C.log.unshift({t,docs:ks,per,to:'RM @'+(String(V.br.rm).split('@')[1]||''),ok:true}); }
