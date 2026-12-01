@@ -156,8 +156,8 @@ function tcMap(b){ const m={B_NAME:((V&&V.br)||{}).name||'',CNAME:nmMap()[b.c]||
   return m; }
 
 /* ---------- registers (visitor / complaint): broker's format, two months per page; a month with no entries is marked NIL ---------- */
-const RG={visit:{X:'V',cap:[9,9],cols:['Sr.No','Date','Client Name','Mobile No','Regarding','In time','Out time','Signature'],nil:m=>['1','—','NIL','—','No client visited during '+m,'—','—',''],what:'client visited'},
-  compl:{X:'C',cap:[8,11],cols:['Date of receipt of complaint','Client code','Client name','Nature of complaint','Date of resolution',"Remark's",'Sign'],nil:m=>['—','—','NIL','No complaint received during '+m,'—','NIL',''],what:'complaint received'}};
+const RG={visit:{X:'V',cap:[9,9],cols:['Sr.No','Date','Client Name','Mobile No','Regarding','In time','Out time','Signature'],nil:m=>['—','—','NIL','—','No client visited','—','—',''],what:'client visited'},
+  compl:{X:'C',cap:[8,11],cols:['Date of receipt of complaint','Client code','Client name','Nature of complaint','Date of resolution',"Remark's",'Sign'],nil:m=>['—','—','NIL','No complaint received','—','NIL',''],what:'complaint received'}};
 const MFULL=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const ymOf=e=>Math.floor(e/12)+'-'+String(e%12+1).padStart(2,'0'), monLab=ym=>MFULL[+ym.slice(5,7)-1]+' '+ym.slice(0,4), eOfYm=ym=>(+ym.slice(0,4))*12+(+ym.slice(5,7))-1;
 function regMonths(k,p){ const f=C.ov&&C.ov[k+'|'+p.e]&&C.ov[k+'|'+p.e].from, b=f?Math.min(eOfYm(f),p.b):p.b, o=[]; for(let e=b;e<=p.e;e++) o.push(ymOf(e)); return o; }
