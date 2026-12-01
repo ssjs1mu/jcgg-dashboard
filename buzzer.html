@@ -46,7 +46,7 @@ details.pf{margin-top:10px;background:#fff;border:1px solid #CFC9A3;border-radiu
 <div class="top"><h1>Joshi's Corner</h1></div>
 <div class="wrap">
  <div class="mode" id="mode"></div>
- <div class="tk"><div class="tl">📣 MARKET ALERTS</div><div class="tw"><div class="tt" id="tk">reading Nifty, Bank Nifty, VIX, crude, USD/INR, dollar index, US 10-year, FII / DII …</div></div></div>
+ <div class="tk"><div class="tl">📣 MARKET ALERTS</div><div class="tw"><div class="tt" id="bzTk">reading Nifty, Bank Nifty, VIX, crude, USD/INR, dollar index, US 10-year, FII / DII …</div></div></div>
  <div class="leg" id="leg"></div>
  <div class="bar2"><div class="sum" id="sum"></div>
   <span class="hz" title="Row colour = expected holding time"><i style="background:#DCEEFF">Intraday</i><i style="background:#FFE3C2">≤ 7 days</i><i style="background:#FFF6CC">8-14 days</i><i style="background:#55602a;color:#fff">15+ days</i></span>
@@ -139,10 +139,10 @@ function freeze(s,ty,side,en,sl,info,dayKey,T){ if(openOf(s,ty)) return; const d
   const d=side==='BUY'?1:-1; let R=Math.abs(en-sl); const cap=(ty==='ID'||ty==='ND'?2.5:3)/100*en; if(R>cap){ R=cap; sl=en-d*R; } if(!(R>0)) return;
   const c=b[key]={key,day,sym:s,ty,side,en:tick(en),sl0:tick(sl),tsl:tick(sl),t:T||snapT(s,en,R,d),R,atr:info.atr||R,best:en,at:ty==='ND'?'plan':hm(),str:info.str,conv:info.conv,bd:info.bd,st:'W',hit:{},why:info.why||''};
   c.hz=horizon(c); save(b); }
-function track(c,p){ if(!c||c.closed||!(p>0)) return; const d=c.side==='BUY'?1:-1, b=book(); let ch=false; const m=mins();
+function track(c,p,at,am){ if(!c||c.closed||!(p>0)) return; const d=c.side==='BUY'?1:-1, b=book(); let ch=false; const m=am!=null?am:mins(), hm=()=>at||ist().toISOString().slice(11,16);
   if(c.ty==='ND'){ if(c.day!==today()) { if(c.day<today()){ c.closed=1; c.st='X'; c.why2='not traded on its day'; ch=true; } else return; }
-    else if(!mktOpen()&&m<555) return;                                                   /* before 09:15: only the re-confirm step below */
-    else if(c.st==='W'&&m>840){ c.closed=1; c.st='X'; c.why2='not triggered by 14:00 - expired'; ch=true; } }
+    else if(am==null&&!mktOpen()&&m<555) return;                                                   /* before 09:15: only the re-confirm step below */
+    else if(c.st==='W'&&m>840&&M15[c.sym]&&M15[c.sym].length){ c.closed=1; c.st='X'; c.why2='not triggered by 14:00 - expired'; ch=true; } }
   if(!c.closed&&c.st==='W'&&(d*(p-c.en)>=0||(c.ty!=='ND'&&Math.abs(p/c.en-1)<0.0015))){ c.st='A'; c.hit.A=hm(); ch=true; }
   if(!c.closed&&c.st!=='W'){ if(d*(p-c.best)>0){ c.best=p; ch=true; }
     for(let i=0;i<5;i++) if(!c.hit['T'+(i+1)]&&d*(p-c.t[i])>=0){ c.hit['T'+(i+1)]=hm(); c.st='T'+(i+1); ch=true; }
@@ -151,9 +151,19 @@ function track(c,p){ if(!c||c.closed||!(p>0)) return; const d=c.side==='BUY'?1:-
     ts=tick(d>0?Math.max(ts,c.tsl):Math.min(ts,c.tsl)); if(ts!==c.tsl){ c.tsl=ts; ch=true; }
     if(c.hit.T5){ c.closed=1; c.st='T5'; c.exit=c.t[4]; c.hit.X=hm(); }
     else if(d*(p-c.tsl)<=0){ c.closed=1; c.exit=c.tsl; c.hit.X=hm(); c.st=n?'TR':'SL'; ch=true; }
-    if((c.ty==='ID'||c.ty==='ND')&&!c.closed&&m>=915&&mktOpen()){ c.closed=1; c.exit=p; c.hit.X=hm(); c.st='EOD'; ch=true; } }
+    if((c.ty==='ID'||c.ty==='ND')&&!c.closed&&m>=915&&(am!=null||mktOpen())){ c.closed=1; c.exit=p; c.hit.X=hm(); c.st='EOD'; ch=true; } }
   if(c.closed&&c.exit!=null) c.pl=+(d*(c.exit/c.en-1)*100).toFixed(2);
   if(ch){ b[c.key]=c; save(b); } }
+/* a next-day call whose session already ran while the page was closed: replay today's 15-minute bars (gap rule at the open, trigger 09:15/09:45-14:00,
+   then SL checked before targets in every bar - the cautious order), so the result is real and not just "expired" */
+function replay(c){ const B=(M15[c.sym]||[]).filter(b=>b.d===c.day); if(!B.length||c.closed||c.st!=='W') return; const d=c.side==='BUY'?1:-1, b=book();
+  const first=B[0], g=d*(first.o/c.en-1)*100; if(!c.cf){ if(c.adj&&c.adj.action==='SKIP'){ c.closed=1; c.st='X'; c.why2='morning check: '+c.adj.reason; save(Object.assign(b,{[c.key]:c})); return; }
+    if(g>1.5){ c.closed=1; c.st='X'; c.why2='opened '+g.toFixed(1)+'% beyond the trigger - not chased'; save(Object.assign(b,{[c.key]:c})); return; } c.cf='09:15'; c.why2='confirmed at the open (replayed)'; save(Object.assign(b,{[c.key]:c})); }
+  const from=c.adj&&c.adj.action==='WAIT'?585:555;
+  for(const x of B){ const t=new Date((x.t+19800)*1000).toISOString().slice(11,16), m=+t.slice(0,2)*60+ +t.slice(3), cur=book()[c.key]; if(!cur||cur.closed) break;
+    if(cur.st==='W'){ if(m<from) continue; if(m>840){ cur.closed=1; cur.st='X'; cur.why2='not triggered by 14:00 - expired'; save(Object.assign(book(),{[cur.key]:cur})); break; }
+      if(d*((d>0?x.h:x.l)-cur.en)>=0){ cur.st='A'; cur.hit.A=t; save(Object.assign(book(),{[cur.key]:cur})); } else continue; }
+    const c2=book()[c.key]; track(c2,d>0?x.l:x.h,t,m); const c3=book()[c.key]; if(c3&&!c3.closed) track(c3,d>0?x.h:x.l,t,m); const c4=book()[c.key]; if(c4&&!c4.closed) track(c4,x.c,t,m); } }
 /* re-confirm (09:00-09:15): next-day calls against the pre-open price and the morning check */
 function reconfirm(){ const b=book(); let ch=false; Object.values(b).filter(c=>c.ty==='ND'&&c.day===today()&&!c.closed&&!c.cf).forEach(c=>{ const p=LTP[c.sym], d=c.side==='BUY'?1:-1, A=c.adj;
     if(A&&A.action==='SKIP'){ c.closed=1; c.st='X'; c.why2='morning check: '+A.reason; ch=true; return; }
@@ -206,7 +216,7 @@ async function macro(){ const A=[]; await Promise.all(MK.map(async([y,n])=>{ try
   const M=FEED.ss&&FEED.ss.market; if(M) G(`Breadth ${M.adv} up / ${M.dec} down · Nifty PCR ${M.nifty_pcr}`,M.adv>M.dec?'g':'r');
   WL.forEach(s=>{ const nw=newsOf(s); if(nw.n[0]) G(`📰 ${s}: ${esc(nw.n[0].title.slice(0,90))}`,'y'); if(nw.c[0]) G(`📺 ${s} ${nw.c[0].act||''} call on ${esc(nw.c[0].src||'')}`,'y'); });
   Object.values(book()).filter(c=>c.hit&&c.hit.T1&&!c.closed&&c.day===today()).forEach(c=>G(`🎯 ${c.sym} ${c.side} Tg1 done - trail SL ${fx(c.tsl)}`,'g'));
-  if(A.length) $('tk').innerHTML=A.join('')+A.join(''); }
+  if(A.length) $('bzTk').innerHTML=A.join('')+A.join(''); }
 /* ---------- table ---------- */
 let FLT='ALL'; const TYN={ALL:'All',ND:'Next-Day',SW:'Swing',RV:'Reversal',ID:'Intraday',OPEN:'Open Only'};
 $('flt').innerHTML=Object.keys(TYN).map(k=>`<button data-f="${k}" class="${k===FLT?'on':''}">${TYN[k]}</button>`).join('');
@@ -269,15 +279,17 @@ addEventListener('keydown',e=>{ if(e.key==='Escape'&&POP){ POP.ch&&POP.ch.destro
 function agg(B,k){ const o=[]; B.forEach(b=>{ const x=o[o.length-1]; if(!x||x.n>=k||x.d!==b.d) o.push({t:b.t,d:b.d,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v,n:1}); else { x.h=Math.max(x.h,b.h); x.l=Math.min(x.l,b.l); x.c=b.c; x.v+=b.v; x.n++; } }); return o; }
 /* ---------- data loops ---------- */
 async function live(){ const L=[...new Set(U.concat(Object.values(book()).filter(c=>!c.closed).map(c=>c.sym)))]; for(let i=0;i<L.length;i+=40){ try{ const j=await J(BACKEND+'?action=liveq&symbols='+encodeURIComponent(L.slice(i,i+40).map(s=>s+'.NS').join(',')),15000); if(j&&j.q) Object.keys(j.q).forEach(k=>{ const q=j.q[k], s=k.replace('.NS',''); if(q&&q[0]>0){ PREV[s]=LTP[s]; LTP[s]=q[0]; } }); }catch(e){} } }
-async function loadDay(L){ let i=0; const one=async()=>{ while(i<L.length){ const s=L[i++]; if(DAY[s]) continue; try{ DAY[s]=await yahoo(s,'1y','1d'); if(!LTP[s]) LTP[s]=DAY[s][DAY[s].length-1].c; }catch(e){} $('st').textContent='loading '+Object.keys(DAY).length+' / '+U.length; } }; await Promise.all([one(),one(),one(),one(),one()]); }
-async function load15(){ let i=0; const L=WL.concat(Object.values(book()).filter(c=>!c.closed&&c.hz==='ID').map(c=>c.sym)); const one=async()=>{ while(i<L.length){ const s=L[i++]; try{ M15[s]=await yahoo(s,'5d','15m'); }catch(e){} } }; await Promise.all([one(),one(),one(),one()]); }
+async function loadDay(L){ let i=0; const one=async()=>{ while(i<L.length){ const s=L[i++]; if(DAY[s]) continue; try{ DAY[s]=await yahoo(s,'1y','1d'); if(!LTP[s]) LTP[s]=DAY[s][DAY[s].length-1].c; }catch(e){} $('bzSt').textContent='loading '+Object.keys(DAY).length+' / '+U.length; } }; await Promise.all([one(),one(),one(),one(),one()]); }
+async function load15(){ let i=0; const L=[...new Set(WL.concat(Object.values(book()).filter(c=>(!c.closed&&c.hz==='ID')||(c.ty==='ND'&&c.day===today())).map(c=>c.sym)))]; const one=async()=>{ while(i<L.length){ const s=L[i++]; try{ M15[s]=await yahoo(s,'5d','15m'); }catch(e){} } }; await Promise.all([one(),one(),one(),one()]); }
 function modeBar(){ const m=MODE(), T={N:['N','🌙 Next-Day Calls','tomorrow\'s plan as waiting calls - re-confirmed 09:00-09:15'],C:['C','☀️ Re-Confirm','checking next-day calls against the pre-open price'],L:['L','● Live Calls','swing, reversal and intraday calls found live and tracked']}[m];
-  $('mode').innerHTML=`<span class="m ${T[0]}">${T[1]}</span><span class="mu">${T[2]}${FEED.plan?' · plan for '+FEED.plan.for+' ('+FEED.plan.calls.length+' calls)':''}</span><span class="st" id="st">${mktOpen()?'<b style="color:#0F9A72">● LIVE</b> ':'market closed · '}${ist().toISOString().slice(11,19)} IST · ${U.length} stocks · prices every 10 s</span>`; }
+  $('mode').innerHTML=`<span class="m ${T[0]}">${T[1]}</span><span class="mu">${T[2]}${FEED.plan?' · plan for '+FEED.plan.for+' ('+FEED.plan.calls.length+' calls)':''}</span><span class="st" id="bzSt">${mktOpen()?'<b style="color:#0F9A72">● LIVE</b> ':'market closed · '}${ist().toISOString().slice(11,19)} IST · ${U.length} stocks · prices every 10 s</span>`; }
 function run(){ U.forEach(s=>{ const B=DAY[s]; if(!B) return; try{ SIG[s]=PF.wlSig(B,LTP[s]||null); }catch(e){ SIG[s]=null; }
     const M=M15[s]; if(M&&M.length>40){ try{ SIG[s+'|15']=PF.wlSig(M,LTP[s]||null); }catch(e){} } if(WL.includes(s)) liveCalls(s); });
-  if(MODE()==='C') reconfirm();
+  if(MODE()==='C') reconfirm(); else Object.values(book()).filter(c=>c.ty==='ND'&&c.day===today()&&c.st==='W'&&!c.closed&&mins()>=555).forEach(replay);
   Object.values(book()).filter(c=>!c.closed).forEach(c=>{ const p=LTP[c.sym]; if(p) track(c,p); });
   modeBar(); paint(); }
+/* one-time fix: next-day calls marked "expired" before replay existed are re-opened so today's bars can decide them */
+try{ if(!localStorage.getItem('jc_bz_mig1')){ const b=book(); Object.values(b).forEach(c=>{ if(c.ty==='ND'&&c.st==='X'&&/expired/.test(c.why2||'')){ c.closed=0; c.st='W'; delete c.why2; delete c.hit.X; } }); save(b); localStorage.setItem('jc_bz_mig1','1'); } }catch(e){}
 (async()=>{ modeBar(); await Promise.all([feeds(),loadPlan()]); await loadDay(U); await live(); run(); macro(); load15().then(run);
   setInterval(async()=>{ if(document.hidden) return; if(mktOpen()||MODE()==='C'){ await live(); } run(); },10000);
   setInterval(async()=>{ if(document.hidden) return; if(mktOpen()){ await load15(); } macro(); },120000);
