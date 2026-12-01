@@ -12,11 +12,10 @@ const BE='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqS
 const $=id=>document.getElementById(id), esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ist=()=>new Date(Date.now()+19800000), todayS=()=>ist().toISOString().slice(0,10), dmy=s=>s?s.slice(8,10)+'-'+s.slice(5,7)+'-'+s.slice(0,4):'';
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const DOCS=[{k:'audit',n:'AP Audit Report',f:'docx',e:'H',d:7},{k:'ctcl',n:'List of CTCL (NSE / BSE / MCX)',f:'xlsx',e:'H',d:7},{k:'und',n:'Undertaking / Declaration from AP',f:'docx',e:'Y',d:7},{k:'tc',n:'Order / Trade Confirmations',f:'xlsx',e:'M',d:5},
+const DOCS=[{k:'audit',n:'AP Audit Report',f:'docx',e:'H',d:7},{k:'ctcl',n:'List of CTCL (NSE / BSE / MCX)',f:'xlsx',e:'H',d:7},{k:'und',n:'Undertaking / Declaration from AP',f:'docx',e:'Y',d:7},{k:'tc',n:'Order / Trade Confirmations',f:'xlsx',e:'M',d:5},{k:'visit',n:'Visitor Register',f:'docx',e:'M',d:7,reg:1},{k:'compl',n:'Investor Complaint Register',f:'docx',e:'M',d:7,reg:1},
   {k:'sig',n:'Signed scans of Audit Report, CTCL, Undertaking',up:1,e:'H',d:10},{k:'bank',n:'Bank statements (all accounts)',up:1,e:'H',d:7},{k:'demat',n:'Demat statement / passbook copy',up:1,e:'Y',d:7},
-  {k:'voice',n:'Voice / call recordings',up:1,e:'M',d:7},{k:'tcs',n:'Signed order confirmations (walkthrough clients)',up:1,e:'M',d:7},{k:'visit',n:'Visitor register (scan)',up:1,e:'M',d:7},
-  {k:'compl',n:'Investor complaint register (scan)',up:1,e:'M',d:7},{k:'photo',n:'Photos / video - notice board & office',up:1,e:'H',d:7}];
-const isUp=k=>!!(DOCS.find(d=>d.k===k)||{}).up, FORMS=k=>!isUp(k);
+  {k:'voice',n:'Voice / call recordings',up:1,e:'M',d:7},{k:'tcs',n:'Signed order confirmations (walkthrough clients)',up:1,e:'M',d:7},{k:'photo',n:'Photos / video - notice board & office',up:1,e:'H',d:7}];
+const isUp=k=>!!(DOCS.find(d=>d.k===k)||{}).up, FORMS=k=>!isUp(k), isReg=k=>!!(DOCS.find(d=>d.k===k)||{}).reg, FIRSTUP=DOCS.findIndex(d=>d.up);
 const STEP={M:1,Q:3,H:6,Y:12}, EVN={M:'Monthly',Q:'Quarterly',H:'Half-yearly',Y:'Yearly',off:'Off'};
 const PTS=['Notice board of the Trading Member containing all details/information prescribed from time to time, are displayed at the AP/s location.',
 'AP is operating from registered address as reported to the exchange','Branch/AP records/data are properly maintained with confidentially in a secure manner including sufficient backup.',
@@ -156,6 +155,31 @@ function tcMap(b){ const m={B_NAME:((V&&V.br)||{}).name||'',CNAME:nmMap()[b.c]||
     f('A',i); f('B',r.sym); f('C',r.ex||''); f('D',r.seg||''); f('E',r.exp||''); f('F',r.strike||''); f('G',r.opt||''); f('H',isFinite(+r.q)&&String(r.q).trim()?+r.q:r.q); f('I',isFinite(+r.r)&&String(r.r).trim()?+r.r:r.r); f('J',r.bs||''); f('K',r.lm||''); f('L',r.time||''); }
   return m; }
 
+/* ---------- registers (visitor / complaint): broker's format, two months per page; a month with no entries is marked NIL ---------- */
+const RG={visit:{X:'V',cap:[9,9],cols:['Sr.No','Date','Client Name','Mobile No','Regarding','In time','Out time','Signature'],nil:m=>['1','—','NIL','—','No client visited during '+m,'—','—',''],what:'client visited'},
+  compl:{X:'C',cap:[8,11],cols:['Date of receipt of complaint','Client code','Client name','Nature of complaint','Date of resolution',"Remark's",'Sign'],nil:m=>['—','—','NIL','No complaint received during '+m,'—','NIL',''],what:'complaint received'}};
+const MFULL=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const ymOf=e=>Math.floor(e/12)+'-'+String(e%12+1).padStart(2,'0'), monLab=ym=>MFULL[+ym.slice(5,7)-1]+' '+ym.slice(0,4), eOfYm=ym=>(+ym.slice(0,4))*12+(+ym.slice(5,7))-1;
+function regMonths(k,p){ const f=C.ov&&C.ov[k+'|'+p.e]&&C.ov[k+'|'+p.e].from, b=f?Math.min(eOfYm(f),p.b):p.b, o=[]; for(let e=b;e<=p.e;e++) o.push(ymOf(e)); return o; }
+const regRec=(k,m)=>(((V&&V.reg)||{})[k]||{})[m]||{};
+const regNil=(k,m)=>regRec(k,m).nil!==false;
+function regRows(k,m){ if(regNil(k,m)) return [RG[k].nil(monLab(m))]; const R=(regRec(k,m).rows||[]).filter(r=>r&&r.some(x=>String(x||'').trim())).map(r=>RG[k].cols.map((_,i)=>String(r[i]||'')));
+  if(k==='visit') R.forEach((r,i)=>{ if(!r[0]) r[0]=String(i+1); }); return R.length?R:[RG[k].nil(monLab(m))]; }
+function regHtml(k,p){ const G=RG[k], ms=regMonths(k,p), E=MODE==='edit', head='<tr>'+G.cols.map(c=>'<th>'+c+'</th>').join('')+'</tr>';
+  let h=E?'<div class="apNote">Months: from <select class="apIn" data-p="o:'+k+'|'+p.e+'.from" data-rr="1">'+Array.from({length:12},(_,i)=>ymOf(p.b-11+i)).map(m=>'<option value="'+m+'"'+(m===ms[0]?' selected':'')+'>'+monLab(m)+'</option>').join('')+'</select> to <b>'+monLab(ymOf(p.e))+'</b> &nbsp;·&nbsp; two months per page, as in the broker\'s format. Earlier months = catch-up.</div>':'';
+  ms.forEach((m,mi)=>{ const nil=regNil(k,m), cap=G.cap[mi%2], rec=regRec(k,m).rows||[];
+    h+='<table class="t" style="margin-bottom:10px"><tr><th colspan="'+G.cols.length+'" style="text-align:left">Month-Year : '+monLab(m)+(E?' &nbsp; <label style="font-weight:600"><input type="checkbox" class="apIn" data-p="g:'+k+'.'+m+'.nil" data-rr="1"'+(nil?' checked':'')+'> Nil - no '+G.what+' this month</label>':'')+'</th></tr>'+head;
+    if(nil) h+='<tr>'+G.nil(monLab(m)).map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>';
+    else if(E) for(let r=0;r<cap;r++) h+='<tr>'+G.cols.map((_,c)=>'<td><input class="apIn" data-p="g:'+k+'.'+m+'.rows.'+r+'.'+c+'" value="'+esc((rec[r]||[])[c]||'')+'" style="width:100%"></td>').join('')+'</tr>';
+    else h+=regRows(k,m).map(r=>'<tr>'+r.map((x,c)=>'<td>'+(MODE==='pub'&&(c===2||c===3)&&x!=='NIL'?MK:esc(x))+'</td>').join('')+'</tr>').join('');
+    h+='</table>'; });
+  return h; }
+function regFill(k,xml,p){ const G=RG[k], X=G.X, ms=regMonths(k,p), m=xml.match(/<w:tbl>[\s\S]*<\/w:tbl>/); if(!m) return xml; const pages=[];
+  for(let i=0;i<ms.length;i+=2){ const map={}; [ms[i],ms[i+1]].forEach((mm,bi)=>{ const b=bi+1, rows=mm?regRows(k,mm):[]; map[X+'M'+b]=mm?monLab(mm):'';
+      for(let r=1;r<=G.cap[bi];r++) for(let c=1;c<=G.cols.length;c++) map[X+b+'_'+r+'_'+c]=rows[r-1]?rows[r-1][c-1]||'':''; });
+    pages.push(m[0].replace(/\{\{([A-Z0-9_]+)\}\}/g,(q,n)=>xe(map[n]==null?'':map[n]))); }
+  return xml.replace(m[0],pages.join('<w:p><w:r><w:br w:type="page"/></w:r></w:p>')); }
+
 /* ---------- on-screen documents: pub (masked) | edit (every value is a field) ---------- */
 const MK='<span class="apMk">🔒 in vault</span>';
 let MODE='pub';
@@ -163,6 +187,7 @@ const fv=(path,v,w)=>MODE==='edit'?'<input class="apIn" data-p="'+path+'" value=
 const fa=(path,v)=>MODE==='edit'?'<textarea class="apIn" data-p="'+path+'" rows="2">'+esc(v)+'</textarea>':MODE==='show'?esc(v).replace(/\n/g,'<br>'):MK;
 const fc=(path,v,w)=>MODE==='edit'?'<input class="apIn" data-p="'+path+'" value="'+esc(v)+'"'+(w?' style="width:'+w+'"':'')+'>':esc(v);   // not personal: shown in public too
 function build(k,mode,p){ MODE=mode; const A=(V&&V.ap)||{}, B=(V&&V.br)||{}, E=MODE==='edit';
+  if(isReg(k)) return regHtml(k,p);
   if(k==='audit') return '<p class="dc" style="font-weight:bold;font-size:13pt;margin:0">'+fv('v:br.name',B.name||'','60%')+' - AP AUDIT REPORT</p><p class="dc">'+fa('v:br.addr',B.addr||'')+'</p>'+
     '<table class="t"><tr><th style="width:40px">Sr. No.</th><th>PARTICULARS</th><th>REMARKS</th></tr>'+
     '<tr><td>1</td><td>AP Name / PAN NO.</td><td>'+fv('v:ap.name',A.name||'','55%')+' – '+fv('v:ap.pan',A.pan||'','35%')+'</td></tr>'+
@@ -194,19 +219,22 @@ function build(k,mode,p){ MODE=mode; const A=(V&&V.ap)||{}, B=(V&&V.br)||{}, E=M
 /* path setter for the editable fields: v: vault · c: settings · o: per-period overrides (settings) · n: client name (vault) */
 function setPath(path,val){ const ns=path[0], rest=path.slice(2);
   if(ns==='n'){ nmSet(rest,val.trim()); return 'v'; }
+  if(ns==='g'){ let o=(V.reg=V.reg||{}); const parts=rest.split('.'); for(let i=0;i<parts.length-1;i++){ const k=parts[i], nx=parts[i+1]; if(o[k]==null) o[k]=/^\d+$/.test(nx)?[]:{}; o=o[k]; } o[parts[parts.length-1]]=val; return 'v'; }
   if(ns==='o'&&/^tc\|/.test(rest)){ const e=rest.split('.')[0].split('|')[1], key='tc|'+e; if(!(C.ov&&C.ov[key]&&C.ov[key].blocks)){ const p=perOf('tc',+e); ovOf('tc',e).blocks=JSON.parse(JSON.stringify(blocksOf(p))); } }
   let o=ns==='v'?V:ns==='c'?C:(C.ov=C.ov||{}); const parts=rest.split('.');
   for(let i=0;i<parts.length-1;i++){ const k=parts[i], nx=parts[i+1]; if(o[k]==null) o[k]=/^\d+$/.test(nx)?[]:{}; o=o[k]; }
   o[parts[parts.length-1]]=val; return ns==='v'?'v':'c'; }
-function bindEdits(w,dirty){ w.addEventListener('input',e=>{ const t=e.target; if(!t.classList||!t.classList.contains('apIn')) return; const v=t.value, wh=setPath(t.dataset.p,t.tagName==='TEXTAREA'?v:v); dirty[wh]=true;
+function bindEdits(w,dirty){ w.addEventListener('input',e=>{ const t=e.target; if(!t.classList||!t.classList.contains('apIn')||t.type==='checkbox'||t.tagName==='SELECT') return; const v=t.value, wh=setPath(t.dataset.p,t.tagName==='TEXTAREA'?v:v); dirty[wh]=true;
     w.querySelectorAll('.apIn[data-p="'+CSS.escape(t.dataset.p)+'"]').forEach(x=>{ if(x!==t) x.value=v; }); relock(); });
-  w.addEventListener('change',e=>{ const t=e.target; if(t.classList&&t.classList.contains('apIn')&&t.tagName==='SELECT'){ setPath(t.dataset.p,t.value); dirty.c=true; } }); }
+  w.addEventListener('change',e=>{ const t=e.target; if(!t.classList||!t.classList.contains('apIn')) return;
+    if(t.type==='checkbox'){ dirty[setPath(t.dataset.p,t.checked)]=true; } else if(t.tagName==='SELECT'){ dirty[setPath(t.dataset.p,t.value)]=true; }
+    if(t.dataset.rr){ const box=t.closest('[data-rk]'); if(box){ const k=box.dataset.rk, p=perOf(k,+box.dataset.re); box.innerHTML=build(k,'edit',p); } } }); }
 async function saveDirty(d){ if(d.v){ await store(); d.v=false; d.c=false; } else if(d.c){ await push(false); d.c=false; } paint(); }
 
 /* ---------- the broker's own Word / Excel files, filled ---------- */
 let JZ=null;
 const jszip=()=>JZ||(JZ=new Promise((res,rej)=>{ if(window.JSZip) return res(window.JSZip); const s=document.createElement('script'); s.src='lib/jszip.min.js'; s.onload=()=>res(window.JSZip); s.onerror=()=>{ JZ=null; rej(new Error('zip library did not load')); }; document.head.appendChild(s); }));
-const TPL={audit:'AP_Audit_Report.docx',ctcl:'List_of_CTCL.xlsx',und:'Undertaking_Declaration_from_AP.docx',tc:'Trade_Confirmation.xlsx'};
+const TPL={audit:'AP_Audit_Report.docx',ctcl:'List_of_CTCL.xlsx',und:'Undertaking_Declaration_from_AP.docx',tc:'Trade_Confirmation.xlsx',visit:'Visitor_Register.docx',compl:'Complaint_Register.docx'};
 async function tpl(k){ const Z=await jszip(), r=await fetch('templates/ap/'+TPL[k]+'?v=5'); if(!r.ok) throw new Error('template '+TPL[k]+' missing'); return Z.loadAsync(await r.arrayBuffer()); }
 const xe=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 function fillSheet(x,map){ return x.replace(/<c r="([A-Z]+\d+)"([^>]*?) t="inlineStr"><is><t>([^<]*)<\/t><\/is><\/c>/g,(m,r,a,t)=>{ if(t.indexOf('{{')<0) return m;
@@ -214,7 +242,8 @@ function fillSheet(x,map){ return x.replace(/<c r="([A-Z]+\d+)"([^>]*?) t="inlin
   const s=t.replace(/\{\{([A-Z0-9_]+)\}\}/g,(q,k)=>xe(map[k]).replace(/\n/g,'&#10;')); return '<c r="'+r+'"'+a+' t="inlineStr"><is><t xml:space="preserve">'+s+'</t></is></c>'; }); }
 const MIME={docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};
 async function file(k,p){ const tag=p.st===1?MON[p.e%12]+'-'+Math.floor(p.e/12):p.from.slice(0,7)+'_to_'+p.to.slice(0,7), base=TPL[k].replace(/\.(docx|xlsx)$/,''), ext=TPL[k].split('.').pop(), z=await tpl(k);
-  if(ext==='docx'){ const m=mapOf(k,p); let x=await z.file('word/document.xml').async('string');
+  if(ext==='docx'&&isReg(k)){ let x=await z.file('word/document.xml').async('string'); z.file('word/document.xml',regFill(k,x,p)); }
+  else if(ext==='docx'){ const m=mapOf(k,p); let x=await z.file('word/document.xml').async('string');
     x=x.replace(/<w:tr[ >](?:(?!<\/w:tr>)[\s\S])*?<\/w:tr>/g,tr=>{ const ph=tr.match(/\{\{((?:BK|DM)\d+_[A-Z])\}\}/g); return ph&&ph.every(q=>!String(m[q.slice(2,-2)]||'').trim())?'':tr; });   // undertaking: drop empty bank / DP rows so it fits one page
     x=x.replace(/\{\{([A-Z0-9_]+)\}\}/g,(q,n)=>xe(m[n]).split('\n').join('</w:t><w:br/><w:t xml:space="preserve">')); z.file('word/document.xml',x); }
   else if(k==='ctcl'){ const x=await z.file('xl/worksheets/sheet1.xml').async('string'); z.file('xl/worksheets/sheet1.xml',fillSheet(x,mapOf(k,p))); }
@@ -275,7 +304,7 @@ async function review(){ const ks=[...document.querySelectorAll('.apPick:checked
     '<tr><th>Check files</th><td>'+ks.filter(FORMS).map(k=>'<span style="white-space:nowrap"><button type="button" data-pdf="'+k+'">⬇ PDF</button><button type="button" data-dl="'+k+'">⬇ '+esc(TPL[k].split('.').pop())+'</button> '+esc(DOCS.find(d=>d.k===k).n)+'</span>').join(' &nbsp; ')+'<br><small>The broker\'s own formats, filled. ⬇ PDF shows exactly what is attached (made by Google, A4, rows never split).</small></td></tr></table>'+
     '<div id="apGaps"></div>'+(mail?'<h4>Mail body <small>(click to edit)</small></h4><div class="apDoc" id="apBody" contenteditable="true">'+body0+'</div>':'')+
     ks.map(k=>isUp(k)?'<h4>📎 '+esc(nm(k))+' · '+esc(P[k].lab)+' <small>(uploaded files - untick to leave out)</small> <button type="button" data-up="'+k+'">⬆ add files</button></h4><div class="apDoc" data-evbox="'+k+'">'+evList(k,P[k])+'</div>'
-      :'<h4>📎 '+esc(nm(k))+' · '+esc(P[k].lab)+' <small>(every value can be edited)</small></h4><div class="apDoc">'+build(k,'edit',P[k])+'</div>').join('');
+      :'<h4>📎 '+esc(nm(k))+' · '+esc(P[k].lab)+' <small>(every value can be edited)</small></h4><div class="apDoc" data-rk="'+k+'" data-re="'+P[k].e+'">'+build(k,'edit',P[k])+'</div>').join('');
   const showGaps=()=>{ const g=gaps(ks,S).concat(ks.filter(isUp).filter(k=>!w||!w.querySelector('[data-evsel="'+k+'"]:checked')).map(k=>'No file ticked for '+nm(k)+' ('+P[k].lab+') - upload or untick it in the list')); $('apGaps').innerHTML=g.length?'<div class="apErr"><b>Fix before sending:</b><ul>'+g.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':''; return g; };
   const lbl='✓ Approve & '+[mail?'send':'',S.loc?'print':''].filter(Boolean).join(' + ');
   let w=null; w=modal('📨 Review - check and edit every detail',body,[['Close',async c=>{ c(); await saveDirty(dirty); }],[lbl,async(c,w)=>{
@@ -311,7 +340,7 @@ async function review(){ const ks=[...document.querySelectorAll('.apPick:checked
     if(b.dataset.dl){ try{ b.disabled=true; save64(await file(b.dataset.dl,P[b.dataset.dl])); }catch(x){ toast(x.message,true); } b.disabled=false; }
     else if(b.dataset.tcreset){ if(C.ov) delete C.ov['tc|'+b.dataset.tcreset]; dirty.c=true; const box=b.closest('.apDoc'); box.innerHTML=build('tc','edit',P.tc); } }); }
 function preview(k){ if(isUp(k)) return files(k); const p=current(k); if(!p) return toast('This document is switched off',true); const S=!!V, dirty={};
-  const w=modal('👁 '+DOCS.find(d=>d.k===k).n+' · '+p.lab+(S?' · edit any value':' · public view'),'<div class="apDoc">'+build(k,S?'edit':'pub',p)+'</div>',
+  const w=modal('👁 '+DOCS.find(d=>d.k===k).n+' · '+p.lab+(S?' · edit any value':' · public view'),'<div class="apDoc" data-rk="'+k+'" data-re="'+p.e+'">'+build(k,S?'edit':'pub',p)+'</div>',
     S?[['⬇ Download '+TPL[k].split('.').pop(),async()=>{ try{ save64(await file(k,p)); }catch(x){ toast(x.message,true); } }],['💾 Save & close',async c=>{ c(); await saveDirty(dirty); toast('Saved'); },'pri']]
      :[['Close',c=>c()],['🔓 Unlock to see and edit',async c=>{ c(); if(await unlock()) preview(k); },'pri']]);
   if(S){ bindEdits(w,dirty); w.querySelector('[data-x]').onclick=async()=>{ w.remove(); await saveDirty(dirty); };
@@ -376,7 +405,7 @@ function imp(){ const i=document.createElement('input'); i.type='file'; i.accept
 function paint(){ const box=$('apBox'); if(!box) return; const has=!!vaultStr(), td=todayS();
   const st=has?(V?'<b style="color:#1f8a5b">🔓 Unlocked</b> <small>(locks after 15 min)</small>':'<b style="color:#9a6a00">🔒 Locked</b>'):'<b style="color:#c0392b">Not set up</b>';
   const rows=DOCS.map((d,ix)=>{ const s=C.sch[d.k], p=current(d.k), last=C.sent.filter(x=>x.k===d.k).sort((a,b)=>b.t-a.t)[0], nf=p?(C.evn[d.k+'|'+p.e]||0):0;
-    const grp=ix===0?'<tr><th colspan="9" style="background:#e8eef7">A · Broker forms - auto-filled, mailed as PDF</th></tr>':ix===4?'<tr><th colspan="9" style="background:#e8eef7">B · Records &amp; evidence the broker asked for - upload here (encrypted in Drive), sent as attachments</th></tr>':'';
+    const grp=ix===0?'<tr><th colspan="9" style="background:#e8eef7">A · Broker forms - auto-filled, mailed as PDF</th></tr>':ix===FIRSTUP?'<tr><th colspan="9" style="background:#e8eef7">B · Records &amp; evidence the broker asked for - upload here (encrypted in Drive), sent as attachments</th></tr>':'';
     const stat=!p?'<span class="b n">Off</span>':p.next?'<span class="b g">Sent</span> <small>next due '+dmy(p.due)+'</small>':p.due<=td?'<span class="b r">Due '+dmy(p.due)+'</span>':'<span class="b a">Upcoming '+dmy(p.due)+'</span>';
     return grp+'<tr><td><input type="checkbox" class="apPick" value="'+d.k+'"'+(p&&!p.next&&p.due<=td&&(!d.up||nf)?' checked':'')+(p?'':' disabled')+'></td><td><b>'+d.n+'</b> <small>'+(d.up?'upload':'.'+d.f)+'</small></td><td>'+(d.up?(p?(nf?'<span class="b g">'+nf+' file'+(nf>1?'s':'')+'</span>':'<span class="b a">none yet</span>'):'-'):'<small>auto</small>')+'</td>'+
       '<td><select data-e="'+d.k+'">'+Object.keys(EVN).map(e=>'<option value="'+e+'"'+(s.e===e?' selected':'')+'>'+EVN[e]+'</option>').join('')+'</select></td>'+
