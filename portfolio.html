@@ -110,6 +110,7 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
   <div class="dd" id="ddU"><button class="btn" title="Upload a file - saved here and to Google Drive (client codes only)">⬆ Upload</button><div class="ddm">
    <button id="upT" title="Trade file: back-office / ODIN net-position Excel (Date, Client, Symbol, Buy Qty / Avg, Sell Qty / Avg, Product, VAR %), Date, Client, Symbol, Buy/Sell, Qty, Rate, or the back-office PDF (Sauda Summary - Settlement Wise / Settlementwise Summary / Annual Global Transaction Statement) - client name is never read">📈 Trades</button>
    <button id="upL" title="LEDGER statement (PDF from the back office) or CSV / Excel template - only client code and entries are read">📒 Ledger</button>
+   <button id="upC" title="Contract notes (PDF from the broker, several at once): each day is checked against the trade book and the ledger bill - missing, extra, wrong-date or wrong qty / rate trades are listed with one-click fixes (Undo works). Read in this browser only: client code and trade lines are kept, the PDF and names are not">🧾 Contract Notes</button>
    <button id="upD" title="DP HOLDING statement (PDF from the back office) or CSV / Excel template - only client code, DP a/c and holdings are read">🏦 DP Holdings</button><hr>
    <button id="upM" title="See and remove uploaded trade books and ledgers, client-wise">🗂 Manage Uploads</button>
    <button id="clW" title="Every stock each client has traded (held now or sold out) and every DP holding is added to that client's watchlist in the Stock Analyst (Client reports) for the daily Telegram report. Runs by itself after uploads; this forces it now. Only client codes and symbols are sent.">📱 Sync Client Watchlists</button></div></div><input type="file" id="fD" accept=".pdf,.csv,.xlsx,.xls" multiple hidden>
@@ -124,7 +125,7 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
    <select id="lfy" title="Financial year (April - March)"><option value="">All FYs</option></select><label class="mu">From <input type="date" id="lf"></label><label class="mu">To <input type="date" id="lt"></label><input type="text" id="ls" placeholder="🔍 Particulars / voucher" style="width:170px"></span></span>
   <button class="btn" id="rf">↻ Prices</button>
   <button class="btn" id="dchip" title="Google Drive sync - tap to load the newest uploads from every device">☁ Drive…</button>
-  <input type="file" id="fT" accept=".csv,.xlsx,.xls,.pdf" multiple hidden><input type="file" id="fL" accept=".pdf,.csv,.xlsx,.xls" multiple hidden>
+  <input type="file" id="fT" accept=".csv,.xlsx,.xls,.pdf" multiple hidden><input type="file" id="fC" accept=".pdf" multiple hidden><input type="file" id="fL" accept=".pdf,.csv,.xlsx,.xls" multiple hidden>
 </div>
  <div id="warn"></div>
  <div class="kpis" id="kpis"></div>
@@ -134,7 +135,7 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
  <details class="pan" id="rates"><summary>⚙ Brokerage, Charges &amp; Interest (Per Client)</summary><div class="in" id="ratesIn"></div></details>
  <div class="note">Uploads are kept in this browser and a copy (client codes only, no personal details) is saved to Google Drive by type and client code. Intraday = the part of a client's buys and sells in the same symbol on the same day that offsets; the rest is delivery. Net rate includes brokerage and all charges (buy: rate + charges, sell: rate − charges). Holding cost = interest on the net cost of each delivery lot from T+1 to today (open) or to the sale date (closed). Prices: live during market hours, last close otherwise.</div>
 </div>
-<script src="pf-core.js?v=166"></script>
+<script src="pf-core.js?v=167"></script>
 <script>
 'use strict';
 /* header index strip: shared appbar.js (fills #tk) */
@@ -923,10 +924,10 @@ function ledTab(clients){ const L=PF.led(), cs=Object.keys(L.E).filter(c=>CL==='
   let h=''; { const nf=cs.filter(c=>!L.E[c].some(e=>e.k==='in'||e.k==='out'));
     if(nf.length){ const vt={}; nf.forEach(c=>L.E[c].forEach(e=>{ const v=(String(e.v||'').match(/^[A-Z]+/)||['–'])[0]; vt[v]=(vt[v]||0)+1; }));
       h+='<div class="warn">No funds in / out in the ledger of '+esc(nf.join(', '))+' - the statement has only '+Object.entries(vt).map(([k,n])=>k+'/ '+n).join(', ')+' vouchers (B = bills, J = journals: interest / transfers, G = DP charges), no bank receipt (R/) or payment (P/). Receipts and payments are in the bank book; upload a ledger that includes them to see funds in / out and the investment return.</div>'; } }
-  { const hs=x=>{ let h=2166136261; for(let i=0;i<x.length;i++){ h^=x.charCodeAt(i); h=Math.imul(h,16777619); } return (h>>>0).toString(36)+'.'+x.length; }, sg=(()=>{ try{ return hs((localStorage.getItem('jc_pf_tb')||'')+'|'+(localStorage.getItem('jc_pf_led2')||'')); }catch(e){ return ''; } })();
+  { const hs=x=>{ let h=2166136261; for(let i=0;i<x.length;i++){ h^=x.charCodeAt(i); h=Math.imul(h,16777619); } return (h>>>0).toString(36)+'.'+x.length; }, sg=(()=>{ try{ return hs((localStorage.getItem('jc_pf_tb')||'')+'|'+(localStorage.getItem('jc_pf_led2')||'')+'|'+(localStorage.getItem('jc_pf_cn')||'')); }catch(e){ return ''; } })();
     if((PF.LS.get('jc_pf_recon_b','')!==PF.BUILD||PF.LS.get('jc_pf_recon_s','')!==sg)&&TR&&TR.length){ try{ PF.reconAll(TR,true); RATES=LS.get('jc_pf_rates',RATES); }catch(e){} PF.LS.set('jc_pf_recon_b',PF.BUILD); PF.LS.set('jc_pf_recon_s',sg); } }   /* stored results are worked out again after any change to trades or ledger (hand edits, undo, Drive sync), not only after uploads */   /* results saved by an older build are worked out again once */
   { const RS0=PF.LS.get('jc_pf_recon',{})||{}, RR=cs.map(c=>RS0[c]).filter(Boolean);
-    h+=`<h3 class="sec">Charges Reconciliation - Master Rates vs Ledger Bills <small>runs after every trade or ledger upload · rate differences are fixed as dated rate changes when that makes more bills agree and none stop agreeing · what is left is listed with its reason</small> <button class="btn" id="recNow">🔍 Reconcile Charges Now</button></h3>`;
+    h+=`<h3 class="sec">Charges Reconciliation - Master Rates vs Ledger Bills <small>runs after every trade or ledger upload · rate differences are fixed as dated rate changes when that makes more bills agree and none stop agreeing · what is left is listed with its reason</small> <button class="btn" id="recNow">🔍 Reconcile Charges Now</button> <button class="btn" data-cnup="1" title="A day still differs? Upload that day's contract note (PDF) - the trade book is checked against it and fixed in one click">🧾 Upload Contract Notes</button></h3>`;
     if(RR.length) h+=`<div class="sx"><table class="x"><thead><tr><th class="l">Client Code</th><th>Bill Days</th><th>Agree</th><th class="l">Fixed Automatically</th><th class="l">Still Differs - Reason</th></tr></thead><tbody>`+
       RR.map(r=>`<tr><td class="l"><b>${esc(r.c)}</b></td><td>${r.n}</td><td class="${r.ok===r.n?'up':'dn'}">${r.ok}${r.ok===r.n?' ✓':''}</td><td class="l">${r.fixes.length?r.fixes.map(f=>esc(f.note)).join('<br>'):'<span class="mu">none needed</span>'}</td><td class="l">${r.why.length?r.why.map(w=>`<b>${dmy(w.d)}</b> <span class="${w.type==='rate'?'':'dn'}">${esc(w.why)}</span>`).join('<br>'):'<span class="up">none - every bill agrees</span>'}</td></tr>`).join('')+'</tbody></table></div>';
     else h+='<div class="note">Not run yet - tap 🔍 Reconcile Charges Now.</div>'; }
@@ -1188,7 +1189,31 @@ $('upD').onclick=()=>$('fD').click();
 async function upMany(kind,files){ const F=[...files], ok=[], bad=[]; for(const f of F){ try{ await PF.upload(kind,f); ok.push(f.name); }catch(x){ bad.push(f.name+' - '+(x&&x.message||x)); } await new Promise(r=>setTimeout(r,400)); }
   if(F.length>1) PF.toast?PF.toast(`${ok.length} of ${F.length} files uploaded`+(bad.length?' · not read: '+bad.join(' | '):''),!!bad.length):0; return ok.length; }
 $('fD').onchange=async e=>{ const F=[...e.target.files]; e.target.value=''; if(!F.length) return; await upMany('dp',F); render(); prices(); uploadsPanel(); setTimeout(dchip,3000); clSoon(); };
-$('upT').onclick=()=>$('fT').click(); $('upL').onclick=()=>$('fL').click();
+$('upT').onclick=()=>$('fT').click(); $('upL').onclick=()=>$('fL').click(); $('upC').onclick=()=>$('fC').click();
+document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('[data-cnup]')) $('fC').click(); });
+/* ---------- contract notes: compare each day with the trade book and the ledger bill, fix in one click (one Undo step per client) ---------- */
+$('fC').onchange=async e=>{ const F=[...e.target.files]; e.target.value=''; if(!F.length) return; const known=new Set(PF.tb().trades.map(t=>t.c)), NP=[], bad=[];
+  for(const f of F){ try{ const P=await PF.readCN(f,known); if(!P.c||!P.days.length) throw new Error('no client code or trade date found - is this a contract note?'); NP.push(P); }catch(x){ bad.push(f.name+' - '+(x&&x.message||x)); } }
+  const M={}; NP.forEach(P=>{ const o=M[P.c]=M[P.c]||{c:P.c,days:[],file:[]}; o.file.push(P.file); P.days.forEach(D=>{ if(!o.days.some(x=>x.d===D.d)) o.days.push(D); }); }); cnShow(Object.values(M),bad); };
+function cnShow(PS,bad){ const all=PF.tb().trades, ST={ok:['✓ Matches','up'],set:['Qty / rate differs → set to note','dn'],replace:['Entries differ → replace with note','dn'],move:['In book on another date → move','dn'],add:['Missing in book → add','dn'],remove:['Not in the note → remove','dn'],pick:['Scrip not known → type symbol','dn']};
+  PS.forEach(P=>{ P.days.sort((a,b)=>a.d.localeCompare(b.d)); P.rows=PF.cnDiff(P,all); P.lb={}; ((PF.led().E||{})[P.c]||[]).forEach(e=>{ if(e.k!=='bill') return; const q=String(e.n||'').match(/\((\d\d)\/(\d\d)\/(\d\d)\)/); if(q){ const d='20'+q[3]+'-'+q[2]+'-'+q[1]; P.lb[d]=(P.lb[d]||0)+e.dr-e.cr; } }); });
+  const old=document.getElementById('pfPop'); if(old) old.remove(); const m=document.createElement('div'); m.id='pfPop';
+  const nf=PS.reduce((a,P)=>a+P.rows.filter(r=>r.fix.k!=='ok').length,0);
+  m.innerHTML=`<div><h4>🧾 Contract Notes vs Trade Book &amp; Ledger <button class="btn" id="cnX">✕</button></h4><div class="pb">`+(bad.length?`<div class="warn">Not read: ${bad.map(esc).join(' · ')}</div>`:'')+
+    PS.map((P,pi)=>`<h3 class="sec">${esc(P.c)} <small>${P.days.length} day${P.days.length>1?'s':''} · ${P.rows.filter(r=>r.fix.k!=='ok').length} to fix</small></h3><div class="sx"><table class="x"><thead><tr><th class="l">Trade Date</th><th class="l">Scrip</th><th>B/S</th><th>Note Qty</th><th>Note Rate</th><th>Book Qty</th><th>Book Rate</th><th class="l">Status</th><th>Fix</th></tr></thead><tbody>`+
+      P.days.map(D=>{ const lb=P.lb[D.d], bOk=lb!=null&&D.bill!=null&&Math.abs(lb-D.bill)<=0.05;
+        return P.rows.filter(r=>r.d===D.d).map(r=>{ const i=P.rows.indexOf(r), s=ST[r.fix.k]||['',''];
+          return `<tr${r.fix.k==='ok'?'':' class="hot"'}><td class="l">${dmy(r.d)}${r.fix.k==='move'?' <span class="mu">(book '+dmy(r.fix.from)+')</span>':''}</td><td class="l"><b>${esc(r.sym.replace(/^\?/,''))}</b>${r.t2t?' <span class="mu">T2T</span>':''}${r.fix.k==='pick'?` <input data-pk="${pi}|${i}" placeholder="Symbol" style="width:90px">`:''}</td><td>${r.side==='S'?'Sell':'Buy'}</td><td>${r.nq||'–'}</td><td>${r.nr!=null?fx(r.nr,4):'–'}</td><td>${r.bq!=null?r.bq:'–'}</td><td>${r.br!=null?fx(r.br,4):'–'}</td><td class="l ${s[1]}">${s[0]}</td><td>${r.fix.k==='ok'?'':`<input type="checkbox" data-fx="${pi}|${i}" checked>`}</td></tr>`; }).join('')+
+          `<tr><td class="l mu" colspan="9">Bill ${dmy(D.d)}: note <b>${D.bill!=null?drcr(D.bill):'–'}</b> · ledger <b>${lb!=null?drcr(lb):'–'}</b> ${lb==null?'<span class="mu">(not in the ledger yet)</span>':bOk?'<span class="up">✓ same</span>':'<span class="dn">differs '+sgn(lb-D.bill,2)+'</span>'}</td></tr>`; }).join('')+`</tbody></table></div>`).join('')+
+    `<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn p" id="cnGo">✔ ${nf?'Apply '+nf+' Fix'+(nf>1?'es':'')+' &amp; ':''}Save Notes</button><span class="mu" style="align-self:center">Saved notes mark their days "verified by contract note" in Charges Reconciliation · ↶ Undo reverses the fixes · the PDF itself is not kept</span></div></div></div>`;
+  document.body.appendChild(m); $('cnX').onclick=()=>m.remove();
+  $('cnGo').onclick=async()=>{ let n=0, miss=0;
+    m.querySelectorAll('[data-fx]').forEach(cb=>{ const [pi,i]=cb.dataset.fx.split('|').map(Number); PS[pi].rows[i].apply=cb.checked; });
+    m.querySelectorAll('[data-pk]').forEach(inp=>{ const [pi,i]=inp.dataset.pk.split('|').map(Number), r=PS[pi].rows[i], v=inp.value.trim().toUpperCase(); if(v&&r.apply!==false){ r.sym=v; r.fix={k:'add',q:r.fix.q,r:r.fix.r}; } else miss++; });
+    try{ PS.forEach(P=>{ n+=PF.cnApply(P,P.rows); }); }catch(x){ alertBox('Not saved: '+(x&&x.message||x),true); return; }
+    m.remove(); await loadTrades(); render(); try{ recon(); }catch(e){}
+    alertBox(`🧾 ${PS.map(P=>P.c).join(', ')}: ${n} fix${n===1?'':'es'} applied · ${PS.reduce((a,P)=>a+P.days.length,0)} note day(s) saved`+(miss?` · ${miss} line(s) skipped (no symbol)`:'')+(n?' · ↶ Undo reverses':'')); };
+}
 $('fT').onchange=async e=>{ const F=[...e.target.files]; e.target.value=''; if(!F.length) return; await upMany('trade',F); await loadTrades(); recon(); prices(); history(); uploadsPanel(); setTimeout(dchip,3000); clSoon(); };
 $('fL').onchange=async e=>{ const F=[...e.target.files]; e.target.value=''; if(!F.length) return; await upMany('ledger',F); recon(); uploadsPanel(); setTimeout(dchip,3000); };
 /* ---------- client watchlists for the daily Telegram report (Stock Analyst > Client reports) ----------

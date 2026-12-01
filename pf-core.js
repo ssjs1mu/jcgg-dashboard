@@ -75,6 +75,15 @@ const exOfP=p=>{ const e=String(p.ex||'').toUpperCase(); return /BSE|BOM/.test(e
 /* the group ON THE TRADE DATE comes first (BSE trade files carry it in the series column, e.g. X / Z / A); today's group (isin.json) only when the file has none - a scrip moved from X to Z later must not be charged 1% for an old trade */
 const grpAt=p=>{ const g=String(p.ser||'').trim().toUpperCase(); return /^(A|B|T|M|MT|X|XT|Z|ZP|SS|ST|P|R|E|F|G|IF|MS|TS|W|Y)$/.test(g)?g:bseGrp(p.sym); };
 const grpFee=p=>exOfP(p)==='BSE'?(BSE_GRP_FEE[grpAt(p)]||0):0;   /* special % or 0 */
+/* contract notes read in (jc_pf_cn): {client:{date:{bill,net,n,t2t:[sym],at}}, _etf:[sym]} - client codes and trade lines only */
+const cnAll=()=>LS.get('jc_pf_cn',{});
+/* ETFs (ISIN INF...) carry no STT on either side: known from a contract note, the BSE scrip list (ISIN INF...) or the symbol */
+let ETFS=null, ETFN=0; const isETF=p=>{ if(p.etf!=null) return !!p.etf; const s=String(p.sym||'').toUpperCase(), X=cnAll()._etf||[];
+  if((!ETFS||ETFN!==X.length)&&ISIN&&ISIN.b){ ETFS=new Set(X); ETFN=X.length; Object.entries(ISIN.b).forEach(([k,b])=>{ if(/^INF/.test(k)&&b){ ETFS.add(b[1]); } }); }
+  return (ETFS?ETFS.has(s):X.includes(s))||/(BEES|IETF|ETF)$|^(SILVER|GOLD)(1|ETF|IETF|BEES|CASE)?$/.test(s); };
+/* settlement of a fill: T2T (trade-for-trade, NSE series BE/BZ or a T2T contract note) is a separate contract note with its own minimum brokerage */
+const stOf=p=>{ if(p.st) return String(p.st).toUpperCase(); const N=(cnAll()[p.c]||{})[p.d]; if(N&&N.t2t&&N.t2t.includes(String(p.sym||'').toUpperCase())) return 'T2T';
+  return /^(BE|BZ)$/.test(String(p.ser||'').trim().toUpperCase())?'T2T':''; };
 /* a client's own rate wins; where it has none, the rate worked out from that client's ledger bills (jc_pf_brkled) is used before the default */
 /* date-wise rates: RATES[c].hist = [{from:'YYYY-MM-DD', bd, bi, bmin, bdc, bic, bminFrom, dmin, imin, dp, amc, pledge, scheme}, ...];
    every entry dated on or before the trade date is laid over the client's base rates in date order (an entry may carry only
@@ -271,7 +280,7 @@ function compute(TR,STAT,rateOf){
   parts.forEach(p=>{ const R=rateOf(p.c,p.d); p.v=p.q*p.r; p.brk=p.v*(p.type==='D'?R.bd:R.bi)/100; });
   /* minimum brokerage per contract note = client + day + EXCHANGE (NSE and BSE each carry their own minimum, e.g. Rs 50):
      when that exchange's % brokerage for the day is below the minimum, the broker charges the minimum, spread over those trades */
-  { const og={}; parts.forEach(p=>{ if(p.tag==='IPO'||p.tag==='DPO'||XF(p)) return; const k=p.c+'|'+p.d+'|'+exOfP(p); (og[k]=og[k]||[]).push(p); });
+  { const og={}; parts.forEach(p=>{ if(p.tag==='IPO'||p.tag==='DPO'||XF(p)) return; const k=p.c+'|'+p.d+'|'+exOfP(p)+'|'+stOf(p); (og[k]=og[k]||[]).push(p); });
     /* the minimum is tested on brokerage at the card rate (Rate For Minimum, else the charged rate); the shortfall to the minimum is added */
     Object.values(og).forEach(P=>{ const R=rateOf(P[0].c,P[0].d), m=+R.bmin||0, v=P.reduce((a,p)=>a+p.v,0);
       const card=P.reduce((a,p)=>a+p.v*(p.type==='D'?(+R.bdc>0?+R.bdc:+R.bd||0):(+R.bic>0?+R.bic:+R.bi||0))/100,0);
@@ -279,11 +288,11 @@ function compute(TR,STAT,rateOf){
   parts.forEach(p=>{ const R=rateOf(p.c,p.d), v=p.v, buy=p.side!=='S', D=p.type==='D';
     p.dp=0; if(D&&!buy&&!XF(p)){ const k=p.c+'|'+p.sym+'|'+p.d; if(!dpDone[k]){ dpDone[k]=1; p.dp=+R.dp||0; } }
     /* official (law) charges - always worked out, for the comparison */
-    const oStt=D?v*STAT.sttD/100:(buy?0:v*STAT.sttI/100), gf=grpFee(p), oEx=v*(gf||(Math.abs(STAT.exch-STAT0.exch)<1e-9?exchOn(p.d,exOfP(p)):STAT.exch))/100, oSe=v*STAT.sebi/100, oSd=buy?v*(D?STAT.stampD:STAT.stampI)/100:0;
+    const ef=isETF(p), oStt=ef?0:D?v*STAT.sttD/100:(buy?0:v*STAT.sttI/100), gf=grpFee(p), oEx=v*(gf||(Math.abs(STAT.exch-STAT0.exch)<1e-9?exchOn(p.d,exOfP(p)):STAT.exch))/100, oSe=v*STAT.sebi/100, oSd=buy?v*(D?STAT.stampD:STAT.stampI)/100:0;
     p.off={stt:oStt,exch:oEx,sebi:oSe,stamp:oSd,gst:(p.brk+oEx+oSe+p.dp)*STAT.gst/100}; p.chgOff=p.brk+oStt+oEx+oSe+oSd+p.dp+p.off.gst;
     /* the broker's charge sheet (default basis): its rates per exchange, stamp on the turnover, GST on brokerage + transaction charges (+ DP) */
     const SH=STAT.basis==='official'?null:sheetOn(p.d,exOfP(p));
-    if(SH){ p.stt=D?v*SH.sttD/100:(buy?0:v*SH.sttI/100); p.exch=v*(gf||SH.exch)/100; p.sebi=v*SH.sebi/100; p.stamp=(SH.stampBuyOnly&&!buy)?0:v*(D?SH.stampD:SH.stampI)/100;
+    if(SH){ p.stt=ef?0:D?v*SH.sttD/100:(buy?0:v*SH.sttI/100); p.exch=v*(gf||SH.exch)/100; p.sebi=v*SH.sebi/100; p.stamp=(SH.stampBuyOnly&&!buy)?0:v*(D?SH.stampD:SH.stampI)/100;
       p.gst=(p.brk+p.exch+p.dp+(SH.gstSebi?p.sebi:0))*(SH.gst!=null?SH.gst:STAT.gst)/100; }
     else { p.stt=oStt; p.exch=oEx; p.sebi=oSe; p.stamp=oSd; p.gst=p.off.gst; }
     if(((p.tag==='IPO'||p.tag==='DPO')&&buy)||XF(p)){ p.brk=p.stt=p.exch=p.sebi=p.stamp=p.dp=p.gst=0; p.off={stt:0,exch:0,sebi:0,stamp:0,gst:0}; p.chgOff=0; }   /* IPO allotment: no exchange trade, no charges */
@@ -869,7 +878,7 @@ async function driveSave(type,name,files,again,P){ if(!files.length) return null
 /* ---------- Drive -> this device: newest upload of every client and type, so an upload on the phone app shows on the laptop too.
    A Drive file loads when it is newer than this device's own upload / removal of that client (jc_pf_sync). ---------- */
 /* ---------- upload progress: every upload shows 3 steps - read the file · saved in the app · backed up to Google Drive ---------- */
-const BUILD='2026-11-30zb';
+const BUILD='2026-12-01a';
 let PROG=null;
 function progCss(){ if(document.getElementById('pfProgCss')) return; const s=document.createElement('style'); s.id='pfProgCss';
   s.textContent=`#pfProg{position:fixed;inset:0;background:rgba(30,28,10,.45);z-index:10000;display:flex;align-items:center;justify-content:center;font:14px Inter,system-ui,sans-serif}
@@ -1068,7 +1077,7 @@ function caRows(trades,dpH,A){ A=A||(CA&&CA.a)||[]; const out=[], today=todayS()
    so the client's real brokerage rate comes out of the ledger, and any day that does not agree is flagged ---------- */
 function ledgerRecon(c,trades,ST,RX){ ST=ST||stat(); const L=(led().E||{})[c]; const T=trades.filter(t=>t.c===c); if(!L||!L.length||!T.length) return null;
   const E=compute(caAdjust(T),ST,()=>({bd:0,bi:0,dp:0})), g={};
-  E.parts.forEach(p=>{ if(p.tag==='TIN'||p.tag==='TOUT'||((p.tag==='IPO'||p.tag==='DPO')&&p.side!=='S')) return; const x=g[p.d]=   /* IPO allotments (paid from the bank, ASBA) and DP-only openings are not in the broker's bill */g[p.d]||{d:p.d,net:0,stat:0,tD:0,tI:0,n:0,man:0,ex:{}}; x.ex[exOfP(p)]=1; x.net+=(p.side==='S'?-1:1)*p.v; x.stat+=p.chg; x.statOff=(x.statOff||0)+p.chgOff; x[p.type==='I'?'tI':'tD']+=p.v; x.n++; if(p.man||p.edited) x.man++; });
+  E.parts.forEach(p=>{ if(p.tag==='TIN'||p.tag==='TOUT'||((p.tag==='IPO'||p.tag==='DPO')&&p.side!=='S')) return; const x=g[p.d]=   /* IPO allotments (paid from the bank, ASBA) and DP-only openings are not in the broker's bill */g[p.d]||{d:p.d,net:0,stat:0,tD:0,tI:0,n:0,man:0,ex:{}}; x.ex[exOfP(p)+stOf(p)]=1; x.net+=(p.side==='S'?-1:1)*p.v; x.stat+=p.chg; x.statOff=(x.statOff||0)+p.chgOff; x[p.type==='I'?'tI':'tD']+=p.v; x.n++; if(p.man||p.edited) x.man++; });
   const bills={}, other=[]; L.forEach(e=>{ if(e.k!=='bill') return; const m=String(e.n||'').match(/\((\d\d)\/(\d\d)\/(\d\d)\)/); if(!m){ other.push(e); return; } const d='20'+m[3]+'-'+m[2]+'-'+m[1]; bills[d]=(bills[d]||0)+e.dr-e.cr; });
   const gst=1+ST.gst/100, med=a=>{ a=a.filter(x=>isFinite(x)).sort((x,y)=>x-y); return a.length?a[Math.floor(a.length/2)]:null; };
   const days=Object.values(g).filter(x=>bills[x.d]!=null&&!x.man).map(x=>Object.assign(x,{bill:bills[x.d],brk:(bills[x.d]-x.net-x.stat)/gst}));
@@ -1080,18 +1089,77 @@ function ledgerRecon(c,trades,ST,RX){ ST=ST||stat(); const L=(led().E||{})[c]; c
   let bmin=0, sup=0; mins.forEach(m=>{ const n=mins.filter(x=>Math.abs(x-m)<=2).length; if(n>sup){ sup=n; bmin=Math.round(med(mins.filter(x=>Math.abs(x-m)<=2))); } }); if(sup<3) bmin=0;
   /* the client's own setting on the Rates screen wins over what the ledger suggests */
   const RS=RX||rates(), Uat=d=>{ const own=Object.assign({},RS._def||{},rateAt(RS[c],d)); return {bd:own.bd>0?+own.bd:bd, bi:own.bi>0?+own.bi:bi, bmin:own.bmin>0?+own.bmin:bmin, bdc:+own.bdc||0, bic:+own.bic||0, bminFrom:own.bminFrom||'', own:own.bd>0||own.bi>0||own.bmin>0}; }, U=Uat();
-  const ordBrk=d=>{ const U=Uat(d), by={}; E.parts.filter(p=>p.d===d).forEach(p=>{ const e=exOfP(p), o=by[e]=by[e]||{ch:0,card:0}, D=p.type==='D';
+  const ordBrk=d=>{ const U=Uat(d), by={}; E.parts.filter(p=>p.d===d).forEach(p=>{ const e=exOfP(p)+'|'+stOf(p), o=by[e]=by[e]||{ch:0,card:0}, D=p.type==='D';
       o.ch+=p.v*(D?(U.bd||0):(U.bi||0))/100; o.card+=p.v*(D?(U.bdc||U.bd||0):(U.bic||U.bi||0))/100; });
     const mn=U.bminFrom&&d<U.bminFrom?0:(U.bmin||0); return Object.values(by).reduce((a,o)=>a+o.ch+Math.max(0,mn-o.card),0); };   /* per exchange note: charged % + shortfall of card-rate brokerage below the minimum */   /* one contract note per exchange per day, each with the minimum */
-  const CV=ledCover(c), TF=T.filter(t=>!t.man), T0=(TF.length?TF:T).map(t=>t.d).sort()[0], T1=(TF.length?TF:T).map(t=>t.d).sort().slice(-1)[0];
+  const CN=cnAll()[c]||{}, CV=ledCover(c), TF=T.filter(t=>!t.man), T0=(TF.length?TF:T).map(t=>t.d).sort()[0], T1=(TF.length?TF:T).map(t=>t.d).sort().slice(-1)[0];
   const rows=[...new Set([...Object.keys(g),...Object.keys(bills)])].sort().map(d=>{ const x=g[d]||{d,net:0,stat:0,tD:0,tI:0,n:0}, b=bills[d];
     if(!x.n&&(d<T0||d>T1)) return {d,bill:b,net:0,stat:0,brk:0,exp:0,diff:b,n:0,ok:null,out:true,kind:'bill',why:'outside the trade files ('+dmy(T0)+' to '+dmy(T1)+')'};
     if(x.n&&x.man===x.n&&(d<T0||d>T1)) return {d,bill:b==null?null:b,net:x.net,stat:x.stat,brk:0,exp:null,diff:null,n:x.n,ok:null,out:true,kind:'manual',why:'only your hand entries on this day - the trade file of '+fyOf(d)+' is not uploaded (trade files cover '+dmy(T0)+' to '+dmy(T1)+'), so the bill cannot be checked'};
     if(x.n&&b==null&&CV.length&&!inCover(CV,d)) return {d,bill:null,net:x.net,stat:x.stat,brk:0,exp:null,diff:null,n:x.n,ok:null,out:true,kind:'trade',why:'outside the ledger file'+(CV.length>1?'s':'')+' ('+CV.map(r=>dmy(r[0])+' to '+dmy(r[1])).join(', ')+') - upload the ledger for '+fyOf(d)};
     const bk=x.n?ordBrk(d):0, exp=x.net+x.stat+bk*gst, diff=b==null?null:b-exp, tol=Math.max(5,0.0006*(x.tD+x.tI));
+    const N=CN[d]; if(N&&x.n){ const same=Math.abs((+N.net||0)-x.net)<=Math.max(1,0.0005*(x.tD+x.tI)), R={d,bill:b==null?N.bill:b,net:x.net,stat:x.stat,statOff:x.statOff||0,brk:bk*gst,exp,expOff:x.net+(x.statOff||0)+bk*gst,diff:(b==null?N.bill:b)-exp,n:x.n,tD:x.tD,tI:x.tI,man:x.man,cnBill:N.bill};
+      if(!same) return Object.assign(R,{ok:false,cn:'book',why:'trade book differs from the contract note ('+(N.net>=0?'buy ':'sell ')+'net Rs '+Math.abs(N.net).toFixed(2)+') - Upload › Contract Notes to fix'});
+      if(b==null||Math.abs(b-N.bill)<=0.05) return Object.assign(R,{ok:true,cn:'ok',why:'verified by contract note (bill Rs '+N.bill.toFixed(2)+')'+(b==null?' - not yet in the ledger':'')});
+      return Object.assign(R,{ok:false,cn:'bill',why:'ledger bill differs from the contract note bill Rs '+N.bill.toFixed(2)}); }
     if(b==null&&x.n&&x.man===x.n) return {d,bill:null,net:x.net,stat:x.stat,brk:0,exp:null,diff:null,n:x.n,ok:true,why:'entered by you (IPO allotment / off-market) - no exchange bill expected'};
     return {d,bill:b==null?null:b,net:x.net,stat:x.stat,statOff:x.statOff||0,brk:bk*gst,exp,expOff:x.net+(x.statOff||0)+bk*gst,diff,n:x.n,tD:x.tD,tI:x.tI,man:x.man,ok:b!=null&&x.n>0&&Math.abs(diff)<=tol,why:b==null?'trades but no bill in the ledger':!x.n?'bill but no trades in the trade book':Math.abs(diff)<=tol?'':'amount differs'}; });
   const IN=rows.filter(r=>!r.out); return {c,bd,bi,bmin,used:U,nMin:bmin?sup:0,rows:IN,outRows:rows.filter(r=>r.out),T0,T1,nDel:days.filter(x=>!x.tI).length,nInt:days.filter(x=>x.tI).length,bad:IN.filter(r=>!r.ok).length}; }
+/* ---------- contract notes (PDF from the broker: Combined Contract Note / CombinedExport): read in the browser, nothing uploaded.
+   Only the client code, trade date, settlement code, ISIN, security, side, quantity, rate and the bill (Net amount payable / receivable)
+   are kept - names, PAN and addresses are never read. Each day is compared with the trade book; differences come with one-click fixes. */
+function parseCN(rows,known){ const T=rows.map(r=>typeof r==='string'?r:r.text).map(x=>String(x||'').replace(/\s+/g,' ').trim()), seg={}, nm={}, days={}, cnt={};
+  const norm=x=>String(x).toUpperCase().replace(/[^A-Z0-9&]+/g,' ').trim(), num=x=>+String(x).replace(/,/g,'');
+  let d=null, cur=null;
+  const push=(st,name,side,q,r)=>{ const S=seg[st]||{ex:/^B/.test(st)?'BSE':'NSE',t2t:/^NU|^NW/.test(st)}; days[d].f.push({st,ex:S.ex,t2t:S.t2t,name:norm(name),side:/^s/i.test(side)?'S':'B',q:Math.abs(num(q)),r:num(r)}); };
+  T.forEach(s=>{ let m;
+    if((m=s.match(/Trade Date\s*:\s*(\d\d\/\d\d\/\d{4})/i))){ d=ddmm(m[1]); days[d]=days[d]||{d,bill:null,f:[]}; }
+    (s.match(/\b[A-Z0-9]{5,12}\b/g)||[]).forEach(w=>{ if(known&&known.has(w)) cnt[w]=(cnt[w]||0)+1; });
+    if((m=s.match(/(?:UCC|Client Code)[^:]{0,40}:\s*([A-Z0-9]{4,12})\b/))) cnt[m[1]]=(cnt[m[1]]||0)+(known&&known.size&&!known.has(m[1])?0.5:3);
+    if((m=s.match(/\[([A-Z]{1,3}\d{7})\]\s*\[([^\]]+)\]/))){ cur=m[1]; seg[cur]={ex:/BSE/i.test(m[2])?'BSE':'NSE',t2t:/T2T|trade.?for.?trade/i.test(m[2])}; }
+    if((m=s.match(/^(?:[A-Z]{1,2} )?(.+?) ISIN:\s*(IN[A-Z0-9]{10})/))) nm[norm(m[1])]=m[2];
+    if((m=s.match(/^(IN[A-Z0-9]{10}) (.+?) -?\d/))) nm[norm(m[2])]=m[1];
+    if(d&&(m=s.match(/Net amount Receivable.*?By Client ((?:-?[\d,]+\.\d+ ?)+)/i))){ const a=m[1].trim().split(' '); days[d].bill=num(a[a.length-1]); }
+    if(d&&(m=s.match(/^([A-Z]{1,3}\d{7}) \d{5,} \d\d:\d\d:\d\d \d+ \d\d:\d\d:\d\d (.+?) (Buy|Sell) (-?[\d,]+) ([\d.]+)/i))) push(m[1],m[2],m[3],m[4],m[5]);
+    else if(d&&cur&&(m=s.match(/^\d{5,} \d\d:\d\d:\d\d \d+ \d\d:\d\d:\d\d (.+?) (Buy|Sell) (-?[\d,]+) ([\d.]+)/i))) push(cur,m[1],m[2],m[3],m[4]); });
+  const isinOf=n=>{ if(nm[n]) return nm[n]; let best=null; Object.keys(nm).forEach(k=>{ if((n.startsWith(k)||k.startsWith(n))&&(!best||k.length>best.length)) best=k; }); return best?nm[best]:''; };
+  Object.values(days).forEach(D=>D.f.forEach(f=>{ f.isin=isinOf(f.name); }));
+  const c=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0]||'';
+  return {c,days:Object.values(days).filter(D=>D.f.length||D.bill!=null).sort((a,b)=>a.d.localeCompare(b.d))}; }
+async function readCN(file,known){ const rows=await pdfLines(await file.arrayBuffer()); await isinMap(); const P=parseCN(rows,known); P.file=file.name; return P; }
+/* symbol of a note line: ISIN -> NSE / BSE symbol; else the trade book's scrip with the same side and quantity that day */
+function cnSym(f,bk){ const I=ISIN||{i:{},b:{}}; let s=(I.i||{})[f.isin]||(((I.b||{})[f.isin])||[])[1]||''; if(s) return canonSym?canonSym(s):s;
+  const g=bk.filter(t=>t.side===f.side&&Math.abs(t.q-f.q)<1e-6); return g.length===1?g[0].sym:''; }
+const cnSkip=t=>t.tag==='TIN'||t.tag==='TOUT'||t.tag==='IPO'||t.tag==='DPO';
+/* compare one note (all its days) with the trade book: rows {d,sym,side,nq,nr,bq,br,ids,st,fix:{k:'ok'|'add'|'set'|'move'|'remove'|'pick',...}} */
+function cnDiff(P,trades){ const c=P.c, out=[], T=trades.filter(t=>t.c===c&&!cnSkip(t)), noteDays=new Set(P.days.map(D=>D.d)), used=new Set();
+  P.days.forEach(D=>{ const bk=T.filter(t=>t.d===D.d), N={};
+    D.f.forEach(f=>{ const sym=cnSym(f,bk)||('?'+f.name), k=sym+'|'+f.side, o=N[k]=N[k]||{sym,side:f.side,q:0,v:0,isin:f.isin,name:f.name,t2t:false,ex:f.ex}; o.q+=f.q; o.v+=f.q*f.r; if(f.t2t) o.t2t=true; });
+    const B={}; bk.forEach(t=>{ const k=t.sym+'|'+t.side, o=B[k]=B[k]||{sym:t.sym,side:t.side,q:0,v:0,ids:[]}; o.q+=t.q; o.v+=t.q*t.r; o.ids.push(t.id); });
+    Object.entries(N).forEach(([k,n])=>{ const b=B[k], nr=n.v/n.q, row={d:D.d,sym:n.sym,side:n.side,nq:n.q,nr,isin:n.isin,t2t:n.t2t,ex:n.ex,bill:D.bill};
+      if(b){ delete B[k]; Object.assign(row,{bq:b.q,br:b.v/b.q,ids:b.ids}); const ok=Math.abs(b.q-n.q)<1e-6&&Math.abs(b.v-n.v)<=Math.max(1,0.0005*n.v);
+        row.fix=ok?{k:'ok'}:(b.ids.length===1?{k:'set',id:b.ids[0],q:n.q,r:+nr.toFixed(4)}:{k:'replace',ids:b.ids,q:n.q,r:+nr.toFixed(4)}); }
+      else if(/^\?/.test(n.sym)) row.fix={k:'pick',q:n.q,r:+nr.toFixed(4)};
+      else { const mv=T.filter(t=>t.sym===n.sym&&t.side===n.side&&Math.abs(t.q-n.q)<1e-6&&t.d!==D.d&&!noteDays.has(t.d)&&!used.has(t.id)&&Math.abs(days(t.d,D.d))<=10).sort((a,b)=>Math.abs(days(a.d,D.d))-Math.abs(days(b.d,D.d)))[0];
+        if(mv){ used.add(mv.id); row.fix={k:'move',id:mv.id,from:mv.d,r:+nr.toFixed(4),q:n.q}; Object.assign(row,{bq:mv.q,br:mv.r,ids:[mv.id]}); }
+        else row.fix={k:'add',q:n.q,r:+nr.toFixed(4)}; }
+      out.push(row); });
+    Object.values(B).forEach(b=>out.push({d:D.d,sym:b.sym,side:b.side,nq:0,nr:null,bq:b.q,br:b.v/b.q,ids:b.ids,bill:D.bill,fix:{k:'remove',ids:b.ids}})); });
+  return out; }
+/* apply the chosen fixes (one Undo step) and remember each note's bill, net and T2T scrips (jc_pf_cn) */
+function cnApply(P,rows){ const c=P.c, fx=rows.filter(r=>r.fix&&r.fix.k!=='ok'&&r.fix.k!=='pick'&&r.apply!==false); let n=0;
+  if(fx.length) undoAs('Contract notes '+c+': '+fx.length+' fix'+(fx.length>1?'es':''),()=>{ const t=tb(), byId=new Map(t.trades.map(x=>[x.id,x]));
+    fx.forEach(r=>{ const f=r.fix, add=()=>{ const o=clean({d:r.d,c,sym:r.sym,side:r.side,q:f.q,r:f.r,ex:r.ex==='BSE'?'BSE':''}); o.id=nid(); o.man=true; o.src2='cn'; t.trades.push(o); };
+      if(f.k==='set'||f.k==='move'){ const x=byId.get(f.id); if(!x) return; x.q=f.q; x.r=f.r; x.d=r.d; x.edited=true; n++; }
+      else if(f.k==='replace'||f.k==='remove'){ const S=new Set(f.ids); t.trades=t.trades.filter(x=>!S.has(x.id)); if(f.k==='replace') add(); n++; }
+      else if(f.k==='add'){ add(); n++; } });
+    if(!t.files.some(f=>f.clients.includes(c))) t.files.push({name:'contract notes',at:dmy(todayS()),clients:[c],n:fx.length});
+    LS.set('jc_pf_tb',t); });
+  const A=cnAll(), C=A[c]=A[c]||{}, etf=new Set(A._etf||[]);
+  P.days.forEach(D=>{ const R=rows.filter(r=>r.d===D.d&&r.nq>0); C[D.d]={bill:D.bill,net:+R.reduce((a,r)=>a+(r.side==='S'?-1:1)*r.nq*r.nr,0).toFixed(2),n:R.length,t2t:R.filter(r=>r.t2t).map(r=>r.sym),at:Date.now()};
+    R.forEach(r=>{ if(/^INF/.test(r.isin||'')&&!/^\?/.test(r.sym)) etf.add(r.sym); }); });
+  A._etf=[...etf]; LS.set('jc_pf_cn',A); return n; }
+function cnRemove(c,d){ const A=cnAll(); if(A[c]){ if(d) delete A[c][d]; else delete A[c]; LS.set('jc_pf_cn',A); } }
 /* ---------- broker's listings (Excel): Brokerage Listing (Cash Segment) and DP Scheme. Only client codes and rates are read - names are skipped.
    Brokerage: Delivery % (+ min Rs/share), Trading 1st / 2nd side %, T2T; the Rs minimum per exchange per day (bmin, default 50) is added.
    DP: AMC, transaction charge per sell (ISIN + day) and pledge charge, all without GST (GST is added in compute).
@@ -1393,5 +1461,5 @@ return wlSig; })();
   setBy=W(setBy,(ids,by)=>'Placed By → '+(by==='SELF'?'Self':'S1MY')+' on '+ids.length+' trade'+(ids.length>1?'s':''));
   saveTrade=W(saveTrade,x=>(x.id?'Edit ':'Add ')+tl(Object.assign({},x,{q:Math.abs(+x.q)})));
   deleteTrade=W(deleteTrade,id=>'Delete '+tl(tb().trades.find(y=>y.id===id))); }
-window.PF={undoAs,undo,redo,undoList,redoList,ask,askKey,memo,cachedJSON,auditIssues,setBy,byOf,liquidateNew,secLoad,secOf,secFill,dmPending,isRE,xlsxLib,wlSig,dpCost,setDpCost,dpOpenRows,withOpening,grp,setGrp,grpOk,grpLabels,ipoData,ipoDet,ipoDetOf,ipoDetAt:()=>(IPOX&&IPOX.asOf)||'',ipoFind,ipoUniq,ipoScripts,listInfo,listings,ipoRows,dmRecords,addDemerger,userDm,DEMERGERS,caRun,caExtra,ledCover,ledFresh,excessReport,sheets,sheetOn,SHEET0,reconWhy,reconFix,reconAll,rateAt,readListing,applyListing,chargeSplit,profitSplit,taxPlan,sectorOf,taxCalc,fyOf,isLT,markOf,markSplit,stateSync,statePush,clearAll,canonSym,dpKey,autoAlias,setAlias,aliases,backupClient,fundAdj,hurdleOf,tally,gapHints,histRange,ledgerRecon,brkFromLedgers,corpActs,caAdjust,caRows,caFactor,BUILD,upload,progOpen,driveLoad,syncMark,varMap,isinMap,template,pdfLines,parseDPpdf,parseLedgerPdf,importDP,dp,removeDP,driveSave,driveAll,toast,importTrades,importLedger,tb,addTrades,removeTrades,saveTrade,deleteTrade,editor,led,addLedger,removeLedger,ledBal,kindOf,tdays,ageing,sellNet,liquidate,xirr,ist,todayS,dmy,days,addD,LS,STAT0,stat,rates,rateOfFrom,loadTrades,compute,recovery,roundTrip,qtyFor,marks:()=>new Proxy(LS.get('jc_pf_mark',{}),{get:(o,k)=>typeof k==='string'?(o[k]||'T'):o[k]}) /* every script is Trading unless marked Investment */};
+window.PF={parseCN,readCN,cnDiff,cnApply,cnRemove,cnAll,isETF,stOf,undoAs,undo,redo,undoList,redoList,ask,askKey,memo,cachedJSON,auditIssues,setBy,byOf,liquidateNew,secLoad,secOf,secFill,dmPending,isRE,xlsxLib,wlSig,dpCost,setDpCost,dpOpenRows,withOpening,grp,setGrp,grpOk,grpLabels,ipoData,ipoDet,ipoDetOf,ipoDetAt:()=>(IPOX&&IPOX.asOf)||'',ipoFind,ipoUniq,ipoScripts,listInfo,listings,ipoRows,dmRecords,addDemerger,userDm,DEMERGERS,caRun,caExtra,ledCover,ledFresh,excessReport,sheets,sheetOn,SHEET0,reconWhy,reconFix,reconAll,rateAt,readListing,applyListing,chargeSplit,profitSplit,taxPlan,sectorOf,taxCalc,fyOf,isLT,markOf,markSplit,stateSync,statePush,clearAll,canonSym,dpKey,autoAlias,setAlias,aliases,backupClient,fundAdj,hurdleOf,tally,gapHints,histRange,ledgerRecon,brkFromLedgers,corpActs,caAdjust,caRows,caFactor,BUILD,upload,progOpen,driveLoad,syncMark,varMap,isinMap,template,pdfLines,parseDPpdf,parseLedgerPdf,importDP,dp,removeDP,driveSave,driveAll,toast,importTrades,importLedger,tb,addTrades,removeTrades,saveTrade,deleteTrade,editor,led,addLedger,removeLedger,ledBal,kindOf,tdays,ageing,sellNet,liquidate,xirr,ist,todayS,dmy,days,addD,LS,STAT0,stat,rates,rateOfFrom,loadTrades,compute,recovery,roundTrip,qtyFor,marks:()=>new Proxy(LS.get('jc_pf_mark',{}),{get:(o,k)=>typeof k==='string'?(o[k]||'T'):o[k]}) /* every script is Trading unless marked Investment */};
 })();
