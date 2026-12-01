@@ -124,66 +124,92 @@
     var done=function(){ var u=new URL(location.href); u.searchParams.set('_r',Date.now()); if(!u.searchParams.has('app')) u.searchParams.set('app','1'); location.replace(u.toString()); };
     try{ (window.caches?caches.keys().then(function(k){ return Promise.all(k.map(function(x){ return caches.delete(x); })); }):Promise.resolve()).then(done,done); }catch(e){ done(); } });
 })();
-/* Joshi's Corner - 🐂 / 🐻 market-mood belt along the bottom of the header (every page with the shared header).
-   The belt is the Nifty price scale: today's S2 (left) to R2 (right) from yesterday's classic pivots, widened to today's range.
-   Bullish mood (Market barometer zone 3-4, else Nifty up): a bull walks in from the left to where Nifty trades now and today's Nifty chart
-   shows in green behind it, over the ground it covered. Bearish mood (zone 0-1, else Nifty down): a bear walks in from the right and the
-   chart shows in red over its ground. Dashed lines = live levels (S1 / Pivot / R1 and today's low / high): above the price they are where a
-   rally can TRAP BULLS, below the price where a fall can TRAP BEARS. Data: the header's live quote (JCQ) + Nifty 5-minute and daily bars. */
+/* Joshi's Corner - 🐂 / 🐻 market-mood belt (header, between the ☰ menu and the TV, every page with the shared header).
+   The belt is the Nifty map for today: MAJOR SUPPORT (S2) · SUPPORT (S1) · TRENDLINE (20-day EMA) · RESISTANCE (R1) · MAJOR RESISTANCE (R2),
+   from yesterday's classic pivots and the daily closes; Nifty's live price sits on it.
+   BEARISH mood: the bull stands at SUPPORT pawing the grass; the bear comes running in from the right to where Nifty trades. If support is
+   BROKEN the bear hits the bull, the bull falls on the ground and the bear runs on towards major support. BULLISH mood: the mirror - the bear
+   waits at RESISTANCE, the bull charges in from the left; if resistance is BROKEN the bull knocks the bear down and runs on towards major
+   resistance. Today's Nifty chart shows (green / red) over the ground the runner covered. Pictures: the Morning Sunrise / Evening Breeze
+   bull and bear photos (jc-stock-analyst branding/mood), cut out. Data: the header's live quote (JCQ) + Nifty 5-minute and daily bars. */
 (function(){
   if(window.top!==window||window.JCBELT) return; window.JCBELT=1;
-  var BK='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec';
+  var BK='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec', IMG='icons/mood/', IV='?v=1';
   var css=document.createElement('style'); css.dataset.ssj='1';
-  css.textContent='#jcBelt{flex:1 1 auto;min-width:0;position:relative;height:38px;margin:0;border-radius:9px;overflow:hidden;background:linear-gradient(180deg,rgba(0,0,0,.42),rgba(0,0,0,.25));border:1px solid rgba(232,201,106,.35);cursor:help}'+
-    '#jcBelt svg.bg{position:absolute;inset:0;width:100%;height:100%}#jcBelt .lb{position:absolute;top:1px;font:800 8.5px Inter,Arial,sans-serif;color:#F3EFD6;white-space:nowrap;transform:translateX(-50%);text-shadow:0 1px 2px #000;pointer-events:none}'+
-    '#jcBelt .lb.tb{color:#ffb3c6}#jcBelt .lb.tr{color:#9ff0c8}#jcBelt .ed{position:absolute;bottom:1px;font:800 8.5px Inter,Arial,sans-serif;color:#E8C96A;text-shadow:0 1px 2px #000}'+
-    '#jcBelt .an{position:absolute;bottom:0;width:64px;height:38px;z-index:2;display:flex;align-items:flex-end;justify-content:center;transition:left 3.2s cubic-bezier(.35,.05,.35,1);filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}#jcBelt .an img{height:36px;width:auto;display:block;transform-origin:50% 100%}'+
-    '#jcBelt .an .lg{transform-box:fill-box;transform-origin:50% 0}#jcBelt .an.walk .lg.a{animation:jcLeg .5s ease-in-out infinite alternate}#jcBelt .an.walk .lg.b{animation:jcLeg .5s ease-in-out infinite alternate-reverse}'+
-    '#jcBelt .an.walk .bd{animation:jcBob .42s ease-in-out infinite alternate}#jcBelt .an:not(.walk) .bd{animation:jcBreathe 2.4s ease-in-out infinite}'+
-    '@keyframes jcLeg{from{transform:rotate(-22deg)}to{transform:rotate(22deg)}}@keyframes jcBob{from{transform:translateY(0) rotate(-2.5deg)}to{transform:translateY(-2.5px) rotate(2.5deg)}}@keyframes jcBreathe{50%{transform:translateY(-.8px)}}'+
-    '#jcBelt .px{position:absolute;bottom:1px;font:900 9px Inter,Arial,sans-serif;color:#fff;background:rgba(0,0,0,.55);border-radius:4px;padding:0 4px;transform:translateX(-50%);white-space:nowrap;transition:left 3.2s cubic-bezier(.35,.05,.35,1)}'+
-    '@media(prefers-reduced-motion:reduce){#jcBelt .an,#jcBelt .px{transition:none}#jcBelt .an *{animation:none!important}}';
-  /* simple original silhouettes, drawn facing the way they walk */
-  /* realistic bull and bear (photo-style images generated for Joshi's Corner, cut out): the bull faces right, the bear faces left */
-  var BULL='<img class="bd" src="icons/bull.png?v=1" alt="bull" draggable="false">', BEAR='<img class="bd" src="icons/bear.png?v=1" alt="bear" draggable="false">';
-  var el=null, D=null, M=null, side=null, an=null, px=null, lastPos=null;
+  css.textContent='#jcBelt{flex:1 1 auto;min-width:0;position:relative;height:46px;border-radius:9px;overflow:hidden;background:linear-gradient(180deg,rgba(0,0,0,.45),rgba(0,0,0,.25));border:1px solid rgba(232,201,106,.35);cursor:help}'+
+    '#jcBelt svg.bg{position:absolute;inset:0;width:100%;height:100%}#jcBelt .lb{position:absolute;top:1px;font:800 8.5px Inter,Arial,sans-serif;white-space:nowrap;transform:translateX(-50%);text-shadow:0 1px 2px #000;pointer-events:none;letter-spacing:.02em}'+
+    '#jcBelt .lb.s{color:#9ff0c8}#jcBelt .lb.r{color:#ffb3c6}#jcBelt .lb.t{color:#ffe38a}'+
+    '#jcBelt .sp{position:absolute;bottom:1px;height:40px;transition:left var(--mv,3s) linear;z-index:3;transform-origin:50% 100%;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6))}#jcBelt .sp img{height:100%;width:auto;display:block;transform-origin:50% 100%}'+
+    '#jcBelt .sp.run img{animation:jcGal .28s ease-in-out infinite alternate}#jcBelt .sp.paw img{animation:jcPaw 1.6s ease-in-out infinite}#jcBelt .sp.idle img{animation:jcBr 2.6s ease-in-out infinite}'+
+    '#jcBelt .sp.fall{transition:transform .5s cubic-bezier(.5,0,.75,0),left .5s;transform:rotate(var(--fr,-90deg)) translateY(8px)}#jcBelt .sp.hit img{animation:jcHit .35s ease-out 2}'+
+    '#jcBelt .du{position:absolute;bottom:0;width:26px;height:10px;border-radius:50%;background:radial-gradient(ellipse,rgba(214,186,130,.75),rgba(214,186,130,0) 70%);z-index:2;opacity:0;pointer-events:none}#jcBelt .du.on{animation:jcDust 1.6s ease-out infinite}'+
+    '#jcBelt .bang{position:absolute;bottom:14px;font:900 15px Inter;z-index:4;opacity:0;pointer-events:none}#jcBelt .bang.on{animation:jcBang .9s ease-out 1}'+
+    '#jcBelt .px{position:absolute;bottom:1px;font:900 9px Inter,Arial,sans-serif;color:#fff;background:rgba(0,0,0,.6);border-radius:4px;padding:0 4px;transform:translateX(-50%);white-space:nowrap;z-index:4}'+
+    '@keyframes jcGal{from{transform:translateY(0) rotate(-3deg)}to{transform:translateY(-3px) rotate(3deg)}}@keyframes jcPaw{0%,55%,100%{transform:rotate(0)}62%{transform:rotate(-4deg) translateX(-1px)}70%{transform:rotate(3deg)}78%{transform:rotate(-3deg)}86%{transform:rotate(0)}}'+
+    '@keyframes jcBr{50%{transform:scaleY(1.025)}}@keyframes jcHit{0%{transform:translateX(0)}30%{transform:translateX(-4px)}60%{transform:translateX(3px)}100%{transform:translateX(0)}}'+
+    '@keyframes jcDust{0%,50%{opacity:0;transform:scale(.4)}65%{opacity:1}100%{opacity:0;transform:scale(1.6) translateY(-3px)}}@keyframes jcBang{0%{opacity:0;transform:scale(.3)}25%{opacity:1;transform:scale(1.3)}100%{opacity:0;transform:scale(1.8) translateY(-6px)}}'+
+    '@media(prefers-reduced-motion:reduce){#jcBelt .sp{transition:none}#jcBelt *{animation:none!important}}';
+  var el=null, D=null, M=null, S=null;
   function f(v){ return Math.round(v).toLocaleString('en-IN'); }
   function getJ(u){ return fetch(BK+'?action=fetch&url='+encodeURIComponent(u),{cache:'no-store'}).then(function(r){ return r.json(); }); }
   function bars(range,iv){ var u='https://query1.finance.yahoo.com/v8/finance/chart/%5ENSEI?range='+range+'&interval='+iv+'&includePrePost=false';
     return fetch(u,{cache:'no-store'}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).catch(function(){ return getJ(u); }).then(function(j){ var x=j.chart.result[0], q=x.indicators.quote[0];
       return (x.timestamp||[]).map(function(t,i){ return {t:t,d:new Date((t+19800)*1000).toISOString().slice(0,10),h:q.high[i],l:q.low[i],c:q.close[i]}; }).filter(function(b){ return b.c!=null; }); }); }
-  function loadDaily(){ return bars('10d','1d').then(function(B){ D=B; }).catch(function(){}); }
+  function loadDaily(){ return bars('3mo','1d').then(function(B){ D=B; }).catch(function(){}); }
   function loadIntra(){ return bars('1d','5m').then(function(B){ M=B; }).catch(function(){}); }
   function today(){ return new Date(Date.now()+19800000).toISOString().slice(0,10); }
-  function draw(){ if(!el||!D||D.length<2) return; var q=(window.JCQ||{})['^NSEI'], td=today(), k=D[D.length-1].d===td?D.length-2:D.length-1, p0=D[k];
-    var P=(p0.h+p0.l+p0.c)/3, R1=2*P-p0.l, S1=2*P-p0.h, R2=P+(p0.h-p0.l), S2=P-(p0.h-p0.l);
-    var ltp=q&&q[0]>0?q[0]:(M&&M.length?M[M.length-1].c:D[D.length-1].c), pc=q&&q[1]>0?q[1]:p0.c, dh=q&&q[3]>0?q[3]:null, dl=q&&q[4]>0?q[4]:null;
-    var lo=Math.min(S2,dl||S2,ltp)*0.999, hi=Math.max(R2,dh||R2,ltp)*1.001, W=el.clientWidth||600, H=38, X=function(v){ return (v-lo)/(hi-lo)*W; };
-    var z=window.JCMZ, bull=z!=null&&z!==2?z>=3:ltp>=pc, ch=(ltp/pc-1)*100, xp=Math.max(140,Math.min(W-140,X(ltp)));
-    /* today's Nifty chart (time across the belt), shown only over the ground the animal covered */
-    var pts=(M||[]).filter(function(b){ return b.d===td; }), path='';
+  function sprite(name,cls,flip){ var d=document.createElement('div'); d.className='sp '+(cls||''); d.innerHTML='<img src="'+IMG+name+'.png'+IV+'" alt="" draggable="false"'+(flip?' style="transform:scaleX(-1)"':'')+'>'; el.appendChild(d); return d; }
+  function put(sp,x,secs){ sp.style.setProperty('--mv',(secs||0)+'s'); sp.style.left=(x-sp.offsetWidth/2).toFixed(0)+'px'; }
+  function setImg(sp,name){ sp.querySelector('img').src=IMG+name+'.png'+IV; }
+  /* the levels and positions for now */
+  function read(){ if(!D||D.length<22) return null; var q=(window.JCQ||{})['^NSEI'], td=today(), k=D[D.length-1].d===td?D.length-2:D.length-1, p0=D[k];
+    var P=(p0.h+p0.l+p0.c)/3, R1=2*P-p0.l, S1=2*P-p0.h, R2=P+(p0.h-p0.l), S2=P-(p0.h-p0.l), cl=D.slice(0,k+1).map(function(b){ return b.c; }), e=cl[0], a=2/21; cl.forEach(function(c){ e=c*a+e*(1-a); });
+    var ltp=q&&q[0]>0?q[0]:(M&&M.length?M[M.length-1].c:D[D.length-1].c), pc=q&&q[1]>0?q[1]:p0.c, z=window.JCMZ, bull=z!=null&&z!==2?z>=3:ltp>=pc;
+    var lo=Math.min(S2,ltp)*0.9985, hi=Math.max(R2,ltp)*1.0015;
+    return {P:P,R1:R1,S1:S1,R2:R2,S2:S2,TL:e,ltp:ltp,pc:pc,ch:(ltp/pc-1)*100,bull:bull,broke:bull?ltp>R1:ltp<S1,lo:lo,hi:hi}; }
+  function bg(r,W,H,X,run){ var td=today(), pts=(M||[]).filter(function(b){ return b.d===td; }), path='';
     if(pts.length>1){ var mn=Math.min.apply(null,pts.map(function(b){ return b.l; })), mx=Math.max.apply(null,pts.map(function(b){ return b.h; })), sp=(mx-mn)||1;
-      path=pts.map(function(b,i){ return (i?'L':'M')+(i/(pts.length-1)*W).toFixed(1)+' '+(H-3-(b.c-mn)/sp*(H-8)).toFixed(1); }).join(' '); }
-    var col=bull?'#18c98f':'#ff4d6d', clip=bull?'<rect x="0" y="0" width="'+xp+'" height="'+H+'"/>':'<rect x="'+xp+'" y="0" width="'+(W-xp)+'" height="'+H+'"/>';
-    var svg='<svg class="bg" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none"><defs><clipPath id="jcCov">'+clip+'</clipPath><linearGradient id="jcGr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+col+'" stop-opacity=".75"/><stop offset="1" stop-color="'+col+'" stop-opacity=".12"/></linearGradient></defs>'+
-      '<g clip-path="url(#jcCov)"><rect x="0" y="0" width="'+W+'" height="'+H+'" fill="'+col+'" opacity=".16"/>'+(path?'<path d="'+path+' L'+W+' '+H+' L0 '+H+' Z" fill="url(#jcGr)"/><path d="'+path+'" fill="none" stroke="'+col+'" stroke-width="1.4"/>':'')+'</g>';
-    var L=[]; if(dh) L.push(['Day high',dh]); if(dl) L.push(['Day low',dl]); L.push(['Pivot',P],['R1',R1],['S1',S1]);
-    var lbl='', used=[xp];
-    L.forEach(function(a){ var x=X(a[1]); if(x<60||x>W-60) return; if(used.some(function(u){ return Math.abs(u-x)<90; })) return; used.push(x); var up=a[1]>ltp; svg+='<line x1="'+x.toFixed(1)+'" y1="0" x2="'+x.toFixed(1)+'" y2="'+H+'" stroke="'+(up?'#ff8aa8':'#7dffc4')+'" stroke-width="1" stroke-dasharray="3 3" opacity=".85"/>';
-      lbl+='<span class="lb '+(up?'tb':'tr')+'" style="left:'+x.toFixed(0)+'px" title="'+a[0]+' '+f(a[1])+(up?' - resistance above the price: a rally that fails here traps bulls':' - support below the price: a fall that fails here traps bears')+'">'+a[0]+' '+f(a[1])+(up?' · bull trap':' · bear trap')+'</span>'; });
-    svg+='</svg>';
-    var key=bull?'B':'S';
-    if(side!==key){ side=key; el.innerHTML=''; an=document.createElement('div'); an.className='an walk'; an.innerHTML=bull?BULL:BEAR; px=document.createElement('span'); px.className='px'; lastPos=null; }
-    var bg=el.querySelector('svg.bg'), lbs=el.querySelectorAll('.lb,.ed'); if(bg) bg.remove(); for(var i=0;i<lbs.length;i++) lbs[i].remove();
-    el.insertAdjacentHTML('afterbegin',svg+lbl+'<span class="ed" style="left:4px">S2 '+f(S2)+'</span><span class="ed" style="right:4px">R2 '+f(R2)+'</span>');
-    if(!an.parentNode){ el.appendChild(an); el.appendChild(px); an.style.left=(bull?-64:W)+'px'; px.style.left=(bull?-60:W+60)+'px'; void an.offsetWidth; }
-    px.innerHTML='Nifty '+f(ltp)+' <b style="color:'+(ch>=0?'#7dffc4':'#ff8aa8')+'">'+(ch>=0?'+':'')+ch.toFixed(2)+'%</b>';
-    var tgt=(xp-32).toFixed(0)+'px'; if(lastPos!==tgt){ lastPos=tgt; an.classList.add('walk'); an.style.left=tgt; px.style.left=(xp+(bull?-82:82)).toFixed(0)+'px'; clearTimeout(an._t); an._t=setTimeout(function(){ an.classList.remove('walk'); },3300); }
-    el.title=(bull?'🐂 Bullish mood':'🐻 Bearish mood')+' · Nifty '+f(ltp)+' ('+(ch>=0?'+':'')+ch.toFixed(2)+'%) between S2 '+f(S2)+' and R2 '+f(R2)+' · pivot '+f(P)+' · dashed lines = live levels (bull trap above, bear trap below)'; }
+      path=pts.map(function(b,i){ return (i?'L':'M')+(i/(pts.length-1)*W).toFixed(1)+' '+(H-3-(b.c-mn)/sp*(H-14)).toFixed(1); }).join(' '); }
+    var col=r.bull?'#18c98f':'#ff4d6d', clip=r.bull?'<rect x="0" y="0" width="'+run+'" height="'+H+'"/>':'<rect x="'+run+'" y="0" width="'+(W-run)+'" height="'+H+'"/>';
+    var s='<svg class="bg" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none"><defs><clipPath id="jcCov">'+clip+'</clipPath><linearGradient id="jcGr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+col+'" stop-opacity=".7"/><stop offset="1" stop-color="'+col+'" stop-opacity=".1"/></linearGradient></defs>'+
+      '<g clip-path="url(#jcCov)"><rect x="0" y="0" width="'+W+'" height="'+H+'" fill="'+col+'" opacity=".14"/>'+(path?'<path d="'+path+' L'+W+' '+H+' L0 '+H+' Z" fill="url(#jcGr)"/><path d="'+path+'" fill="none" stroke="'+col+'" stroke-width="1.4"/>':'')+'</g>', lb='';
+    [['MAJOR S',r.S2,'s','Major support (S2)'],['SUPPORT',r.S1,'s','Support (S1)'],['TREND',r.TL,'t','Trendline - 20-day EMA'],['RESIST',r.R1,'r','Resistance (R1)'],['MAJOR R',r.R2,'r','Major resistance (R2)']].forEach(function(a){ var x=X(a[1]);
+      s+='<line x1="'+x.toFixed(1)+'" y1="10" x2="'+x.toFixed(1)+'" y2="'+H+'" stroke="'+(a[2]==='s'?'#7dffc4':a[2]==='r'?'#ff8aa8':'#ffe38a')+'" stroke-width="1" stroke-dasharray="3 3" opacity=".8"/>';
+      lb+='<span class="lb '+a[2]+'" style="left:'+Math.max(26,Math.min(W-26,x)).toFixed(0)+'px">'+a[0]+' '+f(a[1])+'</span>'; });
+    return s+'</svg>'+lb; }
+  /* the scene: re-staged only when the side (bull / bear) or the break changes; otherwise the runner just trots to the new price */
+  function draw(){ el=el||document.getElementById('jcBelt'); if(!el) return; var r=read(); if(!r) return; var W=el.clientWidth||600, H=46, X=function(v){ return Math.max(24,Math.min(W-24,(v-r.lo)/(r.hi-r.lo)*W)); };
+    var key=(r.bull?'U':'D')+(r.broke?'X':'')+W, xp=X(r.ltp), xs=X(r.bull?r.R1:r.S1);
+    el.title=(r.bull?'🐂 Bullish mood':'🐻 Bearish mood')+' · Nifty '+f(r.ltp)+' ('+(r.ch>=0?'+':'')+r.ch.toFixed(2)+'%)'+'\nMajor support '+f(r.S2)+' · Support '+f(r.S1)+' · Trendline (20 EMA) '+f(r.TL)+' · Resistance '+f(r.R1)+' · Major resistance '+f(r.R2)+
+      (r.bull?(r.broke?'\nResistance BROKEN - the bull has knocked the bear over and runs on to major resistance':'\nThe bear guards resistance; the bull charges up from below'):(r.broke?'\nSupport BROKEN - the bear has knocked the bull over and runs on to major support':'\nThe bull holds support, pawing the grass; the bear comes down from above'));
+    if(!S||S.key!==key){ stage(r,W,H,X,xp,xs,key); return; }
+    var lay=el.querySelectorAll('svg.bg,.lb'); for(var i=0;i<lay.length;i++) lay[i].remove(); el.insertAdjacentHTML('afterbegin',bg(r,W,H,X,r.broke?xp:(r.bull?Math.min(xp,xs-50):Math.max(xp,xs+50))));
+    var tg=r.broke?xp:(r.bull?Math.min(xp,xs-50):Math.max(xp,xs+50)); xp=tg;
+    if(S.ready&&Math.abs((parseFloat(S.run.style.left)||0)+S.run.offsetWidth/2-tg)>3){ S.run.classList.add('run'); S.run.classList.remove('idle'); setImg(S.run,r.bull?'bull_run':'bear_run'); put(S.run,tg,1.6); clearTimeout(S.t); S.t=setTimeout(function(){ setImg(S.run,r.bull?'bull_stand':'bear_stand'); S.run.classList.remove('run'); S.run.classList.add('idle'); },1650); }
+    S.px.innerHTML=tag(r); S.px.style.left=(xp+(r.bull?-70:70)).toFixed(0)+'px'; }
+  function tag(r){ return 'Nifty '+f(r.ltp)+' <b style="color:'+(r.ch>=0?'#7dffc4':'#ff8aa8')+'">'+(r.ch>=0?'+':'')+r.ch.toFixed(2)+'%</b>'; }
+  function stage(r,W,H,X,xp,xs,key){ if(S&&S.ts) S.ts.forEach(clearTimeout); el.innerHTML=bg(r,W,H,X,xp); S={key:key,ts:[],ready:false};
+    var later=function(fn,ms){ S.ts.push(setTimeout(fn,ms)); };
+    /* the defender: bull at support (bearish) / bear at resistance (bullish), facing the runner */
+    var def=r.bull?sprite('bear_stand','idle'):sprite('bull_stand','paw'), du=document.createElement('div'); du.className='du'+(r.bull?'':' on'); el.appendChild(du);
+    put(def,xs,0); du.style.left=(xs+(r.bull?-14:4)).toFixed(0)+'px';
+    var run=r.bull?sprite('bull_run','run'):sprite('bear_run','run'), bang=document.createElement('div'); bang.className='bang'; bang.textContent='💥'; el.appendChild(bang);
+    var px=document.createElement('span'); px.className='px'; px.innerHTML=tag(r); el.appendChild(px); px.style.opacity='0'; S.run=run; S.px=px;
+    var start=r.bull?-60:W+60, from=function(){ run.style.setProperty('--mv','0s'); run.style.left=(start-run.offsetWidth/2)+'px'; void run.offsetWidth; };
+    from(); var dist=function(a,b){ return Math.abs(a-b)/Math.max(160,W)*4.5; };
+    if(r.broke){ var hitX=xs+(r.bull?-30:30), t1=dist(start,hitX);
+      later(function(){ put(run,hitX,t1); },60);
+      later(function(){ bang.style.left=(xs-8)+'px'; bang.classList.add('on'); def.classList.add('hit'); du.classList.remove('on'); },60+t1*1000);
+      later(function(){ def.style.setProperty('--fr',r.bull?'90deg':'-90deg'); def.classList.remove('paw','idle'); def.classList.add('fall'); },60+t1*1000+300);
+      var t2=Math.max(.8,dist(hitX,xp)); later(function(){ put(run,xp,t2); },60+t1*1000+500);
+      later(function(){ setImg(run,r.bull?'bull_stand':'bear_stand'); run.classList.remove('run'); run.classList.add('idle'); px.style.left=(xp+(r.bull?-70:70)).toFixed(0)+'px'; px.style.opacity='1'; S.ready=true; },60+(t1+t2)*1000+600); }
+    else { var stop=r.bull?Math.min(xp,xs-50):Math.max(xp,xs+50), t=dist(start,stop);
+      later(function(){ put(run,stop,t); },60);
+      later(function(){ setImg(run,r.bull?'bull_stand':'bear_stand'); run.classList.remove('run'); run.classList.add('idle'); px.style.left=(stop+(r.bull?-70:70)).toFixed(0)+'px'; px.style.opacity='1'; S.ready=true; },60+t*1000+150); } }
   function open(){ var n=new Date(Date.now()+19800000), d=n.getUTCDay(), m=n.getUTCHours()*60+n.getUTCMinutes(); return d>0&&d<6&&m>=555&&m<=930; }
   function start(){ el=document.getElementById('jcBelt'); if(!el) return; document.head.appendChild(css);
     Promise.all([loadDaily(),loadIntra()]).then(draw);
-    addEventListener('jcq',draw); addEventListener('jcmood',draw); addEventListener('resize',function(){ lastPos=null; draw(); });
+    addEventListener('jcq',draw); addEventListener('jcmood',draw); var rt=null; addEventListener('resize',function(){ clearTimeout(rt); rt=setTimeout(function(){ S=null; draw(); },300); });
     setInterval(function(){ if(document.hidden) return; if(open()) loadIntra().then(draw); },120000);
     setInterval(function(){ if(!document.hidden) loadDaily().then(draw); },3600000); }
   if(document.readyState==='loading') addEventListener('DOMContentLoaded',start); else setTimeout(start,0);
