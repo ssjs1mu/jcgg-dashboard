@@ -34,6 +34,21 @@ td.src{font-size:11px;color:var(--mu);white-space:nowrap}td.src a{color:var(--na
 .bar select,.bar button{font:700 12px Inter,sans-serif;border:1px solid #cfd8e6;border-radius:7px;padding:3px 8px;background:#fff;cursor:pointer}
 .prog{flex:1;min-width:120px;height:8px;background:#e7ebf2;border-radius:6px;overflow:hidden}.prog i{display:block;height:100%;background:var(--up)}
 .words{display:flex;flex-wrap:wrap;gap:5px;padding:8px 12px}.words span{background:var(--dnbg);color:var(--dn);font:700 11px Inter,sans-serif;padding:2px 7px;border-radius:5px}
+.apMk{background:#e9edf3;color:#7a8597;border-radius:4px;padding:0 6px;font-size:11px;white-space:nowrap}
+#apBox .bar button,#apBox td button{font:700 11.5px Inter,sans-serif;border:1px solid #cfd8e6;border-radius:7px;padding:3px 8px;background:#fff;cursor:pointer}
+#apBox select,#apBox input{font:12px Inter,sans-serif;border:1px solid #cfd8e6;border-radius:6px;padding:2px 5px}#apBox input[data-rm]{width:100%;min-width:120px}
+#apBox .apGo,.apMf .pri{background:#1F3F63!important;color:#fff!important;border-color:#1F3F63!important}.apNeed{background:#fff3cd;border-color:#e0b100!important}
+#apBox summary{cursor:pointer;padding:4px 0}.apNote{font-size:11.5px;color:#677489;margin:4px 0}
+.apM{position:fixed;inset:0;z-index:2147483000;background:rgba(10,14,24,.55);display:flex;align-items:center;justify-content:center;padding:12px}
+.apMb{background:#fff;border-radius:12px;width:min(1040px,100%);max-height:94vh;display:flex;flex-direction:column;box-shadow:0 14px 44px rgba(0,0,0,.4)}
+.apMh{display:flex;align-items:center;gap:8px;padding:9px 14px;background:linear-gradient(90deg,#12233f,#1d3557);color:#fff;border-radius:12px 12px 0 0}.apMh button{margin-left:auto;background:none;border:0;color:#fff;font-size:16px;cursor:pointer}
+.apMc{overflow:auto;padding:10px 14px}.apMc h4{font-size:12.5px;color:#12233f;margin:12px 0 5px;font-weight:900}
+.apMf{display:flex;gap:8px;justify-content:flex-end;padding:9px 14px;border-top:1px solid #dfe4ec}.apMf button{font:800 12.5px Inter,sans-serif;padding:6px 14px;border:1px solid #cfd8e6;border-radius:8px;background:#f3f5f8;cursor:pointer}
+.apFs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 10px}.apF{display:flex;flex-direction:column;font-size:11px;font-weight:700;color:#3b4658;gap:2px}
+.apF input,.apF textarea,.apMc textarea,.apG input{font:12.5px Inter,sans-serif;border:1px solid #cfd8e6;border-radius:6px;padding:4px 6px;width:100%;box-sizing:border-box}.apMc textarea{width:100%}
+.apG td{padding:2px}.apG th{font-size:10.5px;white-space:normal}
+.apDoc{border:1px solid #dfe4ec;border-radius:8px;padding:12px 14px;background:#fff;font:12px Arial,sans-serif}.apDoc table.t{border-collapse:collapse;width:100%;margin:6px 0}.apDoc table.t td,.apDoc table.t th{border:1px solid #333;padding:3px 6px;vertical-align:top;white-space:normal;background:none;color:#111;font-size:11.5px}
+.apKV th{width:110px;background:#eef2f8}.apErr{background:#fcecea;color:#c0392b;border-radius:8px;padding:6px 12px;margin:8px 0;font-size:12px}.apErr ul{margin:4px 0 0 18px}
 @media(max-width:820px){.two{grid-template-columns:1fr}.two>div:first-child{border-right:0;border-bottom:1px solid var(--line)}.toc{margin-left:0}td.src{white-space:normal}}
 @media print{.toc,.bar button,#jcH,#jcTiles{display:none!important}section{break-inside:avoid}}
 </style></head>
@@ -42,7 +57,7 @@ td.src{font-size:11px;color:var(--mu);white-space:nowrap}td.src a{color:var(--na
 <div class="wrap">
 
 <div class="hd"><h2>⚖ AP - Compliance &amp; Audit</h2><span class="mu">Authorised Person (AP) rules under SEBI, NSE and BSE · every point with its source circular · reviewed 30-11-2026</span>
- <div class="toc"><a href="#s1">At A Glance</a><a href="#s2">Eligibility</a><a href="#s3">Paperwork</a><a href="#s4">Fees</a><a href="#s5">Mandatory Rules</a><a href="#s6">Dos &amp; Don'ts</a><a href="#s7">Display</a><a href="#s8">Inspection</a><a href="#s9">Penalties</a><a href="#s10">Name Words</a><a href="#s11">Self-Check</a><a href="#s12">Circulars</a></div></div>
+ <div class="toc"><a href="#s1">At A Glance</a><a href="#s2">Eligibility</a><a href="#s3">Paperwork</a><a href="#s4">Fees</a><a href="#s5">Mandatory Rules</a><a href="#s6">Dos &amp; Don'ts</a><a href="#s7">Display</a><a href="#s8">Inspection</a><a href="#s9">Penalties</a><a href="#s10">Name Words</a><a href="#s11">Self-Check</a><a href="#s12">Circulars</a><a href="#s13">Broker Filings</a></div></div>
 
 <!-- 1 -->
 <section id="s1"><h3>1 · At A Glance</h3><div class="sx"><table>
@@ -114,7 +129,7 @@ td.src{font-size:11px;color:var(--mu);white-space:nowrap}td.src a{color:var(--na
 <!-- 6 -->
 <section id="s6"><h3>6 · Dos &amp; Don'ts</h3><div class="two">
 <div class="do"><h4>✓ Do</h4><table>
-<tr><td class="n">1</td><td>Get every client registered directly with SSJ Finance (the broker)</td><td class="src">SEBI 2009</td></tr>
+<tr><td class="n">1</td><td>Get every client registered directly with the broker (trading member)</td><td class="src">SEBI 2009</td></tr>
 <tr><td class="n">2</td><td>Route every rupee and share through the broker's account only</td><td class="src">NSE AP page</td></tr>
 <tr><td class="n">3</td><td>Take orders only on recorded lines / from the approved terminal</td><td class="src">NSE/COMP/56947</td></tr>
 <tr><td class="n">4</td><td>Keep the broker's notice board, SEBI certificate, exchange letter and grievance details on display</td><td class="src">NSE/COMP/56947</td></tr>
@@ -205,6 +220,11 @@ td.src{font-size:11px;color:var(--mu);white-space:nowrap}td.src a{color:var(--na
 <tr><td>06-11-2009</td><td>SEBI · MIRSD/DR-1/Cir-16/09</td><td><a href="https://taxguru.in/sebi/sebi-market-access-authorised-persons.html" target="_blank">Market access through Authorised Persons (base framework)</a></td></tr>
 </table></div><div class="note">Rules change often. Before acting on a point, open its circular and check the broker's latest compliance note. This page is a working summary for internal use, not legal advice.</div></section>
 
+<!-- 13 -->
+<section id="s13"><h3>13 · Broker Filings <small>auto-filled broker formats · mailed only after you approve</small></h3>
+<div class="note" style="border-top:0">Personal details (name, PAN, registration nos, addresses, phone, bank / demat, broker name, address and e-mail) are kept only in an <b>encrypted vault</b> (your password, never stored). This public page shows them as 🔒. A reminder mail comes to <b>you</b> when a document is due; the broker gets nothing until you unlock, check every filled page and press <b>Approve &amp; send</b>.</div>
+<div id="apBox"></div></section>
+
 </div>
 <script>
 /* yearly self-check, saved on this device only (jc_ap_chk) */
@@ -227,5 +247,7 @@ td.src{font-size:11px;color:var(--mu);white-space:nowrap}td.src a{color:var(--na
   sel.onchange=paint; paint();
 })();
 </script>
+<script src="pf-core.js?v=166"></script>
+<script src="ap-filings.js?v=1"></script>
 <script src="appbar.js?v=10"></script>
 </body></html>
