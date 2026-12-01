@@ -144,12 +144,12 @@
     '#jcBelt .px{position:absolute;bottom:1px;font:900 9px Inter,Arial,sans-serif;color:#fff;background:rgba(0,0,0,.55);border-radius:4px;padding:0 4px;transform:translateX(-50%);white-space:nowrap;transition:left 3.2s cubic-bezier(.35,.05,.35,1)}'+
     '@media(prefers-reduced-motion:reduce){#jcBelt .an,#jcBelt .px{transition:none}#jcBelt .an *{animation:none!important}}';
   /* simple original silhouettes, drawn facing the way they walk */
-  var BULL='<svg viewBox="0 0 44 28"><g class="bd"><path d="M5 12 Q3 16 1 19" stroke="#2b1a08" stroke-width="1.6" fill="none"/><ellipse cx="17" cy="14" rx="12" ry="7" fill="#3a2410"/><ellipse cx="31" cy="11" rx="6" ry="4.6" fill="#4a2e14"/>'+
-    '<path d="M29 7 Q27 1 22 2 M33 7 Q35 1 40 2" stroke="#F3E6C0" stroke-width="1.7" fill="none" stroke-linecap="round"/><circle cx="34" cy="10" r=".9" fill="#fff"/><ellipse cx="36" cy="13" rx="2" ry="1.4" fill="#6a4426"/></g>'+
-    '<rect class="lg a" x="9" y="19" width="2.6" height="8" rx="1" fill="#2b1a08"/><rect class="lg b" x="13" y="19" width="2.6" height="8" rx="1" fill="#2b1a08"/><rect class="lg a" x="21" y="19" width="2.6" height="8" rx="1" fill="#2b1a08"/><rect class="lg b" x="25" y="19" width="2.6" height="8" rx="1" fill="#2b1a08"/></svg>';
-  var BEAR='<svg viewBox="0 0 44 28"><g class="bd"><ellipse cx="26" cy="14" rx="13" ry="7.5" fill="#2a1c12"/><circle cx="11" cy="11" r="5.6" fill="#33231a"/><circle cx="9" cy="5.8" r="1.9" fill="#33231a"/><circle cx="14" cy="6" r="1.9" fill="#33231a"/>'+
-    '<ellipse cx="6.5" cy="12.6" rx="2.6" ry="2" fill="#5a4030"/><circle cx="5" cy="12" r=".9" fill="#000"/><circle cx="9.5" cy="9.8" r=".9" fill="#fff"/><circle cx="39" cy="12" r="1.6" fill="#2a1c12"/></g>'+
-    '<rect class="lg a" x="15" y="19" width="3" height="8" rx="1.2" fill="#1d130c"/><rect class="lg b" x="19" y="19" width="3" height="8" rx="1.2" fill="#1d130c"/><rect class="lg a" x="30" y="19" width="3" height="8" rx="1.2" fill="#1d130c"/><rect class="lg b" x="34" y="19" width="3" height="8" rx="1.2" fill="#1d130c"/></svg>';
+  var BULL='<svg viewBox="0 0 44 28"><g class="bd"><path d="M5 12 Q3 16 1 19" stroke="#fff3cf" stroke-width="1.6" fill="none"/><ellipse cx="17" cy="14" rx="12" ry="7" fill="#d08a2c" stroke="#fff3cf" stroke-width=".8"/><ellipse cx="31" cy="11" rx="6" ry="4.6" fill="#e09a3a" stroke="#fff3cf" stroke-width=".8"/>'+
+    '<path d="M29 7 Q27 1 22 2 M33 7 Q35 1 40 2" stroke="#F3E6C0" stroke-width="1.7" fill="none" stroke-linecap="round"/><circle cx="34" cy="10" r=".9" fill="#fff"/><ellipse cx="36" cy="13" rx="2" ry="1.4" fill="#f2c27a"/></g>'+
+    '<rect class="lg a" x="9" y="19" width="2.6" height="8" rx="1" fill="#7a4a14"/><rect class="lg b" x="13" y="19" width="2.6" height="8" rx="1" fill="#7a4a14"/><rect class="lg a" x="21" y="19" width="2.6" height="8" rx="1" fill="#7a4a14"/><rect class="lg b" x="25" y="19" width="2.6" height="8" rx="1" fill="#7a4a14"/></svg>';
+  var BEAR='<svg viewBox="0 0 44 28"><g class="bd"><ellipse cx="26" cy="14" rx="13" ry="7.5" fill="#9b7656" stroke="#fff3cf" stroke-width=".8"/><circle cx="11" cy="11" r="5.6" fill="#a8825f" stroke="#fff3cf" stroke-width=".8"/><circle cx="9" cy="5.8" r="1.9" fill="#a8825f"/><circle cx="14" cy="6" r="1.9" fill="#a8825f"/>'+
+    '<ellipse cx="6.5" cy="12.6" rx="2.6" ry="2" fill="#e3c9a8"/><circle cx="5" cy="12" r=".9" fill="#000"/><circle cx="9.5" cy="9.8" r=".9" fill="#fff"/><circle cx="39" cy="12" r="1.6" fill="#9b7656"/></g>'+
+    '<rect class="lg a" x="15" y="19" width="3" height="8" rx="1.2" fill="#6e5038"/><rect class="lg b" x="19" y="19" width="3" height="8" rx="1.2" fill="#6e5038"/><rect class="lg a" x="30" y="19" width="3" height="8" rx="1.2" fill="#6e5038"/><rect class="lg b" x="34" y="19" width="3" height="8" rx="1.2" fill="#6e5038"/></svg>';
   var el=null, D=null, M=null, side=null, an=null, px=null, lastPos=null;
   function f(v){ return Math.round(v).toLocaleString('en-IN'); }
   function getJ(u){ return fetch(BK+'?action=fetch&url='+encodeURIComponent(u),{cache:'no-store'}).then(function(r){ return r.json(); }); }
@@ -171,9 +171,9 @@
     var col=bull?'#18c98f':'#ff4d6d', clip=bull?'<rect x="0" y="0" width="'+xp+'" height="'+H+'"/>':'<rect x="'+xp+'" y="0" width="'+(W-xp)+'" height="'+H+'"/>';
     var svg='<svg class="bg" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none"><defs><clipPath id="jcCov">'+clip+'</clipPath><linearGradient id="jcGr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+col+'" stop-opacity=".75"/><stop offset="1" stop-color="'+col+'" stop-opacity=".12"/></linearGradient></defs>'+
       '<g clip-path="url(#jcCov)"><rect x="0" y="0" width="'+W+'" height="'+H+'" fill="'+col+'" opacity=".16"/>'+(path?'<path d="'+path+' L'+W+' '+H+' L0 '+H+' Z" fill="url(#jcGr)"/><path d="'+path+'" fill="none" stroke="'+col+'" stroke-width="1.4"/>':'')+'</g>';
-    var L=[['S1',S1],['Pivot',P],['R1',R1]]; if(dl) L.push(['Day low',dl]); if(dh) L.push(['Day high',dh]);
-    var lbl='';
-    L.forEach(function(a){ var x=X(a[1]); if(x<30||x>W-30) return; var up=a[1]>ltp; svg+='<line x1="'+x.toFixed(1)+'" y1="0" x2="'+x.toFixed(1)+'" y2="'+H+'" stroke="'+(up?'#ff8aa8':'#7dffc4')+'" stroke-width="1" stroke-dasharray="3 3" opacity=".85"/>';
+    var L=[]; if(dh) L.push(['Day high',dh]); if(dl) L.push(['Day low',dl]); L.push(['Pivot',P],['R1',R1],['S1',S1]);
+    var lbl='', used=[xp];
+    L.forEach(function(a){ var x=X(a[1]); if(x<70||x>W-70) return; if(used.some(function(u){ return Math.abs(u-x)<95; })) return; used.push(x); var up=a[1]>ltp; svg+='<line x1="'+x.toFixed(1)+'" y1="0" x2="'+x.toFixed(1)+'" y2="'+H+'" stroke="'+(up?'#ff8aa8':'#7dffc4')+'" stroke-width="1" stroke-dasharray="3 3" opacity=".85"/>';
       lbl+='<span class="lb '+(up?'tb':'tr')+'" style="left:'+x.toFixed(0)+'px" title="'+a[0]+' '+f(a[1])+(up?' - resistance above the price: a rally that fails here traps bulls':' - support below the price: a fall that fails here traps bears')+'">'+a[0]+' '+f(a[1])+(up?' · bull trap':' · bear trap')+'</span>'; });
     svg+='</svg>';
     var key=bull?'B':'S';
