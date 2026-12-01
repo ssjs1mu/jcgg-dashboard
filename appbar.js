@@ -165,7 +165,7 @@
   function read(){ if(!D||D.length<22) return null; var q=(window.JCQ||{})['^NSEI'], td=today(), k=D[D.length-1].d===td?D.length-2:D.length-1, p0=D[k];
     var P=(p0.h+p0.l+p0.c)/3, R1=2*P-p0.l, S1=2*P-p0.h, R2=P+(p0.h-p0.l), S2=P-(p0.h-p0.l), cl=D.slice(0,k+1).map(function(b){ return b.c; }), e=cl[0], a=2/21; cl.forEach(function(c){ e=c*a+e*(1-a); });
     var ltp=q&&q[0]>0?q[0]:(M&&M.length?M[M.length-1].c:D[D.length-1].c), pc=q&&q[1]>0?q[1]:p0.c, z=window.JCMZ, bull=z!=null&&z!==2?z>=3:ltp>=pc;
-    var lo=Math.min(S2,ltp)*0.9985, hi=Math.max(R2,ltp)*1.0015;
+    var lo=Math.min(S2,e,ltp)*0.9985, hi=Math.max(R2,e,ltp)*1.0015;
     return {P:P,R1:R1,S1:S1,R2:R2,S2:S2,TL:e,ltp:ltp,pc:pc,ch:(ltp/pc-1)*100,bull:bull,broke:bull?ltp>R1:ltp<S1,lo:lo,hi:hi}; }
   function bg(r,W,H,X,run){ var td=today(), pts=(M||[]).filter(function(b){ return b.d===td; }), path='';
     if(pts.length>1){ var mn=Math.min.apply(null,pts.map(function(b){ return b.l; })), mx=Math.max.apply(null,pts.map(function(b){ return b.h; })), sp=(mx-mn)||1;
@@ -175,7 +175,7 @@
       '<g clip-path="url(#jcCov)"><rect x="0" y="0" width="'+W+'" height="'+H+'" fill="'+col+'" opacity=".14"/>'+(path?'<path d="'+path+' L'+W+' '+H+' L0 '+H+' Z" fill="url(#jcGr)"/><path d="'+path+'" fill="none" stroke="'+col+'" stroke-width="1.4"/>':'')+'</g>', lb='';
     [['MAJOR S',r.S2,'s','Major support (S2)'],['SUPPORT',r.S1,'s','Support (S1)'],['TREND',r.TL,'t','Trendline - 20-day EMA'],['RESIST',r.R1,'r','Resistance (R1)'],['MAJOR R',r.R2,'r','Major resistance (R2)']].forEach(function(a){ var x=X(a[1]);
       s+='<line x1="'+x.toFixed(1)+'" y1="10" x2="'+x.toFixed(1)+'" y2="'+H+'" stroke="'+(a[2]==='s'?'#7dffc4':a[2]==='r'?'#ff8aa8':'#ffe38a')+'" stroke-width="1" stroke-dasharray="3 3" opacity=".8"/>';
-      lb+='<span class="lb '+a[2]+'" style="left:'+Math.max(26,Math.min(W-26,x)).toFixed(0)+'px">'+a[0]+' '+f(a[1])+'</span>'; });
+      var mj=/MAJOR/.test(a[0]); lb+='<span class="lb '+a[2]+'" style="left:'+Math.max(34,Math.min(W-34,x)).toFixed(0)+'px;'+(mj?'top:auto;bottom:1px':'')+'" title="'+a[3]+' '+f(a[1])+'">'+a[0]+' '+f(a[1])+'</span>'; });
     return s+'</svg>'+lb; }
   /* the scene: re-staged only when the side (bull / bear) or the break changes; otherwise the runner just trots to the new price */
   function draw(){ el=el||document.getElementById('jcBelt'); if(!el) return; var r=read(); if(!r) return; var W=el.clientWidth||600, H=46, X=function(v){ return Math.max(24,Math.min(W-24,(v-r.lo)/(r.hi-r.lo)*W)); };
