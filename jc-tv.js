@@ -22,7 +22,7 @@
       '<button type="button" data-a="sz" title="Picture size: small · medium · large">⤢</button><button type="button" data-a="off" title="Stop the TV">■</button>'+
       '<select title="Picture quality: a lower quality stays closer to live on a slow line"><option value="a480">Auto ≤480p</option><option value="240">240p</option><option value="360">360p</option><option value="480">480p</option><option value="720">720p</option><option value="amax">Auto max</option></select></div>';
     const $=s=>el.querySelector(s), v=$('video'), go=$('.tvgo'), ov=$('.tvo'), sl=$('.tvs'), sm=$('.tvm'), qs=$('select'), B=a=>el.querySelector('[data-a="'+a+'"]');
-    const SZ=[240,300,380]; let sz=+lsg('jc_tv_sz',1)||0; const setSz=()=>el.style.setProperty('--tvw',SZ[sz]+'px'); setSz(); B('sz').onclick=()=>{ sz=(sz+1)%SZ.length; lss('jc_tv_sz',sz); setSz(); };
+    const SZ=[220,260,340]; let sz=+lsg('jc_tv_sz',1)||0; const setSz=()=>el.style.setProperty('--tvw',SZ[sz]+'px'); setSz(); B('sz').onclick=()=>{ sz=(sz+1)%SZ.length; lss('jc_tv_sz',sz); setSz(); };
     let hls=null, on=false, fails=0, Q=lsg('jc_tv_q','a480'), BACK10=0, last=-1, stall=0; qs.value=Q; const ch=g.BroadcastChannel?new BroadcastChannel('jc-tv'):null, me='h'+Math.random().toString(36).slice(2);
     const lib=()=>g.Hls?Promise.resolve():new Promise((ok,no)=>{ const e=document.createElement('script'); e.src=LIB; e.onload=ok; e.onerror=()=>no(new Error('player blocked')); document.head.appendChild(e); });
     const stop=()=>{ try{ hls&&hls.destroy(); }catch(e){} hls=null; try{ v.pause(); v.removeAttribute('src'); v.load(); }catch(e){} };
