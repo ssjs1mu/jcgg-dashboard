@@ -2,8 +2,9 @@
    - Personal details (AP name, PAN, registration nos, addresses, phone, bank / demat a/c, broker name / address / e-mail, client names)
      are NEVER in this public page or its code. They live in an AES-GCM encrypted vault (PBKDF2-SHA256, password known only to the
      owner, never stored) kept on this device (jc_ap_vault) and in Drive as AP_vault.jcvault. Public view shows "🔒 in vault".
-   - The four broker formats are filled automatically: AP Audit Report, List of CTCL, Undertaking / Declaration, Order / Trade
-     Confirmations (built from the portfolio trades of the period, client codes; names only from the vault).
+   - The four broker formats are the broker's OWN files (templates/ap/*.docx|xlsx, personal data removed, {{FIELDS}} in their place),
+     filled in the browser: AP Audit Report, List of CTCL, Undertaking / Declaration, Order / Trade Confirmations (from the portfolio
+     trades of the period, one Excel tab per client per day; names only from the vault). Every value is editable in Preview / Review.
    - Schedule: each document has an interval and a send day; the backend e-mails the OWNER a reminder when one is due.
    - Nothing goes to the broker until the owner unlocks, sees the whole mail and every attachment filled in, and presses Approve & send. */
 (function(){
@@ -11,7 +12,7 @@ const BE='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqS
 const $=id=>document.getElementById(id), esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ist=()=>new Date(Date.now()+19800000), todayS=()=>ist().toISOString().slice(0,10), dmy=s=>s?s.slice(8,10)+'-'+s.slice(5,7)+'-'+s.slice(0,4):'';
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const DOCS=[{k:'audit',n:'AP Audit Report',f:'doc',e:'H',d:7},{k:'ctcl',n:'List of CTCL (NSE / BSE / MCX)',f:'xls',e:'H',d:7},{k:'und',n:'Undertaking / Declaration from AP',f:'doc',e:'Y',d:7},{k:'tc',n:'Order / Trade Confirmations',f:'xls',e:'M',d:5}];
+const DOCS=[{k:'audit',n:'AP Audit Report',f:'docx',e:'H',d:7},{k:'ctcl',n:'List of CTCL (NSE / BSE / MCX)',f:'xlsx',e:'H',d:7},{k:'und',n:'Undertaking / Declaration from AP',f:'docx',e:'Y',d:7},{k:'tc',n:'Order / Trade Confirmations',f:'xlsx',e:'M',d:5}];
 const STEP={M:1,Q:3,H:6,Y:12}, EVN={M:'Monthly',Q:'Quarterly',H:'Half-yearly',Y:'Yearly',off:'Off'};
 const PTS=['Notice board of the Trading Member containing all details/information prescribed from time to time, are displayed at the AP/s location.',
 'AP is operating from registered address as reported to the exchange','Branch/AP records/data are properly maintained with confidentially in a secure manner including sufficient backup.',
@@ -106,92 +107,163 @@ function modal(title,body,btns){ const w=document.createElement('div'); w.classN
   w.addEventListener('keydown',e=>{ if(e.key==='Escape') close(); }); document.body.appendChild(w); return w; }
 
 /* ---------- vault editor ---------- */
-const FA=[['name','AP name (as registered)'],['pan','PAN'],['nseReg','NSE AP registration no.'],['nseDt','NSE registration date','date'],['bseReg','BSE AP registration no.'],['bseDt','BSE registration date','date'],['mcxReg','MCX AP registration no.'],['mcxDt','MCX registration date','date'],['addr','Address of AP office','ta'],['pic','Person-in-charge'],['phone','Contact no. of person-in-charge'],['place','Place (for signature)']];
+const FA=[['name','AP name (as registered)'],['pan','PAN'],['nseReg','NSE AP registration no.'],['nseDt','NSE registration date','date'],['bseReg','BSE AP registration no.'],['bseDt','BSE registration date','date'],['mcxReg','MCX AP registration no.'],['mcxDt','MCX registration date','date'],['addr','Address of AP office','ta'],['pic','Person-in-charge'],['phone','Contact no. of person-in-charge']];
 const FB=[['name','Broker (Trading Member) name'],['city','Broker city (for the undertaking)'],['addr','Broker address (audit report header)','ta'],['to','Compliance e-mail - To'],['cc','CC (optional, comma separated)']];
-const GR={ctcl:{n:5,c:[['uid','User ID'],['seg','Segment'],['user','User name'],['loc','CTCL operating location address'],['res','Residential address'],['off','Office address'],['op','Actual CTCL operating person']]},
-  bank:{n:6,c:[['bank','Bank name'],['br','Branch'],['ac','Account no.'],['rem','Remark']]},demat:{n:4,c:[['dp','DP name'],['dpid','DP ID'],['cid','Client ID'],['rem','Remark']]}};
+const GR={ctcl:{n:3,c:[['uid','User ID'],['seg','Segment'],['user','User name'],['loc','CTCL operating location address'],['res','Residential address'],['off','Office address'],['op','Actual CTCL operating person']]},
+  bank:{n:5,c:[['bank','Bank name'],['br','Branch'],['ac','Account no.'],['rem','Remark']]},demat:{n:5,c:[['dp','DP name'],['dpid','DP ID'],['cid','Client ID'],['rem','Remark']]}};
+const nmMap=()=>{ const o={}; String((V&&V.names)||'').split(/\n/).forEach(l=>{ const i=l.indexOf('='); if(i>0){ const c=l.slice(0,i).trim().toUpperCase(); if(c) o[c]=l.slice(i+1).trim(); } }); return o; };
+const nmSet=(c,n)=>{ const m=nmMap(); if(n) m[c]=n; else delete m[c]; V.names=Object.keys(m).sort().map(k=>k+' = '+m[k]).join('\n'); };
 function edit(){ if(!V) return unlock().then(ok=>ok&&edit());
   const inp=(g,f)=>{ const v=esc((V[g]||{})[f[0]]||''); return '<label class="apF"><span>'+f[1]+'</span>'+(f[2]==='ta'?'<textarea data-g="'+g+'" data-f="'+f[0]+'" rows="2">'+v+'</textarea>':'<input data-g="'+g+'" data-f="'+f[0]+'" type="'+(f[2]||'text')+'" value="'+v+'">')+'</label>'; };
   const grid=g=>{ const G=GR[g], R=V[g]||[]; let h='<div class="sx"><table class="apG"><tr>'+G.c.map(c=>'<th>'+c[1]+'</th>').join('')+'</tr>'; for(let i=0;i<G.n;i++) h+='<tr>'+G.c.map(c=>'<td><input data-r="'+g+'" data-i="'+i+'" data-f="'+c[0]+'" value="'+esc((R[i]||{})[c[0]]||'')+'"></td>').join('')+'</tr>'; return h+'</table></div>'; };
-  const body='<div class="apNote">Kept only inside the encrypted vault. The public page never shows these.</div><h4>Authorised Person</h4><div class="apFs">'+FA.map(f=>inp('ap',f)).join('')+'</div>'+
+  const body='<div class="apNote">Kept only inside the encrypted vault. The public page never shows these. Everything here can also be changed directly on each document in 👁 Preview / Review.</div><h4>Authorised Person</h4><div class="apFs">'+FA.map(f=>inp('ap',f)).join('')+'</div>'+
     '<h4>Broker (Trading Member) &amp; compliance mail</h4><div class="apFs">'+FB.map(f=>inp('br',f)).join('')+'</div>'+
-    '<h4>List of CTCL</h4>'+grid('ctcl')+'<h4>Bank accounts (undertaking)</h4>'+grid('bank')+'<h4>Demat accounts (undertaking)</h4>'+grid('demat')+
+    '<h4>List of CTCL (3 rows, as in the broker format)</h4>'+grid('ctcl')+'<h4>Bank accounts (undertaking, up to 5)</h4>'+grid('bank')+'<h4>Demat accounts (undertaking, up to 5)</h4>'+grid('demat')+
     '<h4>Client names for trade confirmations (optional)</h4><textarea data-names rows="3" placeholder="one per line:  CLIENTCODE = Name">'+esc(V.names||'')+'</textarea>';
   modal('🔐 AP vault - personal details',body,[['Cancel',c=>c()],['💾 Save (encrypted)',async(c,w)=>{
     w.querySelectorAll('[data-g]').forEach(i=>{ (V[i.dataset.g]=V[i.dataset.g]||{})[i.dataset.f]=i.value.trim(); });
-    Object.keys(GR).forEach(g=>{ const R=[]; w.querySelectorAll('[data-r="'+g+'"]').forEach(i=>{ (R[+i.dataset.i]=R[+i.dataset.i]||{})[i.dataset.f]=i.value.trim(); }); V[g]=R.filter(r=>r&&Object.values(r).some(Boolean)); });
-    V.names=w.querySelector('[data-names]').value; await store(); c(); toast('AP vault saved (encrypted)'); },'pri']]); }
+    Object.keys(GR).forEach(g=>{ const R=[]; w.querySelectorAll('[data-r="'+g+'"]').forEach(i=>{ (R[+i.dataset.i]=R[+i.dataset.i]||{})[i.dataset.f]=i.value.trim(); }); V[g]=R.map(r=>r||{}); });
+    V.names=w.querySelector('[data-names]').value; await store(); c(); paint(); toast('AP vault saved (encrypted)'); },'pri']]); }
 
-/* ---------- documents ---------- */
-const MK='<span class="apMk">🔒 in vault</span>';
-const val=(show,v)=>show?esc(v||''):MK, valH=(show,v)=>show?esc(v||'').replace(/\n/g,'<br>'):MK;
-const nm=(V,c)=>{ const m=String((V&&V.names)||'').split(/\n/).map(l=>l.split('=')).find(a=>a[0]&&a[0].trim().toUpperCase()===c); return m?m.slice(1).join('=').trim():''; };
+/* ---------- values: one place, used by the on-screen form AND the filled Word / Excel files ---------- */
+const MF=['January','February','March','April','May','June','July','August','Sept','October','November','December'];
+const ordn=n=>n+((n%10===1&&n!==11)?'st':(n%10===2&&n!==12)?'nd':(n%10===3&&n!==13)?'rd':'th');
+const longD=s=>s?ordn(+s.slice(8,10))+' '+MF[+s.slice(5,7)-1]+' '+s.slice(0,4):'';
+const ovOf=(k,e)=>((C.ov=C.ov||{})[k+'|'+e]=C.ov[k+'|'+e]||{});
+const perText=p=>(C.ov&&C.ov[p.k+'|'+p.e]&&C.ov[p.k+'|'+p.e].period)||longD(p.from)+' To '+longD(p.to);
+const rowsOf=g=>{ const R=((V&&V[g])||[]).slice(0,GR[g].n); while(R.length<GR[g].n) R.push({}); return R.map(r=>r||{}); };
+function blocksOf(p){ const o=C.ov&&C.ov['tc|'+p.e]; if(o&&o.blocks) return o.blocks;
+  const G={}; trades(p).forEach(x=>{ (G[x.c+'|'+x.d]=G[x.c+'|'+x.d]||[]).push(x); }); const out=[];
+  Object.keys(G).sort((a,b)=>a.split('|')[1].localeCompare(b.split('|')[1])||a.localeCompare(b)).forEach(g=>{ const [c,d]=g.split('|'), R=G[g].map(x=>({sym:x.sym,ex:/^B/i.test(x.ex||'')?'BSE':'NSE',seg:'CM',exp:'',strike:'',opt:'',q:x.q,r:(+x.r).toFixed(2),bs:x.side==='B'?'Buy':'Sell',lm:C.lm,time:''}));
+    for(let i=0;i<R.length;i+=30) out.push({c,d,rows:R.slice(i,i+30)}); });
+  return out; }
 function trades(p){ let T=[]; try{ T=(window.PF&&PF.tb?PF.tb().trades:[])||[]; }catch(e){}
   return T.filter(x=>x.d>=p.from&&x.d<=p.to&&!x.src&&!/^(DPO|TIN|TOUT|IPO)$/.test(x.tag||'')&&x.by!=='SELF'&&(x.side==='B'||x.side==='S')&&x.q>0); }
-function build(k,show,p){ const A=(V&&V.ap)||{}, B=(V&&V.br)||{}, S=show;
-  if(k==='audit') return '<p style="text-align:center;font-weight:bold;font-size:13pt;margin:0">'+val(S,B.name)+' - AP AUDIT REPORT</p><p style="text-align:center;margin:2px 0 10px">'+valH(S,B.addr)+'</p>'+
+function mapOf(k,p){ const A=(V&&V.ap)||{}, B=(V&&V.br)||{}, m={B_NAME:B.name||'',B_ADDR:B.addr||'',B_CITY:B.city||'',AP_NAME:A.name||'',PAN:A.pan||'',NSE_REG:A.nseReg||'',NSE_DT:dmy(A.nseDt||''),BSE_REG:A.bseReg||'',BSE_DT:dmy(A.bseDt||''),MCX_REG:A.mcxReg||'',MCX_DT:dmy(A.mcxDt||''),ADDR:A.addr||'',PIC:A.pic||'',PHONE:A.phone||'',PERIOD:perText(p)};
+  PTS.forEach((_,i)=>{ m['A'+(i+1)]=C.ans[i]||''; m['R'+(i+1)]=C.rmk[i]||''; });
+  rowsOf('bank').forEach((r,i)=>{ const n=i+1; m['BK'+n+'_N']=r.bank||''; m['BK'+n+'_B']=r.br||''; m['BK'+n+'_A']=r.ac||''; m['BK'+n+'_R']=r.rem||''; });
+  rowsOf('demat').forEach((r,i)=>{ const n=i+1; m['DM'+n+'_N']=r.dp||''; m['DM'+n+'_I']=r.dpid||''; m['DM'+n+'_C']=r.cid||''; m['DM'+n+'_R']=r.rem||''; });
+  rowsOf('ctcl').forEach((r,i)=>{ const n=i+1; m['C'+n+'_UID']=r.uid||''; m['C'+n+'_SEG']=r.seg||''; m['C'+n+'_USER']=r.user||''; m['C'+n+'_LOC']=r.loc||''; m['C'+n+'_RES']=r.res||''; m['C'+n+'_OFF']=r.off||''; m['C'+n+'_OP']=r.op||''; });
+  return m; }
+function tcMap(b){ const m={B_NAME:((V&&V.br)||{}).name||'',CNAME:nmMap()[b.c]||'',CCODE:b.c,CDATE:dmy(b.d)}, R=b.rows.filter(r=>r&&String(r.sym||'').trim());
+  for(let i=1;i<=30;i++){ const r=R[i-1], f=(c,v)=>{ m['T'+i+'_'+c]=v; };
+    if(!r){ 'ABCDEFGHIJKL'.split('').forEach(c=>f(c,'')); continue; }
+    f('A',i); f('B',r.sym); f('C',r.ex||''); f('D',r.seg||''); f('E',r.exp||''); f('F',r.strike||''); f('G',r.opt||''); f('H',isFinite(+r.q)&&String(r.q).trim()?+r.q:r.q); f('I',isFinite(+r.r)&&String(r.r).trim()?+r.r:r.r); f('J',r.bs||''); f('K',r.lm||''); f('L',r.time||''); }
+  return m; }
+
+/* ---------- on-screen documents: pub (masked) | edit (every value is a field) ---------- */
+const MK='<span class="apMk">🔒 in vault</span>';
+let MODE='pub';
+const fv=(path,v,w)=>MODE==='edit'?'<input class="apIn" data-p="'+path+'" value="'+esc(v)+'"'+(w?' style="width:'+w+'"':'')+'>':MK;
+const fa=(path,v)=>MODE==='edit'?'<textarea class="apIn" data-p="'+path+'" rows="2">'+esc(v)+'</textarea>':MK;
+const fc=(path,v,w)=>MODE==='edit'?'<input class="apIn" data-p="'+path+'" value="'+esc(v)+'"'+(w?' style="width:'+w+'"':'')+'>':esc(v);   // not personal: shown in public too
+function build(k,mode,p){ MODE=mode; const A=(V&&V.ap)||{}, B=(V&&V.br)||{}, E=MODE==='edit';
+  if(k==='audit') return '<p class="dc" style="font-weight:bold;font-size:13pt;margin:0">'+fv('v:br.name',B.name||'','60%')+' - AP AUDIT REPORT</p><p class="dc">'+fa('v:br.addr',B.addr||'')+'</p>'+
     '<table class="t"><tr><th style="width:40px">Sr. No.</th><th>PARTICULARS</th><th>REMARKS</th></tr>'+
-    '<tr><td>1</td><td>AP Name / PAN NO.</td><td>'+val(S,A.name)+' - '+val(S,A.pan)+'</td></tr>'+
-    '<tr><td>2.</td><td>AP Registration No. &amp; Date of Registration</td><td>NSE- '+val(S,A.nseReg)+' &nbsp; Date '+(S?dmy(A.nseDt):MK)+'<br>BSE- '+val(S,A.bseReg)+' &nbsp; Date '+(S?dmy(A.bseDt):MK)+'<br>MCX- '+val(S,A.mcxReg)+' &nbsp; Date '+(S?dmy(A.mcxDt):MK)+'</td></tr>'+
-    '<tr><td>3.</td><td>Address of Authorized Person</td><td>'+valH(S,A.addr)+'</td></tr><tr><td>4.</td><td>Name of Person-in-charge</td><td>'+val(S,A.pic)+'</td></tr>'+
-    '<tr><td>5.</td><td>Contact Number of Person- in- charge</td><td>'+val(S,A.phone)+'</td></tr><tr><td>6.</td><td>Audit Period</td><td>'+dmy(p.from)+' To '+dmy(p.to)+'</td></tr></table>'+
+    '<tr><td>1</td><td>AP Name / PAN NO.</td><td>'+fv('v:ap.name',A.name||'','55%')+' – '+fv('v:ap.pan',A.pan||'','35%')+'</td></tr>'+
+    '<tr><td>2.</td><td>AP Registration No. &amp; Date of Registration</td><td>'+['nse','bse','mcx'].map(x=>x.toUpperCase()+'- '+fv('v:ap.'+x+'Reg',A[x+'Reg']||'','45%')+' &nbsp; Date '+(E?'<input class="apIn" type="date" data-p="v:ap.'+x+'Dt" value="'+esc(A[x+'Dt']||'')+'">':MK)).join('<br>')+'</td></tr>'+
+    '<tr><td>3.</td><td>Address of Authorized Person</td><td>'+fa('v:ap.addr',A.addr||'')+'</td></tr><tr><td>4.</td><td>Name of Person-in-charge</td><td>'+fv('v:ap.pic',A.pic||'')+'</td></tr>'+
+    '<tr><td>5.</td><td>Contact Number of Person- in- charge</td><td>'+fv('v:ap.phone',A.phone||'')+'</td></tr><tr><td>6.</td><td>Audit Period</td><td>'+fc('o:audit|'+p.e+'.period',perText(p),'100%')+'</td></tr></table>'+
     '<p>Following points are verified as part of audit supervision and we confirm that information provided is true to the best of our knowledge</p>'+
-    '<table class="t"><tr><th style="width:40px">Sr No</th><th>Particulars of Document</th><th style="width:110px">Complied / non-complied</th><th style="width:150px">Remarks (if any)</th></tr>'+
-    PTS.map((t,i)=>'<tr><td>'+(i+1)+'</td><td>'+t+'</td><td>'+esc(C.ans[i]||'')+'</td><td>'+esc(C.rmk[i]||'')+'</td></tr>').join('')+'</table>'+
-    '<p><br><br>Signature of Authorized Person</p><p>Name of Authorized Person :- '+val(S,A.name)+'</p><p>Place: '+val(S,A.place)+' &nbsp; &nbsp; Date: '+dmy(todayS())+'</p>';
-  if(k==='ctcl'){ const R=(V&&V.ctcl)||[]; const rows=S?R:[{}];
-    return '<table class="t"><tr><th colspan="8" style="text-align:center">LIST OF CTCL (NSE/BSE/MCX)</th></tr><tr><th>Sr. No.</th><th>USER ID</th><th>Segment</th><th>USER NAME</th><th>CTCL operating Location Address</th><th>Residentional Address</th><th>Officer Address</th><th>Actual CTCL Operating Person</th></tr>'+
-      rows.map((r,i)=>'<tr><td>'+(i+1)+'</td>'+['uid','seg','user','loc','res','off','op'].map(f=>'<td>'+val(S,r[f])+'</td>').join('')+'</tr>').join('')+'</table>'+(S?'':'<p class="apNote">'+(R.length?'':'No terminal rows yet. ')+'Rows are filled from the vault.</p>'); }
-  if(k==='und'){ const bn=S?esc(B.name||''):MK, tb=(rows,cols,h)=>'<table class="t"><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+(S&&rows.length?rows:[{}]).map(r=>'<tr>'+cols.map(c=>'<td>'+val(S,r[c])+'</td>').join('')+'</tr>').join('')+'</table>';
-    return '<p style="text-align:center;font-weight:bold;font-size:13pt">UNDERTAKING / DECLARATION</p><p>To,<br>'+bn+'<br>'+val(S,B.city)+'</p><p>Dear Sir,</p><p>I/ We hereby confirm following: -</p><ol>'+UND.map(t=>'<li style="margin-bottom:4px">'+esc(t).replace(/\{B\}/g,bn)+'</li>').join('')+'</ol>'+
-      '<p><b>Bank Accounts</b></p>'+tb((V&&V.bank)||[],['bank','br','ac','rem'],['Bank Name','Branch','Account No.','Remark'])+'<p><b>Demat Accounts</b></p>'+tb((V&&V.demat)||[],['dp','dpid','cid','rem'],['DP Name','DP ID','Client ID','Remark'])+
-      '<p><br>Yours sincerely,</p><p><br>Signature/s: ________________________________</p><p>Name/s: '+val(S,A.name)+'</p><p>(Name &amp; Signature of authorized person)<br>To be signed with Rubber Stamp in case of Proprietorship, Partnership, Corporate.</p><p>Date: '+dmy(todayS())+'</p>'; }
-  if(k==='tc'){ const T=trades(p), G={}; T.forEach(x=>{ (G[x.c+'|'+x.d]=G[x.c+'|'+x.d]||[]).push(x); }); const keys=Object.keys(G).sort((a,b)=>a.split('|')[1].localeCompare(b.split('|')[1])||a.localeCompare(b));
-    if(!keys.length) return '<p class="apNote">No client orders in the portfolio trades for '+esc(p.lab)+'.</p>';
-    const list=S?keys:keys.slice(0,2);
-    return list.map(g=>{ const [c,d]=g.split('|'), R=G[g];
-      return '<table class="t" style="margin-bottom:14px"><tr><th colspan="12" style="text-align:left">'+val(S,B.name)+'</th></tr><tr><td colspan="12">Client Name :- '+(S?esc(nm(V,c)):MK)+' &nbsp; &nbsp; Client Code :- <b>'+esc(c)+'</b> &nbsp; &nbsp; Date :- '+dmy(d)+'</td></tr>'+
-      '<tr><td colspan="12"><b>ORDER / TRADE CONFIRMATION</b><br>Dear Sir,<br>Kindly Place the following order in my above mentioned Code</td></tr>'+
+    '<table class="t"><tr><th style="width:40px">Sr No</th><th>Particulars of Document</th><th style="width:118px">Complied / non-complied</th><th style="width:160px">Remarks (if any)</th></tr>'+
+    PTS.map((t,i)=>'<tr><td>'+(i+1)+'</td><td>'+t+'</td><td>'+(E?'<select class="apIn" data-p="c:ans.'+i+'">'+['','Complied','Non-complied','N.A.'].map(o=>'<option'+(C.ans[i]===o?' selected':'')+'>'+o+'</option>').join('')+'</select>':esc(C.ans[i]||''))+'</td><td>'+fc('c:rmk.'+i,C.rmk[i]||'','100%')+'</td></tr>').join('')+'</table>'+
+    '<p><br>Signature of Authorized Person</p><p>Name of Authorized Person :- '+fv('v:ap.name',A.name||'','50%')+'</p>';
+  if(k==='ctcl') return '<table class="t"><tr><th colspan="8" style="text-align:center">LIST OF CTCL (NSE/BSE/MCX)</th></tr><tr><th>Sr. No.</th><th>USER ID</th><th>Segment</th><th>USER NAME</th><th>CTCL operating Location Address</th><th>Residentional Address</th><th>Officer Address</th><th>Actual CTCL Operating Person</th></tr>'+
+    rowsOf('ctcl').map((r,i)=>'<tr><td>'+(i+1)+'</td>'+['uid','seg','user','loc','res','off','op'].map(f=>'<td>'+fv('v:ctcl.'+i+'.'+f,r[f]||'','100%')+'</td>').join('')+'</tr>').join('')+'</table>';
+  if(k==='und'){ const bn=fv('v:br.name',B.name||'','40%'), tb=(g,cols,h)=>'<table class="t"><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+rowsOf(g).map((r,i)=>'<tr>'+cols.map(c=>'<td>'+fv('v:'+g+'.'+i+'.'+c,r[c]||'','100%')+'</td>').join('')+'</tr>').join('')+'</table>';
+    return '<p class="dc" style="font-weight:bold;font-size:13pt">UNDERTAKING / DECLARATION</p><p>To,<br>'+bn+'<br>'+fv('v:br.city',B.city||'','30%')+'</p><p>Dear Sir,</p><p>I/ We hereby confirm following: -</p><ol>'+UND.map(t=>'<li>'+esc(t).replace(/\{B\}/g,MODE==='edit'?'<b>'+esc(B.name||'(broker name)')+'</b>':MK)+'</li>').join('')+'</ol>'+
+      '<p><b>Bank Accounts</b></p>'+tb('bank',['bank','br','ac','rem'],['Bank Name','Branch','Account No.','Remark'])+'<p><b>Demat Accounts</b></p>'+tb('demat',['dp','dpid','cid','rem'],['DP Name','DP ID','Client ID','Remark'])+
+      '<p><br>Yours sincerely,</p><p>Signature/s: ________________________________</p><p>Name/s: _________'+fv('v:ap.name',A.name||'','40%')+'_______</p><p>(Name &amp; Signature of authorized person)<br>To be signed with Rubber Stamp in case of Proprietorship, Partnership, Corporate.</p>'; }
+  if(k==='tc'){ const BL=blocksOf(p); if(!BL.length) return '<p class="apNote">No client orders in the portfolio trades for '+esc(p.lab)+'.</p>';
+    const list=E?BL:BL.slice(0,2), NM=nmMap(), T='o:tc|'+p.e+'.blocks.';
+    return (E?'<div class="apNote">'+BL.length+' confirmation sheets (one per client per day, one Excel tab each). Edit any cell; clear the script to drop a row; the 2 blank rows add new orders. <button type="button" data-tcreset="'+p.e+'">↺ Rebuild from trades</button></div>':'')+
+      list.map((b,bi)=>{ const R=E?b.rows.concat([{},{}]):b.rows, cf=(ri,f,v,w)=>E?'<input class="apIn" data-p="'+T+bi+'.rows.'+ri+'.'+f+'" value="'+esc(v==null?'':v)+'"'+(w?' style="width:'+w+'"':'')+'>':esc(v==null?'':v);
+      return '<table class="t" style="margin-bottom:14px"><tr><th colspan="12" style="text-align:center">'+fv('v:br.name',B.name||'','50%')+'</th></tr><tr><td colspan="12">Client Name :- '+(E?'<input class="apIn" data-p="n:'+esc(b.c)+'" value="'+esc(NM[b.c]||'')+'" style="width:40%">':MK)+'</td></tr><tr><td colspan="12">Client Code :- <b>'+esc(b.c)+'</b></td></tr><tr><td colspan="12">Date :- '+dmy(b.d)+'</td></tr>'+
+      '<tr><td colspan="12" style="text-align:center"><b>ORDER / TRADE CONFIRMATION</b></td></tr><tr><td colspan="12">Dear Sir,</td></tr><tr><td colspan="12">Kindly Place the follwing order in my above mentioned Code</td></tr>'+
       '<tr><th>Sr. No.</th><th>Script Details</th><th>Exchange</th><th>Segment</th><th>Expiry Date</th><th>Strike Price</th><th>Option Type</th><th>Quantity</th><th>Tentative Rate</th><th>Buy/Sell</th><th>Limit / Market</th><th>Order Time</th></tr>'+
-      R.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(x.sym)+'</td><td>'+(/^B/i.test(x.ex||'')?'BSE':'NSE')+'</td><td>CM</td><td>-</td><td>-</td><td>-</td><td style="text-align:right">'+x.q+'</td><td style="text-align:right">'+(+x.r).toFixed(2)+'</td><td>'+(x.side==='B'?'Buy':'Sell')+'</td><td>'+esc(C.lm)+'</td><td></td></tr>').join('')+
-      '<tr><td colspan="12">I Undertake to honour all the obligations arising out the aforesaid transactions and shall be solely responsible for any losses incurred consequent to the same.<br><br>Signature of the Client</td></tr></table>'; }).join('')+
-      (S?'':'<p class="apNote">Public view: first 2 of '+keys.length+' confirmations ('+T.length+' orders). All are filled when unlocked.</p>'); }
+      R.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+cf(i,'sym',x.sym,'110px')+'</td><td>'+cf(i,'ex',x.ex,'48px')+'</td><td>'+cf(i,'seg',x.seg,'40px')+'</td><td>'+cf(i,'exp',x.exp,'70px')+'</td><td>'+cf(i,'strike',x.strike,'54px')+'</td><td>'+cf(i,'opt',x.opt,'40px')+'</td><td>'+cf(i,'q',x.q,'60px')+'</td><td>'+cf(i,'r',x.r,'70px')+'</td><td>'+cf(i,'bs',x.bs,'44px')+'</td><td>'+cf(i,'lm',x.lm,'54px')+'</td><td>'+cf(i,'time',x.time,'60px')+'</td></tr>').join('')+
+      '<tr><td colspan="12">I Undertake to honour all the obligations arising out the aforesaid transactions and shall be solely responsible for any losses incurred consequent to the same.</td></tr><tr><td colspan="12" style="height:40px;vertical-align:bottom">Signature of the Client</td></tr></table>'; }).join('')+
+      (E?'':'<p class="apNote">Public view: first 2 of '+BL.length+' confirmation sheets. All are shown and editable when unlocked.</p>'); }
   return ''; }
-const WORD=(t,b)=>'<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>'+t+'</title><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View></w:WordDocument></xml><![endif]--><style>@page{size:A4;margin:1.8cm}body{font:10.5pt Arial}table.t{border-collapse:collapse;width:100%}table.t td,table.t th{border:1px solid #000;padding:4px 6px;vertical-align:top;text-align:left}</style></head><body>'+b+'</body></html>';
-const XLS=(t,b)=>'<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>'+t+'</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--><style>table.t{border-collapse:collapse}table.t td,table.t th{border:.5pt solid #000;padding:3px 6px;vertical-align:top;font:10pt Arial;mso-number-format:"\\@"}</style></head><body>'+b+'</body></html>';
-function file(k,p){ const d=DOCS.find(x=>x.k===k), tag=p.st===1?MON[p.e%12]+'-'+Math.floor(p.e/12):p.from.slice(0,7)+'_to_'+p.to.slice(0,7), b=build(k,true,p);
-  const base={audit:'AP_Audit_Report',ctcl:'List_of_CTCL',und:'Undertaking_Declaration_from_AP',tc:'Trade_Confirmation'}[k]+'_'+tag;
-  return d.f==='doc'?{name:base+'.doc',mime:'application/msword',data:WORD(d.n,b)}:{name:base+'.xls',mime:'application/vnd.ms-excel',data:XLS('Sheet1',b)}; }
+
+/* path setter for the editable fields: v: vault · c: settings · o: per-period overrides (settings) · n: client name (vault) */
+function setPath(path,val){ const ns=path[0], rest=path.slice(2);
+  if(ns==='n'){ nmSet(rest,val.trim()); return 'v'; }
+  if(ns==='o'&&/^tc\|/.test(rest)){ const e=rest.split('.')[0].split('|')[1], key='tc|'+e; if(!(C.ov&&C.ov[key]&&C.ov[key].blocks)){ const p=perOf('tc',+e); ovOf('tc',e).blocks=JSON.parse(JSON.stringify(blocksOf(p))); } }
+  let o=ns==='v'?V:ns==='c'?C:(C.ov=C.ov||{}); const parts=rest.split('.');
+  for(let i=0;i<parts.length-1;i++){ const k=parts[i], nx=parts[i+1]; if(o[k]==null) o[k]=/^\d+$/.test(nx)?[]:{}; o=o[k]; }
+  o[parts[parts.length-1]]=val; return ns==='v'?'v':'c'; }
+function bindEdits(w,dirty){ w.addEventListener('input',e=>{ const t=e.target; if(!t.classList||!t.classList.contains('apIn')) return; const v=t.value, wh=setPath(t.dataset.p,t.tagName==='TEXTAREA'?v:v); dirty[wh]=true;
+    w.querySelectorAll('.apIn[data-p="'+CSS.escape(t.dataset.p)+'"]').forEach(x=>{ if(x!==t) x.value=v; }); relock(); });
+  w.addEventListener('change',e=>{ const t=e.target; if(t.classList&&t.classList.contains('apIn')&&t.tagName==='SELECT'){ setPath(t.dataset.p,t.value); dirty.c=true; } }); }
+async function saveDirty(d){ if(d.v){ await store(); d.v=false; d.c=false; } else if(d.c){ await push(false); d.c=false; } paint(); }
+
+/* ---------- the broker's own Word / Excel files, filled ---------- */
+let JZ=null;
+const jszip=()=>JZ||(JZ=new Promise((res,rej)=>{ if(window.JSZip) return res(window.JSZip); const s=document.createElement('script'); s.src='lib/jszip.min.js'; s.onload=()=>res(window.JSZip); s.onerror=()=>{ JZ=null; rej(new Error('zip library did not load')); }; document.head.appendChild(s); }));
+const TPL={audit:'AP_Audit_Report.docx',ctcl:'List_of_CTCL.xlsx',und:'Undertaking_Declaration_from_AP.docx',tc:'Trade_Confirmation.xlsx'};
+async function tpl(k){ const Z=await jszip(), r=await fetch('templates/ap/'+TPL[k]+'?v=1'); if(!r.ok) throw new Error('template '+TPL[k]+' missing'); return Z.loadAsync(await r.arrayBuffer()); }
+const xe=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function fillSheet(x,map){ return x.replace(/<c r="([A-Z]+\d+)"([^>]*?) t="inlineStr"><is><t>([^<]*)<\/t><\/is><\/c>/g,(m,r,a,t)=>{ if(t.indexOf('{{')<0) return m;
+  const one=t.match(/^\{\{([A-Z0-9_]+)\}\}$/); if(one){ const v=map[one[1]]; if(v===''||v==null) return '<c r="'+r+'"'+a+'/>'; if(typeof v==='number') return '<c r="'+r+'"'+a+' t="n"><v>'+v+'</v></c>'; }
+  const s=t.replace(/\{\{([A-Z0-9_]+)\}\}/g,(q,k)=>xe(map[k]).replace(/\n/g,'&#10;')); return '<c r="'+r+'"'+a+' t="inlineStr"><is><t xml:space="preserve">'+s+'</t></is></c>'; }); }
+const MIME={docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};
+async function file(k,p){ const tag=p.st===1?MON[p.e%12]+'-'+Math.floor(p.e/12):p.from.slice(0,7)+'_to_'+p.to.slice(0,7), base=TPL[k].replace(/\.(docx|xlsx)$/,''), ext=TPL[k].split('.').pop(), z=await tpl(k);
+  if(ext==='docx'){ const m=mapOf(k,p); let x=await z.file('word/document.xml').async('string');
+    x=x.replace(/\{\{([A-Z0-9_]+)\}\}/g,(q,n)=>xe(m[n]).split('\n').join('</w:t><w:br/><w:t xml:space="preserve">')); z.file('word/document.xml',x); }
+  else if(k==='ctcl'){ const x=await z.file('xl/worksheets/sheet1.xml').async('string'); z.file('xl/worksheets/sheet1.xml',fillSheet(x,mapOf(k,p))); }
+  else { const BL=blocksOf(p).filter(b=>b.rows.some(r=>r&&String(r.sym||'').trim())); if(!BL.length) throw new Error('no trade confirmations for '+p.lab);
+    const sh=await z.file('xl/worksheets/sheet1.xml').async('string'); let wb=await z.file('xl/workbook.xml').async('string'), rl=await z.file('xl/_rels/workbook.xml.rels').async('string'), ct=await z.file('[Content_Types].xml').async('string'), add='', used={};
+    BL.forEach((b,i)=>{ const n=i+1; let nm=(b.c+' '+dmy(b.d)).slice(0,28), j=2; while(used[nm]) nm=(b.c+' '+dmy(b.d)).slice(0,24)+' ('+(j++)+')'; used[nm]=1;
+      let x=fillSheet(sh,tcMap(b)); if(i) x=x.replace('tabSelected="1"','tabSelected="0"'); z.file('xl/worksheets/sheet'+n+'.xml',x);
+      if(!i){ wb=wb.replace('name="Sheet1"','name="'+xe(nm)+'"'); return; }
+      rl=rl.replace('</Relationships>','<Relationship Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="/xl/worksheets/sheet'+n+'.xml" Id="rIdAP'+n+'"/></Relationships>');
+      ct=ct.replace('</Types>','<Override PartName="/xl/worksheets/sheet'+n+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
+      add+='<sheet xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" name="'+xe(nm)+'" sheetId="'+n+'" state="visible" r:id="rIdAP'+n+'"/>'; });
+    z.file('xl/workbook.xml',wb.replace('</sheets>',add+'</sheets>')); z.file('xl/_rels/workbook.xml.rels',rl); z.file('[Content_Types].xml',ct); }
+  const b64=await z.generateAsync({type:'base64',compression:'DEFLATE'}); return {name:base+'_'+tag+'.'+ext,mime:MIME[ext],b64}; }
+function save64(f){ const a=document.createElement('a'), u=Uint8Array.from(atob(f.b64),c=>c.charCodeAt(0)); a.href=URL.createObjectURL(new Blob([u],{type:f.mime})); a.download=f.name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); }
 
 /* ---------- checks before sending ---------- */
 function gaps(ks){ const o=[], A=(V&&V.ap)||{}, B=(V&&V.br)||{};
   if(!B.to) o.push('Broker compliance e-mail (To) is empty'); if(!B.name) o.push('Broker name is empty'); if(!A.name) o.push('AP name is empty');
   if(ks.includes('audit')){ if(!A.pan) o.push('PAN is empty'); if(!A.nseReg&&!A.bseReg) o.push('No AP registration number'); C.ans.forEach((a,i)=>{ if(!a) o.push('Audit point '+(i+1)+' has no answer'); }); }
-  if(ks.includes('ctcl')&&!((V&&V.ctcl)||[]).length) o.push('List of CTCL has no rows');
-  if(ks.includes('und')&&!((V&&V.bank)||[]).length) o.push('Undertaking has no bank account');
+  if(ks.includes('ctcl')&&!rowsOf('ctcl').some(r=>r.uid||r.user)) o.push('List of CTCL has no rows');
+  if(ks.includes('und')&&!rowsOf('bank').some(r=>r.bank||r.ac)) o.push('Undertaking has no bank account');
   return o; }
 
-/* ---------- review → approve → send ---------- */
+/* ---------- review (every value editable) → approve → send ---------- */
 async function review(){ const ks=[...document.querySelectorAll('.apPick:checked')].map(i=>i.value); if(!ks.length) return toast('Tick at least one document',true);
-  if(!(await unlock())) return; const P=Object.fromEntries(ks.map(k=>[k,current(k)])), A=V.ap||{}, B=V.br||{};
-  const g=gaps(ks), files=ks.map(k=>file(k,P[k])), per=[...new Set(ks.map(k=>P[k].lab))].join(' / ');
-  const subject='AP Compliance - '+(A.name||'')+(A.nseReg?' ('+A.nseReg+')':'')+' - '+ks.map(k=>DOCS.find(d=>d.k===k).n).join(', ')+' - '+per;
-  const html='<p>Dear Sir / Madam,</p><p>Please find attached the following AP compliance documents:</p><table style="border-collapse:collapse;font:13px Arial">'+ks.map((k,i)=>'<tr><td style="border:1px solid #ccd;padding:4px 10px">'+(i+1)+'</td><td style="border:1px solid #ccd;padding:4px 10px">'+DOCS.find(d=>d.k===k).n+'</td><td style="border:1px solid #ccd;padding:4px 10px">'+esc(P[k].lab)+'</td><td style="border:1px solid #ccd;padding:4px 10px">'+esc(files[i].name)+'</td></tr>').join('')+'</table>'+
+  if(!(await unlock())) return; const P=Object.fromEntries(ks.map(k=>[k,current(k)])), A=V.ap||{}, B=V.br||{}, dirty={};
+  const per=[...new Set(ks.map(k=>P[k].lab))].join(' / '), nm=k=>DOCS.find(d=>d.k===k).n;
+  const subj0='AP Compliance - '+(A.name||'')+(A.nseReg?' ('+A.nseReg+')':'')+' - '+ks.map(nm).join(', ')+' - '+per;
+  const body0='<p>Dear Sir / Madam,</p><p>Please find attached the following AP compliance documents in your prescribed formats:</p><ol>'+ks.map(k=>'<li>'+nm(k)+' - '+esc(P[k].lab)+'</li>').join('')+'</ol>'+
     '<p>Authorised Person: '+esc(A.name||'')+(A.nseReg?'<br>NSE AP Reg. No.: '+esc(A.nseReg):'')+(A.bseReg?'<br>BSE AP Reg. No.: '+esc(A.bseReg):'')+'</p><p>Regards,<br>'+esc(A.name||'')+'<br>'+esc(A.phone||'')+'</p>';
-  const body='<table class="apKV"><tr><th>From</th><td>your Google account (a copy comes to you)</td></tr><tr><th>To</th><td>'+esc(B.to||'-')+'</td></tr><tr><th>CC</th><td>'+esc(B.cc||'-')+'</td></tr><tr><th>Subject</th><td>'+esc(subject)+'</td></tr><tr><th>Attachments</th><td>'+files.map(f=>esc(f.name)+' <small>('+Math.ceil(f.data.length/1024)+' KB)</small>').join('<br>')+'</td></tr></table>'+
-    (g.length?'<div class="apErr"><b>Fix before sending:</b><ul>'+g.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':'')+
-    '<h4>Mail body</h4><div class="apDoc">'+html+'</div>'+ks.map((k,i)=>'<h4>📎 '+esc(files[i].name)+'</h4><div class="apDoc">'+build(k,true,P[k])+'</div>').join('');
-  modal('📨 Review before sending - every detail as the broker will see it',body,[['Cancel',c=>c()],['✎ Edit details',c=>{ c(); edit(); }],['✓ Approve & send',async(c,w)=>{
-    if(g.length) return toast('Fix the items in red first',true);
-    const k=await key(); if(!k) return toast('Admin passcode needed to send',true);
-    const bt=w.querySelector('.apMf .pri'); bt.disabled=true; bt.textContent='Sending…';
-    try{ const j=await post({action:'ap_mail',key:k,approved:true,to:B.to,cc:B.cc||'',subject,html,files,from:A.name||''});
-      const t=Date.now(), dom=String(B.to).split('@')[1]||''; ks.forEach(x=>C.sent.push({k:x,e:P[x].e,lab:P[x].lab,t}));
+  const body='<table class="apKV"><tr><th>From</th><td>your Google account (a copy comes to you)</td></tr><tr><th>To</th><td><input class="apIn" data-p="v:br.to" value="'+esc(B.to||'')+'" style="width:100%"></td></tr><tr><th>CC</th><td><input class="apIn" data-p="v:br.cc" value="'+esc(B.cc||'')+'" style="width:100%"></td></tr>'+
+    '<tr><th>Subject</th><td><input id="apSubj" value="'+esc(subj0)+'" style="width:100%"></td></tr><tr><th>Attachments</th><td>'+ks.map(k=>'<button type="button" data-dl="'+k+'">⬇ '+esc(TPL[k])+'</button>').join(' ')+' <small>- the broker\'s own Word / Excel files, filled. Download to check before sending.</small></td></tr></table>'+
+    '<div id="apGaps"></div><h4>Mail body <small>(click to edit)</small></h4><div class="apDoc" id="apBody" contenteditable="true">'+body0+'</div>'+
+    ks.map(k=>'<h4>📎 '+esc(nm(k))+' · '+esc(P[k].lab)+' <small>(every value can be edited)</small></h4><div class="apDoc">'+build(k,'edit',P[k])+'</div>').join('');
+  const showGaps=()=>{ const g=gaps(ks); $('apGaps').innerHTML=g.length?'<div class="apErr"><b>Fix before sending:</b><ul>'+g.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':''; return g; };
+  const w=modal('📨 Review before sending - check and edit every detail',body,[['Close',async c=>{ c(); await saveDirty(dirty); }],['✓ Approve & send',async(c,w)=>{
+    if(showGaps().length) return toast('Fix the items in red first',true);
+    const bt=w.querySelector('.apMf .pri'); bt.disabled=true; bt.textContent='Preparing files…';
+    try{ await saveDirty(dirty); const files=[]; for(const k of ks) files.push(await file(k,P[k]));
+      const k=await key(); if(!k){ bt.disabled=false; bt.textContent='✓ Approve & send'; return toast('Admin passcode needed to send',true); }
+      bt.textContent='Sending…'; await post({action:'ap_mail',key:k,approved:true,to:V.br.to,cc:V.br.cc||'',subject:$('apSubj').value,html:$('apBody').innerHTML,files,from:V.ap.name||''});
+      const t=Date.now(), dom=String(V.br.to).split('@')[1]||''; ks.forEach(x=>C.sent.push({k:x,e:P[x].e,lab:P[x].lab,t}));
       C.log.unshift({t,docs:ks,per,to:'@'+dom,ok:true}); C.log=C.log.slice(0,60); await push(false); c(); toast('Sent to the broker - a copy is in your mailbox'); }
     catch(e){ bt.disabled=false; bt.textContent='✓ Approve & send'; C.log.unshift({t:Date.now(),docs:ks,per,ok:false,err:e.message}); saveLocal(); paint();
-      toast(/send_mail|permission|authoriz/i.test(e.message)?'Mail permission not granted yet in Apps Script - see note on the page':'Not sent: '+e.message,true); } },'pri']]); }
-function preview(k){ const p=current(k); if(!p) return toast('This document is switched off',true); const S=!!V;
-  modal('👁 '+DOCS.find(d=>d.k===k).n+' · '+p.lab+(S?'':' · public view'),'<div class="apDoc">'+build(k,S,p)+'</div>',[['Close',c=>c()]].concat(S?[]:[['🔓 Unlock to see all',async c=>{ c(); if(await unlock()) preview(k); },'pri']])); }
+      toast(/send_mail|permission|authoriz|unknown action/i.test(e.message)?'Mail not available yet - deploy the new Apps Script version and allow mail permission':'Not sent: '+e.message,true); } },'pri']]);
+  bindEdits(w,dirty); showGaps(); w.addEventListener('input',()=>{ clearTimeout(w._g); w._g=setTimeout(showGaps,400); });
+  w.addEventListener('click',async e=>{ const b=e.target.closest('[data-dl],[data-tcreset]'); if(!b) return;
+    if(b.dataset.dl){ try{ b.disabled=true; save64(await file(b.dataset.dl,P[b.dataset.dl])); }catch(x){ toast(x.message,true); } b.disabled=false; }
+    else if(b.dataset.tcreset){ if(C.ov) delete C.ov['tc|'+b.dataset.tcreset]; dirty.c=true; const box=b.closest('.apDoc'); box.innerHTML=build('tc','edit',P.tc); } }); }
+function preview(k){ const p=current(k); if(!p) return toast('This document is switched off',true); const S=!!V, dirty={};
+  const w=modal('👁 '+DOCS.find(d=>d.k===k).n+' · '+p.lab+(S?' · edit any value':' · public view'),'<div class="apDoc">'+build(k,S?'edit':'pub',p)+'</div>',
+    S?[['⬇ Download '+TPL[k].split('.').pop(),async()=>{ try{ save64(await file(k,p)); }catch(x){ toast(x.message,true); } }],['💾 Save & close',async c=>{ c(); await saveDirty(dirty); toast('Saved'); },'pri']]
+     :[['Close',c=>c()],['🔓 Unlock to see and edit',async c=>{ c(); if(await unlock()) preview(k); },'pri']]);
+  if(S){ bindEdits(w,dirty); w.querySelector('[data-x]').onclick=async()=>{ w.remove(); await saveDirty(dirty); };
+    w.addEventListener('click',e=>{ const b=e.target.closest('[data-tcreset]'); if(!b) return; if(C.ov) delete C.ov['tc|'+b.dataset.tcreset]; dirty.c=true; b.closest('.apDoc').innerHTML=build('tc','edit',p); }); } }
 async function markSent(k){ const p=current(k); if(!p||p.next) return; const ok=await ask('Record "'+DOCS.find(d=>d.k===k).n+'" for '+p.lab+' as already sent to the broker (outside the app)?  Type YES:',{title:'Mark as sent',ok:'Record'});
   if(String(ok||'').trim().toUpperCase()!=='YES') return; C.sent.push({k,e:p.e,lab:p.lab,t:Date.now(),manual:true}); C.log.unshift({t:Date.now(),docs:[k],per:p.lab,ok:true,manual:true}); push(false); }
 
