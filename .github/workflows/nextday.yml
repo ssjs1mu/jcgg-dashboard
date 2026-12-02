@@ -25,7 +25,11 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch -q origin plan:plan 2>/dev/null && git show plan:plans.json > /tmp/old.json || echo '{}' > /tmp/old.json
-          OLD=/tmp/old.json OUT=/tmp/plans.json python pipeline/next_day.py | tee /tmp/log.txt
-          if [ -s /tmp/plans.json ]; then
-            b=$(git hash-object -w /tmp/plans.json); t=$(printf '100644 blob %s\tplans.json\n' "$b" | git mktree); c=$(git commit-tree "$t" -m "plan $(date -u +%FT%TZ)"); git push -q -f origin "$c":refs/heads/plan
-          fi
+          OLD=/tmp/old.json OUT=/tmp/plans.json python pipeline/next_day.py | tee /tmp/log.txt || true
+          # contra-index study (stocks that rise on weak Nifty days / fall on strong days) - read live by Buzzer
+          (cd pipeline && OUT=/tmp/contra.json python contra_study.py | tee -a /tmp/log.txt) || true
+          [ -s /tmp/plans.json ] || cp /tmp/old.json /tmp/plans.json
+          [ -s /tmp/contra.json ] || git show plan:contra.json > /tmp/contra.json 2>/dev/null || true
+          ent=$(printf '100644 blob %s\tplans.json\n' "$(git hash-object -w /tmp/plans.json)")
+          [ -s /tmp/contra.json ] && ent="$ent"$'\n'$(printf '100644 blob %s\tcontra.json' "$(git hash-object -w /tmp/contra.json)")
+          t=$(printf '%s\n' "$ent" | git mktree); c=$(git commit-tree "$t" -m "plan $(date -u +%FT%TZ)"); git push -q -f origin "$c":refs/heads/plan
