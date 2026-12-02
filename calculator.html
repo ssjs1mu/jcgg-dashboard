@@ -556,7 +556,7 @@ function ixHTML(X){ const D=IXD[S.sym]||{}, {cmp,pc,o,h,l,v,W52,MJ,P,e20,e50,e20
   pool.sort((a,b)=>b[1]-a[1]); const dd=[]; pool.forEach(x=>{ const y=dd.find(z=>Math.abs(z[1]/x[1]-1)<0.0006); if(y){ if(y[0].length<60) y[0]+=' · '+x[0].replace(/^★ /,''); } else dd.push(x.slice()); });
   const ab=dd.filter(x=>x[1]>cmp*1.0003).sort((a,b)=>a[1]-b[1]).slice(0,6), bl=dd.filter(x=>x[1]<cmp*0.9997).sort((a,b)=>b[1]-a[1]).slice(0,6), at=dd.filter(x=>Math.abs(x[1]/cmp-1)<=0.0003);
   const LV=ab.slice().reverse().concat(at,bl);
-  const lvRow=([n,v])=>{ const d=pct(v,cmp), near=Math.abs(d)<0.12; return `<tr${near?' style="background:#fff4d6"':/★/.test(n)?' style="background:#f6f2e6"':''}><td>${esc(n)}</td><td class="n"><b>${fx(v)}</b></td><td class="n ${d>0?'up':'dn'}">${d>0?'+':''}${fx(v-cmp)} (${sg(d)})</td><td class="${d>0?'dn':'up'}">${near?'◆ at the level':d>0?'resistance':'support'}</td></tr>`; };
+  const lvRow=([n,v])=>{ const d=pct(v,cmp), near=Math.abs(d)<0.12; return `<tr${near?' style="background:#fff4d6"':/★/.test(n)?' style="background:#f6f2e6"':''}><td class="w">${esc(n)}</td><td class="n"><b>${fx(v)}</b></td><td class="n ${d>0?'up':'dn'}">${d>0?'+':''}${fx(v-cmp)} (${sg(d)})</td><td class="${d>0?'dn':'up'}">${near?'◆ at the level':d>0?'resistance':'support'}</td></tr>`; };
   const zR=MJ.res.find(z=>z.v>cmp)||MJ.res[0], zS=MJ.sup.find(z=>z.v<cmp)||MJ.sup[0], zR2=MJ.res.find(z=>zR&&z.v>zR.v*1.002), zS2=MJ.sup.find(z=>zS&&z.v<zS.v*0.998);
   /* closing levels: the first resistance / support at least a quarter of a normal day's range away (a major zone if one is within one day's range) */
   const pick=(L,dir)=>{ const far=L.filter(x=>Math.abs(x[1]-cmp)>=0.25*atr), mj=far.find(x=>/★/.test(x[0])&&Math.abs(x[1]-cmp)<=atr); return (mj||far[0]||L[0]||[null,dir>0?cmp+atr/2:cmp-atr/2]); };
@@ -702,7 +702,7 @@ td{padding:2px 3px;border:1px solid #d5dae3;vertical-align:top;font-size:8.2px}t
 .rrB{display:inline-block;width:40px;height:6px;border-radius:3px;background:#eef1f6;overflow:hidden;vertical-align:middle}.rrB i{display:block;height:100%}
 .rrN{list-style:none;margin:0;padding:0;border:1px solid #d5dae3}.rrN li{padding:2px 4px;border-bottom:1px solid #e3e7ee;font-size:8.2px;page-break-inside:avoid}.rrN li:last-child{border-bottom:0}.rrN a{color:#1a4fa0;text-decoration:underline}.rrN small{display:block;font-size:7px;color:#666}
 .rrNote{font-size:7px;color:#666;margin:2px 0}
-.ixR .rrN li:nth-child(n+7){display:none}.ixR h4{margin-top:4px}.ixR td{padding:1px 3px}
+.ixR .rrN li:nth-child(n+6){display:none}.ixR h4{margin-top:3px}.ixR td{padding:1px 3px;font-size:7.9px}.ixR th{padding:1px 3px}.ixR .rrNote{margin:1px 0}.ixR .ixV li{font-size:7.9px;line-height:1.3}
 .ixV{margin:3px 0 2px;padding:3px 7px;border:1px solid #d5dae3;border-left:3px solid #b8892b;background:#f7f8fb}.ixV>b{font:900 9.5px Inter,Arial,sans-serif;color:#0b2447}.ixV ul{margin:2px 0 0;padding-left:13px}.ixV li{font-size:8.2px;line-height:1.4}
 .rr2>div{min-width:0}td.w{white-space:normal;overflow-wrap:anywhere}table{max-width:100%}.ixC td.w{font-size:8px}`;
 function rrPrint(){ const src=document.getElementById('rr'); if(!src) return;
