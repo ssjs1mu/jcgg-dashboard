@@ -357,12 +357,12 @@ function paint(){ const ALL=Object.values(book()), mode=MODE(), vis=c=>!c.closed
   freezeCols(); if(POP&&POP.k){ const z=POP.el.querySelector('.sln'); if(z) z.textContent=SLN[POP.k]?'#'+SLN[POP.k]:'#–'; }
   perf(); }
 /* freeze # · Type · Call · Symbol · LTP (narrow screens: # · Symbol · LTP) and keep the top scroll bar as wide as the table */
-let SLN={}, SLS={}; function freezeCols(){ const T=$('bzT'), X=$('tbx'); if(!T) return; const hr=T.tHead.rows[0], F=X.clientWidth<700?[0,3,4]:[0,1,2,3,4], L={}; let x=0;
+let SLN={}, SLS={}; function freezeCols(){ const T=$('bzT'), X=$('tbx'); if(!T) return; const hr=T.tHead.rows[0]; if(!hr.cells[0].getBoundingClientRect().width) return; const F=(X.clientWidth||innerWidth)<700?[0,3,4]:[0,1,2,3,4], L={}; let x=0;
   for(let j=0;j<=4;j++){ if(F.includes(j)){ L[j]=x; x+=hr.cells[j].getBoundingClientRect().width; } }
   const set=(cl,j)=>{ if(!cl) return; const on=j in L; cl.classList.toggle('fz',on); cl.classList.toggle('fzE',on&&j===F[F.length-1]); cl.style.left=on?L[j]+'px':''; };
   for(let j=0;j<=4;j++) set(hr.cells[j],j); [...T.tBodies[0].rows].forEach(r=>{ if(r.cells.length<5) return; for(let j=0;j<=4;j++) set(r.cells[j],j); });
   $('tsb').firstChild.style.width=T.scrollWidth+'px'; $('tsb').style.display=T.scrollWidth>X.clientWidth+2?'':'none'; }
-{ let lk=0; const a=$('tsb'), b=$('tbx'); a.onscroll=()=>{ if(lk===2){ lk=0; return; } lk=1; b.scrollLeft=a.scrollLeft; }; b.addEventListener('scroll',()=>{ if(lk===1){ lk=0; return; } lk=2; a.scrollLeft=b.scrollLeft; }); addEventListener('resize',()=>freezeCols()); }
+{ let lk=0; const a=$('tsb'), b=$('tbx'); a.onscroll=()=>{ if(lk===2){ lk=0; return; } lk=1; b.scrollLeft=a.scrollLeft; }; b.addEventListener('scroll',()=>{ if(lk===1){ lk=0; return; } lk=2; a.scrollLeft=b.scrollLeft; }); addEventListener('resize',()=>freezeCols()); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) freezeCols(); }); }
 /* Sl No on pop-ups: tap it to jump to the row */
 window.bzSlNo=s=>(SLS[s]||[]).slice(); window.bzFind=n=>{ const tr=document.querySelector('#tb tr[data-n="'+n+'"]'); if(!tr) return; const X=$('tbx'); X.scrollTop=tr.offsetTop-X.clientHeight/3; X.scrollLeft=0; tr.scrollIntoView({block:'nearest'}); tr.classList.remove('fnd'); void tr.offsetWidth; tr.classList.add('fnd'); setTimeout(()=>tr.classList.remove('fnd'),3500); };
 document.addEventListener('click',e=>{ const z=e.target.closest('.sln'); if(z){ const n=(z.textContent.match(/\d+/)||[])[0]; if(n) bzFind(n); } });
