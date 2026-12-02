@@ -440,7 +440,7 @@ function majTable(arr,cmp,kind,mx){ if(!arr.length) return '<div class="empty">N
 
 function paint(){
   if(!S.bars) return; const B=S.bars, last=B[B.length-1], L=S.live, meta=S.meta||{};
-  const cmp=L?L[0]:(meta.regularMarketPrice||last.c), pc=L&&L[1]?L[1]:(meta.chartPreviousClose&&B.length>1?B[B.length-2].c:null), o=L?L[2]:last.o, h=L?L[3]:last.h, l=L?L[4]:last.l, v=L?L[5]:last.v, av=L?L[6]:null;
+  const qd=L&&L[7]?new Date(L[7]*1000+19800000).toISOString().slice(0,10):null, pB=qd?B.filter(b=>b.d<qd).pop():null, cmp=L?L[0]:(meta.regularMarketPrice||last.c), pc=pB&&pB.c>0&&L&&L[1]&&Math.abs(L[1]/pB.c-1)>0.0015?pB.c:L&&L[1]?L[1]:(meta.chartPreviousClose&&B.length>1?B[B.length-2].c:null), o=L?L[2]:last.o, h=L?L[3]:last.h, l=L?L[4]:last.l, v=L?L[5]:last.v, av=L?L[6]:null;
   const wh=L&&L[8]?L[8]:Math.max(...B.slice(-250).map(b=>b.h)), wl=L&&L[9]?L[9]:Math.min(...B.slice(-250).map(b=>b.l)), qt=L&&L[7]?new Date(L[7]*1000):null;
   const ch=pc?cmp-pc:null, cp=pc?pct(cmp,pc):null, pos=h>l?(cmp-l)/(h-l)*100:50, name=meta.longName||meta.shortName||S.sym;
   $('st').innerHTML=(mktOpen()?'<b>● LIVE</b> ':'')+esc(S.sym)+' '+(qt?qt.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Kolkata'})+' IST':'');
@@ -842,5 +842,5 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&CW.on) cwClose(); 
   if(h){ const [s,ex]=h.split(':'); $('sym').value=s; $('ex').value=ex==='BO'?'BO':'NS'; go(); } })();
 </script>
 <script src="call-std.js?v=1"></script><script src="signals.js?v=15"></script>
-<script src="appbar.js?v=27"></script>
+<script src="appbar.js?v=28"></script>
 </body></html>

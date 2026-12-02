@@ -135,8 +135,16 @@
       if(bg){ var p=bg.split(',').map(parseFloat), L=(0.299*p[0]+0.587*p[1]+0.114*p[2])/255; if(L>0.55) el.classList.add('lt'); } }catch(e){}
     pull(); }
   function f(v,dg){ return v.toLocaleString('en-IN',{minimumFractionDigits:dg,maximumFractionDigits:dg}); }
-  function pull(){ if(!el||document.hidden) return; last=Date.now();
-    fetch(BK+'?action=liveq&symbols='+encodeURIComponent(TK.map(function(t){return t[0];}).concat(['^INDIAVIX']).join(','))).then(function(r){ return r.json(); }).then(function(j){ var q=(j&&j.q)||{}; window.JCQ=q; try{ dispatchEvent(new Event('jcq')); }catch(e){}
+  /* previous close check (2 Dec 2026: the quote feed gave Nifty's close of two sessions ago, so Nifty showed -2.10% instead of -1.13%):
+     for the indices the previous close is taken from the daily bars - the last completed session before the quote's own day */
+  var PCF={}, PCT=0, idt=function(t){ return new Date(t*1000+19800000).toISOString().slice(0,10); };
+  function pcLoad(){ if(Date.now()-PCT<20*60000) return; PCT=Date.now(); ['^NSEI','^NSEBANK','^BSESN'].forEach(function(y){
+    var u='https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(y)+'?range=10d&interval=1d&includePrePost=false';
+    fetch(BK+'?action=fetch&url='+encodeURIComponent(u)).then(function(r){ return r.json(); }).then(function(j){ var x=j.chart.result[0], t=x.timestamp||[], c=x.indicators.quote[0].close||[], B=[]; t.forEach(function(tt,i){ if(c[i]>0) B.push([idt(tt),c[i]]); }); PCF[y]=B; if(window.JCQ){ pcFix(window.JCQ); try{ dispatchEvent(new Event('jcq')); }catch(e){} } }).catch(function(){}); }); }
+  function pcFix(q){ Object.keys(PCF).forEach(function(k){ var x=q[k], B=PCF[k]; if(!x||!(x[0]>0)||!B||!B.length) return; var qd=x[7]?idt(x[7]):null; if(!qd) return; var prev=null; B.forEach(function(b){ if(b[0]<qd) prev=b[1]; }); if(prev&&(!(x[1]>0)||Math.abs(x[1]/prev-1)>0.0015)) x[1]=prev; }); return q; }
+  window.JCPCFIX=function(q){ return pcFix(q||{}); };
+  function pull(){ if(!el||document.hidden) return; last=Date.now(); pcLoad();
+    fetch(BK+'?action=liveq&symbols='+encodeURIComponent(TK.map(function(t){return t[0];}).concat(['^INDIAVIX']).join(','))).then(function(r){ return r.json(); }).then(function(j){ var q=pcFix((j&&j.q)||{}); window.JCQ=q; try{ dispatchEvent(new Event('jcq')); }catch(e){}
       el.innerHTML=TK.map(function(t){ var x=q[t[0]]; if(!x||!(x[0]>0)) return '<span><i>'+t[1]+'</i>–</span>'; var ch=x[1]>0?(x[0]/x[1]-1)*100:null;
         return '<span><i>'+t[1]+'</i>'+f(x[0],x[0]<200?2:0)+(ch!=null?' <b class="'+(ch>=0?'u':'d')+'">'+(ch>=0?'▲':'▼')+Math.abs(ch).toFixed(2)+'%</b>':'')+'</span>'; }).join('')+(open()?'<span class="lv" title="live - every 20 seconds">● LIVE</span>':''); }).catch(function(){}); }
   if(document.readyState==='loading') addEventListener('DOMContentLoaded',mount); else mount();

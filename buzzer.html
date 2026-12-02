@@ -467,7 +467,7 @@ let POP=null; function chartPop(k){ const c=book()[k]; if(!c) return; const s=c.
 addEventListener('keydown',e=>{ if(e.key==='Escape'&&POP){ POP.ch&&POP.ch.destroy(); POP.el.remove(); POP=null; } });
 function agg(B,k){ const o=[]; B.forEach(b=>{ const x=o[o.length-1]; if(!x||x.n>=k||x.d!==b.d) o.push({t:b.t,d:b.d,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v,n:1}); else { x.h=Math.max(x.h,b.h); x.l=Math.min(x.l,b.l); x.c=b.c; x.v+=b.v; x.n++; } }); return o; }
 /* ---------- data loops ---------- */
-async function live(){ const CT=FEED.contra, L=[...new Set(U.concat(CT?CT.risers.concat(CT.fallers).map(x=>x.s):[],Object.values(book()).filter(c=>!c.closed).map(c=>c.sym)))]; for(let i=0;i<L.length;i+=40){ try{ const j=await J(BACKEND+'?action=liveq&symbols='+encodeURIComponent(L.slice(i,i+40).map(s=>s+'.NS').join(',')),15000); if(j&&j.q) Object.keys(j.q).forEach(k=>{ const q=j.q[k], s=k.replace('.NS',''); if(q&&q[0]>0){ PREV[s]=LTP[s]; LTP[s]=q[0]; LQ[s]=q; } }); }catch(e){} } }
+async function live(){ const CT=FEED.contra, L=[...new Set(U.concat(CT?CT.risers.concat(CT.fallers).map(x=>x.s):[],Object.values(book()).filter(c=>!c.closed).map(c=>c.sym)))]; for(let i=0;i<L.length;i+=40){ try{ const j=await J(BACKEND+'?action=liveq&symbols='+encodeURIComponent(L.slice(i,i+40).map(s=>s+'.NS').join(',')),15000); if(j&&j.q) Object.keys(j.q).forEach(k=>{ const q=j.q[k], s=k.replace('.NS',''); if(q&&q[0]>0){ PREV[s]=LTP[s]; LTP[s]=q[0]; const B=DAY[s]; if(B&&B.length>2&&q[7]){ const qd=new Date(q[7]*1000+19800000).toISOString().slice(0,10), pb=B.filter(b=>b.d<qd).pop(); if(pb&&pb.c>0&&Math.abs(q[1]/pb.c-1)>0.0015) q[1]=pb.c; } LQ[s]=q; } }); }catch(e){} } }
 async function loadDay(L){ let i=0; const one=async()=>{ while(i<L.length){ const s=L[i++]; if(DAY[s]) continue; try{ DAY[s]=await yahoo(s,'1y','1d'); if(!LTP[s]) LTP[s]=DAY[s][DAY[s].length-1].c; }catch(e){} $('bzSt').textContent='loading '+Object.keys(DAY).length+' / '+U.length; } }; await Promise.all([one(),one(),one(),one(),one()]); }
 async function load15(){ let i=0; const L=[...new Set(WL.concat(Object.values(book()).filter(c=>(!c.closed&&c.hz==='ID')||(c.ty==='ND'&&c.day===today())).map(c=>c.sym)))]; const one=async()=>{ while(i<L.length){ const s=L[i++]; try{ M15[s]=await yahoo(s,'5d','15m'); }catch(e){} } }; await Promise.all([one(),one(),one(),one()]); }
 function modeBar(){ document.body.classList.toggle('mclosed',!mktOpen()); const m=MODE(), T={N:['N','🌙 Next-Day Calls','tomorrow\'s plan as waiting calls - re-confirmed 09:00-09:15'],C:['C','☀️ Re-Confirm','checking next-day calls against the pre-open price'],L:['L','● Live Calls','swing, reversal and intraday calls found live and tracked']}[m];
@@ -506,5 +506,5 @@ if(localStorage.getItem('jc_admin_key')) setTimeout(()=>PF.stateSync().then(()=>
   setInterval(async()=>{ if(document.hidden) return; const n=U.length; await loadPlan(); if(U.length>n) await loadDay(U); await feeds(); run(); },600000); })();
 </script>
 <script src="signals.js?v=15"></script>
-<script src="appbar.js?v=27"></script>
+<script src="appbar.js?v=28"></script>
 </body></html>
