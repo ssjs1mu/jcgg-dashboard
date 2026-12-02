@@ -54,6 +54,8 @@ th[data-tip]:hover::after{top:110%;bottom:auto}
 .pop .pc{flex:1;min-height:0;padding:6px;overflow:auto}.pop .jch{height:100%;display:flex;flex-direction:column}.pop .jch .box{flex:1;height:auto;min-height:160px}.pop .rz{font:600 10px Inter;color:#E8C96A}
 .pin{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:5px;margin:0 0 6px}.pin div{background:#F7F4E6;border:1px solid #E5DFC0;border-radius:7px;padding:3px 7px}.pin span{display:block;font:800 9.5px Inter;color:#7a775c;text-transform:uppercase}
 details.pf{margin-top:10px;background:#fff;border:1px solid #CFC9A3;border-radius:8px}details.pf>summary{cursor:pointer;padding:7px 10px;font:900 13px Inter;background:#F7F4E6;border-radius:8px}details.pf .in{padding:8px}
+.bar2 .sum div.st{cursor:pointer}.bar2 .sum div.st:hover{border-color:#c9a24a;background:#FFF8DC}
+#bzT [data-tip]:hover::after{display:none}#jcTip{position:fixed;z-index:99999;max-width:300px;background:#2E2C14;color:#fff;font:600 11px/1.35 Inter;padding:6px 8px;border-radius:7px;box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:none;display:none;white-space:normal}
 .note{background:#FFF8DC;border:1px solid #E8C96A;border-radius:8px;padding:6px 10px;margin-top:8px;font-size:12px}
 </style></head><body>
 <div class="top"><div id="tk"></div><h1>Joshi's Corner</h1></div>
@@ -194,7 +196,22 @@ const openOf=(s,ty)=>Object.values(book()).find(c=>c.sym===s&&c.ty===ty&&!c.clos
 function snapT(s,en,R,d){ const J=SIG[s]&&SIG[s].J, L=levels(s).map(x=>x.v).concat(J?J.pivH.concat(J.pivL):[]), T=[];
   [1,2,3,4,5].forEach(m=>{ const x=en+d*m*R, c=L.filter(v=>Math.abs(v-x)<=0.3*R&&d*(v-en)>0).sort((a,b)=>Math.abs(a-x)-Math.abs(b-x))[0]; let t=tick(c!=null?c:x); if(T.length&&d*(t-T[T.length-1])<=0) t=tick(T[T.length-1]+d*R); T.push(t); }); return T; }
 function horizon(c){ if(c.ty==='ID'||c.ty==='ND'||c.ty==='CX'||SRV[c.ty]) return 'ID'; const dd=c.atr?Math.ceil(Math.abs(c.t[1]-c.en)/(0.5*c.atr)):5; c.days=dd; return dd<=7?'ST':dd<=14?'MT':'LT'; }
+/* ---------- entry gate (2 Dec 2026 review: 54 BUY calls on a -1.3% day, 45 of 65 fired in the first 30 min, 22 of 42 SL hits never moved
+   in favour). A new call is frozen only when: after 09:45 (opening range settled) and before 14:30; it trades WITH the market (no BUY while
+   Nifty is down 0.4%+, no SELL while up 0.4%+; contra calls exempt); the stock is on the call's side of its own open and previous close;
+   risk is at most 1.5% (day trades) / 3% (swing, reversal); and that side has not just had 3 SL hits in a row (60-min pause). ---------- */
+const GATE={}; let GID=''; const gateNote=(why)=>{ const k=today(); GATE[k]=GATE[k]||{}; (GATE[k][why]=GATE[k][why]||new Set()).add(GID); return why; };
+function gate(s,ty,side,en,sl,info){ if(ty==='ND') return null; GID=s+' '+ty+' '+side; const t=info&&info.at&&/^\d\d:\d\d$/.test(info.at)?info.at:hm(), m=+t.slice(0,2)*60+ +t.slice(3,5), d=side==='BUY'?1:-1;
+  if(m<585) return gateNote('before 09:45');
+  if(m>=870&&ty!=='SW'&&ty!=='RV') return gateNote('after 14:30');
+  const nc=niftyChg(); if(ty!=='CX'&&nc!=null&&d*nc<=-0.4) return gateNote(side==='BUY'?'BUY while Nifty is weak':'SELL while Nifty is strong');
+  const q=LQ[s]; if(q&&q[0]>0){ if(q[2]>0&&d*(q[0]-q[2])<0) return gateNote(side==='BUY'?'below its day open':'above its day open'); if(q[1]>0&&d*(q[0]-q[1])<0) return gateNote(side==='BUY'?'below previous close':'above previous close'); }
+  const rp=Math.abs(en-sl)/en*100; if(rp>((ty==='SW'||ty==='RV')?3:1.5)) return gateNote('risk too wide');
+  const L=Object.values(book()).filter(c=>c.day===today()&&c.side===side&&c.closed&&c.hit&&c.hit.X).sort((a,b)=>String(b.hit.X).localeCompare(String(a.hit.X))).slice(0,3);
+  if(L.length===3&&L.every(c=>c.st==='SL')){ const lm=+L[0].hit.X.slice(0,2)*60+ +L[0].hit.X.slice(3,5); if(m-lm<60) return gateNote('3 '+side+' SL hits in a row - paused'); }
+  return null; }
 function freeze(s,ty,side,en,sl,info,dayKey,T){ if(openOf(s,ty)) return; const day=dayKey||today(), key=day+'|'+s+'|'+ty, b=book(); if(b[key]) return;
+  if(day===today()&&gate(s,ty,side,en,sl,info)) return;
   const d=side==='BUY'?1:-1; let R=Math.abs(en-sl); const cap=(ty==='ID'||ty==='ND'||SRV[ty]?3.5:3)/100*en; if(R>cap){ R=cap; sl=en-d*R; } if(!(R>0)) return;
   const c=b[key]={key,day,sym:s,ty,side,en:tick(en),sl0:tick(sl),tsl:tick(sl),t:T||snapT(s,en,R,d),R,atr:info.atr||R,best:en,at:info.at||(ty==='ND'?'plan':hm()),str:info.str,conv:info.conv,bd:info.bd,st:'W',hit:{},why:info.why||''};
   c.hz=horizon(c); save(b); }
@@ -205,12 +222,13 @@ function track(c,p,at,am){ if(!c||c.closed||!(p>0)) return; const d=c.side==='BU
   if(!c.closed&&c.st==='W'&&(d*(p-c.en)>=0||(c.ty!=='ND'&&Math.abs(p/c.en-1)<0.0015))){ c.st='A'; c.hit.A=hm(); ch=true; }
   if(!c.closed&&c.st!=='W'){ if(d*(p-c.best)>0){ c.best=p; ch=true; }
     for(let i=0;i<5;i++) if(!c.hit['T'+(i+1)]&&d*(p-c.t[i])>=0){ c.hit['T'+(i+1)]=hm(); c.st='T'+(i+1); ch=true; }
-    const n=[1,2,3,4,5].filter(i=>c.hit['T'+i]).length; let ts=n?(n===1?c.en:c.t[n-2]):c.sl0;
+    const n=[1,2,3,4,5].filter(i=>c.hit['T'+i]).length; let ts=n?(n===1?c.en:c.t[n-2]):c.sl0; const Rk=c.R||Math.abs(c.en-c.sl0);
+    if(!n&&Rk>0&&d*(c.best-c.en)>=0.5*Rk) ts=c.en-d*0.1*Rk;   /* half a risk in favour: SL to cost (-0.1R), so a good start never becomes a full loss */
     if(n) ts=d>0?Math.max(ts,c.best-1.5*c.atr):Math.min(ts,c.best+1.5*c.atr);
     ts=tick(d>0?Math.max(ts,c.tsl):Math.min(ts,c.tsl)); if(ts!==c.tsl){ c.tsl=ts; ch=true; }
     if(c.hit.T5){ c.closed=1; c.st='T5'; c.exit=c.t[4]; c.hit.X=hm(); }
-    else if(d*(p-c.tsl)<=0){ c.closed=1; c.exit=c.tsl; c.hit.X=hm(); c.st=n?'TR':'SL'; ch=true; }
-    if((c.ty==='ID'||c.ty==='ND'||c.ty==='CX')&&!c.closed&&m>=915&&(am!=null||mktOpen())){ /* intraday / next-day only - tracker calls are followed by the tracker */ c.closed=1; c.exit=p; c.hit.X=hm(); c.st='EOD'; ch=true; } }
+    else if(d*(p-c.tsl)<=0){ c.closed=1; c.exit=c.tsl; c.hit.X=hm(); c.st=n?'TR':(d*(c.tsl-c.sl0)>0?'BE':'SL'); ch=true; }
+    if((c.ty==='ID'||c.ty==='ND'||c.ty==='CX'||c.ty==='BF'||c.ty==='TF'||c.ty==='LA')&&!c.closed&&m>=915&&(am!=null||mktOpen())){ /* intraday / next-day only - tracker calls are followed by the tracker */ c.closed=1; c.exit=p; c.hit.X=hm(); c.st='EOD'; ch=true; } }
   if(c.closed&&c.exit!=null) c.pl=+(d*(c.exit/c.en-1)*100).toFixed(2);
   if(ch){ b[c.key]=c; save(b); } }
 /* a next-day call whose session already ran while the page was closed: replay today's 15-minute bars (gap rule at the open, trigger 09:15/09:45-14:00,
@@ -343,7 +361,7 @@ $('flt').innerHTML=Object.keys(TYN).map(k=>`<button data-f="${k}" class="${k===F
 $('flt').onclick=e=>{ const b=e.target.closest('[data-f]'); if(!b) return; FLT=b.dataset.f; $('flt').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); paint(); };
 $('srch').oninput=()=>paint();
 $('t345').onclick=()=>{ document.body.classList.toggle('no345'); $('t345').classList.toggle('on'); freezeCols(); };
-const STL={W:['Waiting','W','entry not reached yet'],A:['Active','A','entry done - running'],SL:['SL Hit','SL','first stop-loss hit - closed'],TR:['Trail Exit','TR','closed at the trailing SL - profit kept'],EOD:['Squared Off','TR','intraday call closed at 15:15'],T5:['Tg5 Hit','T','all targets done'],X:['Skipped','X','not traded']};
+const STL={W:['Waiting','W','entry not reached yet'],A:['Active','A','entry done - running'],SL:['SL Hit','SL','first stop-loss hit - closed'],TR:['Trail Exit','TR','closed at the trailing SL - profit kept'],EOD:['Squared Off','TR','intraday call closed at 15:15'],T5:['Tg5 Hit','T','all targets done'],X:['Skipped','X','not traded'],BE:['Cost Exit','TR','SL had moved to cost after half a risk in favour - closed near entry']};
 const TYL={CX:'CONTRA',SW:'SWING',RV:'REVERSAL',ID:'INTRADAY',ND:'NEXT-DAY',BF:'BIG FISH',TF:'TAIL FISH',LA:'LIVE ALERT',HN:'HNT'}, SRV={BF:1,TF:1,LA:1,HN:1};
 function trend(s){ const p=LTP[s], q=PREV[s]; let d=0; if(p!=null&&q!=null&&p!==q) d=p>q?1:-1; else { const M=M15[s]; if(M&&M.length>1){ const a=M[M.length-1]; d=a.c>a.o?1:a.c<a.o?-1:0; } else { const B=DAY[s]; if(B&&B.length>1) d=Math.sign(B[B.length-1].c-B[B.length-2].c); } }
   return d>0?'<span class="tr u" title="moving up right now">▲</span>':d<0?'<span class="tr d" title="moving down right now">▼</span>':'<span class="tr f" title="no change">▬</span>'; }
@@ -357,7 +375,12 @@ function paint(){ const ALL=Object.values(book()), mode=MODE(), vis=c=>!c.closed
   if(ICS.size) rows=rows.filter(has);
   const ord=c=>c.closed?2:c.st==='W'?1:0, cur=c=>c.day>=today()?0:1; rows.sort((a,b)=>ICF?((has(b)?1:0)-(has(a)?1:0)||cur(a)-cur(b)||(b.conv||0)-(a.conv||0)):(cur(a)-cur(b)||ord(a)-ord(b)||(b.str||0)-(a.str||0)));
   const n=f=>ALL.filter(c=>c.day===today()||!c.closed).filter(f).length;
-  $('sum').innerHTML=[['Calls',n(()=>1),'calls of today plus every call still open'],['Active',n(c=>!c.closed&&c.st!=='W'),'running now'],['Waiting',n(c=>!c.closed&&c.st==='W'),'entry not reached'],['Profit Exits',n(c=>c.closed&&c.pl>0),'closed with profit'],['SL Hit',n(c=>c.st==='SL'),'closed at the first stop-loss'],['Skipped',n(c=>c.st==='X'),'next-day calls not traded (gap / morning check / expired)']].map(([k,v,t])=>`<div title="${t}"><span>${k}</span><b>${v}</b></div>`).join('');
+  const TD=ALL.filter(c=>c.day===today()||!c.closed), TC=TD.filter(c=>c.closed&&c.st!=='X'), pp=TC.filter(c=>c.pl>=0.15).reduce((a,c)=>a+c.pl,0), pn=-TC.filter(c=>c.pl<=-0.15).reduce((a,c)=>a+c.pl,0);
+  SUMG={Calls:[TD,'calls of today plus every call still open'],Active:[TD.filter(c=>!c.closed&&c.st!=='W'),'running now'],Waiting:[TD.filter(c=>!c.closed&&c.st==='W'),'entry not reached'],'Profit Exits':[TC.filter(c=>c.pl>=0.15),'closed with profit'],'Cost Exits':[TC.filter(c=>c.pl>-0.15&&c.pl<0.15),'closed at about the entry (SL had moved to cost)'],'SL Hit':[TC.filter(c=>c.pl<=-0.15),'closed with a loss'],Skipped:[TD.filter(c=>c.st==='X'),'next-day calls not traded (gap / morning check / expired)']};
+  const gq=GATE[today()]||{}, gn=Object.values(gq).reduce((a,x)=>a+x.size,0), lr=pp?pn/pp*100:(pn?999:0);
+  $('sum').innerHTML=Object.entries(SUMG).map(([k,[L,t]])=>`<div class="st" data-sg="${k}" title="${t} - tap for the list"><span>${k}</span><b>${L.length}</b></div>`).join('')+
+    `<div class="st" data-sg="LP" title="today's losses booked as a % of profit booked (target 10% or less) - tap for the list"><span>Loss % Of Profit</span><b class="${lr<=10?'up':'dn'}">${pp||pn?(lr>=999?'all loss':Math.round(lr)+'%'):'–'}</b></div>`+
+    `<div class="st" data-sg="GT" title="calls the entry gate kept out today (before 09:45, against the market, against the stock's own open, risk too wide, after 3 SL hits) - tap for the list"><span>Kept Out</span><b>${gn}</b></div>`;
   /* one row per stock: the best-placed call leads the row, every other call type of the same stock is shown in its Type cell */
   { const G=new Map(); rows.forEach(c=>{ const g=G.get(c.sym); if(g) g.push(c); else G.set(c.sym,[c]); }); rows=[...G.values()].map(g=>Object.assign({},g[0],{grp:g})); }
   SLN={}; SLS={}; rows.forEach((c,i)=>{ c.grp.forEach(x=>{ SLN[x.key]=i+1; }); SLS[c.sym]=[i+1]; });
@@ -382,7 +405,7 @@ function paint(){ const ALL=Object.values(book()), mode=MODE(), vis=c=>!c.closed
   freezeCols(); if(POP&&POP.k){ const z=POP.el.querySelector('.sln'); if(z) z.textContent=SLN[POP.k]?'#'+SLN[POP.k]:'#–'; }
   perf(); }
 /* freeze # · Type · Call · Symbol · LTP (narrow screens: # · Symbol · LTP) and keep the top scroll bar as wide as the table */
-let SLN={}, SLS={}; function freezeCols(){ const T=$('bzT'), X=$('tbx'); if(!T) return; const hr=T.tHead.rows[0]; if(!hr.cells[0].getBoundingClientRect().width) return; const F=innerWidth<700?[0,3,4]:[0,1,2,3,4], L={}; let x=0;
+let SLN={}, SLS={}, SUMG={}; function freezeCols(){ const T=$('bzT'), X=$('tbx'); if(!T) return; const hr=T.tHead.rows[0]; if(!hr.cells[0].getBoundingClientRect().width) return; const F=innerWidth<700?[0,3,4]:[0,1,2,3,4], L={}; let x=0;
   for(let j=0;j<=4;j++){ if(F.includes(j)){ L[j]=x; x+=hr.cells[j].getBoundingClientRect().width; } }
   const set=(cl,j)=>{ if(!cl) return; const on=j in L; cl.classList.toggle('fz',on); cl.classList.toggle('fzE',on&&j===F[F.length-1]); cl.style.left=on?L[j]+'px':''; };
   for(let j=0;j<=4;j++) set(hr.cells[j],j); [...T.tBodies[0].rows].forEach(r=>{ if(r.cells.length<5) return; for(let j=0;j<=4;j++) set(r.cells[j],j); });
@@ -400,11 +423,26 @@ $('pft').innerHTML=Object.keys(PFN).map(k=>`<button data-p="${k}" class="${k===P
 $('pft').onclick=e=>{ const b=e.target.closest('[data-p]'); if(!b) return; PFV=b.dataset.p; $('pft').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); perf(); };
 const wkOf=d=>{ const t=new Date(d+'T00:00:00Z'), w=(t.getUTCDay()+6)%7; t.setUTCDate(t.getUTCDate()-w); return 'wk of '+t.toISOString().slice(0,10); };
 function perf(){ const A=Object.values(book()).filter(c=>c.st!=='X'), key=c=>PFV==='D'?c.day:PFV==='W'?wkOf(c.day):PFV==='M'?c.day.slice(0,7):PFV==='S'?c.sym:TYL[c.ty], G={};
-  A.forEach(c=>{ const k=key(c), g=G[k]=G[k]||{k,n:0,won:0,lost:0,open:0,pl:0,best:null,worst:null,cl:0}; g.n++; if(!c.closed){ g.open++; return; } g.cl++; const v=c.pl||0; g.pl+=v; if(v>0) g.won++; else g.lost++;
+  A.forEach(c=>{ const k=key(c), g=G[k]=G[k]||{k,n:0,won:0,lost:0,sc:0,open:0,pl:0,pp:0,pn:0,best:null,worst:null,cl:0}; g.n++; if(!c.closed){ g.open++; return; } g.cl++; const v=c.pl||0; g.pl+=v; if(v>=0.15){ g.won++; g.pp+=v; } else if(v<=-0.15){ g.lost++; g.pn-=v; } else g.sc++;
     if(g.best==null||v>g.best.v) g.best={v,s:c.sym}; if(g.worst==null||v<g.worst.v) g.worst={v,s:c.sym}; });
-  const L=Object.values(G).sort((a,b)=>PFV==='S'||PFV==='T'?b.pl-a.pl:b.k.localeCompare(a.k)), T=L.reduce((a,g)=>({n:a.n+g.n,won:a.won+g.won,lost:a.lost+g.lost,open:a.open+g.open,pl:a.pl+g.pl,cl:a.cl+g.cl}),{n:0,won:0,lost:0,open:0,pl:0,cl:0});
-  const row=(g,b)=>`<tr${b?' style="font-weight:900;background:#F7F4E6"':''}><td class="l">${esc(g.k)}</td><td>${g.n}</td><td class="up">${g.won}</td><td class="dn">${g.lost}</td><td>${g.open}</td><td>${g.cl?Math.round(g.won/g.cl*100)+'%':'–'}</td><td class="${g.pl>=0?'up':'dn'}">${g.cl?pc(g.pl/g.cl):'–'}</td><td class="${g.pl>=0?'up':'dn'}">${g.cl?pc(g.pl):'–'}</td><td class="l">${g.best?esc(g.best.s)+' '+pc(g.best.v):'–'}</td><td class="l">${g.worst?esc(g.worst.s)+' '+pc(g.worst.v):'–'}</td></tr>`;
-  $('pfo').innerHTML=L.length?`<div class="tb" style="max-height:340px"><table><thead><tr><th class="l">${PFN[PFV]}</th><th>Calls</th><th>Won</th><th>Lost</th><th>Open</th><th>Win %</th><th>Avg P&amp;L / Call</th><th>Total P&amp;L %</th><th>Best</th><th>Worst</th></tr></thead><tbody>${L.map(g=>row(g)).join('')}${row(Object.assign({k:'Total'},T,{best:null,worst:null}),1)}</tbody></table></div><div class="mu" style="font-size:11px;margin-top:4px">P&amp;L % per call from entry to exit (target, trailing SL, SL or 15:15 square-off) · skipped next-day calls are not counted · open calls count once closed.</div>`:'<div class="mu">No calls recorded yet.</div>'; }
+  const L=Object.values(G).sort((a,b)=>PFV==='S'||PFV==='T'?b.pl-a.pl:b.k.localeCompare(a.k)), T=L.reduce((a,g)=>({n:a.n+g.n,won:a.won+g.won,lost:a.lost+g.lost,sc:a.sc+g.sc,open:a.open+g.open,pl:a.pl+g.pl,pp:a.pp+g.pp,pn:a.pn+g.pn,cl:a.cl+g.cl}),{n:0,won:0,lost:0,sc:0,open:0,pl:0,pp:0,pn:0,cl:0});
+  const row=(g,b)=>`<tr${b?' style="font-weight:900;background:#F7F4E6"':''}><td class="l">${esc(g.k)}</td><td>${g.n}</td><td class="up">${g.won}</td><td class="dn">${g.lost}</td><td>${g.sc}</td><td>${g.open}</td><td>${g.cl?Math.round(g.won/g.cl*100)+'%':'–'}</td><td class="${g.pp&&g.pn/g.pp<=0.1?'up':'dn'}" title="losses booked as a % of profit booked - target 10% or less">${g.pp?Math.round(g.pn/g.pp*100)+'%':g.pn?'all loss':'–'}</td><td class="${g.pl>=0?'up':'dn'}">${g.cl?pc(g.pl/g.cl):'–'}</td><td class="${g.pl>=0?'up':'dn'}">${g.cl?pc(g.pl):'–'}</td><td class="l">${g.best?esc(g.best.s)+' '+pc(g.best.v):'–'}</td><td class="l">${g.worst?esc(g.worst.s)+' '+pc(g.worst.v):'–'}</td></tr>`;
+  $('pfo').innerHTML=L.length?`<div class="tb" style="max-height:340px"><table><thead><tr><th class="l">${PFN[PFV]}</th><th>Calls</th><th>Won</th><th>Lost</th><th title="closed within ±0.15% of entry (SL moved to cost)">Scratch</th><th>Open</th><th>Win %</th><th title="losses booked as a % of profit booked - target ≤ 10%">Loss % Of Profit</th><th>Avg P&amp;L / Call</th><th>Total P&amp;L %</th><th>Best</th><th>Worst</th></tr></thead><tbody>${L.map(g=>row(g)).join('')}${row(Object.assign({k:'Total'},T,{best:null,worst:null}),1)}</tbody></table></div><div class="mu" style="font-size:11px;margin-top:4px">P&amp;L % per call from entry to exit (target, trailing SL, SL or 15:15 square-off) · skipped next-day calls are not counted · open calls count once closed.</div>`:'<div class="mu">No calls recorded yet.</div>'; }
+/* table tooltips drawn on top of the page (a cell's own tooltip was hidden behind the frozen columns) */
+{ const T=document.createElement('div'); T.id='jcTip'; document.body.appendChild(T); let cur=null;
+  document.addEventListener('mouseover',e=>{ const x=e.target.closest&&e.target.closest('#bzT [data-tip]'); if(x===cur) return; cur=x; if(!x){ T.style.display='none'; return; } T.textContent=x.dataset.tip; T.style.display='block';
+    const r=x.getBoundingClientRect(), w=T.offsetWidth, h=T.offsetHeight; let top=r.top-h-6; if(top<4) top=r.bottom+6; T.style.top=top+'px'; T.style.left=Math.max(4,Math.min(innerWidth-w-4,r.left+r.width/2-w/2))+'px'; });
+  document.addEventListener('scroll',()=>{ T.style.display='none'; cur=null; },true); }
+/* ---------- tile lists: tap a summary tile for the stocks behind it ---------- */
+function sumPop(k){ let L, ttl, H; const R=c=>{ const sl=STL[c.st]||['Tg'+String(c.st).slice(1)+' Hit']; return `<tr><td class="l"><b>${esc(c.sym)}</b></td><td class="c"><span class="ty ${c.ty}">${TYL[c.ty]}</span></td><td class="c">${c.side}</td><td class="l">${dlab(c.day)} ${esc(c.at||'')}</td><td>${rs(c.en)}</td><td class="dn">${rs(c.sl0)}</td><td>${c.exit!=null?rs(c.exit):rs(LTP[c.sym])}</td><td class="${(c.pl||0)>=0?'up':'dn'}">${c.pl!=null?pc(c.pl):'–'}</td><td class="l">${sl[0]}${c.hit&&c.hit.X?' · '+c.hit.X:''}</td><td><b class="sln">${SLN[c.key]?'#'+SLN[c.key]:''}</b></td></tr>`; };
+  if(k==='GT'){ const g=GATE[today()]||{}; ttl='Kept out by the entry gate today'; H=`<table><thead><tr><th class="l">Reason</th><th>Calls</th><th class="l">Stocks</th></tr></thead><tbody>${Object.entries(g).sort((a,b)=>b[1].size-a[1].size).map(([w,S])=>`<tr><td class="l"><b>${esc(w)}</b></td><td>${S.size}</td><td class="l" style="white-space:normal">${[...S].map(esc).join(' · ')}</td></tr>`).join('')||'<tr><td colspan="3" class="c mu">nothing kept out yet today</td></tr>'}</tbody></table>`; }
+  else { if(k==='LP'){ L=SUMG['Profit Exits'][0].concat(SUMG['SL Hit'][0]); ttl='Profit exits and losses today'; } else { L=SUMG[k][0]; ttl=k+' - '+SUMG[k][1]; }
+    L=L.slice().sort((a,b)=>(b.pl||0)-(a.pl||0)); const P=L.filter(c=>c.pl>0).reduce((a,c)=>a+c.pl,0), N=L.filter(c=>c.pl<0).reduce((a,c)=>a+c.pl,0);
+    H=`<table><thead><tr><th class="l">Stock</th><th>Type</th><th>Call</th><th class="l">Frozen</th><th>Entry</th><th>SL</th><th>Exit / LTP</th><th>P&amp;L %</th><th class="l">Status</th><th>#</th></tr></thead><tbody>${L.map(R).join('')||'<tr><td colspan="10" class="c mu">none</td></tr>'}</tbody>${P||N?`<tfoot><tr style="font-weight:900;background:#F7F4E6"><td class="l" colspan="7">Total profit ${pc(P)} · total loss ${pc(N)}${P?' · loss = '+Math.round(-N/P*100)+'% of profit (target ≤ 10%)':''}</td><td class="${P+N>=0?'up':'dn'}">${pc(P+N)}</td><td colspan="2"></td></tr></tfoot>`:''}</table>`; }
+  let el=$('sgPop'); if(el) el.remove(); el=document.createElement('div'); el.id='sgPop'; el.className='pop'; el.style.height='auto'; el.style.maxHeight='80vh';
+  el.innerHTML=`<div class="ph">📋 ${esc(ttl)}<button title="Close (Esc)">✕</button></div><div class="pc">${H}</div>`; document.body.appendChild(el); el.querySelector('button').onclick=()=>el.remove(); }
+document.addEventListener('click',e=>{ const t=e.target.closest('[data-sg]'); if(t) sumPop(t.dataset.sg); });
+addEventListener('keydown',e=>{ if(e.key==='Escape'&&$('sgPop')) $('sgPop').remove(); });
 /* ---------- chart pop-up ---------- */
 let POP=null; function chartPop(k){ const c=book()[k]; if(!c) return; const s=c.sym; if(POP){ POP.ch&&POP.ch.destroy(); POP.el.remove(); }
   const st=FEED.ss&&FEED.ss.stocks&&FEED.ss.stocks[s], J=SIG[s]&&SIG[s].J, nw=newsOf(s);
