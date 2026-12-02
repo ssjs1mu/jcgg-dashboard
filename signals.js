@@ -138,13 +138,15 @@
   const chartHref=s=>IS_WL?'#':/buzzer\.html/.test(location.pathname)?'#':'buzzer.html';
   const KC={'Sector leader':['LEADER','🟢 SECTOR LEADER'],'Sector laggard':['LAGGARD','🔴 SECTOR LAGGARD'],'Index heavyweight':['HEAVY','🏋 INDEX HEAVYWEIGHT'],'Quality bounce':['BOUNCE','💜 QUALITY BOUNCE']};
   function card(x){ setTimeout(lpPoll,300); const el=document.createElement('div'), ks=(x.src||[]).map(k=>KC[k]).filter(Boolean), cls=ks.length>1?'MIX':ks.length?ks[0][0]:'MIX'; el.className='jcs k '+cls+' '+(x.side==='BUY'?'b':'s'); el.dataset.k=x.k; el.dataset.s=x.s;
-    el.innerHTML=`<button class="x" title="Dismiss">✕</button><div class="h"><span class="tagk">${ks.length?ks.map(k=>k[1]).join(" + "):"⚡ DAY-TRADE CALL"}</span><i>${tm(x.t)} IST</i></div>
+    el.innerHTML=`<button class="x" title="Dismiss">✕</button><div class="h"><span class="tagk">${ks.length?ks.map(k=>k[1]).join(" + "):"⚡ DAY-TRADE CALL"}</span><span class="bzn"></span><i>${tm(x.t)} IST</i></div>
      <div class="n"><b>${esc(x.s)}</b><em>${x.side}</em><span>${x.ch>=0?'+':''}${x.ch}% today · vol ${x.pace}x</span></div><div class="w">${x.src.map(esc).join(' · ')}</div>
      <table><tr><th>ENTRY</th><th>EXIT / SL</th><th>T1</th><th>T2</th></tr><tr><td class="en">${fx(x.en)}</td><td class="sl">${fx(x.sl)}</td><td class="tg">${fx(x.t1)}</td><td class="tg">${fx(x.t2)}</td></tr></table>
      <div class="lpbox">LIVE <span class="lpx">${lpHtml(x)}</span></div>
      <div class="m">Risk ${x.risk}% · reward ${x.room}% · R:R ${x.rr} : 1 · 🔒 levels frozen · T1 hit → SL trails to entry, T2 → SL to T1 + T3…T5 added · exit by 15:15 · rule-based, not advice</div><div class="m lvx"></div>
      <div class="a"><a class="c" href="${chartHref(x.s)}" data-ch="${esc(x.s)}">📈 Live chart</a><button type="button" class="ok">Got it</button></div>`;
     const kill=()=>{ el.style.transition='opacity .4s,transform .4s'; el.style.opacity=0; el.style.transform='translateX(30px)'; setTimeout(()=>el.remove(),420); };
+    const slN=()=>{ const z=el.querySelector('.bzn'); if(!z||typeof window.bzSlNo!=='function') return; const L=window.bzSlNo(x.s); z.innerHTML=L.length?'<span class="sln" title="Sl No of this call in the Buzzer table - tap to find the row" style="margin:0 6px">#'+L.join(' #')+'</span>':''; };   /* Buzzer: the call\'s Sl No in its table */
+    slN(); setTimeout(slN,3000); setTimeout(slN,12000);
     el.querySelector('.x').onclick=kill; el.querySelector('.ok').onclick=kill;
     el.querySelector('[data-ch]').onclick=e=>{ if(IS_WL&&typeof window.chOpen==='function'){ e.preventDefault(); chOpen(x.s+'.NS',x.s); kill(); } else if(typeof window.bzChart==='function'){ e.preventDefault(); window.bzChart(x.s); kill(); } };
     const upd=()=>{ const c=window.CB&&window.CB.find(x.s).find(c=>c.src==='IM'&&c.side===x.side), v=el.querySelector('.lvx'); if(c&&v&&typeof window.ltpOf==='function'){ v.innerHTML=window.CB.stHtml(window.CB.track(c,window.ltpOf(x.s)),window.ltpOf(x.s)); } };

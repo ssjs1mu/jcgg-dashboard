@@ -16,6 +16,13 @@
 .flt button{border:1px solid #CFC9A3;background:#fff;border-radius:7px;padding:3px 10px;font:800 11px Inter;cursor:pointer}.flt button.on{background:#3f3c00;color:#fff;border-color:#3f3c00}
 .hz{display:inline-flex;gap:4px;font:800 10.5px Inter}.hz i{font-style:normal;padding:2px 8px;border-radius:6px}
 .tb{overflow:auto;border:1px solid #CFC9A3;border-radius:8px;background:#fff;max-height:74vh}
+/* call table: columns # to LTP frozen on the left (offsets set by JS), a second horizontal scroll bar on top */
+.tsb{overflow-x:auto;overflow-y:hidden;height:15px;margin-bottom:2px;border-radius:6px;background:#F3EFD8}.tsb div{height:1px}
+#bzT{border-collapse:separate;border-spacing:0}#bzT th,#bzT td{border-width:0 1px 1px 0}#bzT td.fz,#bzT th.fz{position:sticky;z-index:2}#bzT th.fz{z-index:5}
+#bzT tbody td.fz{background-clip:padding-box}#bzT .fzE{box-shadow:3px 0 0 #3f3c00}tr.cl td.fz,tr.dim td.fz{opacity:1}tr.cl td.fz>*,tr.dim td.fz>*{opacity:.55}
+#bzT tr.row:not([class*=' h']) td.fz{background:#fff}tr.fnd td{animation:fnd 1.1s ease-in-out 3}@keyframes fnd{50%{background:#FFE58A}}
+.sln{display:inline-block;background:#E8C96A;color:#2E2C14;border-radius:6px;padding:0 7px;font:900 12px Inter;cursor:pointer}
+.bkS{font:700 10.5px Inter;color:#6d6a4f;margin-left:6px;white-space:nowrap}.bkS b{color:#0b7a5a}.bkS i{font-style:normal;color:#b02a52}
 table{border-collapse:collapse;width:100%}th{position:sticky;top:0;z-index:3;background:#3f3c00;color:#fff;font:800 10.5px Inter;text-transform:uppercase;letter-spacing:.03em;padding:6px 5px;border:1px solid #57530f;white-space:nowrap;cursor:help}
 td{border:1px solid #E5DFC0;padding:3px 5px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;vertical-align:top}td.l{text-align:left}td.c{text-align:center}
 /* horizon colours: intraday light blue · up to 7 days orange · 8-14 days light gold · 15+ days olive */
@@ -50,11 +57,12 @@ details.pf{margin-top:10px;background:#fff;border:1px solid #CFC9A3;border-radiu
  <div class="leg" id="leg"></div>
  <div class="bar2"><div class="sum" id="sum"></div>
   <span class="hz" title="Row colour = expected holding time"><i style="background:#DCEEFF">Intraday</i><i style="background:#FFE3C2">≤ 7 days</i><i style="background:#FFF6CC">8-14 days</i><i style="background:#55602a;color:#fff">15+ days</i></span>
-  <span class="flt" id="flt"></span><span class="flt"><input id="srch" type="search" placeholder="🔍 Search stock…" title="Type a symbol: shows every call for it (all dates and types)" style="width:150px;padding:3px 8px;border:1px solid #CFC9A3;border-radius:7px;font:700 11.5px Inter;text-transform:uppercase"> <button id="t345" class="on" title="Show / hide targets 3, 4 and 5">Tg3-Tg5</button> <button id="myB" title="Your stocks + the live scan picks that Buzzer watches for swing, reversal and intraday calls">⭐ My Stocks</button> <button id="cxB" title="Stocks that move against the market: rise when Nifty is weak (index supporters, e.g. APOLLO) or fall when Nifty is strong (index killers) - 6-month study, followed live">🔃 Contra Scanner</button></span></div>
+  <span class="flt" id="flt"></span><span class="flt"><input id="srch" type="search" placeholder="🔍 Search stock…" title="Type a symbol: shows every call for it (all dates and types)" style="width:150px;padding:3px 8px;border:1px solid #CFC9A3;border-radius:7px;font:700 11.5px Inter;text-transform:uppercase"> <button id="t345" class="on" title="Show / hide targets 3, 4 and 5">Tg3-Tg5</button> <button id="myB" title="Your stocks + the live scan picks that Buzzer watches for swing, reversal and intraday calls">⭐ My Stocks</button> <button id="cxB" title="Stocks that move against the market: rise when Nifty is weak (index supporters, e.g. APOLLO) or fall when Nifty is strong (index killers) - 6-month study, followed live">🔃 Contra Scanner</button><span class="bkS" id="bkS"></span></span></div>
  <div id="cxP" style="display:none;background:#fff;border:1px solid #CFC9A3;border-radius:8px;padding:6px 8px;margin-bottom:6px;overflow:auto"></div>
  <div id="myP" style="display:none;background:#fff;border:1px solid #CFC9A3;border-radius:8px;padding:6px 8px;margin-bottom:6px"></div>
- <div class="tb"><table><thead><tr>
-  <th>#</th><th data-tip="SWING = daily trend call · REVERSAL = trend turning (O=H / O=L at a base or top, RSI extreme turning) · INTRADAY = 15-minute bars, square off 15:15 · NEXT-DAY = Tomorrow's breakout plan (made after 15:55, re-confirmed 09:00-09:15). ~n d = expected holding days.">Type</th><th data-tip="BUY / SELL · the blinking arrow under it = the instant trend (last tick, else the last 15-minute bar)">Call</th><th data-tip="Tap 📈 for the chart in a pop-up window (move / resize)">Symbol</th><th>LTP</th>
+ <div class="tsb" id="tsb" title="Scroll the call table sideways"><div></div></div>
+ <div class="tb" id="tbx"><table id="bzT"><thead><tr>
+  <th data-tip="Sl No - shown on every pop-up of the call (chart, live alert) so you can find the row fast">#</th><th data-tip="SWING = daily trend call · REVERSAL = trend turning (O=H / O=L at a base or top, RSI extreme turning) · INTRADAY = 15-minute bars, square off 15:15 · NEXT-DAY = Tomorrow's breakout plan (made after 15:55, re-confirmed 09:00-09:15). ~n d = expected holding days.">Type</th><th data-tip="BUY / SELL · the blinking arrow under it = the instant trend (last tick, else the last 15-minute bar)">Call</th><th data-tip="Tap 📈 for the chart in a pop-up window (move / resize)">Symbol</th><th>LTP</th>
   <th data-tip="Per share: risk to the first SL : reward to Tg2">Risk : Reward</th><th>Entry</th><th data-tip="First stop-loss, frozen with the call">SL</th>
   <th data-tip="Trailing stop-loss now: Tg1 hit → entry, Tg2 → Tg1, Tg3 → Tg2 …, and never further than 1.5 ATR from the best price since entry. Exit when the price closes beyond it.">Trail SL</th>
   <th>Tg1</th><th>Tg2</th><th class="t345">Tg3</th><th class="t345">Tg4</th><th class="t345">Tg5</th>
@@ -150,6 +158,22 @@ function near(s,x){ const L=levels(s); if(!L.length||!(x>0)) return ''; const mx
 /* the book lives in this browser only (jc_bz_book): kept out of the Portfolio Drive sync, whose older copies could overwrite today's calls */
 const BK='jc_bz_book'; try{ if(!localStorage.getItem(BK)&&localStorage.getItem('jc_pf_buzz')) localStorage.setItem(BK,localStorage.getItem('jc_pf_buzz')); localStorage.removeItem('jc_pf_buzz'); }catch(e){}
 const book=()=>{ try{ return JSON.parse(localStorage.getItem(BK)||'{}'); }catch(e){ return {}; } }, save=b=>{ try{ localStorage.setItem(BK,JSON.stringify(b)); }catch(e){} };
+/* ---------- ☁ Drive backup of the call book: a copy (last 60 days + every open call) rides in the Portfolio's Drive copy as jc_pf_bzbk.
+   This browser's book stays the master; the Drive copy is only ever MERGED in (a call missing here is added, a call that went further
+   there - closed / more targets hit - replaces this one), so a stale Drive copy can never wipe calls again.
+   Saved at most once an hour while calls change, plus once after 15:35 (day's result) and once after 18:05 (next-day calls). ---------- */
+const BKD='jc_pf_bzbk', bkRank=c=>(c.closed?100:0)+Object.keys(c.hit||{}).length, bkSig=b=>{ const V=Object.values(b); return V.length+'|'+V.filter(c=>c.closed).length+'|'+V.reduce((a,c)=>a+Object.keys(c.hit||{}).length,0); };
+function bkMerge(){ let R=null; try{ R=PF.LS.get(BKD,null); }catch(e){} const E=R&&R.book; if(!E) return 0; const b=book(); let n=0;
+  Object.keys(E).forEach(k=>{ if(!b[k]||bkRank(E[k])>bkRank(b[k])){ b[k]=E[k]; n++; } }); if(n) save(b); return n; }
+function backup(force){ const ls=k=>localStorage.getItem(k), b=book(), sg=bkSig(b), t0=+ls('jc_bz_bkt')||0, m=mins(), d=today(), eod=m>=935&&ls('jc_bz_bke')!==d, nd=m>=1085&&ls('jc_bz_bkn')!==d;
+  if(!force&&!eod&&!nd&&(sg===ls('jc_bz_bks')||Date.now()-t0<3600000)) return;
+  try{ if(eod) localStorage.setItem('jc_bz_bke',d); if(nd) localStorage.setItem('jc_bz_bkn',d); }catch(e){}
+  if(!force&&sg===ls('jc_bz_bks')) return; bkMerge(); const B=book(), cut=addDays(d,-60), keep={};
+  Object.keys(B).forEach(k=>{ const c=B[k]; if(!c.closed||c.day>=cut) keep[k]=c; });
+  if(PF.LS.set(BKD,{t:Date.now(),n:Object.keys(keep).length,book:keep})===false) return; try{ localStorage.setItem('jc_bz_bkt',String(Date.now())); localStorage.setItem('jc_bz_bks',bkSig(B)); }catch(e){} bkStat(); }
+function bkStat(){ const z=document.getElementById('bkS'); if(!z) return; const t=+localStorage.getItem('jc_bz_bkt')||0, D=PF.LS.get('jc_pf_dstat',{})||{}, tm=x=>new Date(x+19800000).toISOString().slice(11,16);
+  if(!localStorage.getItem('jc_admin_key')){ z.innerHTML='<i title="Calls are kept in this browser only. Open Portfolio once on this device and enter the admin passcode to turn on the Drive backup.">☁ no Drive backup</i>'; return; }
+  const ok=t&&D.ok&&D.t>=t&&localStorage.getItem('jc_pf_dirty')!=='1'; z.innerHTML=t?(ok?'<b title="Call book saved with the Portfolio Drive copy">☁ backed up '+tm(t)+'</b>':'<span title="Saving with the Portfolio Drive copy">☁ backup '+tm(t)+' · saving…</span>'):'<span title="First backup after the next call change">☁ backup pending</span>'; }
 const openOf=(s,ty)=>Object.values(book()).find(c=>c.sym===s&&c.ty===ty&&!c.closed);
 function snapT(s,en,R,d){ const J=SIG[s]&&SIG[s].J, L=levels(s).map(x=>x.v).concat(J?J.pivH.concat(J.pivL):[]), T=[];
   [1,2,3,4,5].forEach(m=>{ const x=en+d*m*R, c=L.filter(v=>Math.abs(v-x)<=0.3*R&&d*(v-en)>0).sort((a,b)=>Math.abs(a-x)-Math.abs(b-x))[0]; let t=tick(c!=null?c:x); if(T.length&&d*(t-T[T.length-1])<=0) t=tick(T[T.length-1]+d*R); T.push(t); }); return T; }
@@ -297,7 +321,7 @@ let FLT='ALL'; const TYN={ALL:'All',TODAY:'Today',ND:'Next-Day',CX:'Contra',BF:'
 $('flt').innerHTML=Object.keys(TYN).map(k=>`<button data-f="${k}" class="${k===FLT?'on':''}">${TYN[k]}</button>`).join('');
 $('flt').onclick=e=>{ const b=e.target.closest('[data-f]'); if(!b) return; FLT=b.dataset.f; $('flt').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); paint(); };
 $('srch').oninput=()=>paint();
-$('t345').onclick=()=>{ document.body.classList.toggle('no345'); $('t345').classList.toggle('on'); };
+$('t345').onclick=()=>{ document.body.classList.toggle('no345'); $('t345').classList.toggle('on'); freezeCols(); };
 const STL={W:['Waiting','W','entry not reached yet'],A:['Active','A','entry done - running'],SL:['SL Hit','SL','first stop-loss hit - closed'],TR:['Trail Exit','TR','closed at the trailing SL - profit kept'],EOD:['Squared Off','TR','intraday call closed at 15:15'],T5:['Tg5 Hit','T','all targets done'],X:['Skipped','X','not traded']};
 const TYL={CX:'CONTRA',SW:'SWING',RV:'REVERSAL',ID:'INTRADAY',ND:'NEXT-DAY',BF:'BIG FISH',TF:'TAIL FISH',LA:'LIVE ALERT',HN:'HNT'}, SRV={BF:1,TF:1,LA:1,HN:1};
 function trend(s){ const p=LTP[s], q=PREV[s]; let d=0; if(p!=null&&q!=null&&p!==q) d=p>q?1:-1; else { const M=M15[s]; if(M&&M.length>1){ const a=M[M.length-1]; d=a.c>a.o?1:a.c<a.o?-1:0; } else { const B=DAY[s]; if(B&&B.length>1) d=Math.sign(B[B.length-1].c-B[B.length-2].c); } }
@@ -312,10 +336,11 @@ function paint(){ const ALL=Object.values(book()), mode=MODE(), vis=c=>!c.closed
   const ord=c=>c.closed?2:c.st==='W'?1:0, cur=c=>c.day>=today()?0:1; rows.sort((a,b)=>ICF?((has(b)?1:0)-(has(a)?1:0)||cur(a)-cur(b)||(b.conv||0)-(a.conv||0)):(cur(a)-cur(b)||ord(a)-ord(b)||(b.str||0)-(a.str||0)));
   const n=f=>ALL.filter(c=>c.day===today()||!c.closed).filter(f).length;
   $('sum').innerHTML=[['Calls',n(()=>1),'calls of today plus every call still open'],['Active',n(c=>!c.closed&&c.st!=='W'),'running now'],['Waiting',n(c=>!c.closed&&c.st==='W'),'entry not reached'],['Profit Exits',n(c=>c.closed&&c.pl>0),'closed with profit'],['SL Hit',n(c=>c.st==='SL'),'closed at the first stop-loss'],['Skipped',n(c=>c.st==='X'),'next-day calls not traded (gap / morning check / expired)']].map(([k,v,t])=>`<div title="${t}"><span>${k}</span><b>${v}</b></div>`).join('');
+  SLN={}; SLS={}; rows.forEach((c,i)=>{ SLN[c.key]=i+1; (SLS[c.sym]=SLS[c.sym]||[]).push(i+1); });
   const H=rows.map((c,i)=>{ const s=c.sym, p=LTP[s], d=c.side==='BUY'?1:-1, R=Math.abs(c.en-c.sl0), I=IC[c.key], nx=[0,1,2,3,4].find(j=>!c.hit['T'+(j+1)]), done=c.closed, st=STL[c.st]||['Tg'+c.st.slice(1)+' Hit','T','target reached, SL trailed'];
       const pl=c.st!=='W'&&c.st!=='X'?d*((done&&c.exit!=null?c.exit:p)/c.en-1)*100:null;
       const tg=j=>`<td class="${j>1?'t345 ':''}${c.hit['T'+(j+1)]?'hit':''}" data-tip="Tg${j+1} = entry ${d>0?'+':'-'} ${j+1} x risk, moved to the nearest real level${c.hit['T'+(j+1)]?' · hit at '+c.hit['T'+(j+1)]:''}"><b class="up">${rs(c.t[j])}</b>${c.hit['T'+(j+1)]?' ✓':''}${near(s,c.t[j])}</td>`;
-      return `<tr class="row h${c.hz||'ST'}${done?' cl':''}${ICF&&!has(c)?' dim':''}" data-k="${esc(c.key)}"><td>${i+1}</td><td class="c"><span class="ty ${c.ty}">${TYL[c.ty]}</span><span class="sm">${c.ty==='ND'?'<b>for '+dlab(c.day)+'</b>':c.hz==='ID'?(c.day===today()?'for '+dlab(c.day):'open since '+dlab(c.day)):'from '+dlab(c.day)+' · ~'+(c.days||'?')+' d'}</span></td><td class="c"><span class="cal ${d>0?'B':'S'}">${c.side}</span>${trend(s)}</td>
+      return `<tr class="row h${c.hz||'ST'}${done?' cl':''}${ICF&&!has(c)?' dim':''}" data-k="${esc(c.key)}" data-n="${i+1}"><td><b>${i+1}</b></td><td class="c"><span class="ty ${c.ty}">${TYL[c.ty]}</span><span class="sm">${c.ty==='ND'?'<b>for '+dlab(c.day)+'</b>':c.hz==='ID'?(c.day===today()?'for '+dlab(c.day):'open since '+dlab(c.day)):'from '+dlab(c.day)+' · ~'+(c.days||'?')+' d'}</span></td><td class="c"><span class="cal ${d>0?'B':'S'}">${c.side}</span>${trend(s)}</td>
         <td class="l"><span class="sym">${s}</span><button class="cb" data-ch="${esc(c.key)}" title="Open the chart of ${s} - all indicators and this call's levels; drag the title bar to move, the corner to resize">📈</button><span class="sm">🔒 ${c.day.slice(8)}-${c.day.slice(5,7)} ${c.at}${c.cf?' · ✔ '+c.cf:''}</span>${c.why2?`<span class="sm" title="${esc(c.why2)}">${esc(c.why2.slice(0,40))}</span>`:''}</td>
         <td><b>${rs(done&&c.exit!=null?c.exit:p)}</b>${pl!=null?`<span class="sm ${pl>=0?'up':'dn'}">${pc(pl)}</span>`:''}${near(s,p)}</td>
         <td class="c">${rs(R)} : ${rs(Math.abs(c.t[1]-c.en))}<span class="sm">1 : ${(Math.abs(c.t[1]-c.en)/R).toFixed(1)}</span></td>
@@ -329,7 +354,18 @@ function paint(){ const ALL=Object.values(book()), mode=MODE(), vis=c=>!c.closed
   $('tb').innerHTML=H||`<tr><td colspan="18" class="c mu">${SQ?'No call for <b>'+esc(SQ)+'</b> yet'+(LTP[SQ]?' · LTP '+rs(LTP[SQ]):'')+' - add it to ⭐ My Stocks to have Buzzer watch it.':mode==='N'?'Next-day calls appear here once tomorrow\'s plan is published (after about 15:55).':'No calls yet - they appear the moment a stock meets the rules.'}</td></tr>`;
   document.querySelectorAll('[data-ch]').forEach(bt=>bt.onclick=()=>chartPop(bt.dataset.ch));
   document.querySelectorAll('tr.row').forEach(tr=>{ const c=book()[tr.dataset.k]; if(c&&PREV[c.sym]!=null&&PREV[c.sym]!==LTP[c.sym]) tr.cells[4].classList.add('blink'); });
+  freezeCols(); if(POP&&POP.k){ const z=POP.el.querySelector('.sln'); if(z) z.textContent=SLN[POP.k]?'#'+SLN[POP.k]:'#–'; }
   perf(); }
+/* freeze # · Type · Call · Symbol · LTP (narrow screens: # · Symbol · LTP) and keep the top scroll bar as wide as the table */
+let SLN={}, SLS={}; function freezeCols(){ const T=$('bzT'), X=$('tbx'); if(!T) return; const hr=T.tHead.rows[0], F=X.clientWidth<700?[0,3,4]:[0,1,2,3,4], L={}; let x=0;
+  for(let j=0;j<=4;j++){ if(F.includes(j)){ L[j]=x; x+=hr.cells[j].getBoundingClientRect().width; } }
+  const set=(cl,j)=>{ if(!cl) return; const on=j in L; cl.classList.toggle('fz',on); cl.classList.toggle('fzE',on&&j===F[F.length-1]); cl.style.left=on?L[j]+'px':''; };
+  for(let j=0;j<=4;j++) set(hr.cells[j],j); [...T.tBodies[0].rows].forEach(r=>{ if(r.cells.length<5) return; for(let j=0;j<=4;j++) set(r.cells[j],j); });
+  $('tsb').firstChild.style.width=T.scrollWidth+'px'; $('tsb').style.display=T.scrollWidth>X.clientWidth+2?'':'none'; }
+{ let lk=0; const a=$('tsb'), b=$('tbx'); a.onscroll=()=>{ if(lk===2){ lk=0; return; } lk=1; b.scrollLeft=a.scrollLeft; }; b.addEventListener('scroll',()=>{ if(lk===1){ lk=0; return; } lk=2; a.scrollLeft=b.scrollLeft; }); addEventListener('resize',()=>freezeCols()); }
+/* Sl No on pop-ups: tap it to jump to the row */
+window.bzSlNo=s=>(SLS[s]||[]).slice(); window.bzFind=n=>{ const tr=document.querySelector('#tb tr[data-n="'+n+'"]'); if(!tr) return; const X=$('tbx'); X.scrollTop=tr.offsetTop-X.clientHeight/3; X.scrollLeft=0; tr.scrollIntoView({block:'nearest'}); tr.classList.remove('fnd'); void tr.offsetWidth; tr.classList.add('fnd'); setTimeout(()=>tr.classList.remove('fnd'),3500); };
+document.addEventListener('click',e=>{ const z=e.target.closest('.sln'); if(z){ const n=(z.textContent.match(/\d+/)||[])[0]; if(n) bzFind(n); } });
 const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], dlab=d=>{ const t=new Date(d+'T00:00:00Z'); return DOW[t.getUTCDay()]+' '+d.slice(8)+'-'+d.slice(5,7); };
 const addDays=(d,n)=>{ const t=new Date(d+'T00:00:00Z'); t.setUTCDate(t.getUTCDate()+n); return t.toISOString().slice(0,10); };
 function blast(c){ const J=SIG[c.sym]&&SIG[c.sym].J; return !c.closed&&c.hit&&c.hit.T1&&J&&(J.vrMax>=1.3||J.flow>=4); }
@@ -348,9 +384,9 @@ function perf(){ const A=Object.values(book()).filter(c=>c.st!=='X'), key=c=>PFV
 let POP=null; function chartPop(k){ const c=book()[k]; if(!c) return; const s=c.sym; if(POP){ POP.ch&&POP.ch.destroy(); POP.el.remove(); }
   const st=FEED.ss&&FEED.ss.stocks&&FEED.ss.stocks[s], J=SIG[s]&&SIG[s].J, nw=newsOf(s);
   const pin=[['Strength',c.str!=null?Math.round(c.str):'–'],['RSI 14',J&&J.rsi!=null?J.rsi.toFixed(1):st&&st.rsi||'–'],['EMA 9 / 21 / 50',J?fx(J.e9)+' / '+fx(J.e21)+' / '+fx(J.e50):'–'],['ATR',J&&J.atr?fx(J.atr)+' ('+J.atrPct.toFixed(1)+'%)':'–'],['Volume x 20D',J&&J.vrMax!=null?J.vrMax.toFixed(2)+'x':st&&st.vm||'–'],['Delivery %',st&&st.dp!=null?st.dp+'%':'–'],['F&O',st&&st.bu?st.bu+(st.pcr!=null?' · PCR '+st.pcr:''):'–'],['Call / Put wall',st&&st.cwall?fx(st.cwall)+' / '+fx(st.pwall):'–'],['Sector',st&&st.sec?st.sec+(st.flow?' · money '+st.flow:''):'–'],['News',nw.n[0]?nw.n[0].title.slice(0,70):'–']];
-  const el=document.createElement('div'); el.className='pop'; el.innerHTML=`<div class="ph">📈 ${s} · ${TYL[c.ty]} · ${c.side} 🔒 ${rs(c.en)} <span class="rz">drag here to move · corner to resize · Esc closes</span><button title="Close (Esc)">✕</button></div><div class="pc"><div class="pin">${pin.map(([k,v])=>`<div><span>${k}</span>${esc(v)}</div>`).join('')}</div><div class="cc" style="height:calc(100% - 90px);min-height:300px"></div></div>`;
-  document.body.appendChild(el); POP={el}; el.querySelector('button').onclick=()=>{ POP.ch&&POP.ch.destroy(); el.remove(); POP=null; };
-  const h=el.querySelector('.ph'); h.onmousedown=e=>{ if(e.target.tagName==='BUTTON') return; const r=el.getBoundingClientRect(), dx=e.clientX-r.left, dy=e.clientY-r.top; el.style.transform='none';
+  const el=document.createElement('div'); el.className='pop'; el.innerHTML=`<div class="ph"><span class="sln" title="Sl No of this call in the table - tap to find the row">${SLN[k]?'#'+SLN[k]:'#–'}</span> 📈 ${s} · ${TYL[c.ty]} · ${c.side} 🔒 ${rs(c.en)} <span class="rz">drag here to move · corner to resize · Esc closes</span><button title="Close (Esc)">✕</button></div><div class="pc"><div class="pin">${pin.map(([k,v])=>`<div><span>${k}</span>${esc(v)}</div>`).join('')}</div><div class="cc" style="height:calc(100% - 90px);min-height:300px"></div></div>`;
+  document.body.appendChild(el); POP={el,k}; el.querySelector('button').onclick=()=>{ POP.ch&&POP.ch.destroy(); el.remove(); POP=null; };
+  const h=el.querySelector('.ph'); h.onmousedown=e=>{ if(e.target.tagName==='BUTTON'||e.target.closest('.sln')) return; const r=el.getBoundingClientRect(), dx=e.clientX-r.left, dy=e.clientY-r.top; el.style.transform='none';
     const mv=ev=>{ el.style.left=Math.max(0,ev.clientX-dx)+'px'; el.style.top=Math.max(0,ev.clientY-dy)+'px'; }, up=()=>{ removeEventListener('mousemove',mv); removeEventListener('mouseup',up); }; addEventListener('mousemove',mv); addEventListener('mouseup',up); };
   JCChart.mount(el.querySelector('.cc'),{sym:s+' · '+TYL[c.ty],tf:c.hz==='ID'?'15':'D',call:{side:c.side,en:c.en,sl:c.tsl,sl0:c.sl0,t:c.t},load:async tf=>tf==='D'?(DAY[s]||await yahoo(s,'1y','1d')).slice(-180):tf==='60'?agg(await yahoo(s,'1mo','15m'),4):(M15[s]&&M15[s].length?M15[s]:await yahoo(s,'5d','15m'))}).then(x=>{ if(POP&&POP.el===el) POP.ch=x; }); }
 addEventListener('keydown',e=>{ if(e.key==='Escape'&&POP){ POP.ch&&POP.ch.destroy(); POP.el.remove(); POP=null; } });
@@ -366,10 +402,13 @@ function run(){ U.forEach(s=>{ const B=DAY[s]; if(!B) return; try{ SIG[s]=PF.wlS
   try{ contraScan(); contraPaint(); }catch(e){}
   if(MODE()==='C') reconfirm(); else Object.values(book()).filter(c=>c.ty==='ND'&&c.day===today()&&c.st==='W'&&!c.closed&&mins()>=555).forEach(replay);
   Object.values(book()).filter(c=>!c.closed).forEach(c=>{ const p=LTP[c.sym]; if(p) track(c,p); });
-  modeBar(); paint(); }
+  modeBar(); paint(); try{ backup(); }catch(e){} }
 /* one-time fix: next-day calls marked "expired" before replay existed are re-opened so today's bars can decide them */
 try{ if(!localStorage.getItem('jc_bz_mig2')){ const b=book(); Object.values(b).forEach(c=>{ if(c.ty==='ND'&&c.hit&&c.hit.A>'15:30'){ c.closed=0; c.st='W'; c.hit={}; c.tsl=c.sl0; c.best=c.en; delete c.exit; delete c.pl; } }); save(b); localStorage.setItem('jc_bz_mig2','1'); } }catch(e){}
 try{ if(!localStorage.getItem('jc_bz_mig1')){ const b=book(); Object.values(b).forEach(c=>{ if(c.ty==='ND'&&c.st==='X'&&/expired/.test(c.why2||'')){ c.closed=0; c.st='W'; delete c.why2; delete c.hit.X; } }); save(b); localStorage.setItem('jc_bz_mig1','1'); } }catch(e){}
+try{ bkMerge(); }catch(e){}
+addEventListener('pf-drive',()=>{ try{ if(bkMerge()) paint(); bkStat(); }catch(e){} });
+if(localStorage.getItem('jc_admin_key')) setTimeout(()=>PF.stateSync().then(()=>{ if(bkMerge()) paint(); bkStat(); }).catch(()=>bkStat()),4000); bkStat();
 (async()=>{ modeBar(); await Promise.all([feeds(),loadPlan(),loadContra()]); scanPicks(); myPaint(); await loadHN(); loadSig(); await loadDay(U); await live(); run(); macro(); load15().then(run);
   addEventListener('storage',e=>{ if(e.key&&e.key.indexOf('jc_sig_')===0){ loadSig(); run(); } }); setInterval(()=>{ loadSig(); },30000);
   setInterval(async()=>{ if(document.hidden||!(mktOpen()||mins()<1000)) return; await loadHN(); try{ FEED.heat=await J(GH+'heat/heat.json?x='+Math.floor(Date.now()/120000),20000); }catch(e){} scanPicks(); myPaint(); await loadDay(U); run(); },120000);
@@ -377,6 +416,6 @@ try{ if(!localStorage.getItem('jc_bz_mig1')){ const b=book(); Object.values(b).f
   setInterval(async()=>{ if(document.hidden) return; if(mktOpen()){ await load15(); } macro(); },120000);
   setInterval(async()=>{ if(document.hidden) return; const n=U.length; await loadPlan(); if(U.length>n) await loadDay(U); await feeds(); run(); },600000); })();
 </script>
-<script src="signals.js?v=13"></script>
+<script src="signals.js?v=14"></script>
 <script src="appbar.js?v=26"></script>
 </body></html>
