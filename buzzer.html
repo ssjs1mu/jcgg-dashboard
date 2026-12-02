@@ -11,7 +11,13 @@
 .tk .tw{flex:1;overflow:hidden;position:relative}.tk .tt{display:inline-flex;gap:26px;white-space:nowrap;padding:8px 0;animation:mq 70s linear infinite;color:#fff;font:700 12px Inter}.tk:hover .tt{animation-play-state:paused}@keyframes mq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 .tt b.g{color:#5dfdb7}.tt b.r{color:#ff8aa8}.tt b.y{color:#ffd35c}
 /* legend / filters */
-.leg{display:flex;flex-direction:column;gap:4px;margin:0 0 6px}.leg .lr1,.leg .lr2{display:flex;flex-wrap:wrap;gap:4px}.leg .lr1 .lg{border-color:#c9a24a;background:#FFF8DC;font-weight:900}.leg .lr2 .lg{opacity:.9}.leg .lg{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid #E5DFC0;border-radius:999px;padding:1px 8px 1px 1px;font:700 10.5px Inter;cursor:pointer;user-select:none}.leg .lg:hover{background:#FFF4CC}.leg .lg.on{background:#3f3c00;color:#fff;border-color:#3f3c00}
+.leg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 6px}.leg>b{font:900 11px Inter;color:#3f3c00;margin-right:2px}
+.dd{position:relative}.dd>button{border:1px solid #c9a24a;background:#FFF8DC;border-radius:8px;padding:4px 10px;font:800 11.5px Inter;cursor:pointer;color:#3f3c00}.dd>button.on{background:#3f3c00;color:#fff;border-color:#3f3c00}.dd>button i{font-style:normal;background:#C0345F;color:#fff;border-radius:999px;padding:0 6px;margin-left:4px;font-size:10px}
+.dd .pn{display:none;position:absolute;left:0;top:calc(100% + 4px);z-index:60;background:#fff;border:1px solid #CFC9A3;border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.25);padding:6px;min-width:290px;max-height:60vh;overflow:auto}.dd.open .pn{display:block}
+.dd .pn label{display:flex;align-items:center;gap:7px;padding:3px 6px;border-radius:6px;font:700 11.5px Inter;cursor:pointer;white-space:nowrap}.dd .pn label:hover{background:#FFF4CC}.dd .pn label small{font:600 10px Inter;color:#7a775c;white-space:normal}.dd .pn .ic{animation:none;flex:0 0 auto}
+.legx{font:800 11px Inter;color:#3f3c00;display:flex;gap:4px;align-items:center}.legx button{border:1px solid #CFC9A3;background:#fff;border-radius:7px;padding:3px 9px;font:800 11px Inter;cursor:pointer}.legx button.on{background:#3f3c00;color:#fff}
+.tk.sk{background:#14324f}.tk.sk .tl{background:#0a7bd8}
+.leg_old{display:flex;flex-direction:column;gap:4px;margin:0 0 6px}.leg .lr1,.leg .lr2{display:flex;flex-wrap:wrap;gap:4px}.leg .lr1 .lg{border-color:#c9a24a;background:#FFF8DC;font-weight:900}.leg .lr2 .lg{opacity:.9}.leg .lg{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid #E5DFC0;border-radius:999px;padding:1px 8px 1px 1px;font:700 10.5px Inter;cursor:pointer;user-select:none}.leg .lg:hover{background:#FFF4CC}.leg .lg.on{background:#3f3c00;color:#fff;border-color:#3f3c00}
 .bar2{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}.bar2 .sum{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 100%}.bar2 .sum div{white-space:nowrap}.bar2 .sum div{background:#fff;border:1px solid #E5DFC0;border-radius:8px;padding:3px 9px;cursor:help}.bar2 .sum span{font:800 10px Inter;color:#7a775c;text-transform:uppercase;margin-right:5px}.bar2 .sum b{font:900 15px ui-monospace,Consolas,monospace}
 .flt button{border:1px solid #CFC9A3;background:#fff;border-radius:7px;padding:3px 10px;font:800 11px Inter;cursor:pointer}.flt button.on{background:#3f3c00;color:#fff;border-color:#3f3c00}
 .hz{display:inline-flex;gap:4px;font:800 10.5px Inter}.hz i{font-style:normal;padding:2px 8px;border-radius:6px}
@@ -53,11 +59,12 @@ details.pf{margin-top:10px;background:#fff;border:1px solid #CFC9A3;border-radiu
 <div class="top"><div id="tk"></div><h1>Joshi's Corner</h1></div>
 <div class="wrap">
  <div class="mode" id="mode"></div>
- <div class="tk"><div class="tl">📣 MARKET ALERTS</div><div class="tw"><div class="tt" id="bzTk">reading Nifty, Bank Nifty, VIX, crude, USD/INR, dollar index, US 10-year, FII / DII …</div></div></div>
  <div class="leg" id="leg"></div>
+ <div class="tk"><div class="tl">📣 MARKET ALERTS</div><div class="tw"><div class="tt" id="bzTk">reading Nifty, Bank Nifty, VIX, crude, USD/INR, dollar index, US 10-year, FII / DII …</div></div></div>
+ <div class="tk sk"><div class="tl">📈 STOCK ALERTS</div><div class="tw"><div class="tt" id="bzSk">Big Fish, Tail Fish, contra moves, stock news and target hits appear here …</div></div></div>
  <div class="bar2"><div class="sum" id="sum"></div>
   <span class="hz" title="Row colour = expected holding time"><i style="background:#DCEEFF">Intraday</i><i style="background:#FFE3C2">≤ 7 days</i><i style="background:#FFF6CC">8-14 days</i><i style="background:#55602a;color:#fff">15+ days</i></span>
-  <span class="flt" id="flt"></span><span class="flt"><input id="srch" type="search" placeholder="🔍 Search stock…" title="Type a symbol: shows every call for it (all dates and types)" style="width:150px;padding:3px 8px;border:1px solid #CFC9A3;border-radius:7px;font:700 11.5px Inter;text-transform:uppercase"> <button id="t345" class="on" title="Show / hide targets 3, 4 and 5">Tg3-Tg5</button> <button id="myB" title="Your stocks + the live scan picks that Buzzer watches for swing, reversal and intraday calls">⭐ My Stocks</button> <button id="cxB" title="Stocks that move against the market: rise when Nifty is weak (index supporters, e.g. APOLLO) or fall when Nifty is strong (index killers) - 6-month study, followed live">🔃 Contra Scanner</button><span class="bkS" id="bkS"></span></span></div>
+  <span class="flt" id="flt"></span><span class="flt"><input id="srch" type="search" placeholder="🔍 Search call by stock…" title="Type a symbol: shows every Buzzer call for it - all dates, all types, open and closed" style="width:150px;padding:3px 8px;border:1px solid #CFC9A3;border-radius:7px;font:700 11.5px Inter;text-transform:uppercase"> <button id="t345" class="on" title="Show / hide targets 3, 4 and 5">Tg3-Tg5</button> <button id="myB" title="Your stocks + the live scan picks that Buzzer watches for swing, reversal and intraday calls">⭐ My Stocks</button> <button id="cxB" title="Stocks that move against the market: rise when Nifty is weak (index supporters, e.g. APOLLO) or fall when Nifty is strong (index killers) - 6-month study, followed live">🔃 Contra Scanner</button><span class="bkS" id="bkS"></span></span></div>
  <div id="cxP" style="display:none;background:#fff;border:1px solid #CFC9A3;border-radius:8px;padding:6px 8px;margin-bottom:6px;overflow:auto"></div>
  <div id="myP" style="display:none;background:#fff;border:1px solid #CFC9A3;border-radius:8px;padding:6px 8px;margin-bottom:6px"></div>
  <div class="tsb" id="tsb" title="Scroll the call table sideways"><div></div></div>
@@ -126,9 +133,18 @@ function iconsOf(bd){ return (bd||[]).map(b=>{ let k=b.k; if(k==='OH') k=/top/.t
 const PB={'HH-HL':'HH','LH-LL':'LL','O=H top':'OHT','O=H base':'OHB','O=L':'OL','Vol breakout':'BO','Vol breakdown':'BO','Low-vol':'WK','Vol ':'VOL','9>21>50':'EMA','9<21<50':'EMA','room':'RSIR','hot':'RSIH','cold':'RSIH','Inside':'IN','60D high':'HI','60D low':'LO','Fast money':'FL'};
 const fromPlanBadges=L=>(L||[]).map(t=>{ const k=Object.keys(PB).find(p=>t.indexOf(p)>=0); return k?{k:PB[k],t}:null; }).filter(Boolean);
 const ic=(k,extra)=>{ const I=ICON[k]; return I?`<span class="ic" style="background:${I[1]}" data-tip="${esc(I[2]+' - '+I[3]+(extra?' · '+extra:''))}">${I[0]}</span>`:''; };
-let ICF=null; const IMP=['SW','RV','ID','ND','CX','BF','TF','LA','HN','RIS','FAL','BL','BO','OL','OHB','OHT','FL','EX'], lgI=k=>`<span class="lg" data-ic="${k}" title="Tap: calls with this icon first, best conviction first (tap again to clear)">${ic(k)}${esc(ICON[k][2])}</span>`;
-$('leg').innerHTML='<div class="lr1">'+IMP.map(lgI).join('')+'</div><div class="lr2">'+Object.keys(ICON).filter(k=>!IMP.includes(k)).map(lgI).join('')+'</div>';
-$('leg').onclick=e=>{ const b=e.target.closest('[data-ic]'); if(!b) return; ICF=ICF===b.dataset.ic?null:b.dataset.ic; $('leg').querySelectorAll('.lg').forEach(x=>x.classList.toggle('on',x.dataset.ic===ICF)); paint(); };
+/* indicator filters: dropdown menus by importance, multi-select; a call shows when it carries ANY (or ALL) of the ticked icons */
+const IGR=[['🔔 Call Types',['SW','RV','ID','ND','CX','BF','TF','LA','HN']],['⭐ Key Triggers',['BL','BO','OL','OHB','OHT','EX','FL','RIS','FAL']],['📈 Trend & Momentum',['HH','LL','EMA','RSIR','RSIH','HI','LO','IN']],['🔊 Volume & Money',['VOL','WK','DEL','SEC','LB','SB','SC','ACC']],['📰 Events & News',['RES','NWS','TVC','FZ']]];
+let ICF=null; const ICS=new Set(); let ICM='ANY';
+$('leg').innerHTML='<b>Filter by indicator:</b>'+IGR.map((g,gi)=>`<div class="dd" data-g="${gi}"><button type="button">${g[0]} ▾</button><div class="pn">${g[1].filter(k=>ICON[k]).map(k=>`<label title="${esc(ICON[k][2]+' - '+ICON[k][3])}"><input type="checkbox" value="${k}"> ${ic(k)} <span>${esc(ICON[k][2])}<br><small>${esc(ICON[k][3].slice(0,90))}</small></span></label>`).join('')}</div></div>`).join('')+
+  '<span class="legx">Match <button type="button" data-m="ANY" class="on" title="calls with any ticked icon">Any</button><button type="button" data-m="ALL" title="only calls with every ticked icon">All</button> <button type="button" data-clr title="clear every indicator filter">✕ Clear</button></span>';
+function legSync(){ $('leg').querySelectorAll('.dd').forEach(d=>{ const n=[...d.querySelectorAll('input:checked')].length, b=d.querySelector('button'); b.classList.toggle('on',n>0); b.innerHTML=IGR[d.dataset.g][0]+(n?' <i>'+n+'</i>':'')+' ▾'; }); ICF=ICS.size?'SET':null; paint(); }
+$('leg').addEventListener('click',e=>{ const dd=e.target.closest('.dd'), bt=e.target.closest('.dd>button');
+  if(bt){ const open=!dd.classList.contains('open'); $('leg').querySelectorAll('.dd').forEach(x=>x.classList.remove('open')); dd.classList.toggle('open',open); return; }
+  const m=e.target.closest('[data-m]'); if(m){ ICM=m.dataset.m; $('leg').querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on',x===m)); legSync(); return; }
+  if(e.target.closest('[data-clr]')){ ICS.clear(); $('leg').querySelectorAll('input').forEach(x=>x.checked=false); legSync(); } });
+$('leg').addEventListener('change',e=>{ const x=e.target; if(x.type!=='checkbox') return; if(x.checked) ICS.add(x.value); else ICS.delete(x.value); legSync(); });
+document.addEventListener('click',e=>{ if(!e.target.closest('#leg .dd')) document.querySelectorAll('#leg .dd.open').forEach(x=>x.classList.remove('open')); });
 /* ---------- stocks ---------- */
 /* Buzzer's own universe (no Watchlist needed): MY = your stocks (kept here, jc_pf_bzmy - goes to Drive with the Portfolio data;
    first time it starts from the Watchlist list if there is one) + SCAN = the strongest movers of the Nifty 500 right now from the
@@ -301,11 +317,16 @@ async function macro(){ const A=[]; await Promise.all(MK.map(async([y,n])=>{ try
   const ty=chg('^TNX'); if(ty!=null) G(`US 10Y yield ${pc(ty)}`,ty>1?'r':ty<-1?'g':'y'); const gd=chg('GC=F'); if(gd!=null) G(`🥇 Gold ${pc(gd)}${gd>1?' - risk-off':''}`,gd>1?'y':'y');
   const F=FEED.fii&&FEED.fii.daily, f=F&&(Array.isArray(F)?F[F.length-1]:Object.entries(F).sort().pop()); if(f){ const x=f[1]||f; G(`🏦 FII ${x.fii_net>=0?'bought':'sold'} ₹${fx(Math.abs(x.fii_net))} cr · DII ${x.dii_net>=0?'bought':'sold'} ₹${fx(Math.abs(x.dii_net))} cr (${f[0]||''})`,x.fii_net>=0?'g':'r'); }
   const M=FEED.ss&&FEED.ss.market; if(M) G(`Breadth ${M.adv} up / ${M.dec} down · Nifty PCR ${M.nifty_pcr}`,M.adv>M.dec?'g':'r');
+  const NW=((FEED.news&&FEED.news.news)||[]).filter(x=>Date.now()/1000-(x.t||0)<6*3600&&/nifty|sensex|market|rbi|repo|fed\b|crude|oil|rupee|fii|fpi|dii|inflation|gdp|tariff|bond yield|global|selloff|rally/i.test(x.title||'')).slice(0,5);
+  NW.forEach(x=>G(`🗞 ${esc(String(x.title).slice(0,110))}`,'y'));
+  const MA=A.splice(0,A.length);
   const nc_=niftyChg(); contraRows().filter(r=>r.on).slice(0,6).forEach(r=>G(`${r.side>0?'🛟':'🗡'} ${r.s} ${pc(r.ch)} while Nifty ${pc(nc_)} - ${r.side>0?'supporting the index':'dragging the index'}`,r.side>0?'g':'r'));
   const HF=FEED.heat; if(HF){ Object.entries(HF.bf||{}).sort((a,b)=>String(b[1][0]).localeCompare(String(a[1][0]))).slice(0,8).forEach(([s,v])=>G(`🐟 ${s} Big Fish ${v[0]} ₹${fx(v[1])}`,'g')); Object.entries(HF.bs||{}).sort((a,b)=>String(b[1][0]).localeCompare(String(a[1][0]))).slice(0,6).forEach(([s,v])=>G(`🐠 ${s} Tail Fish ${v[0]} ₹${fx(v[1])}`,'r')); }
   WL.forEach(s=>{ const nw=newsOf(s); if(nw.n[0]) G(`📰 ${s}: ${esc(nw.n[0].title.slice(0,90))}`,'y'); if(nw.c[0]) G(`📺 ${s} ${nw.c[0].act||''} call on ${esc(nw.c[0].src||'')}`,'y'); });
   Object.values(book()).filter(c=>c.hit&&c.hit.T1&&!c.closed&&c.day===today()).forEach(c=>G(`🎯 ${c.sym} ${c.side} Tg1 done - trail SL ${fx(c.tsl)}`,'g'));
-  if(A.length) $('bzTk').innerHTML=A.join('')+A.join(''); }
+  tkSet('bzTk',MA,45); tkSet('bzSk',A,60); }
+/* tickers move at a steady reading speed (pixels per second) whatever their length */
+function tkSet(id,L,pps){ const el=$(id); if(!el||!L.length) return; el.innerHTML=L.join('')+L.join(''); requestAnimationFrame(()=>{ const w=el.scrollWidth/2; el.style.animationDuration=Math.max(30,Math.round(w/pps))+'s'; }); }
 /* ---------- ⭐ My Stocks: add / remove your own; the scan picks are shown beside them ---------- */
 function myPaint(){ const b=$('myB'); if(b) b.textContent='⭐ My Stocks ('+MY.length+') · Scan ('+SCAN.length+')'; const P=$('myP'); if(!P||P.style.display==='none') return;
   P.innerHTML=`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b>⭐ My Stocks</b><input id="myIn" placeholder="NSE symbol e.g. TATAPOWER" style="width:190px;padding:3px 6px;border:1px solid #CFC9A3;border-radius:6px;text-transform:uppercase"><button class="cb" id="myAdd" style="font-size:12px;padding:2px 10px">+ Add</button>`+
@@ -332,7 +353,8 @@ function paint(){ const ALL=Object.values(book()), mode=MODE(), vis=c=>!c.closed
   const SQ=String(($('srch')||{}).value||'').trim().toUpperCase(); if(SQ){ rows=ALL.filter(c=>c.sym.indexOf(SQ)>=0); }
   else if(FLT==='OPEN') rows=rows.filter(c=>!c.closed); else if(FLT==='TODAY') rows=rows.filter(c=>c.day===today()); else if(FLT!=='ALL') rows=rows.filter(c=>c.ty===FLT);
   const IC={}; rows.forEach(c=>IC[c.key]=allIcons(c));
-  const has=c=>!ICF||(c.ty===ICF||IC[c.key].some(x=>x.k===ICF)||(ICF==='BL'&&blast(c))||ICF==='FZ');
+  const hk=(c,k)=>c.ty===k||IC[c.key].some(x=>x.k===k)||(k==='BL'&&blast(c))||k==='FZ', has=c=>!ICS.size||(ICM==='ALL'?[...ICS].every(k=>hk(c,k)):[...ICS].some(k=>hk(c,k)));
+  if(ICS.size) rows=rows.filter(has);
   const ord=c=>c.closed?2:c.st==='W'?1:0, cur=c=>c.day>=today()?0:1; rows.sort((a,b)=>ICF?((has(b)?1:0)-(has(a)?1:0)||cur(a)-cur(b)||(b.conv||0)-(a.conv||0)):(cur(a)-cur(b)||ord(a)-ord(b)||(b.str||0)-(a.str||0)));
   const n=f=>ALL.filter(c=>c.day===today()||!c.closed).filter(f).length;
   $('sum').innerHTML=[['Calls',n(()=>1),'calls of today plus every call still open'],['Active',n(c=>!c.closed&&c.st!=='W'),'running now'],['Waiting',n(c=>!c.closed&&c.st==='W'),'entry not reached'],['Profit Exits',n(c=>c.closed&&c.pl>0),'closed with profit'],['SL Hit',n(c=>c.st==='SL'),'closed at the first stop-loss'],['Skipped',n(c=>c.st==='X'),'next-day calls not traded (gap / morning check / expired)']].map(([k,v,t])=>`<div title="${t}"><span>${k}</span><b>${v}</b></div>`).join('');
@@ -351,7 +373,7 @@ function paint(){ const ALL=Object.values(book()), mode=MODE(), vis=c=>!c.closed
         <td class="l">${nx!=null&&!done?pbar(prob(c,p,nx),'Tg'+(nx+1))+pbar(prob(c,p,4),'Tg5'):`<span class="mu">${c.pl!=null?'closed '+pc(c.pl):'closed'}</span>`}</td>
         <td class="c"><b>${c.str!=null?Math.round(c.str):'–'}</b><span class="sm">conv ${c.conv!=null?c.conv:'–'}</span></td>
         <td class="l" style="min-width:170px;white-space:normal" ${c.why?`title="${esc(c.why)}"`:''}>${ic(c.ty)}${blast(c)?ic('BL'):''}${ic('FZ','frozen '+c.day+' '+c.at)}${I.map(x=>ic(x.k,x.t)).join('')}</td></tr>`; }).join('');
-  $('tb').innerHTML=H||`<tr><td colspan="18" class="c mu">${SQ?'No call for <b>'+esc(SQ)+'</b> yet'+(LTP[SQ]?' · LTP '+rs(LTP[SQ]):'')+' - add it to ⭐ My Stocks to have Buzzer watch it.':mode==='N'?'Next-day calls appear here once tomorrow\'s plan is published (after about 15:55).':'No calls yet - they appear the moment a stock meets the rules.'}</td></tr>`;
+  $('tb').innerHTML=H||`<tr><td colspan="18" class="c mu">${SQ?'No call for <b>'+esc(SQ)+'</b> in Buzzer - searched every date and every call type'+(LTP[SQ]?' · LTP '+rs(LTP[SQ]):'')+'.':ICS.size?'No call carries the ticked indicator'+(ICS.size>1?'s':'')+(ICM==='ALL'?' (all of them)':'')+' - change or ✕ clear the filter.':mode==='N'?'Next-day calls appear here once tomorrow\'s plan is published (after about 15:55).':'No calls yet - they appear the moment a stock meets the rules.'}</td></tr>`;
   document.querySelectorAll('[data-ch]').forEach(bt=>bt.onclick=()=>chartPop(bt.dataset.ch));
   document.querySelectorAll('tr.row').forEach(tr=>{ const c=book()[tr.dataset.k]; if(c&&PREV[c.sym]!=null&&PREV[c.sym]!==LTP[c.sym]) tr.cells[4].classList.add('blink'); });
   freezeCols(); if(POP&&POP.k){ const z=POP.el.querySelector('.sln'); if(z) z.textContent=SLN[POP.k]?'#'+SLN[POP.k]:'#–'; }
