@@ -61,7 +61,7 @@ def main():
                 if st:
                     out[s] = st
     import re
-    out = {k: v for k, v in out.items() if not re.search(r'(BEES|ETF|IETF|50|100|NIFTY|SENSEX|GOLD|SILVER|LIQUID|NEXT|MIDCAP|SMALLCAP|MOMENTUM|QUAL|VAL|ALPHA)\d*$|^MON|^MO[A-Z]|^SETF|^LIQ', k)}   # leave ETFs / index funds out
+    out = {k: v for k, v in out.items() if not re.search(r'(BEES|ETF|IETF|50|100|NIFTY|SENSEX|GOLD|SILVER|LIQUID|NEXT|MIDCAP|SMALLCAP|MOMENTUM|QUAL|VAL|ALPHA)\d*$|^MON|^MO[A-Z]|^SETF|^LIQ|^MAFANG|^MAHKTECH|^MASPTOP|^HNGSNGBEES|^NASDAQ', k)}   # leave ETFs / index funds out
     risers = sorted((dict(s=k, **v) for k, v in out.items() if v['nd'] >= 12 and v['upd'] >= 35 and v['avgd'] > 0.15),
                     key=lambda x: -(x['upd'] * max(x['avgd'], 0.01)))[:60]
     fallers = sorted((dict(s=k, **v) for k, v in out.items() if v['nu'] >= 12 and v['dnu'] >= 30 and v['avgu'] < -0.1),

@@ -232,7 +232,7 @@ async function loadContra(){ for(const u of ['https://api.github.com/repos/ssjs1
 function niftyChg(){ const q=(window.JCQ||{})['^NSEI']; if(q&&q[0]>0&&q[1]>0) return (q[0]/q[1]-1)*100; const B=FEED['^NSEI']; return B&&B.length>1?(B[B.length-1].c/B[B.length-2].c-1)*100:null; }
 function contraRows(){ const CT=FEED.contra, H=FEED.heat; if(!CT||!H||!H.rows) return []; const t=today(), Q={}; H.rows.forEach(r=>{ if(r[9]===t) Q[r[0]]=r; });
   const nc=niftyChg(), out=[]; const row=(x,side)=>{ const q=LQ[x.s], r=Q[x.s]||(q&&q[1]>0?[x.s,'',q[0],q[1],q[2],q[3],q[4]]:null); if(!r||!r[3]) return; const p=LTP[x.s]||r[2], h=Math.max(r[5]||p,p), l=Math.min(r[6]||p,p), ch=(p/r[3]-1)*100, pos=h>l?(p-l)/(h-l):0.5;
-    const on=nc!=null&&(side>0?nc<=-0.3&&ch>=0.5&&pos>=0.66:nc>=0.3&&ch<=-0.5&&pos<=0.34); out.push({s:x.s,side,x,p,h,l,pc:r[3],ch,pos,on}); };
+    const etf=window.PF&&PF.isETF&&PF.isETF({sym:x.s}), on=!etf&&Math.abs(ch)<=8&&nc!=null&&(side>0?nc<=-0.3&&ch>=0.5&&pos>=0.66:nc>=0.3&&ch<=-0.5&&pos<=0.34);   /* no ETFs, no stocks already near a circuit (8%+) */ out.push({s:x.s,side,x,p,h,l,pc:r[3],ch,pos,on}); };
   CT.risers.forEach(x=>row(x,1)); CT.fallers.forEach(x=>row(x,-1)); return out; }
 function contraScan(){ if(!mktOpen()||mins()<570||mins()>885) return; const L=contraRows().filter(r=>r.on); let add=[];
   L.forEach(r=>{ const d=r.side, en=r.p, sl=d>0?Math.max(r.l,Math.min(r.pc,r.p*0.995))*0.998:Math.min(r.h,Math.max(r.pc,r.p*1.005))*1.002; if(!U.includes(r.s)){ U.push(r.s); add.push(r.s); }
