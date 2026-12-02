@@ -132,6 +132,7 @@ const ICON={
   TVC:['📺','#c0392b','TV / analyst call','a TV channel or analyst named this stock today'],
   BT:['🌙','#00695c','BTST','buy today (14:30-15:00), sell tomorrow by 10:00 or at the targets'],
   ST:['🌗','#8e24aa','STBT','sell today from stocks held in the portfolio (14:30-15:00), buy back tomorrow by 10:00 or at the targets'],
+  HR:['⚡','#d32f2f','High-risk 5-min call','09:15-09:20 call taken on Open = Low (BUY) / Open = High (SELL) before the opening range exists - the first 15-min bar must confirm it by 09:35, else it is exited at the market price'],
   FZ:['🔒','#12233f','Frozen call','entry, SL and targets locked when the call appeared - tracked with the live price']};
 function iconsOf(bd){ return (bd||[]).map(b=>{ let k=b.k; if(k==='OH') k=/top/.test(b.t)?'OHT':/base/.test(b.t)?'OHB':null; if(k==='RSI') k=/room/.test(b.t)?'RSIR':'RSIH'; return k&&ICON[k]?{k,t:b.t}:null; }).filter(Boolean); }
 const PB={'HH-HL':'HH','LH-LL':'LL','O=H top':'OHT','O=H base':'OHB','O=L':'OL','Vol breakout':'BO','Vol breakdown':'BO','Low-vol':'WK','Vol ':'VOL','9>21>50':'EMA','9<21<50':'EMA','room':'RSIR','hot':'RSIH','cold':'RSIH','Inside':'IN','60D high':'HI','60D low':'LO','Fast money':'FL'};
@@ -213,7 +214,7 @@ const sesOf=(m)=>m>=555&&m<560?'AM':m>=795&&m<810?'PM':null;
    be beyond it, (2) the breakout bar needs 1.2x the stock's median 15-min volume, (3) the stock's own last 20 sessions, same rule, 1R target vs stop at the range
    midpoint: stops must not beat targets (checked when 4+ past triggers exist), (4) ID / LA stop = range midpoint (not under 0.45%, not over 1.2% of price).
    Tune here. ---------- */
-const ORB={on:true, minRisk:0.45, maxRisk:1.2, vol:1.2, minN:4, days:20}, DAYT={ID:1,LA:1,BF:1,TF:1,HN:1};
+const ORB={on:true, hr:true, hrVol:1.0, minRisk:0.45, maxRisk:1.2, vol:1.2, minN:4, days:20}, DAYT={ID:1,LA:1,BF:1,TF:1,HN:1};
 const H15={}, H15T={}, NEED15=new Set(); let K15=0, LASTORB=null;
 const bm=b=>{ const x=new Date((b.t+19800)*1000); return x.getUTCHours()*60+x.getUTCMinutes(); };
 const INFL=new Set();
@@ -232,14 +233,24 @@ function oddsRule(s,d){ const B=H15[s]||[], by={}; B.forEach(b=>{ (by[b.d]=by[b.
     const en=T[k].c; let R=Math.abs(en-mid); if(R<en*ORB.minRisk/100) R=en*ORB.minRisk/100; const sl=en-d*R, tg=en+d*R; let r=0;
     for(let i=k+1;i<T.length&&!r;i++){ const b=T[i]; if(bm(b)>=915) break; const adv=d>0?b.l:b.h, fav=d>0?b.h:b.l; if(d*(adv-sl)<=0) r=-1; else if(d*(fav-tg)>=0) r=1; }
     if(r>0) w++; else if(r<0) l++; else f++; }); return {n:w+l+f,w,l,f}; }
-function gate(s,ty,side,en,sl,info){ if(ty==='ND') return null; GID=s+' '+ty+' '+side; const t=info&&info.at&&/^\d\d:\d\d$/.test(info.at)?info.at:hm(), m=+t.slice(0,2)*60+ +t.slice(3,5), d=side==='BUY'?1:-1;
+function gate(s,ty,side,en,sl,info){ LASTORB=null; if(ty==='ND') return null; GID=s+' '+ty+' '+side; const t=info&&info.at&&/^\d\d:\d\d$/.test(info.at)?info.at:hm(), m=+t.slice(0,2)*60+ +t.slice(3,5), d=side==='BUY'?1:-1;
   if(ty==='BT'||ty==='ST'){ if(m<870||m>=900) return gateNote('BTST / STBT only 14:30-15:00'); }
   else { if(m<555) return gateNote('before the open'); if(m>=560&&m<585) return gateNote('09:20-09:45 settling'); if(m>=870) return gateNote('after 14:30 (BTST / STBT only)');
     if(sesOf(m)==='AM'){ const nc0=niftyChg(); if(nc0!=null&&d*nc0<0) return gateNote('AM pitch against the market trend'); } }
   const nc=niftyChg(); if(ty!=='CX'&&nc!=null&&d*nc<=-0.4) return gateNote(side==='BUY'?'BUY while Nifty is weak':'SELL while Nifty is strong');
   const q=LQ[s]; if(q&&q[0]>0){ if(q[2]>0&&d*(q[0]-q[2])<0) return gateNote(side==='BUY'?'below its day open':'above its day open'); if(q[1]>0&&d*(q[0]-q[1])<0) return gateNote(side==='BUY'?'below previous close':'above previous close'); }
   LASTORB=null; let capR=(ty==='SW'||ty==='RV')?3:1.5, note='';
-  if(ORB.on&&DAYT[ty]){ const stale=!H15T[s]||(Date.now()-H15T[s]>150000&&mktOpen()&&m>=mins()-20); if(stale) need15(s);
+  if(ORB.on&&ORB.hr&&DAYT[ty]&&sesOf(m)==='AM'){   /* HIGH-RISK 5-MIN CALL: Open = Low (BUY) / Open = High (SELL) + volume pace; the 15-min bar must confirm it by 09:35 */
+    if(mins()>=575) return gateNote('High-risk 5-min call missed its 09:35 window');
+    const q=LQ[s]; if(!(q&&q[0]>0&&q[2]>0&&q[3]>0&&q[4]>0)) return gateNote('High-risk 5-min: no live quote');
+    const tol=Math.max(0.0005*q[2],0.05); if((d>0?q[2]-q[4]:q[3]-q[2])>tol) return gateNote(d>0?'High-risk 5-min: not Open = Low':'High-risk 5-min: not Open = High');
+    if(d*(q[0]-q[2])<=0) return gateNote('High-risk 5-min: price not beyond the open');
+    const B=H15[s], td=today(); if(!B||!H15T[s]||(Date.now()-H15T[s]>60000)) need15(s);
+    let vn='volume n/a'; if(B&&B.length){ const f=B.find(b=>b.d===td&&bm(b)===555), V=B.filter(b=>b.d<td&&bm(b)===555&&b.v>0).map(b=>b.v).sort((a,b)=>a-b), med=V.length?V[V.length>>1]:0;
+      if(f&&f.v>0&&med){ const pace=f.v/(med*Math.min(15,Math.max(1,mins()-555+1))/15); if(pace<ORB.hrVol) return gateNote('High-risk 5-min: volume pace weak'); vn=pace.toFixed(1)+'x volume pace'; } }
+    const base=d>0?q[4]:q[3]; let sx=base-d*base*0.0015; if(Math.abs(en-sx)/en*100<ORB.minRisk) sx=en-d*en*ORB.minRisk/100; if(d*(en-sx)<=0) return gateNote('High-risk 5-min: price beyond its own day '+(d>0?'low':'high'));
+    capR=ORB.maxRisk; sl=sx; LASTORB={gid:GID,sl:sx,hr:1}; if(info) info.why=(info.why?info.why+' · ':'')+'HIGH RISK 5-min call: Open = '+(d>0?'Low':'High')+' ('+vn+') · SL at day '+(d>0?'low':'high')+' '+rs(sx)+' · 15-min bar must confirm by 09:35 or exit at market'; }
+  else if(ORB.on&&DAYT[ty]){ const stale=!H15T[s]||(Date.now()-H15T[s]>150000&&mktOpen()&&m>=mins()-20); if(stale) need15(s);
     const O=orbRule(s,d,m); if(!O.ok) return gateNote(O.w);
     const od=oddsRule(s,d); if(od.n>=ORB.minN&&od.l>od.w) return gateNote('own history: stops beat targets ('+od.l+' SL : '+od.w+' target in '+od.n+' past breakouts)');
     note='ORB '+(d>0?'closed above ':'closed below ')+rs(O.lvl)+' at '+O.at+(O.vx?' ('+O.vx.toFixed(1)+'x volume)':'')+' · own history '+(od.n>=ORB.minN?od.w+' target / '+od.l+' stop / '+od.f+' flat in '+od.n:'thin ('+od.n+' past breakouts)');
@@ -256,12 +267,20 @@ function freeze(s,ty,side,en,sl,info,dayKey,T){ if(openOf(s,ty)) return; const d
   const c=b[key]={key,day,sym:s,ty,side,en:tick(en),sl0:tick(sl),tsl:tick(sl),t:T||snapT(s,en,R,d),R,v2:1,atr:info.atr||R,best:en,at:info.at||(ty==='ND'?'plan':hm()),str:info.str,conv:info.conv,bd:info.bd,st:'W',hit:{},why:info.why||''};
   const fm=+String(c.at).slice(0,2)*60+ +String(c.at).slice(3,5); if(day===today()&&isFinite(fm)){ const se=sesOf(fm); if(se&&ty!=='BT'&&ty!=='ST'){ c.ses=se; c.tx=se==='AM'?'10:00':'15:10'; } }
   if(ty==='ND'){ c.ses='AM'; c.tx='10:00'; } if(ty==='BT'||ty==='ST'){ c.tx='10:00'; c.txn=1; }
+  if(day===today()&&LASTORB&&LASTORB.gid===GID&&LASTORB.hr){ c.hr=1; c.bd=(c.bd||[]).concat([{k:'HR',t:'High-risk 5-min call - Open = '+(d>0?'Low':'High')+'; the first 15-min bar must confirm it by 09:35'}]); }
   c.hz=horizon(c); save(b); }
+function hrCheck(c,m){ const B=H15[c.sym], d=c.side==='BUY'?1:-1, wait=today()===c.day&&m<585?-1:0;
+  if(!B||!H15T[c.sym]||H15T[c.sym]<Date.parse(c.day+'T09:31:00+05:30')){ need15(c.sym); return wait; }
+  const f=B.find(b=>b.d===c.day&&bm(b)===555); if(!f) return wait; const tol=Math.max(0.0005*f.o,0.05);
+  let ok=d>0?(f.o-f.l<=tol&&f.c>f.o):(f.h-f.o<=tol&&f.c<f.o);
+  const V=B.filter(b=>b.d<c.day&&bm(b)===555&&b.v>0).map(b=>b.v).sort((a,b)=>a-b), med=V.length?V[V.length>>1]:0; if(ok&&med&&f.v<ORB.vol*med) ok=false; return ok?1:0; }
 function track(c,p,at,am){ if(!c||c.closed||!(p>0)) return; const d=c.side==='BUY'?1:-1, b=book(); let ch=false; const m=am!=null?am:mins(), hm=()=>at||ist().toISOString().slice(11,16);
   if(c.ty==='ND'){ if(c.day!==today()) { if(c.day<today()){ c.closed=1; c.st='X'; c.why2='not traded on its day'; ch=true; } else return; }
     else if(am==null&&!mktOpen()) return;                                   /* outside the session a next-day call only moves through the bar replay */                                                   /* before 09:15: only the re-confirm step below */
     else if(c.st==='W'&&m>840&&M15[c.sym]&&M15[c.sym].length){ c.closed=1; c.st='X'; c.why2='not triggered by 14:00 - expired'; ch=true; } }
   if(!c.closed&&c.st==='W'&&(d*(p-c.en)>=0||(c.ty!=='ND'&&Math.abs(p/c.en-1)<0.0015))){ c.st='A'; c.hit.A=hm(); ch=true; }
+  if(c.hr&&!c.hrOK&&!c.closed&&(today()>c.day||m>=575)){ if(c.st==='W'){ c.closed=1; c.st='X'; c.why2='High-risk 5-min call not triggered by 09:35'; ch=true; }
+    else { const r=hrCheck(c,m); if(r===1){ c.hrOK=hm(); c.why2='High-risk call confirmed by the first 15-min bar'; ch=true; } else if(r===0){ c.closed=1; c.exit=p; c.hit.X=hm(); c.st='HX'; c.why2='High-risk 5-min call not confirmed by the first 15-min bar - exited at the market price'; ch=true; } } }
   if(!c.closed&&c.st!=='W'){ if(d*(p-c.best)>0){ c.best=p; ch=true; }
     for(let i=0;i<5;i++) if(!c.hit['T'+(i+1)]&&d*(p-c.t[i])>=0){ c.hit['T'+(i+1)]=hm(); c.st='T'+(i+1); ch=true; }
     const n=[1,2,3,4,5].filter(i=>c.hit['T'+i]).length; let ts=n?(n===1?c.en:c.t[n-2]):c.sl0; const Rk=c.R||Math.abs(c.en-c.sl0);
@@ -406,7 +425,7 @@ fltPaint();
 $('flt').onclick=e=>{ const b=e.target.closest('[data-f]'); if(!b) return; FLT=b.dataset.f; paint(); };
 $('srch').oninput=()=>paint();
 $('t345').onclick=()=>{ document.body.classList.toggle('no345'); $('t345').classList.toggle('on'); freezeCols(); };
-const STL={W:['Waiting','W','entry not reached yet'],A:['Active','A','entry done - running'],SL:['SL Hit','SL','first stop-loss hit - closed'],TR:['Trail Exit','TR','closed at the trailing SL - profit kept'],EOD:['Squared Off','TR','intraday call closed at 15:15'],T5:['Tg5 Hit','T','all targets done'],X:['Skipped','X','not traded'],TX:['Time Exit','TR','booked at the session time (AM pitch 10:00 · PM pitch 15:10 · BTST / STBT next day 10:00)'],BE:['Cost Exit','TR','SL had moved to cost after half a risk in favour - closed near entry']};
+const STL={W:['Waiting','W','entry not reached yet'],A:['Active','A','entry done - running'],SL:['SL Hit','SL','first stop-loss hit - closed'],TR:['Trail Exit','TR','closed at the trailing SL - profit kept'],EOD:['Squared Off','TR','intraday call closed at 15:15'],T5:['Tg5 Hit','T','all targets done'],X:['Skipped','X','not traded'],TX:['Time Exit','TR','booked at the session time (AM pitch 10:00 · PM pitch 15:10 · BTST / STBT next day 10:00)'],HX:['Risk Exit','SL','high-risk 5-min call not confirmed by the first 15-min bar - exited at the market price at 09:35, SL or target not needed'],BE:['Cost Exit','TR','SL had moved to cost after half a risk in favour - closed near entry']};
 const TYL={CX:'CONTRA',SW:'SWING',RV:'REVERSAL',ID:'INTRADAY',ND:'NEXT-DAY',BF:'BIG FISH',TF:'TAIL FISH',LA:'LIVE ALERT',HN:'HNT',BT:'BTST',ST:'STBT'}, SRV={BF:1,TF:1,LA:1,HN:1};
 function trend(s){ const p=LTP[s], q=PREV[s]; let d=0; if(p!=null&&q!=null&&p!==q) d=p>q?1:-1; else { const M=M15[s]; if(M&&M.length>1){ const a=M[M.length-1]; d=a.c>a.o?1:a.c<a.o?-1:0; } else { const B=DAY[s]; if(B&&B.length>1) d=Math.sign(B[B.length-1].c-B[B.length-2].c); } }
   return d>0?'<span class="tr u" title="moving up right now">▲</span>':d<0?'<span class="tr d" title="moving down right now">▼</span>':'<span class="tr f" title="no change">▬</span>'; }
@@ -433,7 +452,7 @@ function paint(){ const ALL=Object.values(book()), mode=MODE(), vis=c=>!c.closed
   const H=rows.map((c,i)=>{ const s=c.sym, p=LTP[s], d=c.side==='BUY'?1:-1, R=Math.abs(c.en-c.sl0), I=IC[c.key], nx=[0,1,2,3,4].find(j=>!c.hit['T'+(j+1)]), done=c.closed, st=STL[c.st]||['Tg'+c.st.slice(1)+' Hit','T','target reached, SL trailed'];
       const pl=c.st!=='W'&&c.st!=='X'?d*((done&&c.exit!=null?c.exit:p)/c.en-1)*100:null;
       const tg=j=>`<td class="${j>1?'t345 ':''}${c.hit['T'+(j+1)]?'hit':''}" data-tip="Tg${j+1} = entry ${d>0?'+':'-'} ${j+1} x risk, moved to the nearest real level${c.hit['T'+(j+1)]?' · hit at '+c.hit['T'+(j+1)]:''}"><b class="up">${rs(c.t[j])}</b>${c.hit['T'+(j+1)]?' ✓':''}${near(s,c.t[j])}</td>`;
-      return `<tr class="row h${c.hz||'ST'}${done?' cl':''}${ICF&&!has(c)?' dim':''}" data-k="${esc(c.key)}" data-n="${i+1}"><td><b>${i+1}</b></td><td class="c"><span class="ty ${c.ty}">${TYL[c.ty]}</span><span class="sm">${c.ty==='ND'?'<b>for '+dlab(c.day)+'</b>':c.hz==='ID'?(c.day===today()?'for '+dlab(c.day):'open since '+dlab(c.day)):'from '+dlab(c.day)+' · ~'+(c.days||'?')+' d'}${c.ses?'<br><b>'+(c.ses==='AM'?'🌅 AM pitch':'🌇 PM pitch')+' · book by '+c.tx+'</b>':c.txn?'<br><b>'+(c.ty==='BT'?'sell':'buy back')+' tomorrow by '+c.tx+'</b>':''}</span>${c.grp.length>1?'<span class="tym">'+tyMore(c)+'</span>':''}</td><td class="c"><span class="cal ${d>0?'B':'S'}">${c.side}</span>${trend(s)}</td>
+      return `<tr class="row h${c.hz||'ST'}${done?' cl':''}${ICF&&!has(c)?' dim':''}" data-k="${esc(c.key)}" data-n="${i+1}"><td><b>${i+1}</b></td><td class="c"><span class="ty ${c.ty}">${TYL[c.ty]}</span><span class="sm">${c.ty==='ND'?'<b>for '+dlab(c.day)+'</b>':c.hz==='ID'?(c.day===today()?'for '+dlab(c.day):'open since '+dlab(c.day)):'from '+dlab(c.day)+' · ~'+(c.days||'?')+' d'}${c.ses?'<br><b>'+(c.ses==='AM'?(c.hr?'⚡ High-risk 5-min call'+(c.hrOK?' ✓ confirmed':' · confirm by 09:35'):'🌅 AM pitch'):'🌇 PM pitch')+' · book by '+c.tx+'</b>':c.txn?'<br><b>'+(c.ty==='BT'?'sell':'buy back')+' tomorrow by '+c.tx+'</b>':''}</span>${c.grp.length>1?'<span class="tym">'+tyMore(c)+'</span>':''}</td><td class="c"><span class="cal ${d>0?'B':'S'}">${c.side}</span>${trend(s)}</td>
         <td class="l"><span class="sym">${s}</span><button class="cb" data-ch="${esc(c.key)}" title="Open the chart of ${s} - all indicators and this call's levels; drag the title bar to move, the corner to resize">📈</button><span class="sm">🔒 ${c.day.slice(8)}-${c.day.slice(5,7)} ${c.at}${c.cf?' · ✔ '+c.cf:''}</span>${c.why2?`<span class="sm" title="${esc(c.why2)}">${esc(c.why2.slice(0,40))}</span>`:''}</td>
         <td><b>${rs(done&&c.exit!=null?c.exit:p)}</b>${pl!=null?`<span class="sm ${pl>=0?'up':'dn'}">${pc(pl)}</span>`:''}${near(s,p)}</td>
         <td class="c">${rs(R)} : ${rs(Math.abs(c.t[1]-c.en))}<span class="sm">1 : ${(Math.abs(c.t[1]-c.en)/R).toFixed(1)}</span></td>
