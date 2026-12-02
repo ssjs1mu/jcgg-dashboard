@@ -60,10 +60,12 @@ def main():
                 st = stats(B, N)
                 if st:
                     out[s] = st
+    import re
+    out = {k: v for k, v in out.items() if not re.search(r'(BEES|ETF|IETF|50|100|NIFTY|SENSEX|GOLD|SILVER|LIQUID|NEXT|MIDCAP|SMALLCAP|MOMENTUM|QUAL|VAL|ALPHA)\d*$|^MON|^MO[A-Z]|^SETF|^LIQ', k)}   # leave ETFs / index funds out
     risers = sorted((dict(s=k, **v) for k, v in out.items() if v['nd'] >= 12 and v['upd'] >= 35 and v['avgd'] > 0.15),
-                    key=lambda x: -(x['upd'] * max(x['avgd'], 0.01)))[:40]
+                    key=lambda x: -(x['upd'] * max(x['avgd'], 0.01)))[:60]
     fallers = sorted((dict(s=k, **v) for k, v in out.items() if v['nu'] >= 12 and v['dnu'] >= 30 and v['avgu'] < -0.1),
-                     key=lambda x: -(x['dnu'] * max(-x['avgu'], 0.01)))[:40]
+                     key=lambda x: -(x['dnu'] * max(-x['avgu'], 0.01)))[:60]
     J = {'made': now.isoformat(timespec='seconds'), 'from': today, 'sessions': 120, 'rule': {'nifty_down': -0.4, 'nifty_up': 0.4, 'stock_move': 0.3},
          'risers': risers, 'fallers': fallers, 'all': {k: [v['upd'], v['avgd'], v['dnu'], v['avgu'], v['beta'], v['corr']] for k, v in out.items()}}
     json.dump(J, open(os.environ.get('OUT', '/tmp/contra.json'), 'w'), separators=(',', ':'))
