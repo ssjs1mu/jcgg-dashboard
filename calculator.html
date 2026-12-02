@@ -45,7 +45,7 @@ h3.sec{font:800 14.5px Inter,system-ui,Segoe UI,Arial,sans-serif;color:var(--nav
 .rr h4{font:800 13px Inter,system-ui,sans-serif;color:var(--navy);margin:11px 0 5px;text-transform:none}.rr h4 small{font:600 10.5px Inter,sans-serif;color:var(--mu);margin-left:6px}
 .rrT th{white-space:nowrap}.rrT td{padding:4px 7px;vertical-align:top}.rrT td small{font:600 10px Inter,sans-serif;color:var(--mu)}.rrT td.w{white-space:normal;font:600 11px Inter,sans-serif;min-width:200px;color:#3c4759}.rrT td.c{text-align:center}
 .rrS{display:inline-block;min-width:46px;text-align:center;border-radius:6px;padding:2px 8px;font:900 11px Inter,sans-serif;color:#fff;background:#8a8f99}.rrS.BUY,.rrS[class*='BUY ON']{background:var(--up)}.rrS.SELL,.rrS[class*='SELL ON']{background:var(--dn)}.rrS[class*=' ON']{opacity:.8;font-size:10px}
-.rr2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:900px){.rr2{grid-template-columns:1fr}}
+.rr2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.rr2.hn{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}.rr2.hn .rrB{width:60px}@media(max-width:900px){.rr2{grid-template-columns:1fr}}
 .rrB{display:inline-block;width:110px;height:9px;border-radius:5px;background:#eef1f6;overflow:hidden;vertical-align:middle}.rrB i{display:block;height:100%}
 .rrN{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}.rrN li{padding:6px 9px;border-bottom:1px solid var(--line);font:600 12px/1.35 Inter,system-ui,sans-serif}.rrN li:last-child{border-bottom:0}.rrN a{color:var(--navy2);text-decoration:none}.rrN a:hover{text-decoration:underline}.rrN small{display:block;font:600 10.5px Inter,sans-serif;color:var(--mu);margin-top:1px}
 .rrNote{font:600 10.5px Inter,sans-serif;color:var(--mu);margin:5px 0 2px}
@@ -584,14 +584,33 @@ function rrHTML(X){ if(INDICES[S.sym]||/^\^/.test(S.sym)) return ''; const R=RRC
    <div class="rrNote">Entry, SL and targets are frozen the moment you act; exit on a closing basis beyond the SL · intraday from today's pivots · short term = Trading Call Standard on daily bars · long term = the same standard on weekly bars · rule-based, not advice.</div>
    <div class="rr2"><div><h4>📈 Technical Analysis</h4><table class="x rrT"><thead><tr><th>Indicator</th><th>Value</th><th>Reading</th></tr></thead><tbody>${tech}</tbody></table></div>
     <div><h4>🏛 Fundamental Analysis</h4><table class="x rrT"><thead><tr><th>Measure</th><th>Value</th><th>Reading</th></tr></thead><tbody>${fund}</tbody></table></div></div>
-   <div class="rr2"><div><h4>👥 Shareholding &amp; Pledge <small>${c0?'quarter '+esc(c0.q)+(c1?' · change vs '+esc(c1.q):''):''}</small></h4><table class="x rrT"><thead><tr><th>Holder</th><th>Holding</th><th></th><th>QoQ</th></tr></thead><tbody>${hold}</tbody></table></div>
+   <div class="rr2 hn"><div><h4>👥 Shareholding &amp; Pledge <small>${c0?'quarter '+esc(c0.q)+(c1?' · change vs '+esc(c1.q):''):''}</small></h4><table class="x rrT"><thead><tr><th>Holder</th><th>Holding</th><th></th><th>QoQ</th></tr></thead><tbody>${hold}</tbody></table></div>
     <div><h4>📰 Latest News <small>last 30 days · click a headline or 🔗 to open the article (works in the PDF too)</small></h4><ul class="rrN">${news}</ul></div></div>
    <div class="rrNote">Sources: live exchange quote · NSE shareholding / pledge filings · company profile and financials (TTM) · Google News. Report for information; not a recommendation to buy or sell.</div></div>
    <h3 class="sec" style="margin-top:18px">🧮 Pivot Calculator Workings <small>advisory, trade view, pivot tables and zones behind the report</small></h3>`; }
-function rrPrint(){ const src=document.getElementById('rr'); if(!src) return; let r=document.getElementById('rpt'); if(!r){ r=document.createElement('div'); r.id='rpt'; document.body.appendChild(r); }
-  r.innerHTML='<div class="rr rrP">'+src.innerHTML+'</div>'; r.querySelectorAll('#rrPrint').forEach(b=>b.remove()); r.querySelectorAll('a[href]').forEach(a=>{ a.target='_blank'; });
-  const t=document.title, d=new Date(Date.now()+19800000).toISOString().slice(0,16).replace('T','_').replace(':',''); document.title=S.sym+'_Research_Report_'+d;
-  const back=()=>{ document.title=t; window.removeEventListener('afterprint',back); }; window.addEventListener('afterprint',back); setTimeout(()=>window.print(),150); }
+/* print: the report alone in its own A4 sheet (a hidden frame with print-only styles), so no page styles or app parts add blank pages */
+const RR_PCSS=`@page{size:A4 portrait;margin:8mm}
+*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff}body{width:194mm;font:500 8.6px/1.35 Inter,"Segoe UI",Arial,sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rrH{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2.5px solid #b8892b;padding-bottom:4px;margin-bottom:4px}
+.rrSym{font:900 17px Inter,Arial,sans-serif;color:#0b2447;margin-right:8px}.rrNm{font:800 12px Inter,Arial,sans-serif;color:#1d3557}
+.rrTags{margin-top:2px}.rrTags i{font:700 7.5px Inter,Arial,sans-serif;font-style:normal;background:#f6ecd2;color:#7a5a12;border:1px solid #e6d3a0;border-radius:99px;padding:0 6px;margin-right:3px}
+.rrR{text-align:right}.rrR b{display:block;font:900 10px Inter,Arial,sans-serif;color:#b8892b;letter-spacing:.06em;text-transform:uppercase}.rrR small{font:600 8px Inter,Arial,sans-serif;color:#555}.rrR button{display:none}
+.rrBiz{font-size:8.2px;margin:3px 0}.rrBiz b{color:#0b2447}
+h4{font:800 9.5px Inter,Arial,sans-serif;color:#0b2447;margin:6px 0 2px;border-bottom:1.5px solid #b8892b;padding-bottom:1px;text-transform:uppercase;letter-spacing:.03em}h4 small{font:600 7.5px Inter,Arial,sans-serif;color:#666;text-transform:none;letter-spacing:0;margin-left:4px}
+table{width:100%;border-collapse:collapse;table-layout:auto;page-break-inside:avoid}th{background:#0b2447;color:#f1d58a;font:800 7.6px Inter,Arial,sans-serif;text-transform:uppercase;padding:2px 3px;border:1px solid #c9d0dc;text-align:left;white-space:nowrap}
+td{padding:2px 3px;border:1px solid #d5dae3;vertical-align:top;font-size:8.2px}td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}td.c{text-align:center}td small{font-size:7px;color:#666}td.w{font-size:7.6px;color:#333}
+.up{color:#146c43}.dn{color:#b3261e}.mu{color:#666}
+.rrS{display:inline-block;border-radius:4px;padding:1px 5px;font:900 7.6px Inter,Arial,sans-serif;color:#fff;background:#8a8f99;white-space:nowrap}.rrS.BUY{background:#1f8a5b}.rrS.SELL{background:#c0392b}
+.rr2{display:grid;grid-template-columns:1fr 1fr;gap:6px}.rr2.hn{grid-template-columns:1fr 2fr}
+.rrB{display:inline-block;width:40px;height:6px;border-radius:3px;background:#eef1f6;overflow:hidden;vertical-align:middle}.rrB i{display:block;height:100%}
+.rrN{list-style:none;margin:0;padding:0;border:1px solid #d5dae3}.rrN li{padding:2px 4px;border-bottom:1px solid #e3e7ee;font-size:8.2px;page-break-inside:avoid}.rrN li:last-child{border-bottom:0}.rrN a{color:#1a4fa0;text-decoration:underline}.rrN small{display:block;font-size:7px;color:#666}
+.rrNote{font-size:7px;color:#666;margin:2px 0}`;
+function rrPrint(){ const src=document.getElementById('rr'); if(!src) return;
+  const name=S.sym+'_Research_Report_'+new Date(Date.now()+19800000).toISOString().slice(0,16).replace('T','_').replace(':','');
+  let f=document.getElementById('rrPF'); if(f) f.remove(); f=document.createElement('iframe'); f.id='rrPF'; f.setAttribute('aria-hidden','true'); f.style.cssText='position:fixed;right:0;bottom:0;width:210mm;height:297mm;border:0;visibility:hidden;pointer-events:none';
+  document.body.appendChild(f); const d=f.contentDocument; d.open(); d.write('<!doctype html><html><head><meta charset="utf-8"><title>'+esc(name)+'</title><style>'+RR_PCSS+'</style></head><body>'+src.innerHTML+'</body></html>'); d.close();
+  d.querySelectorAll('a[href]').forEach(a=>a.target='_blank'); const t=document.title; document.title=name;
+  setTimeout(()=>{ try{ f.contentWindow.focus(); f.contentWindow.print(); }catch(e){ window.print(); } setTimeout(()=>{ document.title=t; },1500); },300); }
 document.addEventListener('click',e=>{ if(e.target&&e.target.id==='rrPrint') rrPrint(); });
 /* ---------- 📄 PDF report: one clean A4 page set with the candle chart, trade plan and levels (browser "Save as PDF") ---------- */
 function repChart(MJ,cmp,N,HH){ const B=S.bars.slice(-(N||110)), W=760, H=HH||300, VH=56, pl=44, pr=58, pt=8, n=B.length;
