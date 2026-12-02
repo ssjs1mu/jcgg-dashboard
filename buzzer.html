@@ -214,10 +214,12 @@ const sesOf=(m)=>m>=555&&m<560?'AM':m>=795&&m<810?'PM':null;
    be beyond it, (2) the breakout bar needs 1.2x the stock's median 15-min volume, (3) the stock's own last 20 sessions, same rule, 1R target vs stop at the range
    midpoint: stops must not beat targets (checked when 4+ past triggers exist), (4) ID / LA stop = range midpoint (not under 0.45%, not over 1.2% of price).
    Tune here. ---------- */
-const ORB={on:true, hr:true, hrVol:1.0, minRisk:0.45, maxRisk:1.2, vol:1.2, minN:4, days:20}, DAYT={ID:1,LA:1,BF:1,TF:1,HN:1};
+const ORB={on:true, hr:true, hrVol:1.0, minRisk:0.45, maxRisk:1.2, vol:1.0, minN:4, days:20}, DAYT={ID:1,LA:1,BF:1,TF:1,HN:1};
 const H15={}, H15T={}, NEED15=new Set(); let K15=0, LASTORB=null;
 const bm=b=>{ const x=new Date((b.t+19800)*1000); return x.getUTCHours()*60+x.getUTCMinutes(); };
 const INFL=new Set();
+/* average volume of one 15-min slot (minutes from midnight) over the stock's last 20 sessions - a bar must trade ABOVE it, else the move is a false trigger */
+function volAvg(B,before,slot){ const by={}; (B||[]).forEach(b=>{ if(b.d<before&&bm(b)===slot&&b.v>0) by[b.d]=b.v; }); const V=Object.keys(by).sort().slice(-ORB.days).map(k=>by[k]); return {n:V.length,avg:V.length?V.reduce((a,b)=>a+b,0)/V.length:0}; }
 function need15(s){ if(INFL.has(s)) return; NEED15.add(s); clearTimeout(K15); K15=setTimeout(async()=>{ const L=[...NEED15]; NEED15.clear(); L.forEach(x=>INFL.add(x)); let i=0;
   const one=async()=>{ while(i<L.length){ const s=L[i++]; try{ H15[s]=await yahoo(s,'1mo','15m'); }catch(e){ H15[s]=H15[s]||[]; } H15T[s]=Date.now(); INFL.delete(s); } };
   await Promise.all([one(),one(),one()]); try{ run(); loadHN().then(run).catch(()=>0); }catch(e){} },1500); }
@@ -225,8 +227,8 @@ function orbRule(s,d,m){ const B=H15[s]; if(!B||!B.length) return {w:'waiting fo
   const f=T.find(b=>bm(b)===555)||T[0], oh=f.h, ol=f.l, mid=(oh+ol)/2, lvl=d>0?oh:ol, done=T.filter(b=>bm(b)>=570&&bm(b)+15<=m);
   if(!done.length) return {w:'ORB: no closed 15-min bar after the opening range yet'}; const first=done.find(b=>d*(b.c-lvl)>0); if(!first) return {w:'ORB: no 15-min close beyond the opening range'};
   if(d*(done[done.length-1].c-lvl)<=0) return {w:'ORB: back inside the opening range'};
-  const V=B.filter(b=>b.d<td&&b.v>0).map(b=>b.v).sort((a,b)=>a-b), med=V.length?V[V.length>>1]:0; if(med&&first.v<ORB.vol*med) return {w:'ORB: breakout volume weak (<'+ORB.vol+'x normal)'};
-  return {ok:1,lvl,mid,oh,ol,at:String(Math.floor(bm(first)/60)).padStart(2,'0')+':'+String(bm(first)%60).padStart(2,'0'),vx:med?first.v/med:null}; }
+  const sv=volAvg(B,td,bm(first)); if(sv.n<5) return {w:'ORB: no volume history to compare'}; if(!(first.v>ORB.vol*sv.avg)) return {w:'ORB: breakout volume not above its average (false-trigger risk)'};
+  return {ok:1,lvl,mid,oh,ol,at:String(Math.floor(bm(first)/60)).padStart(2,'0')+':'+String(bm(first)%60).padStart(2,'0'),vx:first.v/sv.avg}; }
 function oddsRule(s,d){ const B=H15[s]||[], by={}; B.forEach(b=>{ (by[b.d]=by[b.d]||[]).push(b); }); const days=Object.keys(by).filter(x=>x<today()).sort().slice(-ORB.days); let w=0,l=0,f=0;
   days.forEach(day=>{ const T=by[day], f0=T.find(b=>bm(b)===555); if(!f0) return; const lvl=d>0?f0.h:f0.l, mid=(f0.h+f0.l)/2; let k=-1;
     for(let i=0;i<T.length;i++){ const m0=bm(T[i]); if(m0<570) continue; if(m0>=855) break; if(d*(T[i].c-lvl)>0){ k=i; break; } } if(k<0) return;
@@ -246,8 +248,8 @@ function gate(s,ty,side,en,sl,info){ LASTORB=null; if(ty==='ND') return null; GI
     const tol=Math.max(0.0005*q[2],0.05); if((d>0?q[2]-q[4]:q[3]-q[2])>tol) return gateNote(d>0?'High-risk 5-min: not Open = Low':'High-risk 5-min: not Open = High');
     if(d*(q[0]-q[2])<=0) return gateNote('High-risk 5-min: price not beyond the open');
     const B=H15[s], td=today(); if(!B||!H15T[s]||(Date.now()-H15T[s]>60000)) need15(s);
-    let vn='volume n/a'; if(B&&B.length){ const f=B.find(b=>b.d===td&&bm(b)===555), V=B.filter(b=>b.d<td&&bm(b)===555&&b.v>0).map(b=>b.v).sort((a,b)=>a-b), med=V.length?V[V.length>>1]:0;
-      if(f&&f.v>0&&med){ const pace=f.v/(med*Math.min(15,Math.max(1,mins()-555+1))/15); if(pace<ORB.hrVol) return gateNote('High-risk 5-min: volume pace weak'); vn=pace.toFixed(1)+'x volume pace'; } }
+    const f0=B&&B.find(b=>b.d===td&&bm(b)===555), sv=volAvg(B,td,555); if(!B||sv.n<5||!(f0&&f0.v>0)) return gateNote('High-risk 5-min: waiting for volume data');
+    const pace=f0.v/(sv.avg*Math.min(15,Math.max(1,mins()-555+1))/15); if(!(pace>ORB.hrVol)) return gateNote('High-risk 5-min: volume not above the opening average (false-trigger risk)'); const vn=pace.toFixed(1)+'x opening-volume pace';
     const base=d>0?q[4]:q[3]; let sx=base-d*base*0.0015; if(Math.abs(en-sx)/en*100<ORB.minRisk) sx=en-d*en*ORB.minRisk/100; if(d*(en-sx)<=0) return gateNote('High-risk 5-min: price beyond its own day '+(d>0?'low':'high'));
     capR=ORB.maxRisk; sl=sx; LASTORB={gid:GID,sl:sx,hr:1}; if(info) info.why=(info.why?info.why+' · ':'')+'HIGH RISK 5-min call: Open = '+(d>0?'Low':'High')+' ('+vn+') · SL at day '+(d>0?'low':'high')+' '+rs(sx)+' · 15-min bar must confirm by 09:35 or exit at market'; }
   else if(ORB.on&&DAYT[ty]){ const stale=!H15T[s]||(Date.now()-H15T[s]>150000&&mktOpen()&&m>=mins()-20); if(stale) need15(s);
@@ -273,7 +275,7 @@ function hrCheck(c,m){ const B=H15[c.sym], d=c.side==='BUY'?1:-1, wait=today()==
   if(!B||!H15T[c.sym]||H15T[c.sym]<Date.parse(c.day+'T09:31:00+05:30')){ need15(c.sym); return wait; }
   const f=B.find(b=>b.d===c.day&&bm(b)===555); if(!f) return wait; const tol=Math.max(0.0005*f.o,0.05);
   let ok=d>0?(f.o-f.l<=tol&&f.c>f.o):(f.h-f.o<=tol&&f.c<f.o);
-  const V=B.filter(b=>b.d<c.day&&bm(b)===555&&b.v>0).map(b=>b.v).sort((a,b)=>a-b), med=V.length?V[V.length>>1]:0; if(ok&&med&&f.v<ORB.vol*med) ok=false; return ok?1:0; }
+  const sv=volAvg(B,c.day,555); if(ok&&(sv.n<5||!(f.v>ORB.hrVol*sv.avg))) ok=false; return ok?1:0; }
 function track(c,p,at,am){ if(!c||c.closed||!(p>0)) return; const d=c.side==='BUY'?1:-1, b=book(); let ch=false; const m=am!=null?am:mins(), hm=()=>at||ist().toISOString().slice(11,16);
   if(c.ty==='ND'){ if(c.day!==today()) { if(c.day<today()){ c.closed=1; c.st='X'; c.why2='not traded on its day'; ch=true; } else return; }
     else if(am==null&&!mktOpen()) return;                                   /* outside the session a next-day call only moves through the bar replay */                                                   /* before 09:15: only the re-confirm step below */
