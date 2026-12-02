@@ -50,7 +50,7 @@ details.pf{margin-top:10px;background:#fff;border:1px solid #CFC9A3;border-radiu
  <div class="leg" id="leg"></div>
  <div class="bar2"><div class="sum" id="sum"></div>
   <span class="hz" title="Row colour = expected holding time"><i style="background:#DCEEFF">Intraday</i><i style="background:#FFE3C2">≤ 7 days</i><i style="background:#FFF6CC">8-14 days</i><i style="background:#55602a;color:#fff">15+ days</i></span>
-  <span class="flt" id="flt"></span><span class="flt"><button id="t345" class="on" title="Show / hide targets 3, 4 and 5">Tg3-Tg5</button> <button id="myB" title="Your stocks + the live scan picks that Buzzer watches for swing, reversal and intraday calls">⭐ My Stocks</button> <button id="cxB" title="Stocks that move against the market: rise when Nifty is weak (index supporters, e.g. APOLLO) or fall when Nifty is strong (index killers) - 6-month study, followed live">🔃 Contra Scanner</button></span></div>
+  <span class="flt" id="flt"></span><span class="flt"><input id="srch" type="search" placeholder="🔍 Search stock…" title="Type a symbol: shows every call for it (all dates and types)" style="width:150px;padding:3px 8px;border:1px solid #CFC9A3;border-radius:7px;font:700 11.5px Inter;text-transform:uppercase"> <button id="t345" class="on" title="Show / hide targets 3, 4 and 5">Tg3-Tg5</button> <button id="myB" title="Your stocks + the live scan picks that Buzzer watches for swing, reversal and intraday calls">⭐ My Stocks</button> <button id="cxB" title="Stocks that move against the market: rise when Nifty is weak (index supporters, e.g. APOLLO) or fall when Nifty is strong (index killers) - 6-month study, followed live">🔃 Contra Scanner</button></span></div>
  <div id="cxP" style="display:none;background:#fff;border:1px solid #CFC9A3;border-radius:8px;padding:6px 8px;margin-bottom:6px;overflow:auto"></div>
  <div id="myP" style="display:none;background:#fff;border:1px solid #CFC9A3;border-radius:8px;padding:6px 8px;margin-bottom:6px"></div>
  <div class="tb"><table><thead><tr>
@@ -294,6 +294,7 @@ $('myB').onclick=()=>{ const P=$('myP'); P.style.display=P.style.display==='none
 let FLT='ALL'; const TYN={ALL:'All',TODAY:'Today',ND:'Next-Day',CX:'Contra',BF:'Big Fish',TF:'Tail Fish',LA:'Live Alert',HN:'HNT',SW:'Swing',RV:'Reversal',ID:'Intraday',OPEN:'Open Only'};
 $('flt').innerHTML=Object.keys(TYN).map(k=>`<button data-f="${k}" class="${k===FLT?'on':''}">${TYN[k]}</button>`).join('');
 $('flt').onclick=e=>{ const b=e.target.closest('[data-f]'); if(!b) return; FLT=b.dataset.f; $('flt').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); paint(); };
+$('srch').oninput=()=>paint();
 $('t345').onclick=()=>{ document.body.classList.toggle('no345'); $('t345').classList.toggle('on'); };
 const STL={W:['Waiting','W','entry not reached yet'],A:['Active','A','entry done - running'],SL:['SL Hit','SL','first stop-loss hit - closed'],TR:['Trail Exit','TR','closed at the trailing SL - profit kept'],EOD:['Squared Off','TR','intraday call closed at 15:15'],T5:['Tg5 Hit','T','all targets done'],X:['Skipped','X','not traded']};
 const TYL={CX:'CONTRA',SW:'SWING',RV:'REVERSAL',ID:'INTRADAY',ND:'NEXT-DAY',BF:'BIG FISH',TF:'TAIL FISH',LA:'LIVE ALERT',HN:'HNT'}, SRV={BF:1,TF:1,LA:1,HN:1};
@@ -302,7 +303,8 @@ function trend(s){ const p=LTP[s], q=PREV[s]; let d=0; if(p!=null&&q!=null&&p!==
 const allIcons=c=>{ const I=iconsOf(c.bd).concat(extraIcons(c.sym)); const s=SIG[c.sym]; if(c.ty==='SW'||c.ty==='RV'){ /* live badges for running daily calls */ } return I; };
 function paint(){ const ALL=Object.values(book()), mode=MODE(), vis=c=>!c.closed||c.day===today()||(c.hit&&c.hit.X&&c.day>=addDays(today(),-3));
   let rows=ALL.filter(vis); if(mode==='N') rows=rows.filter(c=>c.ty==='ND'||!c.closed);
-  if(FLT==='OPEN') rows=rows.filter(c=>!c.closed); else if(FLT==='TODAY') rows=rows.filter(c=>c.day===today()); else if(FLT!=='ALL') rows=rows.filter(c=>c.ty===FLT);
+  const SQ=String(($('srch')||{}).value||'').trim().toUpperCase(); if(SQ){ rows=ALL.filter(c=>c.sym.indexOf(SQ)>=0); }
+  else if(FLT==='OPEN') rows=rows.filter(c=>!c.closed); else if(FLT==='TODAY') rows=rows.filter(c=>c.day===today()); else if(FLT!=='ALL') rows=rows.filter(c=>c.ty===FLT);
   const IC={}; rows.forEach(c=>IC[c.key]=allIcons(c));
   const has=c=>!ICF||(c.ty===ICF||IC[c.key].some(x=>x.k===ICF)||(ICF==='BL'&&blast(c))||ICF==='FZ');
   const ord=c=>c.closed?2:c.st==='W'?1:0, cur=c=>c.day>=today()?0:1; rows.sort((a,b)=>ICF?((has(b)?1:0)-(has(a)?1:0)||cur(a)-cur(b)||(b.conv||0)-(a.conv||0)):(cur(a)-cur(b)||ord(a)-ord(b)||(b.str||0)-(a.str||0)));
@@ -322,7 +324,7 @@ function paint(){ const ALL=Object.values(book()), mode=MODE(), vis=c=>!c.closed
         <td class="l">${nx!=null&&!done?pbar(prob(c,p,nx),'Tg'+(nx+1))+pbar(prob(c,p,4),'Tg5'):`<span class="mu">${c.pl!=null?'closed '+pc(c.pl):'closed'}</span>`}</td>
         <td class="c"><b>${c.str!=null?Math.round(c.str):'–'}</b><span class="sm">conv ${c.conv!=null?c.conv:'–'}</span></td>
         <td class="l" style="min-width:170px;white-space:normal" ${c.why?`title="${esc(c.why)}"`:''}>${ic(c.ty)}${blast(c)?ic('BL'):''}${ic('FZ','frozen '+c.day+' '+c.at)}${I.map(x=>ic(x.k,x.t)).join('')}</td></tr>`; }).join('');
-  $('tb').innerHTML=H||`<tr><td colspan="18" class="c mu">${mode==='N'?'Next-day calls appear here once tomorrow\'s plan is published (after about 15:55).':'No calls yet - they appear the moment a stock meets the rules.'}</td></tr>`;
+  $('tb').innerHTML=H||`<tr><td colspan="18" class="c mu">${SQ?'No call for <b>'+esc(SQ)+'</b> yet'+(LTP[SQ]?' · LTP '+rs(LTP[SQ]):'')+' - add it to ⭐ My Stocks to have Buzzer watch it.':mode==='N'?'Next-day calls appear here once tomorrow\'s plan is published (after about 15:55).':'No calls yet - they appear the moment a stock meets the rules.'}</td></tr>`;
   document.querySelectorAll('[data-ch]').forEach(bt=>bt.onclick=()=>chartPop(bt.dataset.ch));
   document.querySelectorAll('tr.row').forEach(tr=>{ const c=book()[tr.dataset.k]; if(c&&PREV[c.sym]!=null&&PREV[c.sym]!==LTP[c.sym]) tr.cells[4].classList.add('blink'); });
   perf(); }
