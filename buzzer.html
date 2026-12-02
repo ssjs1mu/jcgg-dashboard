@@ -23,7 +23,7 @@ tr.hID td{background:#DCEEFF}tr.hST td{background:#FFE3C2}tr.hMT td{background:#
 tr.hLT .sm,tr.hLT .lv,tr.hLT .lv b,tr.hLT .mu{color:#E8E3C0}tr.hLT .up{color:#9ff0c8}tr.hLT .dn{color:#ffb3c6}tr.hLT .sym{color:#fff}
 tr.row:hover td{filter:brightness(.96)}tr.cl td{opacity:.62}tr.dim td{opacity:.4}body.no345 .t345{display:none}
 .cal{display:inline-block;min-width:44px;text-align:center;padding:2px 8px;border-radius:6px;font:900 11px Inter;color:#fff}.cal.B{background:#0F9A72}.cal.S{background:#C0345F}
-.ty{display:inline-block;padding:1px 7px;border-radius:6px;font:900 10px Inter;color:#fff}.ty.SW{background:#2F6FD0}.ty.RV{background:#7b2ff7}.ty.ID{background:#e67e22}.ty.ND{background:#2c3e80}.ty.BF{background:#0a7bd8}.ty.TF{background:#c2185b}.ty.LA{background:#f39c12}.ty.HN{background:#16a085}
+.ty{display:inline-block;padding:1px 7px;border-radius:6px;font:900 10px Inter;color:#fff}.ty.SW{background:#2F6FD0}.ty.RV{background:#7b2ff7}.ty.ID{background:#e67e22}.ty.ND{background:#2c3e80}.ty.BF{background:#0a7bd8}.ty.TF{background:#c2185b}.ty.LA{background:#f39c12}.ty.HN{background:#16a085}.ty.CX{background:#6a1b9a}
 .sym{font:900 13px Inter}.sm{display:block;font:600 10px Inter;color:#6d6a4f}.lv{display:block;font:700 9.5px Inter;color:#6d6a4f;white-space:nowrap}.lv b{color:#3f3c00}
 .up{color:#0b7a5a}.dn{color:#b02a52}.mu{color:#6d6a4f}.hit{outline:2px solid #0F9A72;outline-offset:-2px}.hitS{outline:2px solid #C0345F;outline-offset:-2px}
 .trg{display:inline-block;padding:2px 8px;border-radius:999px;font:900 10.5px Inter;color:#fff}.trg.W{background:#7d8ea8}.trg.A{background:#2F6FD0}.trg.T{background:#0F9A72}.trg.SL{background:#C0345F}.trg.TR{background:#D98A00}.trg.X{background:#5d5d5d}
@@ -50,7 +50,8 @@ details.pf{margin-top:10px;background:#fff;border:1px solid #CFC9A3;border-radiu
  <div class="leg" id="leg"></div>
  <div class="bar2"><div class="sum" id="sum"></div>
   <span class="hz" title="Row colour = expected holding time"><i style="background:#DCEEFF">Intraday</i><i style="background:#FFE3C2">≤ 7 days</i><i style="background:#FFF6CC">8-14 days</i><i style="background:#55602a;color:#fff">15+ days</i></span>
-  <span class="flt" id="flt"></span><span class="flt"><button id="t345" class="on" title="Show / hide targets 3, 4 and 5">Tg3-Tg5</button> <button id="myB" title="Your stocks + the live scan picks that Buzzer watches for swing, reversal and intraday calls">⭐ My Stocks</button></span></div>
+  <span class="flt" id="flt"></span><span class="flt"><button id="t345" class="on" title="Show / hide targets 3, 4 and 5">Tg3-Tg5</button> <button id="myB" title="Your stocks + the live scan picks that Buzzer watches for swing, reversal and intraday calls">⭐ My Stocks</button> <button id="cxB" title="Stocks that move against the market: rise when Nifty is weak (index supporters, e.g. APOLLO) or fall when Nifty is strong (index killers) - 6-month study, followed live">🔃 Contra Scanner</button></span></div>
+ <div id="cxP" style="display:none;background:#fff;border:1px solid #CFC9A3;border-radius:8px;padding:6px 8px;margin-bottom:6px;overflow:auto"></div>
  <div id="myP" style="display:none;background:#fff;border:1px solid #CFC9A3;border-radius:8px;padding:6px 8px;margin-bottom:6px"></div>
  <div class="tb"><table><thead><tr>
   <th>#</th><th data-tip="SWING = daily trend call · REVERSAL = trend turning (O=H / O=L at a base or top, RSI extreme turning) · INTRADAY = 15-minute bars, square off 15:15 · NEXT-DAY = Tomorrow's breakout plan (made after 15:55, re-confirmed 09:00-09:15). ~n d = expected holding days.">Type</th><th data-tip="BUY / SELL · the blinking arrow under it = the instant trend (last tick, else the last 15-minute bar)">Call</th><th data-tip="Tap 📈 for the chart in a pop-up window (move / resize)">Symbol</th><th>LTP</th>
@@ -83,6 +84,9 @@ const ICON={
   TF:['🐠','#c2185b','Tail Fish','big money selling: price, volume and range breakdown together - a day-trade SELL'],
   LA:['⚡','#f39c12','Live alert','day-trade signal from the index movers: sector leader / laggard where money flows, Nifty heavyweight, quality bounce'],
   HN:['💎','#16a085','High Net-worth Trade','scanner call (Open = Low / High, volume breakout, 1-month high / low ...) recorded and followed by the HNT tracker'],
+  CX:['🔃','#6a1b9a','Contra call','the stock moves against the market today the way it usually does: rising while Nifty is weak (BUY) or falling while Nifty is strong (SELL) - from the 6-month contra study'],
+  RIS:['🛟','#00897b','Rises on weak days','index supporter: on days Nifty falls 0.4%+ this stock still closes up 0.3%+ unusually often (6-month study)'],
+  FAL:['🗡','#ad1457','Falls on strong days','index killer: on days Nifty rises 0.4%+ this stock still closes down 0.3%+ unusually often (6-month study)'],
   BL:['🧨','#ff3d00','Blast mode','Tg1 crossed with rising volume and fast money - the trail SL follows the price and Tg3-Tg5 stay open for the maximum gain'],
   HH:['📶','#0F9A72','Higher Highs & Higher Lows','higher high and higher low bar after bar - a fresh up-leg'],
   LL:['📉','#C0345F','Lower Highs & Lower Lows','lower high and lower low bar after bar - a pullback / down-leg'],
@@ -114,7 +118,7 @@ function iconsOf(bd){ return (bd||[]).map(b=>{ let k=b.k; if(k==='OH') k=/top/.t
 const PB={'HH-HL':'HH','LH-LL':'LL','O=H top':'OHT','O=H base':'OHB','O=L':'OL','Vol breakout':'BO','Vol breakdown':'BO','Low-vol':'WK','Vol ':'VOL','9>21>50':'EMA','9<21<50':'EMA','room':'RSIR','hot':'RSIH','cold':'RSIH','Inside':'IN','60D high':'HI','60D low':'LO','Fast money':'FL'};
 const fromPlanBadges=L=>(L||[]).map(t=>{ const k=Object.keys(PB).find(p=>t.indexOf(p)>=0); return k?{k:PB[k],t}:null; }).filter(Boolean);
 const ic=(k,extra)=>{ const I=ICON[k]; return I?`<span class="ic" style="background:${I[1]}" data-tip="${esc(I[2]+' - '+I[3]+(extra?' · '+extra:''))}">${I[0]}</span>`:''; };
-let ICF=null; const IMP=['SW','RV','ID','ND','BF','TF','LA','HN','BL','BO','OL','OHB','OHT','FL','EX'], lgI=k=>`<span class="lg" data-ic="${k}" title="Tap: calls with this icon first, best conviction first (tap again to clear)">${ic(k)}${esc(ICON[k][2])}</span>`;
+let ICF=null; const IMP=['SW','RV','ID','ND','CX','BF','TF','LA','HN','RIS','FAL','BL','BO','OL','OHB','OHT','FL','EX'], lgI=k=>`<span class="lg" data-ic="${k}" title="Tap: calls with this icon first, best conviction first (tap again to clear)">${ic(k)}${esc(ICON[k][2])}</span>`;
 $('leg').innerHTML='<div class="lr1">'+IMP.map(lgI).join('')+'</div><div class="lr2">'+Object.keys(ICON).filter(k=>!IMP.includes(k)).map(lgI).join('')+'</div>';
 $('leg').onclick=e=>{ const b=e.target.closest('[data-ic]'); if(!b) return; ICF=ICF===b.dataset.ic?null:b.dataset.ic; $('leg').querySelectorAll('.lg').forEach(x=>x.classList.toggle('on',x.dataset.ic===ICF)); paint(); };
 /* ---------- stocks ---------- */
@@ -132,7 +136,7 @@ async function J(u,ms,o){ const c=new AbortController(), t=setTimeout(()=>c.abor
 async function yahoo(sym,range,iv){ const y=/[\^=]/.test(sym)?sym:sym+'.NS', u='https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(y)+'?range='+range+'&interval='+iv+'&includePrePost=false';
   let j; try{ j=await J(u,12000); }catch(e){ j=await J(BACKEND+'?action=fetch&url='+encodeURIComponent(u)); }
   const x=j.chart.result[0], q=x.indicators.quote[0]; return (x.timestamp||[]).map((t,i)=>({t,d:new Date((t+19800)*1000).toISOString().slice(0,10),o:q.open[i],h:q.high[i],l:q.low[i],c:q.close[i],v:q.volume[i]||0})).filter(b=>b.c!=null&&b.h!=null); }
-const DAY={}, M15={}, LTP={}, PREV={}, SIG={}, FEED={};
+const DAY={}, M15={}, LTP={}, PREV={}, SIG={}, FEED={}, LQ={};
 /* ---------- levels: yesterday's classic pivots + previous day high / low + 20 / 60-day high-low ---------- */
 function levels(s,B){ B=B||DAY[s]; if(!B||B.length<3) return []; const k=B[B.length-1].d===today()?B.length-2:B.length-1, p=B[k], P=(p.h+p.l+p.c)/3;
   const L=[['Pivot',P],['R1',2*P-p.l],['R2',P+(p.h-p.l)],['R3',p.h+2*(P-p.l)],['S1',2*P-p.h],['S2',P-(p.h-p.l)],['S3',p.l-2*(p.h-P)],['Prev H',p.h],['Prev L',p.l]];
@@ -147,7 +151,7 @@ const BK='jc_pf_buzz', book=()=>{ try{ return JSON.parse(localStorage.getItem(BK
 const openOf=(s,ty)=>Object.values(book()).find(c=>c.sym===s&&c.ty===ty&&!c.closed);
 function snapT(s,en,R,d){ const J=SIG[s]&&SIG[s].J, L=levels(s).map(x=>x.v).concat(J?J.pivH.concat(J.pivL):[]), T=[];
   [1,2,3,4,5].forEach(m=>{ const x=en+d*m*R, c=L.filter(v=>Math.abs(v-x)<=0.3*R&&d*(v-en)>0).sort((a,b)=>Math.abs(a-x)-Math.abs(b-x))[0]; let t=tick(c!=null?c:x); if(T.length&&d*(t-T[T.length-1])<=0) t=tick(T[T.length-1]+d*R); T.push(t); }); return T; }
-function horizon(c){ if(c.ty==='ID'||c.ty==='ND'||SRV[c.ty]) return 'ID'; const dd=c.atr?Math.ceil(Math.abs(c.t[1]-c.en)/(0.5*c.atr)):5; c.days=dd; return dd<=7?'ST':dd<=14?'MT':'LT'; }
+function horizon(c){ if(c.ty==='ID'||c.ty==='ND'||c.ty==='CX'||SRV[c.ty]) return 'ID'; const dd=c.atr?Math.ceil(Math.abs(c.t[1]-c.en)/(0.5*c.atr)):5; c.days=dd; return dd<=7?'ST':dd<=14?'MT':'LT'; }
 function freeze(s,ty,side,en,sl,info,dayKey,T){ if(openOf(s,ty)) return; const day=dayKey||today(), key=day+'|'+s+'|'+ty, b=book(); if(b[key]) return;
   const d=side==='BUY'?1:-1; let R=Math.abs(en-sl); const cap=(ty==='ID'||ty==='ND'||SRV[ty]?3.5:3)/100*en; if(R>cap){ R=cap; sl=en-d*R; } if(!(R>0)) return;
   const c=b[key]={key,day,sym:s,ty,side,en:tick(en),sl0:tick(sl),tsl:tick(sl),t:T||snapT(s,en,R,d),R,atr:info.atr||R,best:en,at:info.at||(ty==='ND'?'plan':hm()),str:info.str,conv:info.conv,bd:info.bd,st:'W',hit:{},why:info.why||''};
@@ -164,7 +168,7 @@ function track(c,p,at,am){ if(!c||c.closed||!(p>0)) return; const d=c.side==='BU
     ts=tick(d>0?Math.max(ts,c.tsl):Math.min(ts,c.tsl)); if(ts!==c.tsl){ c.tsl=ts; ch=true; }
     if(c.hit.T5){ c.closed=1; c.st='T5'; c.exit=c.t[4]; c.hit.X=hm(); }
     else if(d*(p-c.tsl)<=0){ c.closed=1; c.exit=c.tsl; c.hit.X=hm(); c.st=n?'TR':'SL'; ch=true; }
-    if((c.ty==='ID'||c.ty==='ND')&&!c.closed&&m>=915&&(am!=null||mktOpen())){ /* intraday / next-day only - tracker calls are followed by the tracker */ c.closed=1; c.exit=p; c.hit.X=hm(); c.st='EOD'; ch=true; } }
+    if((c.ty==='ID'||c.ty==='ND'||c.ty==='CX')&&!c.closed&&m>=915&&(am!=null||mktOpen())){ /* intraday / next-day only - tracker calls are followed by the tracker */ c.closed=1; c.exit=p; c.hit.X=hm(); c.st='EOD'; ch=true; } }
   if(c.closed&&c.exit!=null) c.pl=+(d*(c.exit/c.en-1)*100).toFixed(2);
   if(ch){ b[c.key]=c; save(b); } }
 /* a next-day call whose session already ran while the page was closed: replay today's 15-minute bars (gap rule at the open, trigger 09:15/09:45-14:00,
@@ -220,12 +224,34 @@ function loadSig(){ let S=null; try{ S=JSON.parse(localStorage.getItem('jc_sig_'
     const key=today()+'|'+x.s+'|LA'; if(book()[key]) return;
     freeze(x.s,'LA',x.side,x.en,x.sl,{atr:R,str:Math.min(100,Math.round((x.rr||1.5)*22+(x.pace||1)*8)),conv:Math.max(40,100-(x.rank||5)*6),bd:[],why:(x.src||[]).join(' · '),at:new Date((x.t||Date.now())+19800000).toISOString().slice(11,16)},null,[x.t1,x.t2,x.t2+d*R,x.t2+2*d*R,x.t2+3*d*R].map(tick)); });
   if(add.length) loadDay(U).then(run); }
+/* ---------- 🔃 CONTRA SCANNER: stocks that move against the index (6-month study, contra.json) followed live:
+   Nifty weak (-0.3% or worse): a riser trading up 0.5%+ and holding the upper third of its day range = BUY (it is supporting the index)
+   Nifty strong (+0.3% or better): a faller trading down 0.5%+ in the lower third of its range = SELL (it is dragging the index)
+   entry = live price · SL = the day low / previous close (high / previous close for a SELL), risk capped · 09:30-14:45 ---------- */
+async function loadContra(){ for(const u of ['https://api.github.com/repos/ssjs1mu/jcgg-dashboard/contents/contra.json?ref=plan',GH+'plan/contra.json?x='+Math.floor(Date.now()/600000)]){ try{ const j=await J(u,20000,u.includes('api.github')?{headers:{Accept:'application/vnd.github.raw'}}:{}); if(j&&j.risers){ FEED.contra=j; return; } }catch(e){} } }
+function niftyChg(){ const q=(window.JCQ||{})['^NSEI']; if(q&&q[0]>0&&q[1]>0) return (q[0]/q[1]-1)*100; const B=FEED['^NSEI']; return B&&B.length>1?(B[B.length-1].c/B[B.length-2].c-1)*100:null; }
+function contraRows(){ const CT=FEED.contra, H=FEED.heat; if(!CT||!H||!H.rows) return []; const t=today(), Q={}; H.rows.forEach(r=>{ if(r[9]===t) Q[r[0]]=r; });
+  const nc=niftyChg(), out=[]; const row=(x,side)=>{ const q=LQ[x.s], r=Q[x.s]||(q&&q[1]>0?[x.s,'',q[0],q[1],q[2],q[3],q[4]]:null); if(!r||!r[3]) return; const p=LTP[x.s]||r[2], h=Math.max(r[5]||p,p), l=Math.min(r[6]||p,p), ch=(p/r[3]-1)*100, pos=h>l?(p-l)/(h-l):0.5;
+    const on=nc!=null&&(side>0?nc<=-0.3&&ch>=0.5&&pos>=0.66:nc>=0.3&&ch<=-0.5&&pos<=0.34); out.push({s:x.s,side,x,p,h,l,pc:r[3],ch,pos,on}); };
+  CT.risers.forEach(x=>row(x,1)); CT.fallers.forEach(x=>row(x,-1)); return out; }
+function contraScan(){ if(!mktOpen()||mins()<570||mins()>885) return; const L=contraRows().filter(r=>r.on); let add=[];
+  L.forEach(r=>{ const d=r.side, en=r.p, sl=d>0?Math.max(r.l,Math.min(r.pc,r.p*0.995))*0.998:Math.min(r.h,Math.max(r.pc,r.p*1.005))*1.002; if(!U.includes(r.s)){ U.push(r.s); add.push(r.s); }
+    const st=r.x, why=(d>0?'rises on '+st.upd+'% of weak Nifty days (avg '+pc(st.avgd)+')':'falls on '+st.dnu+'% of strong Nifty days (avg '+pc(st.avgu)+')')+' · now '+pc(r.ch)+' vs Nifty '+pc(niftyChg());
+    freeze(r.s,'CX',d>0?'BUY':'SELL',en,sl,{atr:Math.abs(en-sl),str:Math.min(100,Math.round((d>0?st.upd:st.dnu)+Math.abs(r.ch)*8)),conv:Math.round(d>0?st.upd:st.dnu),bd:[],why}); });
+  if(add.length) loadDay(U); }
+function contraPaint(){ const b=$('cxB'); const CT=FEED.contra, nc=niftyChg(); if(b) b.textContent='🔃 Contra Scanner'+(CT?' ('+CT.risers.length+' / '+CT.fallers.length+')':'');
+  const P=$('cxP'); if(!P||P.style.display==='none') return; if(!CT){ P.innerHTML='<span class="mu">The contra study is published with the evening plan (15:55 / 17:35).</span>'; return; }
+  const R=contraRows(), by={}; R.forEach(r=>by[r.s+'|'+r.side]=r);
+  const tb=(L,side)=>`<table style="width:auto"><thead><tr><th class="l">${side>0?'🛟 Rises On Weak Days':'🗡 Falls On Strong Days'}</th><th>${side>0?'Up On Weak Days':'Down On Strong Days'}</th><th>Avg Move</th><th>Beta</th><th>Now</th><th>Day Range Pos</th><th class="l">Live</th></tr></thead><tbody>`+
+    L.slice(0,15).map(x=>{ const r=by[x.s+'|'+side]; return `<tr><td class="l"><b>${x.s}</b></td><td>${side>0?x.upd:x.dnu}% <span class="mu">of ${side>0?x.nd:x.nu}</span></td><td class="${side>0?'up':'dn'}">${pc(side>0?x.avgd:x.avgu)}</td><td>${x.beta!=null?x.beta:'–'}</td><td class="${r&&r.ch>=0?'up':'dn'}">${r?pc(r.ch):'–'}</td><td>${r?Math.round(r.pos*100)+'%':'–'}</td><td class="l">${r&&r.on?'<b class="'+(side>0?'up':'dn')+'">🔃 '+(side>0?'BUY':'SELL')+' signal</b>':'<span class="mu">watching</span>'}</td></tr>`; }).join('')+'</tbody></table>';
+  P.innerHTML=`<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start"><div><b>Nifty now ${pc(nc)}</b> · ${nc==null?'':nc<=-0.3?'<b class="dn">weak - watching the risers for BUY</b>':nc>=0.3?'<b class="up">strong - watching the fallers for SELL</b>':'<span class="mu">flat - contra signals start when Nifty moves 0.3%+</span>'}<br><span class="mu" style="font-size:10.5px">study of ${CT.sessions} sessions, made ${String(CT.made).slice(0,16).replace('T',' ')}</span></div>${tb(CT.risers,1)}${tb(CT.fallers,-1)}</div>`; }
 window.bzChart=s=>{ const c=Object.values(book()).filter(x=>x.sym===s).sort((a,b)=>(a.closed?1:0)-(b.closed?1:0))[0]; if(c) chartPop(c.key); };
 /* ---------- extra feeds: stock stats (delivery, F&O build-up, sector flow), results, accumulation, news, FII / DII ---------- */
 async function feeds(){ const g=async(k,u)=>{ try{ FEED[k]=await J(u,20000); }catch(e){} };
   await Promise.all([g('ss',SA+'stock_stats.json'),g('res',SA+'results.json'),g('acc',SA+'accum.json'),g('fii',SA+'fiidii.json'),g('news',GH+'news/news.json?x='+Math.floor(Date.now()/300000)),g('heat',GH+'heat/heat.json?x='+Math.floor(Date.now()/120000))]);
   try{ FEED.isin=await PF.isinMap(); }catch(e){} }
-function extraIcons(s){ const o=[], st=FEED.ss&&FEED.ss.stocks&&FEED.ss.stocks[s], H=FEED.heat;
+function extraIcons(s){ const o=[], st=FEED.ss&&FEED.ss.stocks&&FEED.ss.stocks[s], H=FEED.heat, CT=FEED.contra;
+  if(CT){ const a=CT.risers.find(x=>x.s===s), b=CT.fallers.find(x=>x.s===s); if(a) o.push({k:'RIS',t:'up on '+a.upd+'% of '+a.nd+' weak Nifty days, avg '+pc(a.avgd)}); if(b) o.push({k:'FAL',t:'down on '+b.dnu+'% of '+b.nu+' strong Nifty days, avg '+pc(b.avgu)}); }
   if(H&&H.bf&&H.bf[s]) o.push({k:'BF',t:'Big Fish at '+H.bf[s][0]+' ₹'+fx(H.bf[s][1])}); if(H&&H.bs&&H.bs[s]) o.push({k:'TF',t:'Tail Fish at '+H.bs[s][0]+' ₹'+fx(H.bs[s][1])});
   if(st){ if(st.dp>=60) o.push({k:'DEL',t:'delivery '+st.dp+'%'}); if(/Long build/i.test(st.bu||'')) o.push({k:'LB',t:st.bu+(st.oip!=null?' · OI '+pc(st.oip):'')}); if(/Short build/i.test(st.bu||'')) o.push({k:'SB',t:st.bu}); if(/covering/i.test(st.bu||'')) o.push({k:'SC',t:st.bu}); if(st.flow==='IN') o.push({k:'SEC',t:(st.sec||'sector')+' money in'}); }
   const up=FEED.res&&FEED.res.upcoming&&FEED.res.upcoming[s]; if(up&&up.length){ const dd=Math.round((Date.parse(up[0].date)-Date.parse(today()))/864e5); if(dd>=0&&dd<=7) o.push({k:'RES',t:'results '+up[0].date}); }
@@ -249,6 +275,7 @@ async function macro(){ const A=[]; await Promise.all(MK.map(async([y,n])=>{ try
   const ty=chg('^TNX'); if(ty!=null) G(`US 10Y yield ${pc(ty)}`,ty>1?'r':ty<-1?'g':'y'); const gd=chg('GC=F'); if(gd!=null) G(`🥇 Gold ${pc(gd)}${gd>1?' - risk-off':''}`,gd>1?'y':'y');
   const F=FEED.fii&&FEED.fii.daily, f=F&&(Array.isArray(F)?F[F.length-1]:Object.entries(F).sort().pop()); if(f){ const x=f[1]||f; G(`🏦 FII ${x.fii_net>=0?'bought':'sold'} ₹${fx(Math.abs(x.fii_net))} cr · DII ${x.dii_net>=0?'bought':'sold'} ₹${fx(Math.abs(x.dii_net))} cr (${f[0]||''})`,x.fii_net>=0?'g':'r'); }
   const M=FEED.ss&&FEED.ss.market; if(M) G(`Breadth ${M.adv} up / ${M.dec} down · Nifty PCR ${M.nifty_pcr}`,M.adv>M.dec?'g':'r');
+  const nc_=niftyChg(); contraRows().filter(r=>r.on).slice(0,6).forEach(r=>G(`${r.side>0?'🛟':'🗡'} ${r.s} ${pc(r.ch)} while Nifty ${pc(nc_)} - ${r.side>0?'supporting the index':'dragging the index'}`,r.side>0?'g':'r'));
   const HF=FEED.heat; if(HF){ Object.entries(HF.bf||{}).sort((a,b)=>String(b[1][0]).localeCompare(String(a[1][0]))).slice(0,8).forEach(([s,v])=>G(`🐟 ${s} Big Fish ${v[0]} ₹${fx(v[1])}`,'g')); Object.entries(HF.bs||{}).sort((a,b)=>String(b[1][0]).localeCompare(String(a[1][0]))).slice(0,6).forEach(([s,v])=>G(`🐠 ${s} Tail Fish ${v[0]} ₹${fx(v[1])}`,'r')); }
   WL.forEach(s=>{ const nw=newsOf(s); if(nw.n[0]) G(`📰 ${s}: ${esc(nw.n[0].title.slice(0,90))}`,'y'); if(nw.c[0]) G(`📺 ${s} ${nw.c[0].act||''} call on ${esc(nw.c[0].src||'')}`,'y'); });
   Object.values(book()).filter(c=>c.hit&&c.hit.T1&&!c.closed&&c.day===today()).forEach(c=>G(`🎯 ${c.sym} ${c.side} Tg1 done - trail SL ${fx(c.tsl)}`,'g'));
@@ -261,23 +288,24 @@ function myPaint(){ const b=$('myB'); if(b) b.textContent='⭐ My Stocks ('+MY.l
   const add=()=>{ const v=String($('myIn').value||'').trim().toUpperCase().replace(/\.NS$/,''); if(!/^[A-Z0-9&-]{2,20}$/.test(v)||MY.includes(v)) return; MY.push(v); saveMy(); WL=[...new Set(MY.concat(SCAN))]; if(!U.includes(v)) U.push(v); myPaint(); loadDay(U).then(run); };
   $('myAdd').onclick=add; $('myIn').onkeydown=e=>{ if(e.key==='Enter') add(); };
   P.querySelectorAll('[data-rm]').forEach(x=>x.onclick=()=>{ MY=MY.filter(y=>y!==x.dataset.rm); saveMy(); WL=[...new Set(MY.concat(SCAN))]; myPaint(); }); }
+$('cxB').onclick=()=>{ const P=$('cxP'); P.style.display=P.style.display==='none'?'':'none'; contraPaint(); };
 $('myB').onclick=()=>{ const P=$('myP'); P.style.display=P.style.display==='none'?'':'none'; myPaint(); };
 /* ---------- table ---------- */
-let FLT='ALL'; const TYN={ALL:'All',ND:'Next-Day',BF:'Big Fish',TF:'Tail Fish',LA:'Live Alert',HN:'HNT',SW:'Swing',RV:'Reversal',ID:'Intraday',OPEN:'Open Only'};
+let FLT='ALL'; const TYN={ALL:'All',TODAY:'Today',ND:'Next-Day',CX:'Contra',BF:'Big Fish',TF:'Tail Fish',LA:'Live Alert',HN:'HNT',SW:'Swing',RV:'Reversal',ID:'Intraday',OPEN:'Open Only'};
 $('flt').innerHTML=Object.keys(TYN).map(k=>`<button data-f="${k}" class="${k===FLT?'on':''}">${TYN[k]}</button>`).join('');
 $('flt').onclick=e=>{ const b=e.target.closest('[data-f]'); if(!b) return; FLT=b.dataset.f; $('flt').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); paint(); };
 $('t345').onclick=()=>{ document.body.classList.toggle('no345'); $('t345').classList.toggle('on'); };
 const STL={W:['Waiting','W','entry not reached yet'],A:['Active','A','entry done - running'],SL:['SL Hit','SL','first stop-loss hit - closed'],TR:['Trail Exit','TR','closed at the trailing SL - profit kept'],EOD:['Squared Off','TR','intraday call closed at 15:15'],T5:['Tg5 Hit','T','all targets done'],X:['Skipped','X','not traded']};
-const TYL={SW:'SWING',RV:'REVERSAL',ID:'INTRADAY',ND:'NEXT-DAY',BF:'BIG FISH',TF:'TAIL FISH',LA:'LIVE ALERT',HN:'HNT'}, SRV={BF:1,TF:1,LA:1,HN:1};
+const TYL={CX:'CONTRA',SW:'SWING',RV:'REVERSAL',ID:'INTRADAY',ND:'NEXT-DAY',BF:'BIG FISH',TF:'TAIL FISH',LA:'LIVE ALERT',HN:'HNT'}, SRV={BF:1,TF:1,LA:1,HN:1};
 function trend(s){ const p=LTP[s], q=PREV[s]; let d=0; if(p!=null&&q!=null&&p!==q) d=p>q?1:-1; else { const M=M15[s]; if(M&&M.length>1){ const a=M[M.length-1]; d=a.c>a.o?1:a.c<a.o?-1:0; } else { const B=DAY[s]; if(B&&B.length>1) d=Math.sign(B[B.length-1].c-B[B.length-2].c); } }
   return d>0?'<span class="tr u" title="moving up right now">▲</span>':d<0?'<span class="tr d" title="moving down right now">▼</span>':'<span class="tr f" title="no change">▬</span>'; }
 const allIcons=c=>{ const I=iconsOf(c.bd).concat(extraIcons(c.sym)); const s=SIG[c.sym]; if(c.ty==='SW'||c.ty==='RV'){ /* live badges for running daily calls */ } return I; };
 function paint(){ const ALL=Object.values(book()), mode=MODE(), vis=c=>!c.closed||c.day===today()||(c.hit&&c.hit.X&&c.day>=addDays(today(),-3));
   let rows=ALL.filter(vis); if(mode==='N') rows=rows.filter(c=>c.ty==='ND'||!c.closed);
-  if(FLT==='OPEN') rows=rows.filter(c=>!c.closed); else if(FLT!=='ALL') rows=rows.filter(c=>c.ty===FLT);
+  if(FLT==='OPEN') rows=rows.filter(c=>!c.closed); else if(FLT==='TODAY') rows=rows.filter(c=>c.day===today()); else if(FLT!=='ALL') rows=rows.filter(c=>c.ty===FLT);
   const IC={}; rows.forEach(c=>IC[c.key]=allIcons(c));
   const has=c=>!ICF||(c.ty===ICF||IC[c.key].some(x=>x.k===ICF)||(ICF==='BL'&&blast(c))||ICF==='FZ');
-  const ord=c=>c.closed?2:c.st==='W'?1:0; rows.sort((a,b)=>ICF?((has(b)?1:0)-(has(a)?1:0)||(b.conv||0)-(a.conv||0)):(ord(a)-ord(b)||(b.str||0)-(a.str||0)));
+  const ord=c=>c.closed?2:c.st==='W'?1:0, cur=c=>c.day>=today()?0:1; rows.sort((a,b)=>ICF?((has(b)?1:0)-(has(a)?1:0)||cur(a)-cur(b)||(b.conv||0)-(a.conv||0)):(cur(a)-cur(b)||ord(a)-ord(b)||(b.str||0)-(a.str||0)));
   const n=f=>ALL.filter(c=>c.day===today()||!c.closed).filter(f).length;
   $('sum').innerHTML=[['Calls',n(()=>1),'calls of today plus every call still open'],['Active',n(c=>!c.closed&&c.st!=='W'),'running now'],['Waiting',n(c=>!c.closed&&c.st==='W'),'entry not reached'],['Profit Exits',n(c=>c.closed&&c.pl>0),'closed with profit'],['SL Hit',n(c=>c.st==='SL'),'closed at the first stop-loss'],['Skipped',n(c=>c.st==='X'),'next-day calls not traded (gap / morning check / expired)']].map(([k,v,t])=>`<div title="${t}"><span>${k}</span><b>${v}</b></div>`).join('');
   const H=rows.map((c,i)=>{ const s=c.sym, p=LTP[s], d=c.side==='BUY'?1:-1, R=Math.abs(c.en-c.sl0), I=IC[c.key], nx=[0,1,2,3,4].find(j=>!c.hit['T'+(j+1)]), done=c.closed, st=STL[c.st]||['Tg'+c.st.slice(1)+' Hit','T','target reached, SL trailed'];
@@ -324,20 +352,21 @@ let POP=null; function chartPop(k){ const c=book()[k]; if(!c) return; const s=c.
 addEventListener('keydown',e=>{ if(e.key==='Escape'&&POP){ POP.ch&&POP.ch.destroy(); POP.el.remove(); POP=null; } });
 function agg(B,k){ const o=[]; B.forEach(b=>{ const x=o[o.length-1]; if(!x||x.n>=k||x.d!==b.d) o.push({t:b.t,d:b.d,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v,n:1}); else { x.h=Math.max(x.h,b.h); x.l=Math.min(x.l,b.l); x.c=b.c; x.v+=b.v; x.n++; } }); return o; }
 /* ---------- data loops ---------- */
-async function live(){ const L=[...new Set(U.concat(Object.values(book()).filter(c=>!c.closed).map(c=>c.sym)))]; for(let i=0;i<L.length;i+=40){ try{ const j=await J(BACKEND+'?action=liveq&symbols='+encodeURIComponent(L.slice(i,i+40).map(s=>s+'.NS').join(',')),15000); if(j&&j.q) Object.keys(j.q).forEach(k=>{ const q=j.q[k], s=k.replace('.NS',''); if(q&&q[0]>0){ PREV[s]=LTP[s]; LTP[s]=q[0]; } }); }catch(e){} } }
+async function live(){ const CT=FEED.contra, L=[...new Set(U.concat(CT?CT.risers.concat(CT.fallers).map(x=>x.s):[],Object.values(book()).filter(c=>!c.closed).map(c=>c.sym)))]; for(let i=0;i<L.length;i+=40){ try{ const j=await J(BACKEND+'?action=liveq&symbols='+encodeURIComponent(L.slice(i,i+40).map(s=>s+'.NS').join(',')),15000); if(j&&j.q) Object.keys(j.q).forEach(k=>{ const q=j.q[k], s=k.replace('.NS',''); if(q&&q[0]>0){ PREV[s]=LTP[s]; LTP[s]=q[0]; LQ[s]=q; } }); }catch(e){} } }
 async function loadDay(L){ let i=0; const one=async()=>{ while(i<L.length){ const s=L[i++]; if(DAY[s]) continue; try{ DAY[s]=await yahoo(s,'1y','1d'); if(!LTP[s]) LTP[s]=DAY[s][DAY[s].length-1].c; }catch(e){} $('bzSt').textContent='loading '+Object.keys(DAY).length+' / '+U.length; } }; await Promise.all([one(),one(),one(),one(),one()]); }
 async function load15(){ let i=0; const L=[...new Set(WL.concat(Object.values(book()).filter(c=>(!c.closed&&c.hz==='ID')||(c.ty==='ND'&&c.day===today())).map(c=>c.sym)))]; const one=async()=>{ while(i<L.length){ const s=L[i++]; try{ M15[s]=await yahoo(s,'5d','15m'); }catch(e){} } }; await Promise.all([one(),one(),one(),one()]); }
 function modeBar(){ document.body.classList.toggle('mclosed',!mktOpen()); const m=MODE(), T={N:['N','🌙 Next-Day Calls','tomorrow\'s plan as waiting calls - re-confirmed 09:00-09:15'],C:['C','☀️ Re-Confirm','checking next-day calls against the pre-open price'],L:['L','● Live Calls','swing, reversal and intraday calls found live and tracked']}[m];
   $('mode').innerHTML=`<span class="m ${T[0]}">${T[1]}</span><span class="mu">${T[2]}${FEED.plan?' · <b>next-day calls for '+dlab(FEED.plan.for)+'-'+FEED.plan.for.slice(0,4)+'</b> ('+FEED.plan.calls.length+' calls)':''}</span><span class="st" id="bzSt">${mktOpen()?'<b style="color:#0F9A72">● LIVE</b> ':'market closed · '}${ist().toISOString().slice(11,19)} IST · ${U.length} stocks · prices every 10 s</span>`; }
 function run(){ U.forEach(s=>{ const B=DAY[s]; if(!B) return; try{ SIG[s]=PF.wlSig(B,LTP[s]||null); }catch(e){ SIG[s]=null; }
     const M=M15[s]; if(M&&M.length>40){ try{ SIG[s+'|15']=PF.wlSig(M,LTP[s]||null); }catch(e){} } if(WL.includes(s)) liveCalls(s); });
+  try{ contraScan(); contraPaint(); }catch(e){}
   if(MODE()==='C') reconfirm(); else Object.values(book()).filter(c=>c.ty==='ND'&&c.day===today()&&c.st==='W'&&!c.closed&&mins()>=555).forEach(replay);
   Object.values(book()).filter(c=>!c.closed).forEach(c=>{ const p=LTP[c.sym]; if(p) track(c,p); });
   modeBar(); paint(); }
 /* one-time fix: next-day calls marked "expired" before replay existed are re-opened so today's bars can decide them */
 try{ if(!localStorage.getItem('jc_bz_mig2')){ const b=book(); Object.values(b).forEach(c=>{ if(c.ty==='ND'&&c.hit&&c.hit.A>'15:30'){ c.closed=0; c.st='W'; c.hit={}; c.tsl=c.sl0; c.best=c.en; delete c.exit; delete c.pl; } }); save(b); localStorage.setItem('jc_bz_mig2','1'); } }catch(e){}
 try{ if(!localStorage.getItem('jc_bz_mig1')){ const b=book(); Object.values(b).forEach(c=>{ if(c.ty==='ND'&&c.st==='X'&&/expired/.test(c.why2||'')){ c.closed=0; c.st='W'; delete c.why2; delete c.hit.X; } }); save(b); localStorage.setItem('jc_bz_mig1','1'); } }catch(e){}
-(async()=>{ modeBar(); await Promise.all([feeds(),loadPlan()]); scanPicks(); myPaint(); await loadHN(); loadSig(); await loadDay(U); await live(); run(); macro(); load15().then(run);
+(async()=>{ modeBar(); await Promise.all([feeds(),loadPlan(),loadContra()]); scanPicks(); myPaint(); await loadHN(); loadSig(); await loadDay(U); await live(); run(); macro(); load15().then(run);
   addEventListener('storage',e=>{ if(e.key&&e.key.indexOf('jc_sig_')===0){ loadSig(); run(); } }); setInterval(()=>{ loadSig(); },30000);
   setInterval(async()=>{ if(document.hidden||!(mktOpen()||mins()<1000)) return; await loadHN(); try{ FEED.heat=await J(GH+'heat/heat.json?x='+Math.floor(Date.now()/120000),20000); }catch(e){} scanPicks(); myPaint(); await loadDay(U); run(); },120000);
   setInterval(async()=>{ if(document.hidden) return; if(mktOpen()||MODE()==='C'){ await live(); } run(); },10000);

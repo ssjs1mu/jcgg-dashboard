@@ -29,6 +29,9 @@ def stats(B, N, dn=-0.4, up=0.4, mv=0.3):
     R = R[-120:]
     if len(R) < 60:
         return None
+    V = [b[5] or 0 for b in B[-20:]]
+    if sum(V) / len(V) < 100000:   # thin stocks left out
+        return None
     D = [s for n, s in R if n <= dn]; U = [s for n, s in R if n >= up]
     n_ = [n for n, _ in R]; s_ = [s for _, s in R]; mn, ms = sum(n_) / len(n_), sum(s_) / len(s_)
     cov = sum((a - mn) * (b - ms) for a, b in R) / len(R); vn = sum((a - mn) ** 2 for a in n_) / len(n_); vs = sum((b - ms) ** 2 for b in s_) / len(s_)
@@ -42,7 +45,13 @@ def stats(B, N, dn=-0.4, up=0.4, mv=0.3):
 def main():
     now = dt.datetime.now(IST); today = now.strftime('%Y-%m-%d')
     heat = H.getj('https://raw.githubusercontent.com/ssjs1mu/jcgg-dashboard/heat/heat.json?x=%d' % now.timestamp(), 40)
-    syms = sorted({r[0] for r in heat['rows'] if r[2] and r[2] >= 50 and (r[8] or 0) >= 200000})
+    syms = {r[0] for r in heat['rows'] if r[2] and r[2] >= 50 and (r[8] or 0) >= 200000}
+    try:   # beyond the Nifty 500: every NSE stock in the daily stock stats (e.g. APOLLO), liquidity checked on its own bars
+        ss = H.getj('https://raw.githubusercontent.com/ssjs1mu/jc-stock-analyst/main/data/stock_stats.json', 60)['stocks']
+        syms |= {k for k, v in ss.items() if (v.get('c') or 0) >= 50 and k.replace('-', '').replace('&', '').isalnum()}
+    except Exception as e:
+        print('stock stats not read:', e)
+    syms = sorted(syms)
     N = nifty()
     out = {}
     with cf.ThreadPoolExecutor(16) as ex:
