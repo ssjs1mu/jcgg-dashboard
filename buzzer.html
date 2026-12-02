@@ -214,7 +214,7 @@ const sesOf=(m)=>m>=555&&m<560?'AM':m>=795&&m<810?'PM':null;
    be beyond it, (2) the breakout bar needs 1.2x the stock's median 15-min volume, (3) the stock's own last 20 sessions, same rule, 1R target vs stop at the range
    midpoint: stops must not beat targets (checked when 4+ past triggers exist), (4) ID / LA stop = range midpoint (not under 0.45%, not over 1.2% of price).
    Tune here. ---------- */
-const ORB={on:true, hr:true, hrVol:1.0, minRisk:0.45, maxRisk:1.2, vol:1.0, minN:4, days:20}, DAYT={ID:1,LA:1,BF:1,TF:1,HN:1};
+const ORB={on:true, hr:true, mom:true, hrVol:1.0, minRisk:0.45, maxRisk:1.2, vol:1.0, minN:4, days:20}, DAYT={ID:1,LA:1,BF:1,TF:1,HN:1};
 const H15={}, H15T={}, NEED15=new Set(); let K15=0, LASTORB=null;
 const bm=b=>{ const x=new Date((b.t+19800)*1000); return x.getUTCHours()*60+x.getUTCMinutes(); };
 const INFL=new Set();
@@ -276,6 +276,13 @@ function hrCheck(c,m){ const B=H15[c.sym], d=c.side==='BUY'?1:-1, wait=today()==
   const f=B.find(b=>b.d===c.day&&bm(b)===555); if(!f) return wait; const tol=Math.max(0.0005*f.o,0.05);
   let ok=d>0?(f.o-f.l<=tol&&f.c>f.o):(f.h-f.o<=tol&&f.c<f.o);
   const sv=volAvg(B,c.day,555); if(ok&&(sv.n<5||!(f.v>ORB.hrVol*sv.avg))) ok=false; return ok?1:0; }
+/* momentum lifts the AM / PM pitch time exit: at the booking time (10:00 / 15:10) a call that is in profit by half a risk or more, at its day high (BUY) / day low (SELL),
+   whose last closed 15-min bar was in its direction on volume above that slot's average, keeps running on the trailing SL (until 15:15 for day trades). 1 = lift, 0 = book, -1 = wait for data */
+function momCheck(c,p,m,tm){ if(!ORB.mom||c.txn||!c.ses||c.day!==today()||c.st==='W') return 0; const d=c.side==='BUY'?1:-1, q=LQ[c.sym], R=c.R||Math.abs(c.en-c.sl0), wait=m<tm+10?-1:0;
+  if(!(q&&q[3]>0&&q[4]>0)||!(R>0)) return 0; if(!(d*(p-c.en)>=0.5*R)) return 0; if(d>0?p<q[3]*0.999:p>q[4]*1.001) return 0;
+  const B=H15[c.sym]; if(!B||!B.length){ need15(c.sym); return wait; } const T=B.filter(b=>b.d===c.day&&bm(b)+15<=m); if(!T.length) return wait; const k=T[T.length-1];
+  if(!H15T[c.sym]||H15T[c.sym]<k.t*1000+900000){ need15(c.sym); return wait; }
+  const sv=volAvg(B,c.day,bm(k)); if(sv.n<5||!(k.v>ORB.vol*sv.avg)||!(d*(k.c-k.o)>0)) return 0; return 1; }
 function track(c,p,at,am){ if(!c||c.closed||!(p>0)) return; const d=c.side==='BUY'?1:-1, b=book(); let ch=false; const m=am!=null?am:mins(), hm=()=>at||ist().toISOString().slice(11,16);
   if(c.ty==='ND'){ if(c.day!==today()) { if(c.day<today()){ c.closed=1; c.st='X'; c.why2='not traded on its day'; ch=true; } else return; }
     else if(am==null&&!mktOpen()) return;                                   /* outside the session a next-day call only moves through the bar replay */                                                   /* before 09:15: only the re-confirm step below */
@@ -291,8 +298,8 @@ function track(c,p,at,am){ if(!c||c.closed||!(p>0)) return; const d=c.side==='BU
     ts=tick(d>0?Math.max(ts,c.tsl):Math.min(ts,c.tsl)); if(ts!==c.tsl){ c.tsl=ts; ch=true; }
     if(c.hit.T5){ c.closed=1; c.st='T5'; c.exit=c.t[4]; c.hit.X=hm(); }
     else if(d*(p-c.tsl)<=0){ c.closed=1; c.exit=am!=null?c.tsl:(d>0?Math.min(c.tsl,p):Math.max(c.tsl,p)); c.hit.X=hm(); c.st=n?'TR':(d*(c.tsl-c.sl0)>0?'BE':'SL'); ch=true; }
-    if(c.tx&&!c.closed){ const tm=+c.tx.slice(0,2)*60+ +c.tx.slice(3,5), dueDay=c.txn?today()>c.day:today()===c.day||today()>c.day; if(dueDay&&(m>=tm||today()>c.day&&!c.txn)&&(am!=null||mktOpen()||today()>c.day)){ c.closed=1; c.exit=p; c.hit.X=hm(); c.st='TX'; c.why2=(c.ses?c.ses+' pitch':'BTST / STBT')+' - booked by '+c.tx; ch=true; } }
-    if((c.ty==='ID'||c.ty==='ND'||c.ty==='CX'||c.ty==='BF'||c.ty==='TF'||c.ty==='LA')&&!c.closed&&m>=915&&(am!=null||mktOpen())){ /* intraday / next-day only - tracker calls are followed by the tracker */ c.closed=1; c.exit=p; c.hit.X=hm(); c.st='EOD'; ch=true; } }
+    if(c.tx&&!c.closed){ const tm=+c.tx.slice(0,2)*60+ +c.tx.slice(3,5), dueDay=c.txn?today()>c.day:today()===c.day||today()>c.day; if(dueDay&&(m>=tm||today()>c.day&&!c.txn)&&(am!=null||mktOpen()||today()>c.day)){ const mk=am==null?momCheck(c,p,m,tm):0; if(mk===1){ c.why2=(c.ses+' pitch')+' time exit lifted at '+hm()+' - momentum (day '+(d>0?'high':'low')+', volume above average): trailing SL continues'; c.tx=null; c.mom=hm(); ch=true; } else if(mk===0){ c.closed=1; c.exit=p; c.hit.X=hm(); c.st='TX'; c.why2=(c.ses?c.ses+' pitch':'BTST / STBT')+' - booked by '+c.tx; ch=true; } } }
+    if((c.ty==='ID'||c.ty==='ND'||c.ty==='CX'||c.ty==='BF'||c.ty==='TF'||c.ty==='LA'||c.mom)&&!c.closed&&m>=915&&(am!=null||mktOpen())){ /* intraday / next-day only - tracker calls are followed by the tracker */ c.closed=1; c.exit=p; c.hit.X=hm(); c.st='EOD'; ch=true; } }
   if(c.closed&&c.exit!=null) c.pl=+(d*(c.exit/c.en-1)*100).toFixed(2);
   if(ch){ b[c.key]=c; save(b); } }
 /* a next-day call whose session already ran while the page was closed: replay today's 15-minute bars (gap rule at the open, trigger 09:15/09:45-14:00,
@@ -454,7 +461,7 @@ function paint(){ const ALL=Object.values(book()), mode=MODE(), vis=c=>!c.closed
   const H=rows.map((c,i)=>{ const s=c.sym, p=LTP[s], d=c.side==='BUY'?1:-1, R=Math.abs(c.en-c.sl0), I=IC[c.key], nx=[0,1,2,3,4].find(j=>!c.hit['T'+(j+1)]), done=c.closed, st=STL[c.st]||['Tg'+c.st.slice(1)+' Hit','T','target reached, SL trailed'];
       const pl=c.st!=='W'&&c.st!=='X'?d*((done&&c.exit!=null?c.exit:p)/c.en-1)*100:null;
       const tg=j=>`<td class="${j>1?'t345 ':''}${c.hit['T'+(j+1)]?'hit':''}" data-tip="Tg${j+1} = entry ${d>0?'+':'-'} ${j+1} x risk, moved to the nearest real level${c.hit['T'+(j+1)]?' · hit at '+c.hit['T'+(j+1)]:''}"><b class="up">${rs(c.t[j])}</b>${c.hit['T'+(j+1)]?' ✓':''}${near(s,c.t[j])}</td>`;
-      return `<tr class="row h${c.hz||'ST'}${done?' cl':''}${ICF&&!has(c)?' dim':''}" data-k="${esc(c.key)}" data-n="${i+1}"><td><b>${i+1}</b></td><td class="c"><span class="ty ${c.ty}">${TYL[c.ty]}</span><span class="sm">${c.ty==='ND'?'<b>for '+dlab(c.day)+'</b>':c.hz==='ID'?(c.day===today()?'for '+dlab(c.day):'open since '+dlab(c.day)):'from '+dlab(c.day)+' · ~'+(c.days||'?')+' d'}${c.ses?'<br><b>'+(c.ses==='AM'?(c.hr?'⚡ High-risk 5-min call'+(c.hrOK?' ✓ confirmed':' · confirm by 09:35'):'🌅 AM pitch'):'🌇 PM pitch')+' · book by '+c.tx+'</b>':c.txn?'<br><b>'+(c.ty==='BT'?'sell':'buy back')+' tomorrow by '+c.tx+'</b>':''}</span>${c.grp.length>1?'<span class="tym">'+tyMore(c)+'</span>':''}</td><td class="c"><span class="cal ${d>0?'B':'S'}">${c.side}</span>${trend(s)}</td>
+      return `<tr class="row h${c.hz||'ST'}${done?' cl':''}${ICF&&!has(c)?' dim':''}" data-k="${esc(c.key)}" data-n="${i+1}"><td><b>${i+1}</b></td><td class="c"><span class="ty ${c.ty}">${TYL[c.ty]}</span><span class="sm">${c.ty==='ND'?'<b>for '+dlab(c.day)+'</b>':c.hz==='ID'?(c.day===today()?'for '+dlab(c.day):'open since '+dlab(c.day)):'from '+dlab(c.day)+' · ~'+(c.days||'?')+' d'}${c.ses?'<br><b>'+(c.ses==='AM'?(c.hr?'⚡ High-risk 5-min call'+(c.hrOK?' ✓ confirmed':' · confirm by 09:35'):'🌅 AM pitch'):'🌇 PM pitch')+(c.mom?' · 🚀 momentum - time exit lifted, trailing SL':' · book by '+c.tx)+'</b>':c.txn?'<br><b>'+(c.ty==='BT'?'sell':'buy back')+' tomorrow by '+c.tx+'</b>':''}</span>${c.grp.length>1?'<span class="tym">'+tyMore(c)+'</span>':''}</td><td class="c"><span class="cal ${d>0?'B':'S'}">${c.side}</span>${trend(s)}</td>
         <td class="l"><span class="sym">${s}</span><button class="cb" data-ch="${esc(c.key)}" title="Open the chart of ${s} - all indicators and this call's levels; drag the title bar to move, the corner to resize">📈</button><span class="sm">🔒 ${c.day.slice(8)}-${c.day.slice(5,7)} ${c.at}${c.cf?' · ✔ '+c.cf:''}</span>${c.why2?`<span class="sm" title="${esc(c.why2)}">${esc(c.why2.slice(0,40))}</span>`:''}</td>
         <td><b>${rs(done&&c.exit!=null?c.exit:p)}</b>${pl!=null?`<span class="sm ${pl>=0?'up':'dn'}">${pc(pl)}</span>`:''}${near(s,p)}</td>
         <td class="c">${rs(R)} : ${rs(Math.abs(c.t[1]-c.en))}<span class="sm">1 : ${(Math.abs(c.t[1]-c.en)/R).toFixed(1)}</span></td>
