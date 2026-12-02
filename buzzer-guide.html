@@ -93,11 +93,15 @@ td{border:1px solid #e5dfc0;padding:4px 6px;vertical-align:top;font-size:12px}td
 <tr><td><b>Skipped</b></td><td>Next-day call not traded: gap at the open, morning check, or not triggered by 14:00.</td></tr></tbody></table></div>
 
 <div class="pg np" id="p6"><h2 class="s">6 · Risk Rules Built In</h2>
-<div class="box r"><b>Why:</b> on 2 Dec 2026 Nifty fell 1.3%; 54 of 65 calls were BUYs, 45 fired in the first half hour and 22 of 42 stop-losses never moved in favour. These rules stop that.</div>
+<div class="box r"><b>Why:</b> on 2 Dec 2026 Nifty fell 1.3%; 54 of 65 calls were BUYs, 45 fired in the first half hour and 22 of 42 stop-losses never moved in favour. Across 17 Nov-2 Dec, 49 of 51 stop-losses never got half-way to Tg1; a stop cost 1.51% on average and a trailed profit made 0.88%. These rules stop that.</div>
 <table><thead><tr><th>Rule</th><th>What it does</th></tr></thead><tbody>
 <tr><td><b>Trade with the market</b></td><td>No BUY while Nifty is down 0.4%+, no SELL while it is up 0.4%+ (contra calls excepted). In the AM pitch the call must follow the market's direction.</td></tr>
 <tr><td><b>Stock agrees</b></td><td>A BUY needs the stock above its day open and previous close; a SELL below both.</td></tr>
-<tr><td><b>Risk cap</b></td><td>At most 1.5% risk for day trades, 3% for swing / reversal.</td></tr>
+<tr><td><b>Opening-range close</b></td><td>A day-trade call (intraday, live alert, Big Fish, Tail Fish, HNT) needs a <b>completed 15-min bar</b> that closed beyond the opening range (the first 15-min bar), and the latest closed bar must still be beyond it. A touch is not an entry.</td></tr>
+<tr><td><b>Breakout volume</b></td><td>The breakout bar must trade at least 1.2x the stock's normal 15-min volume.</td></tr>
+<tr><td><b>Own-history odds</b></td><td>The same rule is replayed on the stock's last 20 sessions (stop at the range midpoint, target 1R). If stops beat targets (4+ past breakouts), the call is kept out.</td></tr>
+<tr><td><b>Structure stop</b></td><td>Intraday and live-alert calls put the SL at the opening-range midpoint (not under 0.45%, not over 1.2% of price). Other day trades keep their recorded SL.</td></tr>
+<tr><td><b>Risk cap</b></td><td>At most 1.5% risk for day trades (1.2% with the range-midpoint stop), 3% for swing / reversal.</td></tr>
 <tr><td><b>Losing-streak pause</b></td><td>After 3 SL hits in a row on one side, that side pauses for 60 minutes.</td></tr>
 <tr><td><b>Stop to cost</b></td><td>Half a risk in favour → SL to entry (−0.1 risk): a good start cannot turn into a full loss.</td></tr>
 <tr><td><b>Honest exits</b></td><td>A stop exit is booked at the worse of the stop and the price.</td></tr>

@@ -207,18 +207,51 @@ const GATE={}; let GID=''; const gateNote=(why)=>{ const k=today(); GATE[k]=GATE
    11:00-13:15 about 3% per 15 min, 13:30-15:15 = 32.8% rising to 8.8% at 15:00): AM pitch 09:15-09:20 calls with the trend, booked by 10:00 ·
    regular 09:45-13:15 and 13:30-14:30 · PM pitch 13:15-13:30, booked by 15:10 · 14:30-15:00 BTST / STBT only · nothing new after 15:00 */
 const sesOf=(m)=>m>=555&&m<560?'AM':m>=795&&m<810?'PM':null;
+/* ---------- opening-range close + own-history odds (3 Dec 2026). Book 17 Nov-2 Dec: 87 triggered calls, 51 SL (-1.51% each) vs 33 profit exits (+0.88% each) =
+   39% wins where 63% are needed; 49 of 51 SL hits never reached +0.5R (entered on a touch, no follow-through); risk above 1.6% lost 33.6% of the 38.1% total.
+   Rules (day trades ID / LA / BF / TF / HN): (1) a COMPLETED 15-min bar must close beyond the opening range (first 15-min bar) and the latest closed bar must still
+   be beyond it, (2) the breakout bar needs 1.2x the stock's median 15-min volume, (3) the stock's own last 20 sessions, same rule, 1R target vs stop at the range
+   midpoint: stops must not beat targets (checked when 4+ past triggers exist), (4) ID / LA stop = range midpoint (not under 0.45%, not over 1.2% of price).
+   Tune here. ---------- */
+const ORB={on:true, minRisk:0.45, maxRisk:1.2, vol:1.2, minN:4, days:20}, DAYT={ID:1,LA:1,BF:1,TF:1,HN:1};
+const H15={}, H15T={}, NEED15=new Set(); let K15=0, LASTORB=null;
+const bm=b=>{ const x=new Date((b.t+19800)*1000); return x.getUTCHours()*60+x.getUTCMinutes(); };
+const INFL=new Set();
+function need15(s){ if(INFL.has(s)) return; NEED15.add(s); clearTimeout(K15); K15=setTimeout(async()=>{ const L=[...NEED15]; NEED15.clear(); L.forEach(x=>INFL.add(x)); let i=0;
+  const one=async()=>{ while(i<L.length){ const s=L[i++]; try{ H15[s]=await yahoo(s,'1mo','15m'); }catch(e){ H15[s]=H15[s]||[]; } H15T[s]=Date.now(); INFL.delete(s); } };
+  await Promise.all([one(),one(),one()]); try{ run(); loadHN().then(run).catch(()=>0); }catch(e){} },1500); }
+function orbRule(s,d,m){ const B=H15[s]; if(!B||!B.length) return {w:'waiting for 15-min history'}; const td=today(), T=B.filter(b=>b.d===td); if(!T.length) return {w:'no 15-min bars today'};
+  const f=T.find(b=>bm(b)===555)||T[0], oh=f.h, ol=f.l, mid=(oh+ol)/2, lvl=d>0?oh:ol, done=T.filter(b=>bm(b)>=570&&bm(b)+15<=m);
+  if(!done.length) return {w:'ORB: no closed 15-min bar after the opening range yet'}; const first=done.find(b=>d*(b.c-lvl)>0); if(!first) return {w:'ORB: no 15-min close beyond the opening range'};
+  if(d*(done[done.length-1].c-lvl)<=0) return {w:'ORB: back inside the opening range'};
+  const V=B.filter(b=>b.d<td&&b.v>0).map(b=>b.v).sort((a,b)=>a-b), med=V.length?V[V.length>>1]:0; if(med&&first.v<ORB.vol*med) return {w:'ORB: breakout volume weak (<'+ORB.vol+'x normal)'};
+  return {ok:1,lvl,mid,oh,ol,at:String(Math.floor(bm(first)/60)).padStart(2,'0')+':'+String(bm(first)%60).padStart(2,'0'),vx:med?first.v/med:null}; }
+function oddsRule(s,d){ const B=H15[s]||[], by={}; B.forEach(b=>{ (by[b.d]=by[b.d]||[]).push(b); }); const days=Object.keys(by).filter(x=>x<today()).sort().slice(-ORB.days); let w=0,l=0,f=0;
+  days.forEach(day=>{ const T=by[day], f0=T.find(b=>bm(b)===555); if(!f0) return; const lvl=d>0?f0.h:f0.l, mid=(f0.h+f0.l)/2; let k=-1;
+    for(let i=0;i<T.length;i++){ const m0=bm(T[i]); if(m0<570) continue; if(m0>=855) break; if(d*(T[i].c-lvl)>0){ k=i; break; } } if(k<0) return;
+    const en=T[k].c; let R=Math.abs(en-mid); if(R<en*ORB.minRisk/100) R=en*ORB.minRisk/100; const sl=en-d*R, tg=en+d*R; let r=0;
+    for(let i=k+1;i<T.length&&!r;i++){ const b=T[i]; if(bm(b)>=915) break; const adv=d>0?b.l:b.h, fav=d>0?b.h:b.l; if(d*(adv-sl)<=0) r=-1; else if(d*(fav-tg)>=0) r=1; }
+    if(r>0) w++; else if(r<0) l++; else f++; }); return {n:w+l+f,w,l,f}; }
 function gate(s,ty,side,en,sl,info){ if(ty==='ND') return null; GID=s+' '+ty+' '+side; const t=info&&info.at&&/^\d\d:\d\d$/.test(info.at)?info.at:hm(), m=+t.slice(0,2)*60+ +t.slice(3,5), d=side==='BUY'?1:-1;
   if(ty==='BT'||ty==='ST'){ if(m<870||m>=900) return gateNote('BTST / STBT only 14:30-15:00'); }
   else { if(m<555) return gateNote('before the open'); if(m>=560&&m<585) return gateNote('09:20-09:45 settling'); if(m>=870) return gateNote('after 14:30 (BTST / STBT only)');
     if(sesOf(m)==='AM'){ const nc0=niftyChg(); if(nc0!=null&&d*nc0<0) return gateNote('AM pitch against the market trend'); } }
   const nc=niftyChg(); if(ty!=='CX'&&nc!=null&&d*nc<=-0.4) return gateNote(side==='BUY'?'BUY while Nifty is weak':'SELL while Nifty is strong');
   const q=LQ[s]; if(q&&q[0]>0){ if(q[2]>0&&d*(q[0]-q[2])<0) return gateNote(side==='BUY'?'below its day open':'above its day open'); if(q[1]>0&&d*(q[0]-q[1])<0) return gateNote(side==='BUY'?'below previous close':'above previous close'); }
-  const rp=Math.abs(en-sl)/en*100; if(rp>((ty==='SW'||ty==='RV')?3:1.5)) return gateNote('risk too wide');
+  LASTORB=null; let capR=(ty==='SW'||ty==='RV')?3:1.5, note='';
+  if(ORB.on&&DAYT[ty]){ const stale=!H15T[s]||(Date.now()-H15T[s]>150000&&mktOpen()&&m>=mins()-20); if(stale) need15(s);
+    const O=orbRule(s,d,m); if(!O.ok) return gateNote(O.w);
+    const od=oddsRule(s,d); if(od.n>=ORB.minN&&od.l>od.w) return gateNote('own history: stops beat targets ('+od.l+' SL : '+od.w+' target in '+od.n+' past breakouts)');
+    note='ORB '+(d>0?'closed above ':'closed below ')+rs(O.lvl)+' at '+O.at+(O.vx?' ('+O.vx.toFixed(1)+'x volume)':'')+' · own history '+(od.n>=ORB.minN?od.w+' target / '+od.l+' stop / '+od.f+' flat in '+od.n:'thin ('+od.n+' past breakouts)');
+    if(ty==='ID'||ty==='LA'){ capR=ORB.maxRisk; let sx=O.mid; if(d*(en-sx)<=0) return gateNote('price on the wrong side of the range midpoint'); if(Math.abs(en-sx)/en*100<ORB.minRisk) sx=en-d*en*ORB.minRisk/100; sl=sx; LASTORB={gid:GID,sl:sx}; note+=' · SL at range midpoint '+rs(sx); }
+    if(info) info.why=(info.why?info.why+' · ':'')+note; }
+  const rp=Math.abs(en-sl)/en*100; if(rp>capR) return gateNote('risk too wide');
   const L=Object.values(book()).filter(c=>c.day===today()&&c.side===side&&c.closed&&c.hit&&c.hit.X).sort((a,b)=>String(b.hit.X).localeCompare(String(a.hit.X))).slice(0,3);
   if(L.length===3&&L.every(c=>c.st==='SL')){ const lm=+L[0].hit.X.slice(0,2)*60+ +L[0].hit.X.slice(3,5); if(m-lm<60) return gateNote('3 '+side+' SL hits in a row - paused'); }
   return null; }
 function freeze(s,ty,side,en,sl,info,dayKey,T){ if(openOf(s,ty)) return; const day=dayKey||today(), key=day+'|'+s+'|'+ty, b=book(); if(b[key]) return;
   if(day===today()&&gate(s,ty,side,en,sl,info)) return;
+  if(day===today()&&LASTORB&&LASTORB.gid===GID) sl=LASTORB.sl;
   const d=side==='BUY'?1:-1; let R=Math.abs(en-sl); const cap=(ty==='ID'||ty==='ND'||SRV[ty]?3.5:3)/100*en; if(R>cap){ R=cap; sl=en-d*R; } if(!(R>0)) return;
   const c=b[key]={key,day,sym:s,ty,side,en:tick(en),sl0:tick(sl),tsl:tick(sl),t:T||snapT(s,en,R,d),R,v2:1,atr:info.atr||R,best:en,at:info.at||(ty==='ND'?'plan':hm()),str:info.str,conv:info.conv,bd:info.bd,st:'W',hit:{},why:info.why||''};
   const fm=+String(c.at).slice(0,2)*60+ +String(c.at).slice(3,5); if(day===today()&&isFinite(fm)){ const se=sesOf(fm); if(se&&ty!=='BT'&&ty!=='ST'){ c.ses=se; c.tx=se==='AM'?'10:00':'15:10'; } }
@@ -392,7 +425,7 @@ function paint(){ const ALL=Object.values(book()), mode=MODE(), vis=c=>!c.closed
   const gq=GATE[today()]||{}, gn=Object.values(gq).reduce((a,x)=>a+x.size,0), lr=pp?pn/pp*100:(pn?999:0);
   $('sum').innerHTML=Object.entries(SUMG).map(([k,[L,t]])=>`<div class="st" data-sg="${k}" title="${t} - tap for the list"><span>${k}</span><b>${L.length}</b></div>`).join('')+
     `<div class="st" data-sg="LP" title="today's losses booked as a % of profit booked (target 10% or less) - tap for the list"><span>Loss % Of Profit</span><b class="${lr<=10?'up':'dn'}">${pp||pn?(lr>=999?'all loss':Math.round(lr)+'%'):'–'}</b></div>`+
-    `<div class="st" data-sg="GT" title="calls the entry gate kept out today (before 09:45, against the market, against the stock's own open, risk too wide, after 3 SL hits) - tap for the list"><span>Kept Out</span><b>${gn}</b></div>`;
+    `<div class="st" data-sg="GT" title="calls the entry gate kept out today (before 09:45, against the market, against the stock's own open, no 15-min close beyond the opening range, weak breakout volume, own-history stops beat targets, risk too wide, after 3 SL hits) - tap for the list"><span>Kept Out</span><b>${gn}</b></div>`;
   /* one row per stock: the best-placed call leads the row, every other call type of the same stock is shown in its Type cell */
   { const G=new Map(); rows.forEach(c=>{ const g=G.get(c.sym); if(g) g.push(c); else G.set(c.sym,[c]); }); rows=[...G.values()].map(g=>Object.assign({},g[0],{grp:g})); }
   SLN={}; SLS={}; rows.forEach((c,i)=>{ c.grp.forEach(x=>{ SLN[x.key]=i+1; }); SLS[c.sym]=[i+1]; });
