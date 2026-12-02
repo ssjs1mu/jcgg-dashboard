@@ -1,3 +1,11 @@
+/* Joshi's Corner - inside the one-header frame (see "ONE header for the whole visit" below): the page's own header is hidden and links to
+   other app pages switch the frame instead of reloading the header */
+(function(){
+  var P=null; try{ if(window.top!==window&&window.parent.JCNAV) P=window.parent; }catch(e){} if(!P) return; window.JCFRAME=1;
+  var st=document.createElement('style'); st.textContent='body>.top,body>header,body>#wlHdr{display:none!important}body{padding-top:0!important}'; (document.head||document.documentElement).appendChild(st);
+  document.addEventListener('click',function(e){ if(e.defaultPrevented||e.button||e.ctrlKey||e.metaKey||e.shiftKey) return; var a=e.target.closest&&e.target.closest('a[href]'); if(!a||(a.target&&a.target!=='_self')||a.hasAttribute('download')) return;
+    var h=a.getAttribute('href'); if(/^#/.test(h)) return; try{ if(P.JCNAV(a.href)) e.preventDefault(); }catch(x){} },true);
+})();
 /* Joshi's Corner - ONE header for every page, the same as the Watchlist's:
    indices top left · title + animated market mood in the centre · Market Barometer top right · page tabs in one line of 3D fluorescent tiles.
    The barometer reading comes from the Watchlist (it alone reads ~500 live prices; saved to jc_baro); when that is older than 15 min a lighter
@@ -12,7 +20,7 @@
   var MO=[['💎','Extreme fear','Fear is on sale - quality gets cheap, buy in small steps 🙏'],['🌥','Fearful','Clouds pass - protect capital, pick your spots calmly'],['⚖️','Balanced','Calm market - let the stocks tell their own story'],['🌤','Cheerful','Markets are smiling - ride the trend, trail your stops 🌿'],['☀️','Euphoric','Sunshine everywhere - book some profits, stay humble ✨']];
   var css=document.createElement('style'); css.dataset.ssj='1';
   css.textContent=
-   '#jcH{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:14px;align-items:center;gap:4px 14px;margin:6px 6px 8px;padding:6px 10px 6px 14px;border-radius:14px;background:radial-gradient(120% 140% at 50% -20%,#7a7410 0%,#4d4a06 45%,#2e2c04 100%);border:1px solid rgba(232,201,106,.55);color:#F3EFD6;box-shadow:0 6px 18px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,241,168,.25);font-family:Inter,system-ui,sans-serif;position:relative;z-index:5}'+
+   '#jcH{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:14px;align-items:center;gap:4px 14px;margin:6px 6px 8px;padding:6px 10px 6px 14px;border-radius:14px;background:radial-gradient(120% 140% at 50% -20%,#7a7410 0%,#4d4a06 45%,#2e2c04 100%);border:1px solid rgba(232,201,106,.55);color:#F3EFD6;box-shadow:0 6px 18px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,241,168,.25);font-family:Inter,system-ui,sans-serif;position:relative;z-index:8500}'+
    '#jcH .hl{grid-column:1;grid-row:1;background:rgba(0,0,0,.22);border:1px solid rgba(255,241,168,.18);border-radius:10px;padding:5px 9px;justify-self:start;display:flex;flex-direction:column;gap:3px;min-width:0;align-self:center}#jcH .hl .st,#jcH .hl .upd,#jcH .hl .jcx{font:600 10.5px Inter,sans-serif!important;color:#EDE8C8!important;background:none!important;margin:0!important;padding:0!important;border:0!important}'+
    '#jcH .hbr{grid-column:2;grid-row:1;display:flex;flex-direction:column;align-items:center;gap:3px}'+
    '#jcH h1{font:400 40px/1 "Brush Script MT","Segoe Script",cursive!important;letter-spacing:0!important;color:#e0c27a!important;text-shadow:0 2px 8px rgba(0,0,0,.35)!important;margin:0!important;padding:0!important;white-space:nowrap;text-align:center;background:none!important;-webkit-text-fill-color:#e0c27a!important}'+
@@ -68,6 +76,35 @@
     if(b&&b.html&&Date.now()-b.t<15*60000){ bm.innerHTML=b.html; if(b.z!=null) setMood(b.z,b.fg,'Watchlist · Fear & Greed of ~500 stocks'); return true; } 
     if(window.JCQ) lite(window.JCQ); return false; }
   paint(); setInterval(paint,20000); addEventListener('storage',function(e){ if(e.key==='jc_baro') paint(); }); addEventListener('jcq',paint);
+  /* ---------- ONE header for the whole visit (Dec 2026): after the first page, every page opens in a frame BELOW this header, so the header -
+     TV, mood belt, indices - never reloads and the TV keeps playing. Buzzer keeps running in its own frame on weekdays 09:00-15:35 IST
+     whichever page is on screen, so no call is missed. Back / Forward and the address bar follow the page on screen. ---------- */
+  (function(){
+    var KEYS=PG.map(function(g){ return g[0]; }).concat(['watchlist.html','plan.html']), home=here, cur=here, FR={};
+    var key=function(u){ try{ var x=new URL(u,location.href); if(x.origin!==location.origin) return null; var p=x.pathname.split('/').pop(); p=(!p||p==='index.html')?'./':p; return KEYS.indexOf(p)>=0?p:null; }catch(e){ return null; } };
+    if(H.parentNode!==document.body) document.body.insertBefore(H,document.body.firstChild);
+    var cs=document.createElement('style'); cs.textContent='body.jcSh>*:not(#jcH):not(.jcFr):not(#jcRef):not(script):not(style):not(link){display:none!important}body.jcSh{overflow:hidden!important}'+
+      '.jcFr{position:fixed;left:0;width:100%;bottom:0;border:0;background:#fff;z-index:1}.jcFr.off{visibility:hidden;pointer-events:none;left:-300vw}';
+    document.head.appendChild(cs);
+    function place(){ var t=Math.max(0,H.getBoundingClientRect().bottom+4); Object.keys(FR).forEach(function(k){ FR[k].style.top=t+'px'; FR[k].style.height='calc(100vh - '+t+'px)'; }); }
+    function frame(k){ var f=FR[k]; if(f) return f; f=document.createElement('iframe'); f.className='jcFr off'; f.src=k==='./'?'./?fr=1':k+'?fr=1'; f.title=k; document.body.appendChild(f); FR[k]=f; place(); return f; }
+    function mark(k){ var g=PG.find(function(x){ return x[0]===k; }); H.querySelectorAll('#jcNav a').forEach(function(a){ a.classList.toggle('on',key(a.href)===k); }); var b=mn.querySelector('button'); if(g) b.textContent='☰ '+g[1]+' ▾'; mn.classList.remove('open'); }
+    function show(k,push){ if(!k||k===cur) return; scrollTo(0,0);
+      Object.keys(FR).forEach(function(x){ if(x!==k&&x!=='buzzer.html'&&x!==home){ FR[x].remove(); delete FR[x]; } });   /* only Buzzer + the page on screen stay loaded */
+      if(k===home){ document.body.classList.remove('jcSh'); Object.keys(FR).forEach(function(x){ FR[x].classList.add('off'); }); document.title=window.JCT0||document.title; try{ dispatchEvent(new Event('resize')); }catch(e){} }
+      else { if(!window.JCT0) window.JCT0=document.title; document.body.classList.add('jcSh'); var f=frame(k); Object.keys(FR).forEach(function(x){ FR[x].classList.toggle('off',x!==k); });
+        try{ f.contentWindow.dispatchEvent(new Event('resize')); if(f.contentDocument&&f.contentDocument.title) document.title=f.contentDocument.title; }catch(e){} f.onload=function(){ try{ if(!f.classList.contains('off')) document.title=f.contentDocument.title; }catch(e){} }; }
+      cur=k; mark(k); if(push!==false) try{ history.pushState({jc:k},'',k); }catch(e){} }
+    window.JCNAV=function(u){ var k=key(u); if(!k) return false; show(k); return true; };
+    window.JCVIS=function(w){ try{ if(w===window) return cur===home; for(var x in FR) if(FR[x].contentWindow===w) return x===cur; }catch(e){} return true; };
+    document.addEventListener('click',function(e){ if(e.defaultPrevented||e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey) return; var a=e.target.closest&&e.target.closest('a[href]'); if(!a||(a.target&&a.target!=='_self')||a.hasAttribute('download')) return;
+      var k=key(a.href); if(!k||/#./.test(a.getAttribute('href'))) return; e.preventDefault(); show(k); },true);
+    try{ history.replaceState({jc:home},'',location.href); }catch(e){}
+    addEventListener('popstate',function(e){ var k=(e.state&&e.state.jc)||key(location.href); if(k) show(k,false); });
+    if(window.ResizeObserver) new ResizeObserver(place).observe(H); addEventListener('resize',place);
+    function keep(){ var n=new Date(Date.now()+19800000), d=n.getUTCDay(), m=n.getUTCHours()*60+n.getUTCMinutes(); if(home!=='buzzer.html'&&!FR['buzzer.html']&&d>0&&d<6&&m>=540&&m<935) frame('buzzer.html'); }
+    setTimeout(keep,6000); setInterval(keep,60000);
+  })();
 })();
 /* Joshi's Corner - live index strip on every page (header, top left): Nifty, Bank Nifty, Crude, USD/INR, Dollar Index.
    Every 20 s while the market is open (Mon-Fri 9:15-15:30 IST), every 2 min otherwise (crude / dollar keep moving); paused when the tab is hidden.

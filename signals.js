@@ -153,7 +153,8 @@
     upd(); const iv=setInterval(()=>{ if(!el.isConnected) clearInterval(iv); else upd(); },10000);
     let hover=false; el.onmouseenter=()=>hover=true; el.onmouseleave=()=>hover=false; setTimeout(function t(){ if(hover) setTimeout(t,5000); else kill(); },90000);
     return el; }
-  function beep(){ try{ const c=new (window.AudioContext||window.webkitAudioContext)(), o=c.createOscillator(), g=c.createGain(); o.type='triangle'; o.frequency.value=988; g.gain.value=.07; o.connect(g); g.connect(c.destination); o.start(); o.frequency.setValueAtTime(1318,c.currentTime+.12); o.stop(c.currentTime+.28); }catch(e){} }
+  const onScr=()=>{ try{ if(window.JCFRAME) return window.parent.JCVIS(window); if(window.JCVIS) return window.JCVIS(window); }catch(e){} return true; };   /* one-header app: only the page on screen beeps */
+  function beep(){ if(!onScr()) return; try{ const c=new (window.AudioContext||window.webkitAudioContext)(), o=c.createOscillator(), g=c.createGain(); o.type='triangle'; o.frequency.value=988; g.gain.value=.07; o.connect(g); g.connect(c.destination); o.start(); o.frequency.setValueAtTime(1318,c.currentTime+.12); o.stop(c.currentTime+.28); }catch(e){} }
   /* ---------- live prices for the calls on screen (cards + tiles), every 10 s ---------- */
   const LP={}, LPprev={};
   function onScreen(){ const S=new Set(); document.querySelectorAll('#jcSig .jcs[data-s],#jcTiles .jt[data-s]').forEach(e=>S.add(e.dataset.s)); return [...S]; }
