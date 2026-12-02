@@ -213,7 +213,7 @@ function gate(s,ty,side,en,sl,info){ if(ty==='ND') return null; GID=s+' '+ty+' '
 function freeze(s,ty,side,en,sl,info,dayKey,T){ if(openOf(s,ty)) return; const day=dayKey||today(), key=day+'|'+s+'|'+ty, b=book(); if(b[key]) return;
   if(day===today()&&gate(s,ty,side,en,sl,info)) return;
   const d=side==='BUY'?1:-1; let R=Math.abs(en-sl); const cap=(ty==='ID'||ty==='ND'||SRV[ty]?3.5:3)/100*en; if(R>cap){ R=cap; sl=en-d*R; } if(!(R>0)) return;
-  const c=b[key]={key,day,sym:s,ty,side,en:tick(en),sl0:tick(sl),tsl:tick(sl),t:T||snapT(s,en,R,d),R,atr:info.atr||R,best:en,at:info.at||(ty==='ND'?'plan':hm()),str:info.str,conv:info.conv,bd:info.bd,st:'W',hit:{},why:info.why||''};
+  const c=b[key]={key,day,sym:s,ty,side,en:tick(en),sl0:tick(sl),tsl:tick(sl),t:T||snapT(s,en,R,d),R,v2:1,atr:info.atr||R,best:en,at:info.at||(ty==='ND'?'plan':hm()),str:info.str,conv:info.conv,bd:info.bd,st:'W',hit:{},why:info.why||''};
   c.hz=horizon(c); save(b); }
 function track(c,p,at,am){ if(!c||c.closed||!(p>0)) return; const d=c.side==='BUY'?1:-1, b=book(); let ch=false; const m=am!=null?am:mins(), hm=()=>at||ist().toISOString().slice(11,16);
   if(c.ty==='ND'){ if(c.day!==today()) { if(c.day<today()){ c.closed=1; c.st='X'; c.why2='not traded on its day'; ch=true; } else return; }
@@ -223,11 +223,11 @@ function track(c,p,at,am){ if(!c||c.closed||!(p>0)) return; const d=c.side==='BU
   if(!c.closed&&c.st!=='W'){ if(d*(p-c.best)>0){ c.best=p; ch=true; }
     for(let i=0;i<5;i++) if(!c.hit['T'+(i+1)]&&d*(p-c.t[i])>=0){ c.hit['T'+(i+1)]=hm(); c.st='T'+(i+1); ch=true; }
     const n=[1,2,3,4,5].filter(i=>c.hit['T'+i]).length; let ts=n?(n===1?c.en:c.t[n-2]):c.sl0; const Rk=c.R||Math.abs(c.en-c.sl0);
-    if(!n&&Rk>0&&d*(c.best-c.en)>=0.5*Rk) ts=c.en-d*0.1*Rk;   /* half a risk in favour: SL to cost (-0.1R), so a good start never becomes a full loss */
+    if(!n&&c.v2&&Rk>0&&d*(c.best-c.en)>=0.5*Rk) ts=c.en-d*0.1*Rk;   /* half a risk in favour: SL to cost (-0.1R), so a good start never becomes a full loss */
     if(n) ts=d>0?Math.max(ts,c.best-1.5*c.atr):Math.min(ts,c.best+1.5*c.atr);
     ts=tick(d>0?Math.max(ts,c.tsl):Math.min(ts,c.tsl)); if(ts!==c.tsl){ c.tsl=ts; ch=true; }
     if(c.hit.T5){ c.closed=1; c.st='T5'; c.exit=c.t[4]; c.hit.X=hm(); }
-    else if(d*(p-c.tsl)<=0){ c.closed=1; c.exit=c.tsl; c.hit.X=hm(); c.st=n?'TR':(d*(c.tsl-c.sl0)>0?'BE':'SL'); ch=true; }
+    else if(d*(p-c.tsl)<=0){ c.closed=1; c.exit=am!=null?c.tsl:(d>0?Math.min(c.tsl,p):Math.max(c.tsl,p)); c.hit.X=hm(); c.st=n?'TR':(d*(c.tsl-c.sl0)>0?'BE':'SL'); ch=true; }
     if((c.ty==='ID'||c.ty==='ND'||c.ty==='CX'||c.ty==='BF'||c.ty==='TF'||c.ty==='LA')&&!c.closed&&m>=915&&(am!=null||mktOpen())){ /* intraday / next-day only - tracker calls are followed by the tracker */ c.closed=1; c.exit=p; c.hit.X=hm(); c.st='EOD'; ch=true; } }
   if(c.closed&&c.exit!=null) c.pl=+(d*(c.exit/c.en-1)*100).toFixed(2);
   if(ch){ b[c.key]=c; save(b); } }
@@ -376,7 +376,7 @@ function paint(){ const ALL=Object.values(book()), mode=MODE(), vis=c=>!c.closed
   const ord=c=>c.closed?2:c.st==='W'?1:0, cur=c=>c.day>=today()?0:1; rows.sort((a,b)=>ICF?((has(b)?1:0)-(has(a)?1:0)||cur(a)-cur(b)||(b.conv||0)-(a.conv||0)):(cur(a)-cur(b)||ord(a)-ord(b)||(b.str||0)-(a.str||0)));
   const n=f=>ALL.filter(c=>c.day===today()||!c.closed).filter(f).length;
   const TD=ALL.filter(c=>c.day===today()||!c.closed), TC=TD.filter(c=>c.closed&&c.st!=='X'), pp=TC.filter(c=>c.pl>=0.15).reduce((a,c)=>a+c.pl,0), pn=-TC.filter(c=>c.pl<=-0.15).reduce((a,c)=>a+c.pl,0);
-  SUMG={Calls:[TD,'calls of today plus every call still open'],Active:[TD.filter(c=>!c.closed&&c.st!=='W'),'running now'],Waiting:[TD.filter(c=>!c.closed&&c.st==='W'),'entry not reached'],'Profit Exits':[TC.filter(c=>c.pl>=0.15),'closed with profit'],'Cost Exits':[TC.filter(c=>c.pl>-0.15&&c.pl<0.15),'closed at about the entry (SL had moved to cost)'],'SL Hit':[TC.filter(c=>c.pl<=-0.15),'closed with a loss'],Skipped:[TD.filter(c=>c.st==='X'),'next-day calls not traded (gap / morning check / expired)']};
+  SUMG={Calls:[TD,'calls of today plus every call still open'],Active:[TD.filter(c=>!c.closed&&c.st!=='W'),'running now'],Waiting:[TD.filter(c=>!c.closed&&c.st==='W'),'entry not reached'],'Profit Exits':[TC.filter(c=>c.st!=='BE'&&c.pl>=0.15),'closed with profit'],'Cost Exits':[TC.filter(c=>c.st==='BE'||(c.pl>-0.15&&c.pl<0.15)),'closed at about the entry (SL had moved to cost)'],'SL Hit':[TC.filter(c=>c.st!=='BE'&&c.pl<=-0.15),'closed with a loss'],Skipped:[TD.filter(c=>c.st==='X'),'next-day calls not traded (gap / morning check / expired)']};
   const gq=GATE[today()]||{}, gn=Object.values(gq).reduce((a,x)=>a+x.size,0), lr=pp?pn/pp*100:(pn?999:0);
   $('sum').innerHTML=Object.entries(SUMG).map(([k,[L,t]])=>`<div class="st" data-sg="${k}" title="${t} - tap for the list"><span>${k}</span><b>${L.length}</b></div>`).join('')+
     `<div class="st" data-sg="LP" title="today's losses booked as a % of profit booked (target 10% or less) - tap for the list"><span>Loss % Of Profit</span><b class="${lr<=10?'up':'dn'}">${pp||pn?(lr>=999?'all loss':Math.round(lr)+'%'):'–'}</b></div>`+
@@ -466,6 +466,7 @@ function run(){ U.forEach(s=>{ const B=DAY[s]; if(!B) return; try{ SIG[s]=PF.wlS
   if(MODE()==='C') reconfirm(); else Object.values(book()).filter(c=>c.ty==='ND'&&c.day===today()&&c.st==='W'&&!c.closed&&mins()>=555).forEach(replay);
   Object.values(book()).filter(c=>!c.closed).forEach(c=>{ const p=LTP[c.sym]; if(p) track(c,p); });
   modeBar(); paint(); try{ backup(); }catch(e){} }
+try{ if(!localStorage.getItem('jc_bz_mig3')){ const b=book(); Object.values(b).forEach(c=>{ if(c.st==='BE'&&!c.v2){ c.closed=0; c.st='A'; c.tsl=c.sl0; delete c.exit; delete c.pl; if(c.hit) delete c.hit.X; } }); save(b); localStorage.setItem('jc_bz_mig3','1'); } }catch(e){}
 /* one-time fix: next-day calls marked "expired" before replay existed are re-opened so today's bars can decide them */
 try{ if(!localStorage.getItem('jc_bz_mig2')){ const b=book(); Object.values(b).forEach(c=>{ if(c.ty==='ND'&&c.hit&&c.hit.A>'15:30'){ c.closed=0; c.st='W'; c.hit={}; c.tsl=c.sl0; c.best=c.en; delete c.exit; delete c.pl; } }); save(b); localStorage.setItem('jc_bz_mig2','1'); } }catch(e){}
 try{ if(!localStorage.getItem('jc_bz_mig1')){ const b=book(); Object.values(b).forEach(c=>{ if(c.ty==='ND'&&c.st==='X'&&/expired/.test(c.why2||'')){ c.closed=0; c.st='W'; delete c.why2; delete c.hit.X; } }); save(b); localStorage.setItem('jc_bz_mig1','1'); } }catch(e){}
