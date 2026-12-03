@@ -104,6 +104,7 @@ td{border:1px solid #e5dfc0;padding:4px 6px;vertical-align:top;font-size:12px}td
 <tr><td><b>Structure stop</b></td><td>Intraday and live-alert calls put the SL at the opening-range midpoint (not under 0.45%, not over 1.2% of price). Other day trades keep their recorded SL.</td></tr>
 <tr><td><b>Risk cap</b></td><td>At most 1.5% risk for day trades (1.2% with the range-midpoint stop), 3% for swing / reversal.</td></tr>
 <tr><td><b>Losing-streak pause</b></td><td>After 3 SL hits in a row on one side, that side pauses for 60 minutes.</td></tr>
+<tr><td><b>Day circuit breaker</b></td><td>No new calls once the day's closed calls net -3% or worse, or 4 SL hits with a negative net (from the trading-discipline skill).</td></tr>
 <tr><td><b>🚀 Momentum lifts the time exit</b></td><td>AM pitch (10:00) and PM pitch (15:10) calls are booked at their time - unless they are in momentum at that moment: in profit by half a risk or more, at the day high (BUY) / day low (SELL), and the last closed 15-min bar went the call's way on volume above that slot's average. Then the time exit is lifted and the trailing SL carries the call (day trades still square off at 15:15). BTST / STBT keep their next-day 10:00 booking.</td></tr>
 <tr><td><b>Stop to cost</b></td><td>Half a risk in favour → SL to entry (−0.1 risk): a good start cannot turn into a full loss.</td></tr>
 <tr><td><b>Honest exits</b></td><td>A stop exit is booked at the worse of the stop and the price.</td></tr>
