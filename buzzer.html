@@ -261,7 +261,7 @@ function gate(s,ty,side,en,sl,info){ LASTORB=null; if(ty==='ND') return null; GI
   const rp=Math.abs(en-sl)/en*100; if(rp>capR) return gateNote('risk too wide');
   const L=Object.values(book()).filter(c=>c.day===today()&&c.side===side&&c.closed&&c.hit&&c.hit.X).sort((a,b)=>String(b.hit.X).localeCompare(String(a.hit.X))).slice(0,3);
   if(L.length===3&&L.every(c=>c.st==='SL')){ const lm=+L[0].hit.X.slice(0,2)*60+ +L[0].hit.X.slice(3,5); if(m-lm<60) return gateNote('3 '+side+' SL hits in a row - paused'); }
-  { const D=Object.values(book()).filter(c=>c.day===today()&&c.closed&&c.st!=='X'&&c.pl!=null), net=D.reduce((a,c)=>a+c.pl,0), nsl=D.filter(c=>c.st==='SL').length; if(net<=-3||(nsl>=4&&net<0)) return gateNote('day circuit breaker - '+nsl+' SL, net '+net.toFixed(1)+'% today - no new calls'); }
+  { const D=Object.values(book()).filter(c=>c.day===today()&&c.closed&&c.st!=='X'&&c.pl!=null), net=D.reduce((a,c)=>a+c.pl,0), nsl=D.filter(c=>c.st==='SL').length; if(info&&(net<=-3||(nsl>=4&&net<0))) info.why=(info.why?info.why+' · ':'')+'⚠ rough day so far ('+nsl+' SL, net '+net.toFixed(1)+'%) - size down, advice still open'; }
   return null; }
 function freeze(s,ty,side,en,sl,info,dayKey,T){ if(openOf(s,ty)) return; const day=dayKey||today(), key=day+'|'+s+'|'+ty, b=book(); if(b[key]) return;
   if(day===today()&&gate(s,ty,side,en,sl,info)) return;
@@ -454,7 +454,7 @@ function paint(){ const ALL=Object.values(book()), mode=MODE(), vis=c=>!c.closed
   const gq=GATE[today()]||{}, gn=Object.values(gq).reduce((a,x)=>a+x.size,0), lr=pp?pn/pp*100:(pn?999:0);
   $('sum').innerHTML=Object.entries(SUMG).map(([k,[L,t]])=>`<div class="st" data-sg="${k}" title="${t} - tap for the list"><span>${k}</span><b>${L.length}</b></div>`).join('')+
     `<div class="st" data-sg="LP" title="today's losses booked as a % of profit booked (target 10% or less) - tap for the list"><span>Loss % Of Profit</span><b class="${lr<=10?'up':'dn'}">${pp||pn?(lr>=999?'all loss':Math.round(lr)+'%'):'–'}</b></div>`+
-    `<div class="st" data-sg="GT" title="calls the entry gate kept out today (before 09:45, against the market, against the stock's own open, no 15-min close beyond the opening range, weak breakout volume, own-history stops beat targets, risk too wide, after 3 SL hits, day circuit breaker) - tap for the list"><span>Kept Out</span><b>${gn}</b></div>`;
+    `<div class="st" data-sg="GT" title="calls the entry gate kept out today (before 09:45, against the market, against the stock's own open, no 15-min close beyond the opening range, weak breakout volume, own-history stops beat targets, risk too wide, after 3 SL hits) - tap for the list"><span>Kept Out</span><b>${gn}</b></div>`;
   /* one row per stock: the best-placed call leads the row, every other call type of the same stock is shown in its Type cell */
   { const G=new Map(); rows.forEach(c=>{ const g=G.get(c.sym); if(g) g.push(c); else G.set(c.sym,[c]); }); rows=[...G.values()].map(g=>Object.assign({},g[0],{grp:g})); }
   SLN={}; SLS={}; rows.forEach((c,i)=>{ c.grp.forEach(x=>{ SLN[x.key]=i+1; }); SLS[c.sym]=[i+1]; });
