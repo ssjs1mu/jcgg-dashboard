@@ -214,7 +214,7 @@ const sesOf=(m)=>m>=555&&m<560?'AM':m>=795&&m<810?'PM':null;
    be beyond it, (2) the breakout bar needs 1.2x the stock's median 15-min volume, (3) the stock's own last 20 sessions, same rule, 1R target vs stop at the range
    midpoint: stops must not beat targets (checked when 4+ past triggers exist), (4) ID / LA stop = range midpoint (not under 0.45%, not over 1.2% of price).
    Tune here. ---------- */
-const ORB={on:true, hr:true, mom:true, hrVol:1.0, minRisk:0.45, maxRisk:1.2, vol:1.0, minN:4, days:20}, DAYT={ID:1,LA:1,BF:1,TF:1,HN:1};
+const ORB={on:true, hr:true, mom:true, hrVol:1.0, minRisk:0.45, maxRisk:1.2, vol:1.0, minN:4, days:20}, DAYT={ID:1,LA:1,BF:1,TF:1,HN:1,CX:1};
 const H15={}, H15T={}, NEED15=new Set(); let K15=0, LASTORB=null;
 const bm=b=>{ const x=new Date((b.t+19800)*1000); return x.getUTCHours()*60+x.getUTCMinutes(); };
 const INFL=new Set();
@@ -256,7 +256,7 @@ function gate(s,ty,side,en,sl,info){ LASTORB=null; if(ty==='ND') return null; GI
     const O=orbRule(s,d,m); if(!O.ok) return gateNote(O.w);
     const od=oddsRule(s,d); if(od.n>=ORB.minN&&od.l>od.w) return gateNote('own history: stops beat targets ('+od.l+' SL : '+od.w+' target in '+od.n+' past breakouts)');
     note='ORB '+(d>0?'closed above ':'closed below ')+rs(O.lvl)+' at '+O.at+(O.vx?' ('+O.vx.toFixed(1)+'x volume)':'')+' · own history '+(od.n>=ORB.minN?od.w+' target / '+od.l+' stop / '+od.f+' flat in '+od.n:'thin ('+od.n+' past breakouts)');
-    if(ty==='ID'||ty==='LA'){ capR=ORB.maxRisk; let sx=O.mid; if(d*(en-sx)<=0) return gateNote('price on the wrong side of the range midpoint'); if(Math.abs(en-sx)/en*100<ORB.minRisk) sx=en-d*en*ORB.minRisk/100; sl=sx; LASTORB={gid:GID,sl:sx}; note+=' · SL at range midpoint '+rs(sx); }
+    if(DAYT[ty]){ capR=ORB.maxRisk; let sx=O.mid; if(d*(en-sx)<=0) return gateNote('price on the wrong side of the range midpoint'); if(Math.abs(en-sx)/en*100<ORB.minRisk) sx=en-d*en*ORB.minRisk/100; sl=sx; LASTORB={gid:GID,sl:sx}; note+=' · SL at range midpoint '+rs(sx); }
     if(info) info.why=(info.why?info.why+' · ':'')+note; }
   const rp=Math.abs(en-sl)/en*100; if(rp>capR) return gateNote('risk too wide');
   const L=Object.values(book()).filter(c=>c.day===today()&&c.side===side&&c.closed&&c.hit&&c.hit.X).sort((a,b)=>String(b.hit.X).localeCompare(String(a.hit.X))).slice(0,3);
