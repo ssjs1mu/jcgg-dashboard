@@ -134,7 +134,14 @@ function dpOpenRows(trades){ const D=dp(), CO=dpCost(), out=[]; if(!Object.keys(
   const bk={}; hold.forEach(h=>{ const k=h.c+'|'+canonSym(h.sym); bk[k]=(bk[k]||0)+h.q; });
   Object.keys(D.H).sort().forEach(c=>{ const M=(D.M||{})[c]||{}, g={};
     (D.H[c]||[]).forEach(x=>{ const k=canonSym(dpKey(x)||x.isin||''); if(!k||!(+x.q>0)) return; const o=g[k]=g[k]||{sym:k,q:0,rate:0}; o.q+=+x.q; if(!o.rate&&+x.rate>0) o.rate=+x.rate; });
-    Object.values(g).forEach(o=>{ const have=bk[c+'|'+o.sym]||0, gap=Math.round((o.q-have)*1e4)/1e4; if(!(gap>0.0001)) return;
+    /* the DP statement is as on its own date: compare it with the book AS ON THAT DATE (trades dated later - e.g. today's sale - are not in the statement yet).
+       A buy dated the statement day may or may not have settled, so the smaller gap of 'before' and 'on' the date is used. */
+    const ao=M.asOf||'', later=ao&&(trades||[]).some(t=>t.c===c&&t.d>ao); let bkA=null;
+    if(later){ try{ const T0=(trades||[]).filter(t=>t.c===c), q1={}, q2={};
+        compute(caAdjust(T0.filter(t=>t.d<=ao)),stat(),rateOfFrom(rates())).hold.forEach(h=>{ const k=canonSym(h.sym); q1[k]=(q1[k]||0)+h.q; });
+        compute(caAdjust(T0.filter(t=>t.d<ao)),stat(),rateOfFrom(rates())).hold.forEach(h=>{ const k=canonSym(h.sym); q2[k]=(q2[k]||0)+h.q; });
+        bkA={q1,q2}; }catch(e){ bkA=null; } }
+    Object.values(g).forEach(o=>{ const have=bkA?Math.max(bkA.q1[o.sym]||0,bkA.q2[o.sym]||0):(bk[c+'|'+o.sym]||0), gap=Math.round((o.q-have)*1e4)/1e4; if(!(gap>0.0001)) return;
       const e=(CO[c]||{})[o.sym]||{}, d=e.d||M.asOf||M.rateDate||todayS(), r=e.r||o.rate; if(!(r>0)) return;
       out.push({c,sym:o.sym,q:gap,dpQ:o.q,have,d,r,own:!!(e.r||e.d),dpRate:o.rate,dpDate:M.asOf||M.rateDate||''}); }); });
   return out; }
@@ -885,7 +892,7 @@ async function driveSave(type,name,files,again,P){ if(!files.length) return null
 /* ---------- Drive -> this device: newest upload of every client and type, so an upload on the phone app shows on the laptop too.
    A Drive file loads when it is newer than this device's own upload / removal of that client (jc_pf_sync). ---------- */
 /* ---------- upload progress: every upload shows 3 steps - read the file · saved in the app · backed up to Google Drive ---------- */
-const BUILD='2026-12-03d';
+const BUILD='2026-12-03e';
 let PROG=null;
 function progCss(){ if(document.getElementById('pfProgCss')) return; const s=document.createElement('style'); s.id='pfProgCss';
   s.textContent=`#pfProg{position:fixed;inset:0;background:rgba(30,28,10,.45);z-index:10000;display:flex;align-items:center;justify-content:center;font:14px Inter,system-ui,sans-serif}
