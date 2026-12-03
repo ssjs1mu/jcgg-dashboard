@@ -483,13 +483,14 @@ async function secFill(syms){ await secLoad(); const need=[...new Set(syms)].fil
       const j=await fetch(BE+'?action=fetch&url='+encodeURIComponent(u)).then(r=>r.json()), a=j&&j.quoteSummary&&j.quoteSummary.result&&j.quoteSummary.result[0]&&j.quoteSummary.result[0].assetProfile;
       if(a&&(a.industry||a.sector)){ const v=sectorOf(s,a.industry||'',a.sector||''); if(v){ SECM[s]=C[s]=v; n++; } break; } }catch(e){} } }
   if(n) LS.set('jc_pf_sec',C); return n; }
-/* Trading / Investment mark is per client + symbol ('S1MU061|ITC'); an old symbol-wide mark ('ITC') still applies to clients
+/* Trading / Investment / Suspended (S) mark is per client + symbol ('S1MU061|ITC'); an old symbol-wide mark ('ITC') still applies to clients
    with no mark of their own until one client's mark is changed - then it is copied to every client holding that symbol and removed */
 const markOf=(M,c,sym)=>(M||{})[c+'|'+sym]||(M||{})[sym]||'';
 function markSplit(M,sym,trades){ if(!M||!M[sym]) return M; const v=M[sym]; [...new Set((trades||[]).filter(t=>t.sym===sym||canonSym(t.sym)===sym).map(t=>t.c))].forEach(c=>{ if(!M[c+'|'+sym]) M[c+'|'+sym]=v; }); delete M[sym]; return M; }
 function liquidate(c,hold,Q,marks,need,STAT,rateOf){ const rows=[];
   hold.filter(h=>h.c===c&&Q[h.sym]).forEach(h=>{ const r=rows.find(x=>x.sym===h.sym); if(r){ r.q+=h.q; r.cost+=h.q*h.cost; r.hc+=h.hc; } else rows.push({sym:h.sym,q:h.q,cost:h.q*h.cost,hc:h.hc}); });
   rows.forEach(r=>{ r.p=Q[r.sym].p; r.mk=markOf(marks,c,r.sym); r.pl=r.q*r.p-r.cost-r.hc; r.plp=r.pl/(r.cost+r.hc)*100; });
+  for(let i=rows.length-1;i>=0;i--) if(rows[i].mk==='S') rows.splice(i,1);   /* suspended stocks cannot be sold */
   const tier=r=>r.mk==='I'?1:0; rows.sort((a,b)=>tier(a)-tier(b)||b.plp-a.plp);
   let got=0; const pick=[];
   for(const r of rows){ if(got>=need) break; let q=r.q; const full=sellNet(c,r.p,r.q,STAT,rateOf);
@@ -501,6 +502,7 @@ function liquidate(c,hold,Q,marks,need,STAT,rateOf){ const rows=[];
 function liquidateNew(c,hold,Q,marks,need,STAT,rateOf){ const rows=[];
   hold.filter(h=>h.c===c&&Q[h.sym]&&h.cost!=null).forEach(h=>{ let r=rows.find(x=>x.sym===h.sym); if(!r){ r={sym:h.sym,q:0,cost:0,hc:0,last:''}; rows.push(r); } r.q+=h.q; r.cost+=h.q*h.cost; r.hc+=h.hc||0; if((h.d||'')>r.last) r.last=h.d||''; });
   rows.forEach(r=>{ r.p=Q[r.sym].p; r.mk=markOf(marks,c,r.sym); r.avg=r.cost/r.q; r.pl=r.q*r.p-r.cost-r.hc; r.plp=r.pl/(r.cost+r.hc)*100; });
+  for(let i=rows.length-1;i>=0;i--) if(rows[i].mk==='S') rows.splice(i,1);   /* suspended stocks cannot be sold */
   rows.sort((a,b)=>((a.mk==='I')-(b.mk==='I'))||b.last.localeCompare(a.last)||b.pl-a.pl);
   let got=0; const pick=[];
   for(const r of rows){ if(got>=need) break; let q=r.q; const full=sellNet(c,r.p,r.q,STAT,rateOf);
@@ -883,7 +885,7 @@ async function driveSave(type,name,files,again,P){ if(!files.length) return null
 /* ---------- Drive -> this device: newest upload of every client and type, so an upload on the phone app shows on the laptop too.
    A Drive file loads when it is newer than this device's own upload / removal of that client (jc_pf_sync). ---------- */
 /* ---------- upload progress: every upload shows 3 steps - read the file · saved in the app · backed up to Google Drive ---------- */
-const BUILD='2026-12-03c';
+const BUILD='2026-12-03d';
 let PROG=null;
 function progCss(){ if(document.getElementById('pfProgCss')) return; const s=document.createElement('style'); s.id='pfProgCss';
   s.textContent=`#pfProg{position:fixed;inset:0;background:rgba(30,28,10,.45);z-index:10000;display:flex;align-items:center;justify-content:center;font:14px Inter,system-ui,sans-serif}
