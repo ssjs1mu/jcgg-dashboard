@@ -135,7 +135,7 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
  <details class="pan" id="rates"><summary>⚙ Brokerage, Charges &amp; Interest (Per Client)</summary><div class="in" id="ratesIn"></div></details>
  <div class="note">Uploads are kept in this browser and a copy (client codes only, no personal details) is saved to Google Drive by type and client code. Intraday = the part of a client's buys and sells in the same symbol on the same day that offsets; the rest is delivery. Net rate includes brokerage and all charges (buy: rate + charges, sell: rate − charges). Holding cost = interest on the net cost of each delivery lot from T+1 to today (open) or to the sale date (closed). Prices: live during market hours, last close otherwise.</div>
 </div>
-<script src="pf-core.js?v=168"></script>
+<script src="pf-core.js?v=169"></script>
 <script>
 'use strict';
 /* header index strip: shared appbar.js (fills #tk) */
@@ -1089,9 +1089,17 @@ function acctHtml(E,clients,inC){ if(SYF) return '';
   return h; }
 
 /* ---------- uploads: client-wise, removable ---------- */
-function uploadsPanel(){ const T=PF.tb(), L=PF.led(), tc={}; T.trades.forEach(x=>tc[x.c]=(tc[x.c]||0)+1);
+/* ready-made trade packages (data/pending_trades.json): shown with a preview and an Apply button - nothing is added until tapped */
+async function pendPanel(){ const el=$('pendIn'); if(!el) return; let P=[]; try{ P=await fetch('data/pending_trades.json?v='+PF.BUILD,{cache:'no-store'}).then(r=>r.ok?r.json():[]); }catch(e){} window.__pend=P; if(!P.length){ el.innerHTML=''; return; }
+  const key=x=>[x.c,x.sym,x.d,x.side,+x.q,+x.r].join('|'), have0=new Map(); PF.tb().trades.forEach(x=>have0.set(key(x),(have0.get(key(x))||0)+1));
+  const cntIn=p=>{ const h=new Map(have0); let n=0; p.trades.forEach(x=>{ const k=key(x), c=h.get(k)||0; if(c>0){ h.set(k,c-1); n++; } }); return n; };
+  el.innerHTML='<b>Ready-Made Trade Packages</b> <small class="mu">from your uploaded reports - preview, then Apply (hand entries: edit or delete each later like any entered trade)</small><table class="x" style="width:auto;margin:4px 0 8px"><thead><tr><th class="l">Package</th><th class="l">Client</th><th>Trades</th><th>Already In</th><th></th></tr></thead><tbody>'+P.map((p,i)=>{ const inn=cntIn(p), done=inn===p.trades.length;
+    return `<tr><td class="l"><b>${esc(p.title)}</b><br><span class="mu">${esc(p.note||'')}</span></td><td class="l">${esc(p.client)}</td><td>${p.trades.length}</td><td class="${done?'up':''}">${inn}${done?' ✓':''}</td><td><button class="btn" data-pv="${i}">👁 Preview</button> ${done?'':`<button class="btn" data-pa="${i}">＋ Apply ${p.trades.length-inn}</button>`}</td></tr>`; }).join('')+'</tbody></table>';
+  el.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{ const p=P[+b.dataset.pv]; popBox(p.title,`<div class="note" style="margin-bottom:6px">${esc(p.note||'')}</div><div class="sx" style="max-height:60vh;overflow:auto"><table class="x"><thead><tr><th class="l">Date</th><th class="l">Symbol</th><th class="l">B/S</th><th>Qty</th><th>Rate</th><th class="l">Note</th></tr></thead><tbody>${p.trades.map(x=>`<tr><td class="l">${dmy(x.d)}</td><td class="l"><b>${esc(x.sym)}</b></td><td class="l ${x.side==='S'?'dn':'up'}">${x.side==='S'?'Sell':'Buy'}${x.tag==='TIN'?' <span class="mu">(received from S1MU009)</span>':''}</td><td>${x.q}</td><td>${fx(x.r)}</td><td class="l mu">${esc(x.note||'')}</td></tr>`).join('')}</tbody></table></div>`); });
+  el.querySelectorAll('[data-pa]').forEach(b=>b.onclick=()=>{ const p=P[+b.dataset.pa]; try{ const n=PF.addManual(p.trades); alertBox(n+' trade'+(n===1?'':'s')+' added for '+p.client+'.'); }catch(e){ alertBox('Could not add: '+e.message,true); } loadTrades().then(()=>{ render(); pendPanel(); }); }); }
+function uploadsPanel(){ const T=PF.tb(), L=PF.led(), tc={}; T.trades.forEach(x=>tc[x.c]=(tc[x.c]||0)+1); setTimeout(pendPanel,0);
   const lc=[...new Set([...Object.keys(L.E),...Object.keys(L.bal)])].sort();
-  $('upIn').innerHTML=`<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">
+  $('upIn').innerHTML=`<div id="pendIn" style="width:100%"></div><div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">
    <div><b>Trade books</b> ${Object.keys(tc).length?`<button class="btn" data-rt="*">Remove all</button>`:''}<table class="x" style="width:auto;margin-top:4px"><thead><tr><th class="l">Client Code</th><th>Fills</th><th></th></tr></thead><tbody>${Object.keys(tc).sort().map(c=>`<tr><td class="l"><b>${esc(c)}</b></td><td>${tc[c]}</td><td><button class="btn" data-rt="${esc(c)}">✕ Remove</button></td></tr>`).join('')||'<tr><td class="l mu" colspan="3">None uploaded</td></tr>'}</tbody></table>
     <div class="note">${T.trades.length?'':'No trades yet - upload a trade book or use ＋ Add trade.'}</div></div>
    <div><b>Ledgers</b> ${lc.length?`<button class="btn" data-rl="*">Remove all</button>`:''}<table class="x" style="width:auto;margin-top:4px"><thead><tr><th class="l">Client Code</th><th>Entries</th><th></th></tr></thead><tbody>${lc.map(c=>`<tr><td class="l"><b>${esc(c)}</b></td><td>${L.E[c]?L.E[c].length:'balance only'}</td><td><button class="btn" data-rl="${esc(c)}">✕ Remove</button></td></tr>`).join('')||'<tr><td class="l mu" colspan="3">None uploaded</td></tr>'}</tbody></table></div></div>
