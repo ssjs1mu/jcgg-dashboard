@@ -883,7 +883,7 @@ async function driveSave(type,name,files,again,P){ if(!files.length) return null
 /* ---------- Drive -> this device: newest upload of every client and type, so an upload on the phone app shows on the laptop too.
    A Drive file loads when it is newer than this device's own upload / removal of that client (jc_pf_sync). ---------- */
 /* ---------- upload progress: every upload shows 3 steps - read the file · saved in the app · backed up to Google Drive ---------- */
-const BUILD='2026-12-03b';
+const BUILD='2026-12-03c';
 let PROG=null;
 function progCss(){ if(document.getElementById('pfProgCss')) return; const s=document.createElement('style'); s.id='pfProgCss';
   s.textContent=`#pfProg{position:fixed;inset:0;background:rgba(30,28,10,.45);z-index:10000;display:flex;align-items:center;justify-content:center;font:14px Inter,system-ui,sans-serif}
@@ -1115,7 +1115,7 @@ function ledgerRecon(c,trades,ST,RX){ ST=ST||stat(); const L=(led().E||{})[c]; c
    are kept - names, PAN and addresses are never read. Each day is compared with the trade book; differences come with one-click fixes. */
 function parseCN(rows,known){ const T=rows.map(r=>typeof r==='string'?r:r.text).map(x=>String(x||'').replace(/\s+/g,' ').trim()), seg={}, nm={}, days={}, cnt={};
   const norm=x=>String(x).toUpperCase().replace(/[^A-Z0-9&]+/g,' ').trim(), num=x=>+String(x).replace(/,/g,'');
-  let d=null, cur=null;
+  let d=null, cur=null, lastNm='';
   const push=(st,name,side,q,r)=>{ const S=seg[st]||{ex:/^B/.test(st)?'BSE':'NSE',t2t:/^NU|^NW/.test(st)}; days[d].f.push({st,ex:S.ex,t2t:S.t2t,name:norm(name),side:/^s/i.test(side)?'S':'B',q:Math.abs(num(q)),r:num(r)}); };
   T.forEach(s=>{ let m;
     if((m=s.match(/Trade Date\s*:\s*(\d\d\/\d\d\/\d{4})/i))){ d=ddmm(m[1]); days[d]=days[d]||{d,bill:null,f:[]}; }
@@ -1124,6 +1124,11 @@ function parseCN(rows,known){ const T=rows.map(r=>typeof r==='string'?r:r.text).
     if((m=s.match(/\[([A-Z]{1,3}\d{7})\]\s*\[([^\]]+)\]/))){ cur=m[1]; seg[cur]={ex:/BSE/i.test(m[2])?'BSE':'NSE',t2t:/T2T|trade.?for.?trade/i.test(m[2])}; }
     if((m=s.match(/^(?:[A-Z]{1,2} )?(.+?) ISIN:\s*(IN[A-Z0-9]{10})/))) nm[norm(m[1])]=m[2];
     if((m=s.match(/^(IN[A-Z0-9]{10}) (.+?) -?\d/))) nm[norm(m[2])]=m[1];
+    /* older (2017-18) layout: 'Trade Date Oct 19 2017', 'BSE - CAPITAL - Rolling Market (..)' headers, 'name BUY 250 D 57.85 ..' lines, ISIN printed under the group */
+    if((m=s.match(/Trade Date\s+([A-Za-z]{3}) (\d{1,2}) (\d{4})/))){ const mo=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'].indexOf(m[1].toUpperCase()); if(mo>=0){ d=m[3]+'-'+String(mo+1).padStart(2,'0')+'-'+String(+m[2]).padStart(2,'0'); days[d]=days[d]||{d,bill:null,f:[]}; } }
+    if((m=s.match(/(?:^|\s)(BSE|NSE|MSX|MSEI)\s*-\s*[A-Z ]+?\s*-\s*.*\(\d+\s*-\s*([A-Z])\s*-/i))){ cur='OLD'+m[1].toUpperCase(); seg[cur]={ex:/BSE/i.test(m[1])?'BSE':'NSE',t2t:false}; }
+    if(d&&cur&&/^OLD/.test(cur)&&(m=s.match(/^\d{10,} (?:\d\d:\d\d:\d\d )?\d+ \d\d:\d\d:\d\d (.+?) (BUY|SELL) ([\d,]+)(?: [A-Z])? ([\d.]+)(?: |$)/i))){ push(cur,m[1],m[2],m[3],m[4]); lastNm=m[1]; return; }
+    if(lastNm&&(m=s.match(/^ISIN:\s*(IN[A-Z0-9]{10}) Net Total/i))){ nm[norm(lastNm)]=m[1]; }
     if(d&&(m=s.match(/Net amount Receivable.*?By Client ((?:-?[\d,]+\.\d+ ?)+)/i))){ const a=m[1].trim().split(' '); days[d].bill=num(a[a.length-1]); }
     if(d&&(m=s.match(/^([A-Z]{1,3}\d{7}) \d{5,} \d\d:\d\d:\d\d \d+ \d\d:\d\d:\d\d (.+?) (Buy|Sell) (-?[\d,]+) ([\d.]+)/i))) push(m[1],m[2],m[3],m[4],m[5]);
     else if(d&&cur&&(m=s.match(/^\d{5,} \d\d:\d\d:\d\d \d+ \d\d:\d\d:\d\d (.+?) (Buy|Sell) (-?[\d,]+) ([\d.]+)/i))) push(cur,m[1],m[2],m[3],m[4]); });
