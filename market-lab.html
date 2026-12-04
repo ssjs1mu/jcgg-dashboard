@@ -17,6 +17,7 @@ body{background:linear-gradient(180deg,#eef2f8 0,#f6f7fa 320px),var(--bg);color:
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px;padding:10px 14px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;box-shadow:0 2px 10px rgba(18,35,63,.06)}
 .bar h2{font:800 17px Inter,system-ui,sans-serif;color:var(--navy);margin-right:6px}.bar h2 span{color:var(--gold)}
 .bar input{background:#fff;color:var(--tx);border:1px solid #c5cedb;border-radius:8px;padding:7px 10px;font:700 13px Inter,system-ui,sans-serif;outline:none;width:260px;max-width:100%}
+.bar select{background:#fff;border:1px solid #c5cedb;border-radius:8px;padding:7px 10px;font:700 13px Inter,system-ui,sans-serif;color:var(--tx)}
 .bar input:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(42,111,151,.15)}
 .bar button,.bar a.btn{border:0;border-radius:8px;padding:8px 16px;font:800 13px Inter,system-ui,sans-serif;cursor:pointer;background:var(--navy);color:#e0c27a;box-shadow:0 2px 0 #0a1528;text-decoration:none}
 .bar button:hover,.bar a.btn:hover{background:var(--navy2)}
@@ -42,13 +43,14 @@ td code{font:700 12px ui-monospace,Consolas,monospace;background:#f4f7fb;padding
 <div class="wrap">
  <div class="bar">
   <h2>Market <span>Lab</span></h2>
-  <input id="url" value="http://localhost:8810" spellcheck="false" aria-label="Market Lab address">
+  <select id="mode" aria-label="Mode"><option value="snap">Daily Snapshot (GitHub)</option><option value="live">Live (This Computer)</option></select>
+  <input id="url" value="http://localhost:8810" spellcheck="false" aria-label="Market Lab address" style="display:none">
   <button id="go" type="button">Connect</button>
-  <a class="btn" id="tab" href="http://localhost:8810" target="_blank" rel="noopener">Open In New Tab</a>
-  <span class="pill wait" id="pill">Not Connected</span>
+  <a class="btn" id="tab" style="display:none" href="http://localhost:8810" target="_blank" rel="noopener">Open In New Tab</a>
+  <span class="pill wait" id="pill">Loading</span>
   <span class="mu" id="why"></span>
  </div>
- <div class="disc"><b>Educational software · not investment advice.</b> Market Lab (open source, by heysanjeevv) runs on your own computer and reads public NSE data. Patterns and backtests are not recommendations.</div>
+ <div class="disc"><b>Educational software · not investment advice.</b> Market Lab (open source, MIT, by heysanjeevv) uses public NSE and Yahoo data; the snapshot is computed once a day and is not live. Patterns and backtests are not recommendations.</div>
  <div id="frameBox">
   <div id="setup">
    <h3>Start Market Lab On This Computer, Then Press Connect</h3>
@@ -63,10 +65,14 @@ td code{font:700 12px ui-monospace,Consolas,monospace;background:#f4f7fb;padding
   </div>
  </div>
 </div>
+<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<script src="ml/shim.js"></script>
 <script>
 (function(){
   var KEY='jc_marketlab_url', $=function(i){return document.getElementById(i);};
-  var url=$('url'), pill=$('pill'), why=$('why'), box=$('frameBox');
+  var url=$('url'), pill=$('pill'), why=$('why'), box=$('frameBox'), mode=$('mode'), setup=box.innerHTML;
+  var DATA='https://raw.githubusercontent.com/ssjs1mu/jcgg-dashboard/ml-data';
+  try{ var m0=localStorage.getItem('jc_marketlab_mode'); if(m0) mode.value=m0; }catch(e){}
   try{ var s=localStorage.getItem(KEY); if(s) url.value=s; }catch(e){}
   function clean(v){ v=(v||'').trim().replace(/\/+$/,''); if(!/^https?:\/\//i.test(v)) v='http://'+v; return v; }
   function state(c,t,w){ pill.className='pill '+c; pill.textContent=t; why.textContent=w||''; }
@@ -84,9 +90,47 @@ td code{font:700 12px ui-monospace,Consolas,monospace;background:#f4f7fb;padding
       state('off','Not Reachable','Start Market Lab (run.bat / run.sh) and press Connect again');
     }
   }
-  $('go').addEventListener('click',connect);
+
+  async function mount(id, file, sfetch){
+    var html=await (await fetch(file,{cache:'no-store'})).text();
+    var doc=new DOMParser().parseFromString(html,'text/html');
+    var host=document.getElementById(id), root=host.attachShadow({mode:'open'});
+    var css=[].slice.call(doc.querySelectorAll('style')).map(function(x){return x.textContent;}).join('\n').replace(/:root/g,':host').replace(/html,body\{/g,':host{display:block;');
+    var code=[].slice.call(doc.querySelectorAll('script:not([src])')).map(function(x){return x.textContent;});
+    doc.querySelectorAll('script').forEach(function(x){x.remove();});
+    root.innerHTML='<style>'+css+'</style>'+doc.body.innerHTML;
+    var scoped=new Proxy(document,{get:function(t,p){
+      if(p==='getElementById') return function(i){return root.getElementById(i);};
+      if(p==='querySelector') return function(q){return root.querySelector(q);};
+      if(p==='querySelectorAll') return function(q){return root.querySelectorAll(q);};
+      var v=t[p]; return typeof v==='function'?v.bind(t):v; }});
+    code.forEach(function(c){ new Function('document','fetch',c)(scoped,sfetch); });
+  }
+  async function snapshot(){
+    $('tab').style.display='none'; url.style.display='none'; $('go').textContent='Reload Snapshot';
+    state('wait','Loading Snapshot…','');
+    var sf=window.MLShim(DATA);
+    try{
+      var meta=await (await fetch(DATA+'/meta.json?t='+Date.now(),{cache:'no-store'})).json();
+      var d=new Date(meta.ts); state('on','Snapshot', d.toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'})+' IST · daily snapshot, prices are not live');
+    }catch(e){
+      state('off','No Snapshot Yet','Run the "Market Lab snapshot" workflow once in GitHub Actions, then reload. Meanwhile use Live mode.');
+      box.innerHTML=setup; return;
+    }
+    box.innerHTML='<div id="a"></div><div style="height:1px;background:#d9dee6;margin:8px 22px"></div><div id="b"></div><div style="height:1px;background:#d9dee6;margin:8px 22px"></div><div id="c"></div>';
+    try{ await mount('a','ml/smart.html',sf); await mount('b','ml/sector.html',sf); await mount('c','ml/lab.html',sf); }
+    catch(e){ state('off','Page Error',String(e&&e.message||e)); }
+  }
+  function apply(){
+    try{ localStorage.setItem('jc_marketlab_mode',mode.value); }catch(e){}
+    if(mode.value==='snap'){ snapshot(); }
+    else{ url.style.display=''; $('tab').style.display=''; $('go').textContent='Connect'; box.innerHTML=setup; state('wait','Not Connected',''); }
+  }
+  mode.addEventListener('change',apply);
+  $('go').addEventListener('click',function(){ if(mode.value==='snap') snapshot(); else connect(); });
   url.addEventListener('keydown',function(e){ if(e.key==='Enter') connect(); });
   $('tab').href=clean(url.value);
+  apply();
 })();
 </script>
 </body></html>
