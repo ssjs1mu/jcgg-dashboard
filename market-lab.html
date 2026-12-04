@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Joshi's Corner - Market Lab (Test)</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--line:#dfe4ec;--tx:#1b2433;--mu:#677489;--navy:#12233f;--navy2:#1d3557;--gold:#b8892b;--goldl:#f6ecd2;--up:#1f8a5b;--upbg:#e9f6ef;--dn:#c0392b;--dnbg:#fcecea;--acc:#2a6f97}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:linear-gradient(180deg,#eef2f8 0,#f6f7fa 320px),var(--bg);color:var(--tx);font:13px/1.4 Inter,"Segoe UI",system-ui,Arial,sans-serif;min-height:100vh;padding:8px 12px 40px;-webkit-font-smoothing:antialiased}
+.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;max-width:1500px;margin:0 auto 10px;padding:8px 14px;background:var(--navy);border-radius:14px;box-shadow:0 6px 18px rgba(18,35,63,.18)}
+.top h1{font:700 40px/1 "Brush Script MT","Segoe Script",cursive;color:#e0c27a;text-align:center;white-space:nowrap;text-shadow:0 2px 8px rgba(0,0,0,.35)}
+.nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.sw{display:inline-block;padding:5px 13px;border-radius:999px;background:linear-gradient(180deg,#e9cf8a,#c9a24c);color:#1a1030;font:800 12px Inter,"Segoe UI",sans-serif;text-decoration:none}
+.sw.on{background:transparent;color:#e0c27a;border:1px solid #e0c27a;pointer-events:none}
+.st{font:700 12px ui-monospace,Consolas,monospace;color:#b9c4d6}
+.wrap{max-width:1500px;margin:0 auto}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px;padding:10px 14px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;box-shadow:0 2px 10px rgba(18,35,63,.06)}
+.bar h2{font:800 17px Inter,system-ui,sans-serif;color:var(--navy);margin-right:6px}.bar h2 span{color:var(--gold)}
+.bar input{background:#fff;color:var(--tx);border:1px solid #c5cedb;border-radius:8px;padding:7px 10px;font:700 13px Inter,system-ui,sans-serif;outline:none;width:260px;max-width:100%}
+.bar input:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(42,111,151,.15)}
+.bar button,.bar a.btn{border:0;border-radius:8px;padding:8px 16px;font:800 13px Inter,system-ui,sans-serif;cursor:pointer;background:var(--navy);color:#e0c27a;box-shadow:0 2px 0 #0a1528;text-decoration:none}
+.bar button:hover,.bar a.btn:hover{background:var(--navy2)}
+.pill{font:800 11.5px Inter,system-ui,sans-serif;padding:4px 12px;border-radius:999px;border:1px solid}
+.pill.off{background:var(--dnbg);color:var(--dn);border-color:#e7a79f}.pill.on{background:var(--upbg);color:var(--up);border-color:#9bd4b6}.pill.wait{background:#eef1f5;color:#46546b;border-color:#c5cedb}
+.disc{margin:0 0 10px;padding:7px 14px;background:#fff7e0;border:1px solid #f1d58a;border-radius:10px;color:#6b4e00;font:600 12px Inter,system-ui,sans-serif;text-align:center}
+#frameBox{background:#fff;border:1px solid var(--line);border-top:4px solid var(--gold);border-radius:12px;box-shadow:0 4px 16px rgba(18,35,63,.08);overflow:hidden}
+#frameBox iframe{display:block;width:100%;height:calc(100vh - 230px);min-height:560px;border:0;background:#edf0f3}
+#setup{padding:14px 16px}
+#setup h3{font:800 14.5px Inter,system-ui,sans-serif;color:var(--navy);margin-bottom:8px}
+table{border-collapse:collapse;width:100%;max-width:900px}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top;font-size:12.5px}
+th{background:var(--navy);color:#e0c27a;font-weight:800}
+td code{font:700 12px ui-monospace,Consolas,monospace;background:#f4f7fb;padding:1px 6px;border-radius:5px}
+.mu{color:var(--mu)}
+@media (max-width:820px){.top{grid-template-columns:1fr}.top h1{font-size:32px}.nav{justify-content:center}}
+</style></head><body>
+<div class="top">
+ <div class="st">Test Page · Market Lab</div>
+ <h1>Joshi's Corner</h1>
+ <nav class="nav"><a class="sw" href="./">MACRO DASHBOARD</a><a class="sw" href="calculator.html">PIVOT CALCULATOR</a><a class="sw on" href="market-lab.html">MARKET LAB (TEST)</a></nav>
+</div>
+<div class="wrap">
+ <div class="bar">
+  <h2>Market <span>Lab</span></h2>
+  <input id="url" value="http://localhost:8810" spellcheck="false" aria-label="Market Lab address">
+  <button id="go" type="button">Connect</button>
+  <a class="btn" id="tab" href="http://localhost:8810" target="_blank" rel="noopener">Open In New Tab</a>
+  <span class="pill wait" id="pill">Not Connected</span>
+  <span class="mu" id="why"></span>
+ </div>
+ <div class="disc"><b>Educational software · not investment advice.</b> Market Lab (open source, by heysanjeevv) runs on your own computer and reads public NSE data. Patterns and backtests are not recommendations.</div>
+ <div id="frameBox">
+  <div id="setup">
+   <h3>Start Market Lab On This Computer, Then Press Connect</h3>
+   <table>
+    <tr><th>Step</th><th>Windows</th><th>Mac / Linux</th></tr>
+    <tr><td>1. Download</td><td colspan="2"><a href="https://github.com/heysanjeevv/market-lab" target="_blank" rel="noopener">github.com/heysanjeevv/market-lab</a> → Code → Download ZIP → extract</td></tr>
+    <tr><td>2. Install (once, 10-20 min)</td><td><code>install.bat</code></td><td><code>bash install.sh</code></td></tr>
+    <tr><td>3. Run</td><td><code>run.bat</code></td><td><code>bash run.sh</code></td></tr>
+    <tr><td>4. Connect</td><td colspan="2">Keep the window open, then press <b>Connect</b> above. Address is <code>http://localhost:8810</code></td></tr>
+   </table>
+   <p class="mu" style="margin-top:10px">Needs Python from python.org (tick "Add python.exe to PATH" on Windows). Market Lab is a Python server, so GitHub Pages cannot run it; this page only hosts it in a frame for testing. If the frame stays blank in your browser, use Open In New Tab.</p>
+  </div>
+ </div>
+</div>
+<script>
+(function(){
+  var KEY='jc_marketlab_url', $=function(i){return document.getElementById(i);};
+  var url=$('url'), pill=$('pill'), why=$('why'), box=$('frameBox');
+  try{ var s=localStorage.getItem(KEY); if(s) url.value=s; }catch(e){}
+  function clean(v){ v=(v||'').trim().replace(/\/+$/,''); if(!/^https?:\/\//i.test(v)) v='http://'+v; return v; }
+  function state(c,t,w){ pill.className='pill '+c; pill.textContent=t; why.textContent=w||''; }
+  async function connect(){
+    var u=clean(url.value); url.value=u; $('tab').href=u;
+    try{ localStorage.setItem(KEY,u); }catch(e){}
+    state('wait','Connecting…','');
+    var ctl=new AbortController(), t=setTimeout(function(){ctl.abort();},5000);
+    try{
+      await fetch(u+'/',{mode:'no-cors',cache:'no-store',signal:ctl.signal}); clearTimeout(t);
+      state('on','Connected',u);
+      box.innerHTML='<iframe title="Market Lab" src="'+u.replace(/"/g,'&quot;')+'"></iframe>';
+    }catch(e){
+      clearTimeout(t);
+      state('off','Not Reachable','Start Market Lab (run.bat / run.sh) and press Connect again');
+    }
+  }
+  $('go').addEventListener('click',connect);
+  url.addEventListener('keydown',function(e){ if(e.key==='Enter') connect(); });
+  $('tab').href=clean(url.value);
+})();
+</script>
+</body></html>
