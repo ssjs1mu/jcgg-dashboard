@@ -166,7 +166,14 @@
   function lpHtml(x){ const p=LP[x.s]; if(!p) return '<span class="lpw">…</span>'; const d=x.side==='BUY'?1:-1, r=d*(p/x.en-1)*100, o=LPprev[x.s], fl=o&&o!==p?(p>o?' lup':' ldn'):'';
     const st=d*(p-x.sl)<=0?' · SL hit':d*(p-x.t2)>=0?' · T2 hit':d*(p-x.t1)>=0?' · T1 hit':'';
     return `<b class="lp${fl}">${fx(p)}</b> <span class="${r>=0?'lpg':'lpr'}">${(r>=0?'+':'')+r.toFixed(2)}%${st}</span>`; }
-  function lpPaint(){ const S=ld(SK(),{list:[]}); document.querySelectorAll('#jcSig .jcs[data-k] .lpx,#jcTiles .jt[data-k] .lpx').forEach(el=>{ const k=el.closest('[data-k]').dataset.k, x=S.list.find(y=>y.k===k); if(x) el.innerHTML=lpHtml(x); });
+  /* 💰 profit-booking alert. Call-book study (Dec 2026, 638 HNT calls): booking at +1R turned -136 pts into -69 (and +25 into +35 on the calls we still send), better in both halves
+     of the sample; fast calls (volume pace around 3x) fade soonest, so they book at +0.75R. Fires once per call, with a beep. */
+  const BKD={};
+  function bookCheck(el,x){ try{ const p=LP[x.s]; if(!p||!el) return; const R=Math.abs(x.en-x.sl); if(!R) return; const d=x.side==='BUY'?1:-1, r=d*(p-x.en)/R, thr=(x.pace>=2.5)?0.75:1;
+    if(r<thr||d*(p-x.sl)<=0) return; el.classList.add('bkp'); if(!el.querySelector('.bkt')){ const t=document.createElement('span'); t.className='bkt'; t.textContent='💰 BOOK PROFIT'; t.title='+'+r.toFixed(1)+'R reached - bank it or trail the stop to cost'; t.style.cssText='background:#ffd54a;color:#4a3500;font-weight:800;border-radius:8px;padding:1px 7px;margin-left:6px;font-size:11px;animation:bkp 1s infinite alternate'; (el.querySelector('.h')||el).appendChild(t); }
+    if(!BKD[x.k]){ BKD[x.k]=1; beep(); } }catch(e){} }
+  if(!document.getElementById('bkpcss')){ const st=document.createElement('style'); st.id='bkpcss'; st.textContent='@keyframes bkp{from{opacity:.55}to{opacity:1}}.jcs.bkp{box-shadow:0 0 0 2px #ffd54a}'; document.head.appendChild(st); }
+  function lpPaint(){ const S=ld(SK(),{list:[]}); document.querySelectorAll('#jcSig .jcs[data-k] .lpx,#jcTiles .jt[data-k] .lpx').forEach(el=>{ const k=el.closest('[data-k]').dataset.k, x=S.list.find(y=>y.k===k); if(x){ el.innerHTML=lpHtml(x); bookCheck(el.closest('[data-k]'),x); } });
     Object.keys(LP).forEach(s=>LPprev[s]=LP[s]); }
   (window.__rawSI||setInterval)(lpPoll,10000);
 

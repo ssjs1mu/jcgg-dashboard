@@ -13,4 +13,6 @@
 * 40% of all stops had first run +0.5R, 13% +1R: a break-even stop after +1R would have saved about 66 stops.
 * Weak days (25 Nov, 27 Nov, 1/3/4 Dec, 8 Dec) were broad-market reversals - no single filter fixed them.
 
+Follow-up (booking study): booking at +1R: HNT all -136 -> -69, pace>=3 -161 -> -104, pace<3 +25 -> +35 (better in both halves). Pace 1.5x-only cap NOT supported: band 2.5-3x was best (+36, positive in both halves). Applied: signals.js book-profit alert (+1R, +0.75R when pace>=2.5).
+
 Applied: HNT pace gate (< 3x) and a new score in pipeline/hn_tracker.py and signals.js. Not applied (needs paper-testing first): break-even stop at +1R, a Friday / gap-day size-down, requiring sector confirmation for breakouts.
