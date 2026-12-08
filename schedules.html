@@ -33,7 +33,9 @@ td.n{width:30px;color:var(--mu);text-align:center}
  <div class="hd"><h2>&#9998; Schedules Blackboard</h2><span class="mu" id="asof">Loading...</span></div>
  <div class="tiles" id="tiles"></div>
  <div class="bar"><span>Show</span><select id="flt"><option value="all">All Schedules</option><option value="on">Active Only</option><option value="off">Paused Only</option><option value="bad">Failed Last Run</option></select></div>
- <div class="sx"><table><thead><tr><th>#</th><th>Schedule</th><th>Time (IST)</th><th>Days</th><th>State</th><th>Last Run</th><th>Result</th><th>Took</th><th>Next Run</th><th>Note</th></tr></thead><tbody id="rows"></tbody></table></div>
+ <div class="sx"><table><thead><tr><th>#</th><th>Schedule</th><th>Source</th><th>Time (IST)</th><th>Days</th><th>State</th><th>Last Run</th><th>Result</th><th>Took</th><th>Next Run</th><th>Delivery</th><th>Note</th></tr></thead><tbody id="rows"></tbody></table></div>
+ <div class="hd" style="margin-top:14px"><h2>&#9993; Clients on Telegram</h2><span class="mu" id="cnote"></span></div>
+ <div class="sx"><table><thead><tr><th>#</th><th>Client Code</th><th>Watchlist</th><th>Stocks</th><th>Chat Linked</th><th>Receives</th></tr></thead><tbody id="crows"></tbody></table></div>
  <div class="foot" id="foot"></div>
 </div>
 <script>
@@ -46,16 +48,16 @@ function res(t){ if(!t.last) return t.enabled?'<span class="b am">Waiting</span>
 function tile(c,n,l,tip){ return '<div class="tile '+c+'" title="'+esc(tip)+'"><b>'+n+'</b><span>'+l+'</span></div>'; }
 function draw(){
   var f=document.getElementById('flt').value, T=D.tasks;
-  var on=T.filter(function(t){return t.enabled}).length, off=T.length-on, bad=T.filter(function(t){return t.last&&t.last.status!=='SUCCEEDED'}).length, ok=T.filter(function(t){return t.last&&t.last.status==='SUCCEEDED'}).length;
-  document.getElementById('tiles').innerHTML=tile('',T.length,'Schedules','All scheduled tasks on the account')+tile('ok',on,'Active','Switched on and will fire')+tile('off',off,'Paused','Switched off - they will not run until turned on')+tile('ok',ok,'Last Run OK','Latest recorded run finished well')+tile(bad?'bad':'ok',bad,'Failed','Latest recorded run failed');
-  var rows='',g='',n=0;
-  T.filter(function(t){ return f==='all'||(f==='on'&&t.enabled)||(f==='off'&&!t.enabled)||(f==='bad'&&t.last&&t.last.status!=='SUCCEEDED'); }).forEach(function(t){
-    if(t.group!==g){ g=t.group; rows+='<tr class="g"><td colspan="10">'+esc(g)+'</td></tr>'; }
-    n++; rows+='<tr><td class="n">'+n+'</td><td title="'+esc(t.id)+'"><b>'+esc(t.name)+'</b></td><td>'+esc(t.time)+'</td><td>'+esc(t.days)+'</td><td>'+(t.enabled?'<span class="b ok">Active</span>':'<span class="b off">Paused</span>')+'</td><td>'+ist(t.last&&t.last.fired)+'</td><td>'+res(t)+'</td><td>'+(t.last?mins(t.last.fired,t.last.finished):'-')+'</td><td>'+(t.enabled?ist(t.next):'-')+'</td><td class="mu">'+esc(t.note)+'</td></tr>';
+  var on=T.filter(function(t){return t.enabled}).length, off=T.length-on, bad=T.filter(function(t){return t.last&&t.last.status!=='SUCCEEDED'}).length, ok=T.filter(function(t){return (t.last&&t.last.status==='SUCCEEDED')||t.lastBuild}).length;
+  document.getElementById('tiles').innerHTML=tile('',T.length,'Schedules','All scheduled tasks on the account')+tile('ok',on,'Active','Switched on and will fire')+tile('off',off,'Paused','Switched off - they will not run until turned on')+tile('ok',ok,'Last Run OK','Latest recorded run or build finished well')+tile(bad?'bad':'ok',bad,'Failed','Latest recorded run failed');
+  var rows='',n=0;
+  T.slice().sort(function(a,b){return (a.time+a.name).localeCompare(b.time+b.name)}).filter(function(t){ return f==='all'||(f==='on'&&t.enabled)||(f==='off'&&!t.enabled)||(f==='bad'&&t.last&&t.last.status!=='SUCCEEDED'); }).forEach(function(t){
+    n++; var lr=t.last?ist(t.last.fired):(t.lastBuild?esc(t.lastBuild)+' (Build)':'-'), rs=t.last?res(t):(t.lastBuild?'<span class="b ok">OK</span>':'<span class="b am">Not Visible</span>');
+    rows+='<tr><td class="n">'+n+'</td><td title="'+esc(t.id)+'"><b>'+esc(t.name)+'</b></td><td>'+esc(t.source)+'</td><td>'+esc(t.time)+'</td><td>'+esc(t.days)+'</td><td>'+(t.enabled?'<span class="b ok">Active</span>':'<span class="b off">Paused</span>')+'</td><td>'+lr+'</td><td>'+rs+'</td><td>'+(t.last?mins(t.last.fired,t.last.finished):'-')+'</td><td>'+(t.enabled&&t.next?ist(t.next):'-')+'</td><td>'+esc(t.delivery)+'</td><td class="mu">'+esc(t.note)+'</td></tr>';
   });
-  document.getElementById('rows').innerHTML=rows||'<tr><td colspan="10" class="mu">Nothing in this view.</td></tr>';
+  document.getElementById('rows').innerHTML=rows||'<tr><td colspan="11" class="mu">Nothing in this view.</td></tr>';
 }
-fetch('data/schedules.json?x='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){ D=j; document.getElementById('asof').textContent='Updated '+ist(j.asOf)+' IST'; document.getElementById('foot').textContent=j.note||''; document.getElementById('flt').onchange=draw; draw(); }).catch(function(){ document.getElementById('asof').textContent='Could not load data/schedules.json'; });
+fetch('data/schedules.json?x='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){ D=j; document.getElementById('asof').textContent='Updated '+ist(j.asOf)+' IST'; document.getElementById('foot').textContent=j.note||''; document.getElementById('flt').onchange=draw; draw(); var C=j.clients||{rows:[]}; document.getElementById('cnote').textContent=C.note||''; document.getElementById('crows').innerHTML=C.rows.map(function(c,i){return '<tr><td class="n">'+(i+1)+'</td><td><b>'+esc(c.code)+'</b></td><td>'+esc(c.list)+'</td><td>'+c.stocks+'</td><td>'+(c.linked?'<span class="b ok">Linked</span>':'<span class="b am">Waiting</span>')+'</td><td class="mu">'+esc(c.gets)+'</td></tr>';}).join(''); }).catch(function(){ document.getElementById('asof').textContent='Could not load data/schedules.json'; });
 })();
 </script>
 </body></html>

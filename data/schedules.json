@@ -1,98 +1,164 @@
 {
- "asOf": "2026-12-08T12:55:00+05:30",
- "note": "Scheduled tasks only. The JCGG-Sync robot on the office PC keeps its log in C:\\JCGG-Sync and is not visible here.",
+ "asOf": "2026-12-08T13:40:00+05:30",
+ "note": "Seven old Claude report tasks were deleted on 8 Dec 2026. The JCGG-Sync robot and its client push run on the office PC and Apps Script; their logs are not visible here. Telegram chat ids are kept private.",
  "tasks": [
+  {
+   "id": "morning-pulse",
+   "name": "Morning Sunrise (Booklet)",
+   "source": "GitHub Actions",
+   "time": "08:15",
+   "days": "Mon-Fri",
+   "enabled": true,
+   "last": null,
+   "lastBuild": "2026-12-08",
+   "next": null,
+   "delivery": "Telegram channel 08:45; clients from 08:20",
+   "note": "Built by GitHub; last build is from the report log"
+  },
+  {
+   "id": "sync-am",
+   "name": "JCGG-Sync Morning: Ledger + DP",
+   "source": "Office PC Robot",
+   "time": "08:30",
+   "days": "Mon-Fri",
+   "enabled": true,
+   "last": null,
+   "lastBuild": null,
+   "next": null,
+   "delivery": "Uploads to Portfolio app",
+   "note": "Log stays on the office PC (C:\\JCGG-Sync); CAPTCHA typed by you"
+  },
+  {
+   "id": "push-am",
+   "name": "Client Holdings Push: S1MU058 + S1MU045",
+   "source": "JCGG-Sync Push",
+   "time": "09:05",
+   "days": "Mon-Fri",
+   "enabled": true,
+   "last": null,
+   "lastBuild": null,
+   "next": null,
+   "delivery": "Telegram chat of S1MU058",
+   "note": "Live from 9 Dec morning"
+  },
   {
    "id": "trig_01SVYC91Jku71w6MwxFcQ9HY",
    "name": "Daily RM reminder - AP compliance",
-   "group": "AP Compliance",
    "time": "10:47",
    "days": "Daily",
    "enabled": true,
    "last": null,
    "next": "2026-12-09T05:17:00Z",
-   "note": "Mail to Durgesh Yadav with files from Drive; stops once he confirms"
+   "note": "Mail to Durgesh Yadav with files from Drive; stops once he confirms",
+   "source": "Claude Task",
+   "delivery": "Mail to RM (Durgesh Yadav)"
   },
   {
-   "id": "trig_01BZ7mPnQNr68UKC5R7zvZu4",
-   "name": "Pre-Market News Brief",
-   "group": "Daily Reports",
-   "time": "08:00",
+   "id": "push-pm",
+   "name": "Client Holdings Push: DP Only",
+   "source": "JCGG-Sync Push",
+   "time": "14:30",
    "days": "Mon-Fri",
-   "enabled": false,
+   "enabled": true,
    "last": null,
+   "lastBuild": null,
    "next": null,
-   "note": "Paused since 16 Oct; older copy last ran 16 Oct (OK)"
+   "delivery": "Telegram chat of S1MU058",
+   "note": "Live from 8 Dec 14:30 run; adds news and pivot levels"
   },
   {
-   "id": "trig_01EtE1RWZbw2ywSCHNrQMyhc",
-   "name": "Morning Updates (Detailed)",
-   "group": "Daily Reports",
-   "time": "08:30",
+   "id": "sync-pm",
+   "name": "JCGG-Sync Afternoon: DP + Margin Pledge",
+   "source": "Office PC Robot",
+   "time": "14:30",
    "days": "Mon-Fri",
-   "enabled": false,
+   "enabled": true,
    "last": null,
+   "lastBuild": null,
    "next": null,
-   "note": "Paused since 16 Oct; older copy last ran 16 Oct (OK)"
+   "delivery": "Uploads to Portfolio app",
+   "note": "DP only; margin pledge for the 11 listed codes"
   },
   {
-   "id": "trig_01MQJqzhZbcA45rQyUK9Yc7o",
-   "name": "Morning Updates (Brief)",
-   "group": "Daily Reports",
-   "time": "08:30",
+   "id": "evening-breeze",
+   "name": "Evening Breeze (Booklet)",
+   "source": "GitHub Actions",
+   "time": "16:30",
    "days": "Mon-Fri",
-   "enabled": false,
+   "enabled": true,
    "last": null,
+   "lastBuild": "2026-12-07",
    "next": null,
-   "note": "Paused since 16 Oct; older copy last ran 16 Oct (OK)"
+   "delivery": "Telegram channel; clients 16:30-18:30 (Closing Bell)",
+   "note": "Built by GitHub by 16:30; last build is from the report log"
   },
   {
-   "id": "trig_019bAdmr8sFZLnuxEA1w6Kq9",
-   "name": "Morning Pulse Infographic",
-   "group": "Daily Reports",
-   "time": "08:45",
+   "id": "sector-digest",
+   "name": "Sector Digest (Booklet)",
+   "source": "GitHub Actions",
+   "time": "20:15",
    "days": "Mon-Fri",
-   "enabled": false,
+   "enabled": true,
    "last": null,
+   "lastBuild": "2026-12-07",
    "next": null,
-   "note": "Paused since 16 Oct; older copy last ran 16 Oct (OK)"
-  },
-  {
-   "id": "trig_01JHeFkKrwYrgsxgBfzTNekM",
-   "name": "Evening Market Wrap",
-   "group": "Daily Reports",
-   "time": "18:00",
-   "days": "Mon-Fri",
-   "enabled": false,
-   "last": null,
-   "next": null,
-   "note": "Paused since 16 Oct; older copy last ran 16 Oct (OK)"
-  },
-  {
-   "id": "trig_017Tx6mTF8GNKreDsnosyCPL",
-   "name": "Evening News Wrap (Next-Day Calendar)",
-   "group": "Daily Reports",
-   "time": "19:00",
-   "days": "Mon-Fri",
-   "enabled": false,
-   "last": null,
-   "next": null,
-   "note": "Paused since 16 Oct; older copy last ran 16 Oct (OK)"
-  },
-  {
-   "id": "trig_01TDfJMwtQUXfamf74rgtCq3",
-   "name": "Circuit Watch - Price-Band & Momentum Scanner",
-   "group": "Daily Reports",
-   "time": "21:00",
-   "days": "Mon-Fri",
-   "enabled": false,
-   "last": {
-    "status": "SUCCEEDED",
-    "fired": "2026-11-20T15:38:46Z",
-    "finished": "2026-11-20T15:47:34Z"
-   },
-   "next": null,
-   "note": "Switched off on 22 Nov; last run 20 Nov (OK)"
+   "delivery": "Telegram channel only",
+   "note": "Built from NSE end-of-day files; not sent to clients"
   }
- ]
+ ],
+ "clients": {
+  "source": "Client Reports watchlist (JC_Clients.json)",
+  "note": "A client gets the Telegram push once a chat is linked. 39 records: 3 linked, 4 invited and waiting, 32 without a chat. Rows 1 and 3 share one chat.",
+  "rows": [
+   {
+    "code": "Manoj",
+    "list": "My Watchlist",
+    "stocks": 29,
+    "linked": true,
+    "gets": "Sunrise dashboard 08:20+; Closing Bell after Evening Breeze"
+   },
+   {
+    "code": "Deepak (S1MU058)",
+    "list": "Deepak A",
+    "stocks": 42,
+    "linked": true,
+    "gets": "Sunrise dashboard 08:20+; Closing Bell after Evening Breeze"
+   },
+   {
+    "code": "Darsha",
+    "list": "Darsha",
+    "stocks": 19,
+    "linked": true,
+    "gets": "Sunrise dashboard 08:20+; Closing Bell after Evening Breeze"
+   },
+   {
+    "code": "Dipesh",
+    "list": "Dipesh",
+    "stocks": 17,
+    "linked": false,
+    "gets": "Invite sent; waiting for Start"
+   },
+   {
+    "code": "Gyan_Uncle",
+    "list": "Gyan Uncle",
+    "stocks": 13,
+    "linked": false,
+    "gets": "Invite sent; waiting for Start"
+   },
+   {
+    "code": "Cmack",
+    "list": "Cmack",
+    "stocks": 13,
+    "linked": false,
+    "gets": "Invite sent; waiting for Start"
+   },
+   {
+    "code": "S1MY004",
+    "list": "S1MY004",
+    "stocks": 59,
+    "linked": false,
+    "gets": "Invite sent; waiting for Start"
+   }
+  ]
+ }
 }
