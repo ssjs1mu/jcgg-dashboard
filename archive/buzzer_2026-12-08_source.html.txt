@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Joshi's Corner - Buzzer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#F4F1E4;color:#2E2C14;font:600 12.5px Inter,"Segoe UI",system-ui,Arial,sans-serif}
+.top{display:flex;align-items:center;gap:10px;padding:6px 10px}.top h1{font:400 34px "Brush Script MT",cursive;color:#a8873a;margin:0}
+.wrap{padding:8px 12px;max-width:1900px;margin:0 auto}
+.mode{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}.mode .m{padding:4px 12px;border-radius:999px;font:900 12px Inter;color:#fff}.mode .m.N{background:#2c3e80}.mode .m.C{background:#d98a00}.mode .m.L{background:#0F9A72}.mode .st{margin-left:auto;font:700 11.5px ui-monospace,Consolas,monospace;color:#5b5a48}
+/* ticker */
+.tk{display:flex;align-items:stretch;gap:0;background:#2E2C14;border-radius:10px;overflow:hidden;margin-bottom:8px;min-height:34px}.tk .tl{background:#C0345F;color:#fff;font:900 11.5px Inter;padding:0 12px;display:flex;align-items:center;white-space:nowrap}
+.tk .tw{flex:1;overflow:hidden;position:relative}.tk .tt{display:inline-flex;gap:26px;white-space:nowrap;padding:8px 0;animation:mq 70s linear infinite;color:#fff;font:700 12px Inter}.tk:hover .tt{animation-play-state:paused}@keyframes mq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.tt b.g{color:#5dfdb7}.tt b.r{color:#ff8aa8}.tt b.y{color:#ffd35c}
+/* legend / filters */
+.leg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 6px}.leg>b{font:900 11px Inter;color:#3f3c00;margin-right:2px}
+.dd{position:relative}.dd>button{border:1px solid #c9a24a;background:#FFF8DC;border-radius:8px;padding:4px 10px;font:800 11.5px Inter;cursor:pointer;color:#3f3c00}.dd>button.on{background:#3f3c00;color:#fff;border-color:#3f3c00}.dd>button i{font-style:normal;background:#C0345F;color:#fff;border-radius:999px;padding:0 6px;margin-left:4px;font-size:10px}
+.dd .pn{display:none;position:absolute;left:0;top:calc(100% + 4px);z-index:60;background:#fff;border:1px solid #CFC9A3;border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.25);padding:6px;min-width:290px;max-height:60vh;overflow:auto}.dd.open .pn{display:block}
+.dd .pn label{display:flex;align-items:center;gap:7px;padding:3px 6px;border-radius:6px;font:700 11.5px Inter;cursor:pointer;white-space:nowrap}.dd .pn label:hover{background:#FFF4CC}.dd .pn label small{font:600 10px Inter;color:#7a775c;white-space:normal}.dd .pn .ic{animation:none;flex:0 0 auto}
+.legx{font:800 11px Inter;color:#3f3c00;display:flex;gap:4px;align-items:center}.legx button{border:1px solid #CFC9A3;background:#fff;border-radius:7px;padding:3px 9px;font:800 11px Inter;cursor:pointer}.legx button.on{background:#3f3c00;color:#fff}
+.tk.sk{background:#14324f}.tk.sk .tl{background:#0a7bd8}
+.leg_old{display:flex;flex-direction:column;gap:4px;margin:0 0 6px}.leg .lr1,.leg .lr2{display:flex;flex-wrap:wrap;gap:4px}.leg .lr1 .lg{border-color:#c9a24a;background:#FFF8DC;font-weight:900}.leg .lr2 .lg{opacity:.9}.leg .lg{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid #E5DFC0;border-radius:999px;padding:1px 8px 1px 1px;font:700 10.5px Inter;cursor:pointer;user-select:none}.leg .lg:hover{background:#FFF4CC}.leg .lg.on{background:#3f3c00;color:#fff;border-color:#3f3c00}
+.bar2{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}.bar2 .sum{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 100%}.bar2 .sum div{white-space:nowrap}.bar2 .sum div{background:#fff;border:1px solid #E5DFC0;border-radius:8px;padding:3px 9px;cursor:help}.bar2 .sum span{font:800 10px Inter;color:#7a775c;text-transform:uppercase;margin-right:5px}.bar2 .sum b{font:900 15px ui-monospace,Consolas,monospace}
+.flt button{border:1px solid #CFC9A3;background:#fff;border-radius:7px;padding:3px 10px;font:800 11px Inter;cursor:pointer}.flt button.on{background:#3f3c00;color:#fff;border-color:#3f3c00}
+.hz{display:inline-flex;gap:4px;font:800 10.5px Inter}.hz i{font-style:normal;padding:2px 8px;border-radius:6px}
+.tb{overflow:auto;border:1px solid #CFC9A3;border-radius:8px;background:#fff;max-height:74vh}
+/* call table: columns # to LTP frozen on the left (offsets set by JS), a second horizontal scroll bar on top */
+.tsb{overflow-x:auto;overflow-y:hidden;height:15px;margin-bottom:2px;border-radius:6px;background:#F3EFD8}.tsb div{height:1px}
+#bzT{border-collapse:separate;border-spacing:0}#bzT th,#bzT td{border-width:0 1px 1px 0}#bzT td.fz,#bzT th.fz{position:sticky;z-index:2}#bzT th.fz{z-index:5}
+#bzT tbody td.fz{background-clip:padding-box}#bzT .fzE{box-shadow:3px 0 0 #3f3c00}tr.cl td.fz,tr.dim td.fz{opacity:1}tr.cl td.fz>*,tr.dim td.fz>*{opacity:.55}
+#bzT tr.row:not([class*=' h']) td.fz{background:#fff}tr.fnd td{animation:fnd 1.1s ease-in-out 3}@keyframes fnd{50%{background:#FFE58A}}
+.sln{display:inline-block;background:#E8C96A;color:#2E2C14;border-radius:6px;padding:0 7px;font:900 12px Inter;cursor:pointer}
+.bkS{font:700 10.5px Inter;color:#6d6a4f;margin-left:6px;white-space:nowrap}.bkS b{color:#0b7a5a}.bkS i{font-style:normal;color:#b02a52}
+table{border-collapse:collapse;width:100%}th{position:sticky;top:0;z-index:3;background:#3f3c00;color:#fff;font:800 10.5px Inter;text-transform:uppercase;letter-spacing:.03em;padding:6px 5px;border:1px solid #57530f;white-space:nowrap;cursor:help}
+td{border:1px solid #E5DFC0;padding:3px 5px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;vertical-align:top}td.l{text-align:left}td.c{text-align:center}
+/* horizon colours: intraday light blue · up to 7 days orange · 8-14 days light gold · 15+ days olive */
+tr.hID td{background:#DCEEFF}tr.hST td{background:#FFE3C2}tr.hMT td{background:#FFF6CC}tr.hLT td{background:#55602a;color:#F6F3E0}
+tr.hLT .sm,tr.hLT .lv,tr.hLT .lv b,tr.hLT .mu{color:#E8E3C0}tr.hLT .up{color:#9ff0c8}tr.hLT .dn{color:#ffb3c6}tr.hLT .sym{color:#fff}
+tr.row:hover td{filter:brightness(.96)}tr.cl td{opacity:.62}tr.dim td{opacity:.4}body.no345 .t345{display:none}
+.cal{display:inline-block;min-width:44px;text-align:center;padding:2px 8px;border-radius:6px;font:900 11px Inter;color:#fff}.cal.B{background:#0F9A72}.cal.S{background:#C0345F}
+.ty{display:inline-block;padding:1px 7px;border-radius:6px;font:900 10px Inter;color:#fff}.tym{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;margin-top:3px;max-width:150px}.ty.tyx{font-size:8.5px;padding:0 5px;opacity:.9;cursor:pointer}.ty.tyx.opp{outline:2px solid #C0345F;outline-offset:1px}.ty.SW{background:#2F6FD0}.ty.BT{background:#00695c}.ty.ST{background:#8e24aa}.ty.RV{background:#7b2ff7}.ty.ID{background:#e67e22}.ty.ND{background:#2c3e80}.ty.BF{background:#0a7bd8}.ty.TF{background:#c2185b}.ty.LA{background:#f39c12}.ty.HN{background:#16a085}.ty.CX{background:#6a1b9a}
+.sym{font:900 13px Inter}.sm{display:block;font:600 10px Inter;color:#6d6a4f}.lv{display:block;font:700 9.5px Inter;color:#6d6a4f;white-space:nowrap}.lv b{color:#3f3c00}
+.up{color:#0b7a5a}.dn{color:#b02a52}.mu{color:#6d6a4f}.hit{outline:2px solid #0F9A72;outline-offset:-2px}.hitS{outline:2px solid #C0345F;outline-offset:-2px}
+.trg{display:inline-block;padding:2px 8px;border-radius:999px;font:900 10.5px Inter;color:#fff}.trg.W{background:#7d8ea8}.trg.A{background:#2F6FD0}.trg.T{background:#0F9A72}.trg.SL{background:#C0345F}.trg.TR{background:#D98A00}.trg.X{background:#5d5d5d}
+.pb{display:flex;align-items:center;gap:4px}.pb i{display:block;width:52px;height:8px;border-radius:5px;background:rgba(0,0,0,.12);overflow:hidden}.pb i b{display:block;height:100%}
+.ic{display:inline-grid;place-items:center;width:23px;height:23px;border-radius:50%;margin:1px;font-size:12.5px;color:#fff;position:relative;cursor:help;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+td .ic{animation:pulse 4s ease-in-out infinite}td .ic:nth-child(3n+2){animation-delay:1.3s}td .ic:nth-child(3n){animation-delay:2.6s}
+@keyframes pulse{0%,78%,100%{transform:scale(1);filter:none}86%{transform:scale(1.28);box-shadow:0 0 0 4px rgba(255,214,0,.55),0 0 12px rgba(255,214,0,.9);filter:brightness(1.25)}}
+[data-tip]{position:relative}[data-tip]:hover::after{content:attr(data-tip);position:absolute;z-index:60;bottom:115%;left:50%;transform:translateX(-50%);width:250px;white-space:normal;text-align:left;background:#2E2C14;color:#fff;font:600 11px/1.35 Inter;padding:6px 8px;border-radius:7px;box-shadow:0 6px 18px rgba(0,0,0,.35);text-transform:none;letter-spacing:0}
+th[data-tip]:hover::after{top:110%;bottom:auto}
+.tr{display:block;margin-top:2px;font:900 20px/1 Inter;animation:tb 1s steps(2,start) infinite}.tr.u{color:#0F9A72}.tr.d{color:#C0345F}.tr.f{color:#9aa0a6;animation:none;font-size:15px}@keyframes tb{to{visibility:hidden}}
+.cb{border:1px solid #CFC9A3;background:#fff;border-radius:6px;padding:0 5px;cursor:pointer;font-size:13px;margin-left:4px;vertical-align:middle}
+.blink{animation:bl .9s ease-in-out 2}body.mclosed .tr,body.mclosed td .ic,body.mclosed .blink{animation:none!important}body.mclosed .tr{visibility:visible}@keyframes bl{50%{background:#FFE58A}}
+.pop{position:fixed;z-index:9000;top:70px;left:50%;transform:translateX(-50%);width:min(1100px,94vw);height:min(620px,84vh);min-width:420px;min-height:300px;resize:both;overflow:hidden;background:#fff;border:2px solid #3f3c00;border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.45);display:flex;flex-direction:column}
+.pop .ph{display:flex;align-items:center;gap:8px;padding:5px 10px;background:#3f3c00;color:#fff;cursor:move;font:900 13px Inter;user-select:none}.pop .ph button{margin-left:auto;border:0;background:#C0345F;color:#fff;border-radius:6px;padding:2px 9px;font:900 12px Inter;cursor:pointer}
+.pop .pc{flex:1;min-height:0;padding:6px;overflow:auto}.pop .jch{height:100%;display:flex;flex-direction:column}.pop .jch .box{flex:1;height:auto;min-height:160px}.pop .rz{font:600 10px Inter;color:#E8C96A}
+.pin{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:5px;margin:0 0 6px}.pin div{background:#F7F4E6;border:1px solid #E5DFC0;border-radius:7px;padding:3px 7px}.pin span{display:block;font:800 9.5px Inter;color:#7a775c;text-transform:uppercase}
+details.pf{margin-top:10px;background:#fff;border:1px solid #CFC9A3;border-radius:8px}details.pf>summary{cursor:pointer;padding:7px 10px;font:900 13px Inter;background:#F7F4E6;border-radius:8px}details.pf .in{padding:8px}
+.bar2 .sum div.st{cursor:pointer}.bar2 .sum div.st:hover{border-color:#c9a24a;background:#FFF8DC}
+#bzT [data-tip]:hover::after{display:none}#jcTip{position:fixed;z-index:99999;max-width:300px;background:#2E2C14;color:#fff;font:600 11px/1.35 Inter;padding:6px 8px;border-radius:7px;box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:none;display:none;white-space:normal}
+.note{background:#FFF8DC;border:1px solid #E8C96A;border-radius:8px;padding:6px 10px;margin-top:8px;font-size:12px}
+</style></head><body>
+<div class="top"><div id="tk"></div><h1>Joshi's Corner</h1></div>
+<div class="wrap">
+ <div class="mode" id="mode"></div>
+ <div class="leg" id="leg"></div>
+ <div class="tk"><div class="tl">📣 MARKET ALERTS</div><div class="tw"><div class="tt" id="bzTk">reading Nifty, Bank Nifty, VIX, crude, USD/INR, dollar index, US 10-year, FII / DII …</div></div></div>
+ <div class="tk sk"><div class="tl">📈 STOCK ALERTS</div><div class="tw"><div class="tt" id="bzSk">Big Fish, Tail Fish, contra moves, stock news and target hits appear here …</div></div></div>
+ <div class="bar2"><div class="sum" id="sum"></div>
+  <span class="hz" title="Row colour = expected holding time"><i style="background:#DCEEFF">Intraday</i><i style="background:#FFE3C2">≤ 7 days</i><i style="background:#FFF6CC">8-14 days</i><i style="background:#55602a;color:#fff">15+ days</i></span>
+  <span class="flt" id="flt"></span><span class="flt"><input id="srch" type="search" placeholder="🔍 Search call by stock…" title="Type a symbol: shows every Buzzer call for it - all dates, all types, open and closed" style="width:150px;padding:3px 8px;border:1px solid #CFC9A3;border-radius:7px;font:700 11.5px Inter;text-transform:uppercase"> <button id="t345" class="on" title="Show / hide targets 3, 4 and 5">Tg3-Tg5</button> <button id="myB" title="Buzzer makes its own swing, reversal and intraday calls only in these stocks: your fixed list (add / remove inside) + the strongest Nifty 500 movers of the moment (refreshed every 10 min). Big Fish, Tail Fish, HNT, live alerts, next-day and contra calls come from their own scanners.">👁 Stocks Buzzer Watches</button> <button id="cxB" title="Stocks that move against the market: rise when Nifty is weak (index supporters, e.g. APOLLO) or fall when Nifty is strong (index killers) - 6-month study, followed live">🔃 Contra Scanner</button> <a id="gdB" href="buzzer-guide.html" target="_blank" rel="noopener" title="Booklet: how to read the calls, the trading windows (AM / PM pitch, BTST / STBT), statuses, risk rules, tiles, filters and every icon - printable" style="border:1px solid #c9a24a;background:#FFF8DC;border-radius:7px;padding:3px 10px;font:800 11px Inter;color:#3f3c00;text-decoration:none">📘 How To Read Buzzer</a><span class="bkS" id="bkS"></span></span></div>
+ <div id="cxP" style="display:none;background:#fff;border:1px solid #CFC9A3;border-radius:8px;padding:6px 8px;margin-bottom:6px;overflow:auto"></div>
+ <div id="myP" style="display:none;background:#fff;border:1px solid #CFC9A3;border-radius:8px;padding:6px 8px;margin-bottom:6px"></div>
+ <div class="tsb" id="tsb" title="Scroll the call table sideways"><div></div></div>
+ <div class="tb" id="tbx"><table id="bzT"><thead><tr>
+  <th data-tip="Sl No - shown on every pop-up of the call (chart, live alert) so you can find the row fast">#</th><th data-tip="SWING = daily trend call · REVERSAL = trend turning (O=H / O=L at a base or top, RSI extreme turning) · INTRADAY = 15-minute bars, square off 15:15 · NEXT-DAY = Tomorrow's breakout plan (made after 15:55, re-confirmed 09:00-09:15). ~n d = expected holding days.">Type</th><th data-tip="BUY / SELL · the blinking arrow under it = the instant trend (last tick, else the last 15-minute bar)">Call</th><th data-tip="Tap 📈 for the chart in a pop-up window (move / resize)">Symbol</th><th>LTP</th>
+  <th data-tip="Per share: risk to the first SL : reward to Tg2">Risk : Reward</th><th>Entry</th><th data-tip="First stop-loss, frozen with the call">SL</th>
+  <th data-tip="Trailing stop-loss now: Tg1 hit → entry, Tg2 → Tg1, Tg3 → Tg2 …, and never further than 1.5 ATR from the best price since entry. Exit when the price closes beyond it.">Trail SL</th>
+  <th>Tg1</th><th>Tg2</th><th class="t345">Tg3</th><th class="t345">Tg4</th><th class="t345">Tg5</th>
+  <th data-tip="Waiting (entry not reached) · Active · Tg n Hit · Trail Exit (closed at the trailing SL with profit) · SL Hit · Skipped (gap at the open / not confirmed) · Expired (not triggered by 14:00)">Triggered</th>
+  <th data-tip="Live chance of reaching the next target and Tg5 before the trailing SL, from the current price, tilted by the call's strength">% Probability</th>
+  <th data-tip="STRENGTH 0-100 (sort order): half from conviction (how many trend, momentum, volume and structure checks agree), up to 30 for money-flow speed (volume x day range %), up to 20 for how close the price is to the entry. Higher = stronger and faster to act.">Strength</th>
+  <th data-tip="Every icon that applies: price structure, scanners, volume, trend, RSI, delivery %, F&O build-up, results due, accumulation, news and TV calls. Hover an icon for its meaning; tap an icon in the legend to bring those calls to the top.">Indicators</th></tr></thead><tbody id="tb"><tr><td colspan="18" class="c mu">loading price history…</td></tr></tbody></table></div>
+ <details class="pf" id="gnd" open><summary>🎯 Genuine Calls <span class="mu" style="font:600 11px Inter">Big Fish · Large · Mid · Small cap · click a tab for the locked call and chart</span></summary><div class="in" id="gno"></div></details>
+ <details class="pf" id="pfd" open><summary>📊 Performance Tracker <span class="mu" style="font:600 11px Inter">every call saved by day · tap to hide / show</span></summary><div class="in"><div class="flt" id="pft" style="margin-bottom:6px"></div><div id="pfo"></div></div></details>
+ <div class="note"><b>📘 Full guide:</b> <a href="buzzer-guide.html" target="_blank" rel="noopener">How To Read Buzzer (booklet, printable)</a><br><b>How Buzzer works.</b> <b>Trading windows</b> (busiest volume of the day): 🌅 <b>AM pitch</b> - calls made 09:15-09:20 with the market trend (and next-day calls) are booked by <b>10:00</b>; no new calls 09:20-09:45; regular calls 09:45-13:15 and 13:30-14:30; 🌇 <b>PM pitch</b> - calls made 13:15-13:30 are booked by <b>15:10</b>; 14:30-15:00 only <b>BTST</b> (buy strong closers, sell tomorrow by 10:00) and <b>STBT</b> (sell weak stocks held in the portfolio, buy back tomorrow by 10:00); nothing new after 15:00. 18:00 to 09:00: <b>🌙 Next-day calls</b> - tomorrow's breakout plan (built after the close) is loaded as waiting calls. 09:00 to 09:15: <b>☀️ Re-confirm</b> - each next-day call is checked against the pre-open price and the morning check (gap beyond 1.5% = skipped). From 09:15: <b>● Live</b> - swing, reversal and intraday calls are found live and every call is tracked here. Every call is <b>🔒 frozen</b> when it appears (entry, SL, targets never change). <b>Trail SL</b> moves up as targets are hit and follows the price by 1.5 ATR, so a stock that keeps running is held to Tg5. Under every price: the nearest level (Pivot, R1-R3, S1-S3, previous day high / low, 20 / 60-day high-low). Calls are saved in this browser.</div>
+</div>
+<script src="idle.js?v=2"></script><script src="genuine.js?v=1"></script><script src="jc-params.js?v=1"></script><script src="pf-core.js?v=2026-12-08z"></script><script src="call-std.js?v=1"></script><script src="jc-chart.js?v=2"></script>
+<script>
+const BACKEND='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec', SA='https://raw.githubusercontent.com/ssjs1mu/jc-stock-analyst/main/data/', GH='https://raw.githubusercontent.com/ssjs1mu/jcgg-dashboard/';
+const $=id=>document.getElementById(id), esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fx=v=>v==null||!isFinite(v)?'–':Number(v).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}), rs=v=>v==null||!isFinite(v)?'–':'₹'+fx(v), pc=v=>v==null||!isFinite(v)?'–':(v>=0?'+':'')+v.toFixed(2)+'%';
+const ist=()=>new Date(Date.now()+19800000), today=()=>ist().toISOString().slice(0,10), hm=()=>ist().toISOString().slice(11,16), mins=()=>{ const n=ist(); return n.getUTCHours()*60+n.getUTCMinutes(); };
+const wkday=()=>{ const d=ist().getUTCDay(); return d>0&&d<6; }, mktOpen=()=>wkday()&&mins()>=555&&mins()<=930, tick=x=>Math.round(x*20)/20;
+/* mode of the page by the clock: 18:00-09:00 next-day calls, 09:00-09:15 re-confirm, 09:15-18:00 live */
+const MODE=()=>{ const m=mins(); if(!wkday()||m>=1080||m<540) return 'N'; if(m<555) return 'C'; return 'L'; };
+/* ---------- icon catalogue (tap one in the legend: calls with it come to the top, best conviction first) ---------- */
+const ICON={
+  SW:['📅','#2F6FD0','Swing call','daily-chart trend call - hold days to weeks, trail the SL'],
+  RV:['🔄','#7b2ff7','Trend reversal','the trend is turning: O=H / O=L at a base or top, or RSI turning from an extreme, confirmed by price'],
+  ID:['⏱','#e67e22','Intraday call','15-minute bars, today only - square off by 15:15'],
+  ND:['🌙','#2c3e80','Next-day call','tomorrow\'s breakout plan made after the close; re-confirmed against the pre-open price at 09:00-09:15'],
+  BF:['🐟','#0a7bd8','Big Fish','big money buying: price, volume and day-range breakout together - a day-trade BUY (scanner, recorded by the HNT tracker)'],
+  TF:['🐠','#c2185b','Tail Fish','big money selling: price, volume and range breakdown together - a day-trade SELL'],
+  LA:['⚡','#f39c12','Live alert','day-trade signal from the index movers: sector leader / laggard where money flows, Nifty heavyweight, quality bounce'],
+  HN:['💎','#16a085','High Net-worth Trade','scanner call (Open = Low / High, volume breakout, 1-month high / low ...) recorded and followed by the HNT tracker'],
+  CX:['🔃','#6a1b9a','Contra call','the stock moves against the market today the way it usually does: rising while Nifty is weak (BUY) or falling while Nifty is strong (SELL) - from the 6-month contra study'],
+  RIS:['🛟','#00897b','Rises on weak days','index supporter: on days Nifty falls 0.4%+ this stock still closes up 0.3%+ unusually often (6-month study)'],
+  FAL:['🗡','#ad1457','Falls on strong days','index killer: on days Nifty rises 0.4%+ this stock still closes down 0.3%+ unusually often (6-month study)'],
+  BL:['🧨','#ff3d00','Blast mode','Tg1 crossed with rising volume and fast money - the trail SL follows the price and Tg3-Tg5 stay open for the maximum gain'],
+  HH:['📶','#0F9A72','Higher Highs & Higher Lows','higher high and higher low bar after bar - a fresh up-leg'],
+  LL:['📉','#C0345F','Lower Highs & Lower Lows','lower high and lower low bar after bar - a pullback / down-leg'],
+  OHT:['🔝','#C0345F','Open = High at the top','opened at the day high after a rally - sellers took over, the top is likely in'],
+  OHB:['🛡','#14b38a','Open = High at a base','opened at the high after a pullback into support - a base; the turn up usually follows'],
+  OL:['🚀','#0F9A72','Open = Low','opened at the day low - buyers from the first tick'],
+  BO:['💥','#7b2ff7','Volume breakout','a bar moved 3%+ on 2x+ the 20-day volume - big money entered'],
+  WK:['⚠️','#D98A00','Low-volume move','the last bars moved on < 0.8x volume - weak, needs volume to continue'],
+  VOL:['🔊','#2F6FD0','Volume rising','volume 1.3x+ the 20-day average - money is flowing in'],
+  EMA:['〽️','#2F6FD0','EMA 9 > 21 > 50 stacked','short, medium and longer trend all point the same way'],
+  RSIR:['🎯','#6b7a90','RSI in the room band','RSI 45-65 (BUY) / 35-55 (SELL) - momentum with room to run'],
+  RSIH:['🔥','#D98A00','RSI hot / cold','RSI above 75 or below 25 - book part profit / tighten SL'],
+  IN:['📦','#6b7a90','Inside bar','inside yesterday\'s range - coiling before the next move'],
+  HI:['🏔','#0F9A72','Near 60-day high','within 3% of the 60-day high - breakout zone'],
+  LO:['🕳','#C0345F','Near 60-day low','within 3% of the 60-day low - breakdown zone'],
+  EX:['⏩','#e84393','≤1% to entry','price is within 1% of the entry - can be executed now'],
+  FL:['💸','#f107a3','Fast money','money-flow speed high (volume x day range) - moves quickly'],
+  DEL:['🧲','#0b7a5a','High delivery','delivery 60%+ of traded volume - buyers are taking shares home (genuine buying)'],
+  LB:['🐂','#0F9A72','F&O long build-up','price and open interest both rising - fresh longs'],
+  SB:['🐻','#C0345F','F&O short build-up','price falling with open interest rising - fresh shorts'],
+  SC:['🏃','#14b38a','Short covering','price rising while open interest falls - shorts running'],
+  RES:['📆','#8e44ad','Results due','quarterly results within 7 days - event risk, keep the SL tight'],
+  ACC:['🧺','#a8873a','Accumulation','quiet accumulation found by the end-of-day study (higher lows, delivery, volume surge)'],
+  SEC:['🌊','#2F6FD0','Sector money in','the stock\'s sector has money flowing in today'],
+  NWS:['📰','#34495e','In the news','a news headline in the last 24 hours mentions this stock - hover for it'],
+  TVC:['📺','#c0392b','TV / analyst call','a TV channel or analyst named this stock today'],
+  BT:['🌙','#00695c','BTST','buy today (14:30-15:00), sell tomorrow by 10:00 or at the targets'],
+  ST:['🌗','#8e24aa','STBT','sell today from stocks held in the portfolio (14:30-15:00), buy back tomorrow by 10:00 or at the targets'],
+  HR:['⚡','#d32f2f','High-risk 5-min call','09:15-09:20 call taken on Open = Low (BUY) / Open = High (SELL) before the opening range exists - the first 15-min bar must confirm it by 09:35, else it is exited at the market price'],
+  FZ:['🔒','#12233f','Frozen call','entry, SL and targets locked when the call appeared - tracked with the live price']};
+function iconsOf(bd){ return (bd||[]).map(b=>{ let k=b.k; if(k==='OH') k=/top/.test(b.t)?'OHT':/base/.test(b.t)?'OHB':null; if(k==='RSI') k=/room/.test(b.t)?'RSIR':'RSIH'; return k&&ICON[k]?{k,t:b.t}:null; }).filter(Boolean); }
+const PB={'HH-HL':'HH','LH-LL':'LL','O=H top':'OHT','O=H base':'OHB','O=L':'OL','Vol breakout':'BO','Vol breakdown':'BO','Low-vol':'WK','Vol ':'VOL','9>21>50':'EMA','9<21<50':'EMA','room':'RSIR','hot':'RSIH','cold':'RSIH','Inside':'IN','60D high':'HI','60D low':'LO','Fast money':'FL'};
+const fromPlanBadges=L=>(L||[]).map(t=>{ const k=Object.keys(PB).find(p=>t.indexOf(p)>=0); return k?{k:PB[k],t}:null; }).filter(Boolean);
+const ic=(k,extra)=>{ const I=ICON[k]; return I?`<span class="ic" style="background:${I[1]}" data-tip="${esc(I[2]+' - '+I[3]+(extra?' · '+extra:''))}">${I[0]}</span>`:''; };
+/* indicator filters: dropdown menus by importance, multi-select; a call shows when it carries ANY (or ALL) of the ticked icons */
+const IGR=[['🔔 Call Types',['SW','RV','ID','ND','CX','BF','TF','LA','HN','BT','ST']],['⭐ Key Triggers',['BL','BO','OL','OHB','OHT','EX','FL','RIS','FAL']],['📈 Trend & Momentum',['HH','LL','EMA','RSIR','RSIH','HI','LO','IN']],['🔊 Volume & Money',['VOL','WK','DEL','SEC','LB','SB','SC','ACC']],['📰 Events & News',['RES','NWS','TVC','FZ']]];
+let ICF=null; const ICS=new Set(); let ICM='ANY';
+$('leg').innerHTML='<b>Filter by indicator:</b>'+IGR.map((g,gi)=>`<div class="dd" data-g="${gi}"><button type="button">${g[0]} ▾</button><div class="pn">${g[1].filter(k=>ICON[k]).map(k=>`<label title="${esc(ICON[k][2]+' - '+ICON[k][3])}"><input type="checkbox" value="${k}"> ${ic(k)} <span>${esc(ICON[k][2])}<br><small>${esc(ICON[k][3].slice(0,90))}</small></span></label>`).join('')}</div></div>`).join('')+
+  '<span class="legx">Match <button type="button" data-m="ANY" class="on" title="calls with any ticked icon">Any</button><button type="button" data-m="ALL" title="only calls with every ticked icon">All</button> <button type="button" data-clr title="clear every indicator filter">✕ Clear</button></span>';
+function legSync(){ $('leg').querySelectorAll('.dd').forEach(d=>{ const n=[...d.querySelectorAll('input:checked')].length, b=d.querySelector('button'); b.classList.toggle('on',n>0); b.innerHTML=IGR[d.dataset.g][0]+(n?' <i>'+n+'</i>':'')+' ▾'; }); ICF=ICS.size?'SET':null; paint(); }
+$('leg').addEventListener('click',e=>{ const dd=e.target.closest('.dd'), bt=e.target.closest('.dd>button');
+  if(bt){ const open=!dd.classList.contains('open'); $('leg').querySelectorAll('.dd').forEach(x=>x.classList.remove('open')); dd.classList.toggle('open',open); return; }
+  const m=e.target.closest('[data-m]'); if(m){ ICM=m.dataset.m; $('leg').querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on',x===m)); legSync(); return; }
+  if(e.target.closest('[data-clr]')){ ICS.clear(); $('leg').querySelectorAll('input').forEach(x=>x.checked=false); legSync(); } });
+$('leg').addEventListener('change',e=>{ const x=e.target; if(x.type!=='checkbox') return; if(x.checked) ICS.add(x.value); else ICS.delete(x.value); legSync(); });
+document.addEventListener('click',e=>{ if(!e.target.closest('#leg .dd')) document.querySelectorAll('#leg .dd.open').forEach(x=>x.classList.remove('open')); });
+/* ---------- stocks ---------- */
+/* Buzzer's own universe (no Watchlist needed): MY = your stocks (kept here, jc_pf_bzmy - goes to Drive with the Portfolio data;
+   first time it starts from the Watchlist list if there is one) + SCAN = the strongest movers of the Nifty 500 right now from the
+   5-minute market snapshot (price move x volume pace, at a 1-month high / low, price 50+, volume 3 lakh+) - refreshed every 10 minutes */
+let MY=(function(){ try{ const m=JSON.parse(localStorage.getItem('jc_pf_bzmy')||'null'); if(m&&m.length) return m; const w=(JSON.parse(localStorage.getItem('jc_watch')||'null')||[]).filter(x=>x&&x.s&&x.x!=='BO').map(x=>x.s); if(w.length) return w.slice(0,30); }catch(e){} return ['APOLLO','HDFCBANK','RELIANCE','TCS','INFY','ICICIBANK','SBIN','BEL','HAL','ITC','LT']; })();
+const saveMy=()=>{ try{ localStorage.setItem('jc_pf_bzmy',JSON.stringify(MY)); }catch(e){} };
+let SCAN=[], WL=MY.slice(), U=WL.slice();
+function scanPicks(){ const H=FEED.heat; if(!H||!H.rows) return; const t=today(), R=H.rows.filter(r=>r[9]===t&&r[2]>=50&&r[7]>=300000&&r[3]>0);
+  const sc=r=>{ const ch=(r[2]/r[3]-1)*100, pace=r[8]?r[7]/r[8]:1, hi=r[10]&&r[2]>=r[10]*0.995, lo=r[11]&&r[2]<=r[11]*1.005; return {s:r[0],ch,v:Math.abs(ch)*Math.min(pace,5)+(hi||lo?3:0)+((H.bf||{})[r[0]]||(H.bs||{})[r[0]]?4:0),up:ch>0}; };
+  const L=R.map(sc).filter(x=>Math.abs(x.ch)>=1.2); const up=L.filter(x=>x.up).sort((a,b)=>b.v-a.v).slice(0,15), dn=L.filter(x=>!x.up).sort((a,b)=>b.v-a.v).slice(0,10);
+  SCAN=up.concat(dn).map(x=>x.s); WL=[...new Set(MY.concat(SCAN))]; WL.forEach(s=>{ if(!U.includes(s)) U.push(s); }); }
+async function J(u,ms,o){ const c=new AbortController(), t=setTimeout(()=>c.abort(),ms||25000); try{ const r=await fetch(u,Object.assign({cache:'no-store',signal:c.signal},o||{})); if(!r.ok) throw new Error(r.status); return await r.json(); } finally{ clearTimeout(t); } }
+let HNB=null, HNBT=0; async function hnBars(){ if(HNB&&Date.now()-HNBT<120000) return HNB; try{ HNB=await J('https://raw.githubusercontent.com/ssjs1mu/jcgg-dashboard/hntrack/hnbars.json?x='+Math.floor(Date.now()/60000),25000); HNBT=Date.now(); }catch(e){} return HNB; }
+async function yahoo(sym,range,iv,bulk){ const y=/[\^=]/.test(sym)?sym:sym+'.NS', u='https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(y)+'?range='+range+'&interval='+iv+'&includePrePost=false';
+  if(!/[\^=]/.test(sym)&&(iv==='1d'||iv==='15m')){ const hb=await hnBars(), e=hb&&hb.b&&hb.b[sym], A=e&&(iv==='1d'?e.d:e.m); if(A&&A.length>2) return A.map(r=>({t:r[0],d:new Date((r[0]+19800)*1000).toISOString().slice(0,10),o:r[1],h:r[2],l:r[3],c:r[4],v:r[5]})); }  /* published bars first: instant, no quota */
+  let j; try{ j=await J(u,12000); }catch(e){ if(!bulk){ try{ j=await J(BACKEND+'?action=fetch&url='+encodeURIComponent(u)); }catch(e2){} } }  /* bulk loads never touch the Apps Script quota: published bars or nothing */
+  if(!j||!j.chart||!j.chart.result){ /* browser blocked and the Apps Script quota is out: use the bars the Actions runner publishes for today's calls */
+    const hb=await hnBars(), e=hb&&hb.b&&hb.b[sym], A=e&&(iv==='1d'?e.d:e.m); if(!A||!A.length) throw new Error('no bars for '+sym);
+    return A.map(r=>({t:r[0],d:new Date((r[0]+19800)*1000).toISOString().slice(0,10),o:r[1],h:r[2],l:r[3],c:r[4],v:r[5]})); }
+  const x=j.chart.result[0], q=x.indicators.quote[0]; return (x.timestamp||[]).map((t,i)=>({t,d:new Date((t+19800)*1000).toISOString().slice(0,10),o:q.open[i],h:q.high[i],l:q.low[i],c:q.close[i],v:q.volume[i]||0})).filter(b=>b.c!=null&&b.h!=null); }
+const DAY={}, M15={}, LTP={}, PREV={}, SIG={}, FEED={}, LQ={};
+/* ---------- levels: yesterday's classic pivots + previous day high / low + 20 / 60-day high-low ---------- */
+function levels(s,B){ B=B||DAY[s]; if(!B||B.length<3) return []; const k=B[B.length-1].d===today()?B.length-2:B.length-1, p=B[k], P=(p.h+p.l+p.c)/3;
+  const L=[['Pivot',P],['R1',2*P-p.l],['R2',P+(p.h-p.l)],['R3',p.h+2*(P-p.l)],['S1',2*P-p.h],['S2',P-(p.h-p.l)],['S3',p.l-2*(p.h-P)],['Prev H',p.h],['Prev L',p.l]];
+  const W20=B.slice(-20), W60=B.slice(-60); L.push(['20D High',Math.max(...W20.map(b=>b.h))],['20D Low',Math.min(...W20.map(b=>b.l))],['60D High',Math.max(...W60.map(b=>b.h))],['60D Low',Math.min(...W60.map(b=>b.l))]);
+  return L.map(([n,v])=>({n,v})); }
+function near(s,x){ const L=levels(s); if(!L.length||!(x>0)) return ''; const mx=L.reduce((a,b)=>b.v>a.v?b:a), mn=L.reduce((a,b)=>b.v<a.v?b:a);
+  if(x>mx.v*1.006) return `<span class="lv" title="above every pivot and the 60-day high - open sky, trail the SL">▲ open sky · ${mx.n} ${rs(mx.v)}</span>`; if(x<mn.v*0.994) return `<span class="lv" title="below every pivot and the 60-day low">▼ below all · ${mn.n} ${rs(mn.v)}</span>`;
+  const n=L.slice().sort((a,b)=>Math.abs(a.v-x)-Math.abs(b.v-x))[0], g=(n.v/x-1)*100;
+  return `<span class="lv" title="nearest level to ${fx(x)}">${Math.abs(g)<=0.6?'≈':g>0?'↑':'↓'} <b>${n.n}</b> ${rs(n.v)}${Math.abs(g)>0.6?' ('+(g>0?'+':'')+g.toFixed(1)+'%)':''}</span>`; }
+/* ---------- the call book: one record per day + stock + type, frozen; kept with the Portfolio data (jc_pf_*) so it reaches Drive ---------- */
+/* the book lives in this browser only (jc_bz_book): kept out of the Portfolio Drive sync, whose older copies could overwrite today's calls */
+const BK='jc_bz_book'; try{ if(!localStorage.getItem(BK)&&localStorage.getItem('jc_pf_buzz')) localStorage.setItem(BK,localStorage.getItem('jc_pf_buzz')); localStorage.removeItem('jc_pf_buzz'); }catch(e){}
+const book=()=>{ try{ return JSON.parse(localStorage.getItem(BK)||'{}'); }catch(e){ return {}; } }, save=b=>{ try{ localStorage.setItem(BK,JSON.stringify(b)); }catch(e){} };
+/* ---------- ☁ Drive backup of the call book: a copy (last 60 days + every open call) rides in the Portfolio's Drive copy as jc_pf_bzbk.
+   This browser's book stays the master; the Drive copy is only ever MERGED in (a call missing here is added, a call that went further
+   there - closed / more targets hit - replaces this one), so a stale Drive copy can never wipe calls again.
+   Saved at most once an hour while calls change, plus once after 15:35 (day's result) and once after 18:05 (next-day calls). ---------- */
+const BKD='jc_pf_bzbk', bkRank=c=>(c.closed?100:0)+Object.keys(c.hit||{}).length, bkSig=b=>{ const V=Object.values(b); return V.length+'|'+V.filter(c=>c.closed).length+'|'+V.reduce((a,c)=>a+Object.keys(c.hit||{}).length,0); };
+function bkMerge(){ let R=null; try{ R=PF.LS.get(BKD,null); }catch(e){} const E=R&&R.book; if(!E) return 0; const b=book(); let n=0;
+  Object.keys(E).forEach(k=>{ if(!b[k]||bkRank(E[k])>bkRank(b[k])){ b[k]=E[k]; n++; } }); if(n) save(b); return n; }
+function backup(force){ const ls=k=>localStorage.getItem(k), b=book(), sg=bkSig(b), t0=+ls('jc_bz_bkt')||0, m=mins(), d=today(), eod=m>=935&&ls('jc_bz_bke')!==d, nd=m>=1085&&ls('jc_bz_bkn')!==d;
+  if(!force&&!eod&&!nd&&(sg===ls('jc_bz_bks')||Date.now()-t0<3600000)) return;
+  try{ if(eod) localStorage.setItem('jc_bz_bke',d); if(nd) localStorage.setItem('jc_bz_bkn',d); }catch(e){}
+  if(!force&&sg===ls('jc_bz_bks')) return; bkMerge(); const B=book(), cut=addDays(d,-60), keep={};
+  Object.keys(B).forEach(k=>{ const c=B[k]; if(!c.closed||c.day>=cut) keep[k]=c; });
+  if(PF.LS.set(BKD,{t:Date.now(),n:Object.keys(keep).length,book:keep})===false) return; try{ localStorage.setItem('jc_bz_bkt',String(Date.now())); localStorage.setItem('jc_bz_bks',bkSig(B)); }catch(e){} bkStat(); }
+function bkStat(){ const z=document.getElementById('bkS'); if(!z) return; const t=+localStorage.getItem('jc_bz_bkt')||0, D=PF.LS.get('jc_pf_dstat',{})||{}, tm=x=>new Date(x+19800000).toISOString().slice(11,16);
+  if(!localStorage.getItem('jc_admin_key')){ z.innerHTML='<i title="Calls are kept in this browser only. Open Portfolio once on this device and enter the admin passcode to turn on the Drive backup.">☁ no Drive backup</i>'; return; }
+  const ok=t&&D.ok&&D.t>=t&&localStorage.getItem('jc_pf_dirty')!=='1'; z.innerHTML=t?(ok?'<b title="Call book saved with the Portfolio Drive copy">☁ backed up '+tm(t)+'</b>':'<span title="Saving with the Portfolio Drive copy">☁ backup '+tm(t)+' · saving…</span>'):'<span title="First backup after the next call change">☁ backup pending</span>'; }
+const openOf=(s,ty)=>Object.values(book()).find(c=>c.sym===s&&c.ty===ty&&!c.closed);
+function snapT(s,en,R,d){ const J=SIG[s]&&SIG[s].J, L=levels(s).map(x=>x.v).concat(J?J.pivH.concat(J.pivL):[]), T=[];
+  [1,2,3,4,5].forEach(m=>{ const x=en+d*m*R, c=L.filter(v=>Math.abs(v-x)<=0.3*R&&d*(v-en)>0).sort((a,b)=>Math.abs(a-x)-Math.abs(b-x))[0]; let t=tick(c!=null?c:x); if(T.length&&d*(t-T[T.length-1])<=0) t=tick(T[T.length-1]+d*R); T.push(t); }); return T; }
+function horizon(c){ if(c.ty==='BT'||c.ty==='ST'){ c.days=1; return 'ST'; } if(c.ty==='ID'||c.ty==='ND'||c.ty==='CX'||SRV[c.ty]) return 'ID'; const dd=c.atr?Math.ceil(Math.abs(c.t[1]-c.en)/(0.5*c.atr)):5; c.days=dd; return dd<=7?'ST':dd<=14?'MT':'LT'; }
+/* ---------- entry gate (2 Dec 2026 review: 54 BUY calls on a -1.3% day, 45 of 65 fired in the first 30 min, 22 of 42 SL hits never moved
+   in favour). A new call is frozen only when: after 09:45 (opening range settled) and before 14:30; it trades WITH the market (no BUY while
+   Nifty is down 0.4%+, no SELL while up 0.4%+; contra calls exempt); the stock is on the call's side of its own open and previous close;
+   risk is at most 1.5% (day trades) / 3% (swing, reversal); and that side has not just had 3 SL hits in a row (60-min pause). ---------- */
+const GATE={}; let GID=''; const gateNote=(why)=>{ const k=today(); GATE[k]=GATE[k]||{}; (GATE[k][why]=GATE[k][why]||new Set()).add(GID); return why; };
+/* trading windows (15-min share of the day's volume, 20 sessions of 20 Nifty heavyweights: 09:15-10:00 = 15.5% (5.2% per 15 min),
+   11:00-13:15 about 3% per 15 min, 13:30-15:15 = 32.8% rising to 8.8% at 15:00): AM pitch 09:15-09:20 calls with the trend, booked by 10:00 ·
+   regular 09:45-13:15 and 13:30-14:30 · PM pitch 13:15-13:30, booked by 15:10 · 14:30-15:00 BTST / STBT only · nothing new after 15:00 */
+const sesOf=(m)=>m>=555&&m<560?'AM':m>=795&&m<810?'PM':null;
+/* ---------- opening-range close + own-history odds (3 Dec 2026). Book 17 Nov-2 Dec: 87 triggered calls, 51 SL (-1.51% each) vs 33 profit exits (+0.88% each) =
+   39% wins where 63% are needed; 49 of 51 SL hits never reached +0.5R (entered on a touch, no follow-through); risk above 1.6% lost 33.6% of the 38.1% total.
+   Rules (day trades ID / LA / BF / TF / HN): (1) a COMPLETED 15-min bar must close beyond the opening range (first 15-min bar) and the latest closed bar must still
+   be beyond it, (2) the breakout bar needs 1.2x the stock's median 15-min volume, (3) the stock's own last 20 sessions, same rule, 1R target vs stop at the range
+   midpoint: stops must not beat targets (checked when 4+ past triggers exist), (4) ID / LA stop = range midpoint (not under 0.45%, not over 1.2% of price).
+   Tune here. ---------- */
+const ORB={on:true, hr:true, mom:true, hrVol:1.0, minRisk:0.45, maxRisk:1.2, vol:1.0, minN:4, days:20}, DAYT={ID:1,LA:1,BF:1,TF:1,HN:1,CX:1};
+const H15={}, H15T={}, NEED15=new Set(); let K15=0, LASTORB=null;
+const bm=b=>{ const x=new Date((b.t+19800)*1000); return x.getUTCHours()*60+x.getUTCMinutes(); };
+const INFL=new Set();
+/* average volume of one 15-min slot (minutes from midnight) over the stock's last 20 sessions - a bar must trade ABOVE it, else the move is a false trigger */
+function volAvg(B,before,slot){ const by={}; (B||[]).forEach(b=>{ if(b.d<before&&bm(b)===slot&&b.v>0) by[b.d]=b.v; }); const V=Object.keys(by).sort().slice(-ORB.days).map(k=>by[k]); return {n:V.length,avg:V.length?V.reduce((a,b)=>a+b,0)/V.length:0}; }
+function need15(s){ if(INFL.has(s)) return; NEED15.add(s); clearTimeout(K15); K15=setTimeout(async()=>{ const L=[...NEED15]; NEED15.clear(); L.forEach(x=>INFL.add(x)); let i=0;
+  const one=async()=>{ while(i<L.length){ const s=L[i++]; try{ H15[s]=await yahoo(s,'1mo','15m',1); }catch(e){ H15[s]=H15[s]||[]; } H15T[s]=Date.now(); INFL.delete(s); } };
+  await Promise.all([one(),one(),one()]); try{ run(); loadHN().then(run).catch(()=>0); }catch(e){} },1500); }
+function orbRule(s,d,m){ const B=H15[s]; if(!B||!B.length) return {w:'waiting for 15-min history'}; const td=today(), T=B.filter(b=>b.d===td); if(!T.length) return {w:'no 15-min bars today'};
+  const f=T.find(b=>bm(b)===555)||T[0], oh=f.h, ol=f.l, mid=(oh+ol)/2, lvl=d>0?oh:ol, done=T.filter(b=>bm(b)>=570&&bm(b)+15<=m);
+  if(!done.length) return {w:'ORB: no closed 15-min bar after the opening range yet'}; const first=done.find(b=>d*(b.c-lvl)>0); if(!first) return {w:'ORB: no 15-min close beyond the opening range'};
+  if(d*(done[done.length-1].c-lvl)<=0) return {w:'ORB: back inside the opening range'};
+  const sv=volAvg(B,td,bm(first)); if(sv.n<5) return {w:'ORB: no volume history to compare'}; if(!(first.v>ORB.vol*sv.avg)) return {w:'ORB: breakout volume not above its average (false-trigger risk)'};
+  return {ok:1,lvl,mid,oh,ol,at:String(Math.floor(bm(first)/60)).padStart(2,'0')+':'+String(bm(first)%60).padStart(2,'0'),vx:first.v/sv.avg}; }
+function oddsRule(s,d){ const B=H15[s]||[], by={}; B.forEach(b=>{ (by[b.d]=by[b.d]||[]).push(b); }); const days=Object.keys(by).filter(x=>x<today()).sort().slice(-ORB.days); let w=0,l=0,f=0;
+  days.forEach(day=>{ const T=by[day], f0=T.find(b=>bm(b)===555); if(!f0) return; const lvl=d>0?f0.h:f0.l, mid=(f0.h+f0.l)/2; let k=-1;
+    for(let i=0;i<T.length;i++){ const m0=bm(T[i]); if(m0<570) continue; if(m0>=855) break; if(d*(T[i].c-lvl)>0){ k=i; break; } } if(k<0) return;
+    const en=T[k].c; let R=Math.abs(en-mid); if(R<en*ORB.minRisk/100) R=en*ORB.minRisk/100; const sl=en-d*R, tg=en+d*R; let r=0;
+    for(let i=k+1;i<T.length&&!r;i++){ const b=T[i]; if(bm(b)>=915) break; const adv=d>0?b.l:b.h, fav=d>0?b.h:b.l; if(d*(adv-sl)<=0) r=-1; else if(d*(fav-tg)>=0) r=1; }
+    if(r>0) w++; else if(r<0) l++; else f++; }); return {n:w+l+f,w,l,f}; }
+function gate(s,ty,side,en,sl,info){ LASTORB=null; if(ty==='ND') return null; GID=s+' '+ty+' '+side; const t=info&&info.at&&/^\d\d:\d\d$/.test(info.at)?info.at:hm(), m=+t.slice(0,2)*60+ +t.slice(3,5), d=side==='BUY'?1:-1;
+  if(ty==='BT'||ty==='ST'){ if(m<870||m>=900) return gateNote('BTST / STBT only 14:30-15:00'); }
+  else { if(m<555) return gateNote('before the open'); if(m>=560&&m<585) return gateNote('09:20-09:45 settling'); if(m>=870) return gateNote('after 14:30 (BTST / STBT only)');
+    if(sesOf(m)==='AM'){ const nc0=niftyChg(); if(nc0!=null&&d*nc0<0) return gateNote('AM pitch against the market trend'); } }
+  const nc=niftyChg(); if(ty!=='CX'&&nc!=null&&d*nc<=-0.4) return gateNote(side==='BUY'?'BUY while Nifty is weak':'SELL while Nifty is strong');
+  const q=LQ[s]; if(q&&q[0]>0){ if(q[2]>0&&d*(q[0]-q[2])<0) return gateNote(side==='BUY'?'below its day open':'above its day open'); if(q[1]>0&&d*(q[0]-q[1])<0) return gateNote(side==='BUY'?'below previous close':'above previous close'); }
+  LASTORB=null; let capR=(ty==='SW'||ty==='RV')?3:1.5, note='';
+  if(ORB.on&&ORB.hr&&DAYT[ty]&&sesOf(m)==='AM'){   /* HIGH-RISK 5-MIN CALL: Open = Low (BUY) / Open = High (SELL) + volume pace; the 15-min bar must confirm it by 09:35 */
+    if(mins()>=575) return gateNote('High-risk 5-min call missed its 09:35 window');
+    const q=LQ[s]; if(!(q&&q[0]>0&&q[2]>0&&q[3]>0&&q[4]>0)) return gateNote('High-risk 5-min: no live quote');
+    const tol=Math.max(0.0005*q[2],0.05); if((d>0?q[2]-q[4]:q[3]-q[2])>tol) return gateNote(d>0?'High-risk 5-min: not Open = Low':'High-risk 5-min: not Open = High');
+    if(d*(q[0]-q[2])<=0) return gateNote('High-risk 5-min: price not beyond the open');
+    const B=H15[s], td=today(); if(!B||!H15T[s]||(Date.now()-H15T[s]>60000)) need15(s);
+    const f0=B&&B.find(b=>b.d===td&&bm(b)===555), sv=volAvg(B,td,555); if(!B||sv.n<5||!(f0&&f0.v>0)) return gateNote('High-risk 5-min: waiting for volume data');
+    const pace=f0.v/(sv.avg*Math.min(15,Math.max(1,mins()-555+1))/15); if(!(pace>ORB.hrVol)) return gateNote('High-risk 5-min: volume not above the opening average (false-trigger risk)'); const vn=pace.toFixed(1)+'x opening-volume pace';
+    const base=d>0?q[4]:q[3]; let sx=base-d*base*0.0015; if(Math.abs(en-sx)/en*100<ORB.minRisk) sx=en-d*en*ORB.minRisk/100; if(d*(en-sx)<=0) return gateNote('High-risk 5-min: price beyond its own day '+(d>0?'low':'high'));
+    capR=ORB.maxRisk; sl=sx; LASTORB={gid:GID,sl:sx,hr:1}; if(info) info.why=(info.why?info.why+' · ':'')+'HIGH RISK 5-min call: Open = '+(d>0?'Low':'High')+' ('+vn+') · SL at day '+(d>0?'low':'high')+' '+rs(sx)+' · 15-min bar must confirm by 09:35 or exit at market'; }
+  else if(ORB.on&&DAYT[ty]){ const stale=!H15T[s]||(Date.now()-H15T[s]>150000&&mktOpen()&&m>=mins()-20); if(stale) need15(s);
+    const O=orbRule(s,d,m); if(!O.ok) return gateNote(O.w);
+    const od=oddsRule(s,d); if(od.n>=ORB.minN&&od.l>od.w) return gateNote('own history: stops beat targets ('+od.l+' SL : '+od.w+' target in '+od.n+' past breakouts)');
+    note='ORB '+(d>0?'closed above ':'closed below ')+rs(O.lvl)+' at '+O.at+(O.vx?' ('+O.vx.toFixed(1)+'x volume)':'')+' · own history '+(od.n>=ORB.minN?od.w+' target / '+od.l+' stop / '+od.f+' flat in '+od.n:'thin ('+od.n+' past breakouts)');
+    if(DAYT[ty]){ capR=ORB.maxRisk; let sx=O.mid; if(d*(en-sx)<=0) return gateNote('price on the wrong side of the range midpoint'); if(Math.abs(en-sx)/en*100<ORB.minRisk) sx=en-d*en*ORB.minRisk/100; sl=sx; LASTORB={gid:GID,sl:sx}; note+=' · SL at range midpoint '+rs(sx); }
+    if(info) info.why=(info.why?info.why+' · ':'')+note; }
+  const rp=Math.abs(en-sl)/en*100; if(rp>capR) return gateNote('risk too wide');
+  const L=Object.values(book()).filter(c=>c.day===today()&&c.side===side&&c.closed&&c.hit&&c.hit.X).sort((a,b)=>String(b.hit.X).localeCompare(String(a.hit.X))).slice(0,3);
+  if(L.length===3&&L.every(c=>c.st==='SL')){ const lm=+L[0].hit.X.slice(0,2)*60+ +L[0].hit.X.slice(3,5); if(m-lm<60) return gateNote('3 '+side+' SL hits in a row - paused'); }
+  { const D=Object.values(book()).filter(c=>c.day===today()&&c.closed&&c.st!=='X'&&c.pl!=null), net=D.reduce((a,c)=>a+c.pl,0), nsl=D.filter(c=>c.st==='SL').length; if(info&&(net<=-3||(nsl>=4&&net<0))) info.why=(info.why?info.why+' · ':'')+'⚠ rough day so far ('+nsl+' SL, net '+net.toFixed(1)+'%) - size down, advice still open'; }
+  return null; }
+function freeze(s,ty,side,en,sl,info,dayKey,T){ if(openOf(s,ty)) return; const day=dayKey||today(), key=day+'|'+s+'|'+ty, b=book(); if(b[key]) return;
+  if(day===today()&&gate(s,ty,side,en,sl,info)) return;
+  if(day===today()&&LASTORB&&LASTORB.gid===GID) sl=LASTORB.sl;
+  const d=side==='BUY'?1:-1; let R=Math.abs(en-sl); const cap=(ty==='ID'||ty==='ND'||SRV[ty]?3.5:3)/100*en; if(R>cap){ R=cap; sl=en-d*R; } if(!(R>0)) return;
+  const c=b[key]={key,day,sym:s,ty,side,en:tick(en),sl0:tick(sl),tsl:tick(sl),t:T||snapT(s,en,R,d),R,v2:1,atr:info.atr||R,best:en,at:info.at||(ty==='ND'?'plan':hm()),str:info.str,conv:info.conv,bd:info.bd,st:'W',hit:{},why:info.why||''};
+  const fm=+String(c.at).slice(0,2)*60+ +String(c.at).slice(3,5); if(day===today()&&isFinite(fm)){ const se=sesOf(fm); if(se&&ty!=='BT'&&ty!=='ST'){ c.ses=se; c.tx=se==='AM'?'10:00':'15:10'; } }
+  if(ty==='ND'){ c.ses='AM'; c.tx='10:00'; } if(ty==='BT'||ty==='ST'){ c.tx='10:00'; c.txn=1; }
+  if(day===today()&&LASTORB&&LASTORB.gid===GID&&LASTORB.hr){ c.hr=1; c.bd=(c.bd||[]).concat([{k:'HR',t:'High-risk 5-min call - Open = '+(d>0?'Low':'High')+'; the first 15-min bar must confirm it by 09:35'}]); }
+  c.hz=horizon(c); save(b); }
+function hrCheck(c,m){ const B=H15[c.sym], d=c.side==='BUY'?1:-1, wait=today()===c.day&&m<585?-1:0;
+  if(!B||!H15T[c.sym]||H15T[c.sym]<Date.parse(c.day+'T09:31:00+05:30')){ need15(c.sym); return wait; }
+  const f=B.find(b=>b.d===c.day&&bm(b)===555); if(!f) return wait; const tol=Math.max(0.0005*f.o,0.05);
+  let ok=d>0?(f.o-f.l<=tol&&f.c>f.o):(f.h-f.o<=tol&&f.c<f.o);
+  const sv=volAvg(B,c.day,555); if(ok&&(sv.n<5||!(f.v>ORB.hrVol*sv.avg))) ok=false; return ok?1:0; }
+/* momentum lifts the AM / PM pitch time exit: at the booking time (10:00 / 15:10) a call that is in profit by half a risk or more, at its day high (BUY) / day low (SELL),
+   whose last closed 15-min bar was in its direction on volume above that slot's average, keeps running on the trailing SL (until 15:15 for day trades). 1 = lift, 0 = book, -1 = wait for data */
+function momCheck(c,p,m,tm){ if(!ORB.mom||c.txn||!c.ses||c.day!==today()||c.st==='W') return 0; const d=c.side==='BUY'?1:-1, q=LQ[c.sym], R=c.R||Math.abs(c.en-c.sl0), wait=m<tm+10?-1:0;
+  if(!(q&&q[3]>0&&q[4]>0)||!(R>0)) return 0; if(!(d*(p-c.en)>=0.5*R)) return 0; if(d>0?p<q[3]*0.999:p>q[4]*1.001) return 0;
+  const B=H15[c.sym]; if(!B||!B.length){ need15(c.sym); return wait; } const T=B.filter(b=>b.d===c.day&&bm(b)+15<=m); if(!T.length) return wait; const k=T[T.length-1];
+  if(!H15T[c.sym]||H15T[c.sym]<k.t*1000+900000){ need15(c.sym); return wait; }
+  const sv=volAvg(B,c.day,bm(k)); if(sv.n<5||!(k.v>ORB.vol*sv.avg)||!(d*(k.c-k.o)>0)) return 0; return 1; }
+function track(c,p,at,am){ if(!c||c.closed||!(p>0)) return; const d=c.side==='BUY'?1:-1, b=book(); let ch=false; const m=am!=null?am:mins(), hm=()=>at||ist().toISOString().slice(11,16);
+  if(c.ty==='ND'){ if(c.day!==today()) { if(c.day<today()){ c.closed=1; c.st='X'; c.why2='not traded on its day'; ch=true; } else return; }
+    else if(am==null&&!mktOpen()) return;                                   /* outside the session a next-day call only moves through the bar replay */                                                   /* before 09:15: only the re-confirm step below */
+    else if(c.st==='W'&&m>840&&M15[c.sym]&&M15[c.sym].length){ c.closed=1; c.st='X'; c.why2='not triggered by 14:00 - expired'; ch=true; } }
+  if(!c.closed&&c.st==='W'&&(d*(p-c.en)>=0||(c.ty!=='ND'&&Math.abs(p/c.en-1)<0.0015))){ c.st='A'; c.hit.A=hm(); ch=true; }
+  if(c.hr&&!c.hrOK&&!c.closed&&(today()>c.day||m>=575)){ if(c.st==='W'){ c.closed=1; c.st='X'; c.why2='High-risk 5-min call not triggered by 09:35'; ch=true; }
+    else { const r=hrCheck(c,m); if(r===1){ c.hrOK=hm(); c.why2='High-risk call confirmed by the first 15-min bar'; ch=true; } else if(r===0){ c.closed=1; c.exit=p; c.hit.X=hm(); c.st='HX'; c.why2='High-risk 5-min call not confirmed by the first 15-min bar - exited at the market price'; ch=true; } } }
+  if(!c.closed&&c.st!=='W'){ if(d*(p-c.best)>0){ c.best=p; ch=true; }
+    for(let i=0;i<5;i++) if(!c.hit['T'+(i+1)]&&d*(p-c.t[i])>=0){ c.hit['T'+(i+1)]=hm(); c.st='T'+(i+1); ch=true; }
+    const n=[1,2,3,4,5].filter(i=>c.hit['T'+i]).length; let ts=n?(n===1?c.en:c.t[n-2]):c.sl0; const Rk=c.R||Math.abs(c.en-c.sl0);
+    if(!n&&c.v2&&Rk>0&&d*(c.best-c.en)>=0.5*Rk) ts=c.en-d*0.1*Rk;   /* half a risk in favour: SL to cost (-0.1R), so a good start never becomes a full loss */
+    if(n) ts=d>0?Math.max(ts,c.best-1.5*c.atr):Math.min(ts,c.best+1.5*c.atr);
+    ts=tick(d>0?Math.max(ts,c.tsl):Math.min(ts,c.tsl)); if(ts!==c.tsl){ c.tsl=ts; ch=true; }
+    if(c.hit.T5){ c.closed=1; c.st='T5'; c.exit=c.t[4]; c.hit.X=hm(); }
+    else if(d*(p-c.tsl)<=0){ c.closed=1; c.exit=am!=null?c.tsl:(d>0?Math.min(c.tsl,p):Math.max(c.tsl,p)); c.hit.X=hm(); c.st=n?'TR':(d*(c.tsl-c.sl0)>0?'BE':'SL'); ch=true; }
+    if(c.tx&&!c.closed){ const tm=+c.tx.slice(0,2)*60+ +c.tx.slice(3,5), dueDay=c.txn?today()>c.day:today()===c.day||today()>c.day; if(dueDay&&(m>=tm||today()>c.day&&!c.txn)&&(am!=null||mktOpen()||today()>c.day)){ const mk=am==null?momCheck(c,p,m,tm):0; if(mk===1){ c.why2=(c.ses+' pitch')+' time exit lifted at '+hm()+' - momentum (day '+(d>0?'high':'low')+', volume above average): trailing SL continues'; c.tx=null; c.mom=hm(); ch=true; } else if(mk===0){ c.closed=1; c.exit=p; c.hit.X=hm(); c.st='TX'; c.why2=(c.ses?c.ses+' pitch':'BTST / STBT')+' - booked by '+c.tx; ch=true; } } }
+    if((c.ty==='ID'||c.ty==='ND'||c.ty==='CX'||c.ty==='BF'||c.ty==='TF'||c.ty==='LA'||c.mom)&&!c.closed&&m>=915&&(am!=null||mktOpen())){ /* intraday / next-day only - tracker calls are followed by the tracker */ c.closed=1; c.exit=p; c.hit.X=hm(); c.st='EOD'; ch=true; } }
+  if(c.closed&&c.exit!=null) c.pl=+(d*(c.exit/c.en-1)*100).toFixed(2);
+  if(ch){ b[c.key]=c; save(b); } }
+/* a next-day call whose session already ran while the page was closed: replay today's 15-minute bars (gap rule at the open, trigger 09:15/09:45-14:00,
+   then SL checked before targets in every bar - the cautious order), so the result is real and not just "expired" */
+function replay(c){ const B=(M15[c.sym]||[]).filter(b=>b.d===c.day); if(!B.length||c.closed||c.st!=='W') return; const d=c.side==='BUY'?1:-1, b=book();
+  const first=B[0], g=d*(first.o/c.en-1)*100; if(!c.cf){ if(c.adj&&c.adj.action==='SKIP'){ c.closed=1; c.st='X'; c.why2='morning check: '+c.adj.reason; save(Object.assign(b,{[c.key]:c})); return; }
+    if(g>1.5){ c.closed=1; c.st='X'; c.why2='opened '+g.toFixed(1)+'% beyond the trigger - not chased'; save(Object.assign(b,{[c.key]:c})); return; } c.cf='09:15'; c.why2='confirmed at the open (replayed)'; save(Object.assign(b,{[c.key]:c})); }
+  const from=c.adj&&c.adj.action==='WAIT'?585:555;
+  for(const x of B){ const t=new Date((x.t+19800)*1000).toISOString().slice(11,16), m=+t.slice(0,2)*60+ +t.slice(3), cur=book()[c.key]; if(!cur||cur.closed) break;
+    if(cur.st==='W'){ if(m<from) continue; if(m>840){ cur.closed=1; cur.st='X'; cur.why2='not triggered by 14:00 - expired'; save(Object.assign(book(),{[cur.key]:cur})); break; }
+      if(d*((d>0?x.h:x.l)-cur.en)>=0){ cur.st='A'; cur.hit.A=t; save(Object.assign(book(),{[cur.key]:cur})); } else continue; }
+    const c2=book()[c.key]; track(c2,d>0?x.l:x.h,t,m); const c3=book()[c.key]; if(c3&&!c3.closed) track(c3,d>0?x.h:x.l,t,m); const c4=book()[c.key]; if(c4&&!c4.closed) track(c4,x.c,t,m); } }
+/* re-confirm (09:00-09:15): next-day calls against the pre-open price and the morning check */
+function reconfirm(){ const b=book(); let ch=false; Object.values(b).filter(c=>c.ty==='ND'&&c.day===today()&&!c.closed&&!c.cf).forEach(c=>{ const p=LTP[c.sym], d=c.side==='BUY'?1:-1, A=c.adj;
+    if(A&&A.action==='SKIP'){ c.closed=1; c.st='X'; c.why2='morning check: '+A.reason; ch=true; return; }
+    if(p>0){ const g=d*(p/c.en-1)*100; if(g>1.5){ c.closed=1; c.st='X'; c.why2='opened '+g.toFixed(1)+'% beyond the trigger - not chased'; ch=true; return; } if(d*(p-c.sl0)<=0){ c.closed=1; c.st='X'; c.why2='opened beyond the stop-loss'; ch=true; return; } }
+    c.cf=hm(); c.why2=A&&A.action==='WAIT'?'confirmed - trigger counts from 09:45':'confirmed'; ch=true; }); if(ch) save(b); }
+function prob(c,p,i){ if(!c||!(p>0)) return null; const d=c.side==='BUY'?1:-1; if(c.hit['T'+(i+1)]) return 100; if(c.closed) return 0;
+  const base=Math.max(0,Math.min(1,d*(p-c.tsl)/(d*(c.t[i]-c.tsl)))), edge=((c.str||50)-50)/250; return Math.round(Math.max(1,Math.min(99,(base+edge)*100))); }
+const pbar=(v,l)=>v==null?'':`<span class="pb" title="${l}"><i><b style="width:${v}%;background:${v>=60?'#0F9A72':v>=40?'#D98A00':'#C0345F'}"></b></i><b>${v}%</b> <span style="font-size:9.5px">${l}</span></span>`;
+/* ---------- live call engines (swing / reversal / intraday) ---------- */
+function reversal(s){ const J=SIG[s]&&SIG[s].J; if(!J) return null; const p=J.ltp;
+  const buy=((J.oh&&J.oh.ctx==='base'&&J.oh.conf)||(J.ol&&J.ol.ctx==='base'&&J.ol.conf)||(J.rsi<38&&J.hh>=1))&&p>J.prevH*0.998,
+        sell=((J.oh&&J.oh.ctx==='top'&&J.oh.conf)||(J.ol&&J.ol.ctx==='top'&&J.ol.conf)||(J.rsi>65&&J.ll>=1))&&p<J.prevL*1.002;
+  if(buy) return {side:'BUY',en:p,sl:J.S2*0.998}; if(sell) return {side:'SELL',en:p,sl:J.R2*1.002}; return null; }
+function liveCalls(s){ if(MODE()!=='L'||!mktOpen()) return; const D=SIG[s]; if(!D) return; const inf=X=>({atr:X.J&&X.J.atr,str:X.rk,conv:X.conv,bd:X.bd});
+  if(D.lv&&(D.call==='BUY'||D.call==='SELL')) freeze(s,'SW',D.call,D.lv.en,D.lv.sl,inf(D));
+  const R=reversal(s); if(R) freeze(s,'RV',R.side,R.en,R.sl,inf(D));
+  const I=SIG[s+'|15']; if(I&&I.lv&&(I.call==='BUY'||I.call==='SELL')&&mins()>=565&&mins()<=885) freeze(s,'ID',I.call,I.lv.en,I.lv.sl,inf(I)); }
+/* ---------- next-day plan (pipeline/next_day.py) -> waiting calls ---------- */
+async function loadPlan(){ let P=null; for(const u of ['https://api.github.com/repos/ssjs1mu/jcgg-dashboard/contents/plans.json?ref=plan',GH+'plan/plans.json?x='+Math.floor(Date.now()/60000)]){ try{ P=await J(u,15000,u.includes('api.github')?{headers:{Accept:'application/vnd.github.raw'}}:{}); if(P&&P.plans) break; }catch(e){} }
+  if(!P||!P.plans) return; const ks=Object.keys(P.plans).sort(), t=today(), k=(MODE()==='N'&&mins()>=1080?ks.filter(x=>x>t)[0]:ks.filter(x=>x>=t)[0])||null;   /* after 18:00: tomorrow's plan */ if(!k) return; const pl=P.plans[k]; FEED.plan=pl;
+  pl.calls.forEach(c=>{ U.includes(c.s)||U.push(c.s); const d=c.d||(c.side==='BUY'?1:-1), R=Math.abs(c.entry-c.stop), T=[c.t1,c.t2,c.t3,c.t3+d*R,c.t3+2*d*R].map(tick);
+    freeze(c.s,'ND',c.side,c.entry,c.stop,{atr:c.atr,str:c.rank!=null?c.rank:Math.min(100,c.score/12*100),conv:Math.round(Math.min(100,c.score/12*100)),bd:fromPlanBadges(c.badges),why:(c.why||[]).join(' · ')},pl.for,T);
+    const b=book(), x=b[pl.for+'|'+c.s+'|ND']; if(x&&c.adj&&!x.adj){ x.adj=c.adj; save(b); } }); }
+/* ---------- scanner calls recorded on the server (HNT tracker, every ~10 min in market hours, also when no page is open):
+   Big Fish / Tail Fish / HNT scanner calls and the index-mover live alerts; their entry, SL and targets are frozen here as they were
+   recorded, closed calls take the tracker's result (target / trailing SL / SL / expired), open ones are followed live on this page ---------- */
+async function loadHN(){ let T=null; for(const u of ['https://api.github.com/repos/ssjs1mu/jcgg-dashboard/contents/hntrack.json?ref=hntrack',GH+'hntrack/hntrack.json?x='+Math.floor(Date.now()/60000)]){ try{ T=await J(u,20000,u.includes('api.github')?{headers:{Accept:'application/vnd.github.raw'}}:{}); if(T&&T.trades) break; }catch(e){} }
+  if(!T||!T.trades) return; window.HNT=T; try{ if(!window.__IDX) window.__IDX=await J(GH+'idx/idx.json?x='+Math.floor(Date.now()/3600000),20000); JCG.load(window.__IDX); genPaint(); }catch(e){}
+  const t=today(), L=T.trades.filter(x=>x.src_kind!=='PLAN'&&(x.date===t||x.status==='OPEN')); let add=0;
+  L.forEach(x=>{ const src=x.src||[], ty=x.src_kind==='IM'?'LA':src.includes('Big Fish')?'BF':src.includes('Tail Fish')?'TF':'HN', d=x.d||(x.side==='BUY'?1:-1), R=Math.abs(x.entry-x.stop), tg=(x.tg||[x.target]).filter(v=>v!=null);
+    while(tg.length<5) tg.push(tg[tg.length-1]+d*R); if(!U.includes(x.s)){ U.push(x.s); add++; }
+    const key=x.date+'|'+x.s+'|'+ty, b0=book(); if(!b0[key]) freeze(x.s,ty,x.side,x.entry,x.stop,{atr:R/1.2,str:Math.min(100,Math.round((x.rr||1.5)*22+(x.pace||1)*8+(x.top?15:0))),conv:Math.max(40,100-(x.rank||5)*6),bd:[],why:src.join(' · '),at:x.time},x.date,tg.slice(0,5).map(tick));
+    const b=book(), c=b[key]; if(!c) return; c.srvSt=x.status; if(c.st==='W'){ c.st='A'; c.hit.A=x.time; }
+    if(x.t1_hit&&!c.hit.T1) c.hit.T1=String(x.t1_hit).slice(0,5);
+    if(x.status!=='OPEN'&&!c.closed){ c.closed=1; c.hit.X=c.hit.X||'tracker'; c.pl=x.ret!=null?+x.ret:null;
+      c.st=x.status==='STOP'?'SL':x.status==='TRAIL'?'TR':x.status==='EXPIRED'?'X':x.status==='TARGET'?'T2':'TR'; c.exit=x.status==='STOP'?x.stop:x.status==='TARGET'?x.target:x.sl_now!=null?x.sl_now:x.last; c.why2='HNT tracker: '+x.status.toLowerCase(); }
+    b[key]=c; save(b); });
+  if(add) await loadDay(U); }
+/* this browser's live alerts (signals.js - this page now runs the scan) */
+function loadSig(){ let S=null; try{ S=JSON.parse(localStorage.getItem('jc_sig_'+today())||'null'); }catch(e){} if(!S||!S.list) return; let add=[];
+  S.list.forEach(x=>{ if(!x||!x.s||/^TEST/.test(x.s)) return; const d=x.side==='BUY'?1:-1, R=Math.abs(x.en-x.sl); if(!(R>0)) return; if(!U.includes(x.s)){ U.push(x.s); add.push(x.s); }
+    const key=today()+'|'+x.s+'|LA'; if(book()[key]) return;
+    freeze(x.s,'LA',x.side,x.en,x.sl,{atr:R,str:Math.min(100,Math.round((x.rr||1.5)*22+(x.pace||1)*8)),conv:Math.max(40,100-(x.rank||5)*6),bd:[],why:(x.src||[]).join(' · '),at:new Date((x.t||Date.now())+19800000).toISOString().slice(11,16)},null,[x.t1,x.t2,x.t2+d*R,x.t2+2*d*R,x.t2+3*d*R].map(tick)); });
+  if(add.length) loadDay(U).then(run); }
+/* ---------- 🔃 CONTRA SCANNER: stocks that move against the index (6-month study, contra.json) followed live:
+   Nifty weak (-0.3% or worse): a riser trading up 0.5%+ and holding the upper third of its day range = BUY (it is supporting the index)
+   Nifty strong (+0.3% or better): a faller trading down 0.5%+ in the lower third of its range = SELL (it is dragging the index)
+   entry = live price · SL = the day low / previous close (high / previous close for a SELL), risk capped · 09:30-14:45 ---------- */
+async function loadContra(){ for(const u of ['https://api.github.com/repos/ssjs1mu/jcgg-dashboard/contents/contra.json?ref=plan',GH+'plan/contra.json?x='+Math.floor(Date.now()/600000)]){ try{ const j=await J(u,20000,u.includes('api.github')?{headers:{Accept:'application/vnd.github.raw'}}:{}); if(j&&j.risers){ FEED.contra=j; return; } }catch(e){} } }
+function niftyChg(){ const q=(window.JCQ||{})['^NSEI']; if(q&&q[0]>0&&q[1]>0) return (q[0]/q[1]-1)*100; const B=FEED['^NSEI']; return B&&B.length>1?(B[B.length-1].c/B[B.length-2].c-1)*100:null; }
+function contraRows(){ const CT=FEED.contra, H=FEED.heat; if(!CT||!H||!H.rows) return []; const t=today(), Q={}; H.rows.forEach(r=>{ if(r[9]===t) Q[r[0]]=r; });
+  const nc=niftyChg(), out=[]; const row=(x,side)=>{ const q=LQ[x.s], r=Q[x.s]||(q&&q[1]>0?[x.s,'',q[0],q[1],q[2],q[3],q[4]]:null); if(!r||!r[3]) return; const p=LTP[x.s]||r[2], h=Math.max(r[5]||p,p), l=Math.min(r[6]||p,p), ch=(p/r[3]-1)*100, pos=h>l?(p-l)/(h-l):0.5;
+    const etf=window.PF&&PF.isETF&&PF.isETF({sym:x.s}), on=!etf&&Math.abs(ch)<=8&&nc!=null&&(side>0?nc<=-0.3&&ch>=0.5&&pos>=0.66:nc>=0.3&&ch<=-0.5&&pos<=0.34);   /* no ETFs, no stocks already near a circuit (8%+) */ out.push({s:x.s,side,x,p,h,l,pc:r[3],ch,pos,on}); };
+  CT.risers.forEach(x=>row(x,1)); CT.fallers.forEach(x=>row(x,-1)); return out; }
+function contraScan(){ if(!mktOpen()||mins()<570||mins()>885) return; const L=contraRows().filter(r=>r.on); let add=[];
+  L.forEach(r=>{ const d=r.side, en=r.p, sl=d>0?Math.max(r.l,Math.min(r.pc,r.p*0.995))*0.998:Math.min(r.h,Math.max(r.pc,r.p*1.005))*1.002; if(!U.includes(r.s)){ U.push(r.s); add.push(r.s); }
+    const st=r.x, why=(d>0?'rises on '+st.upd+'% of weak Nifty days (avg '+pc(st.avgd)+')':'falls on '+st.dnu+'% of strong Nifty days (avg '+pc(st.avgu)+')')+' · now '+pc(r.ch)+' vs Nifty '+pc(niftyChg());
+    freeze(r.s,'CX',d>0?'BUY':'SELL',en,sl,{atr:Math.abs(en-sl),str:Math.min(100,Math.round((d>0?st.upd:st.dnu)+Math.abs(r.ch)*8)),conv:Math.round(d>0?st.upd:st.dnu),bd:[],why}); });
+  if(add.length) loadDay(U); }
+function contraPaint(){ const b=$('cxB'); const CT=FEED.contra, nc=niftyChg(); if(b) b.textContent='🔃 Contra Stocks'+(CT?' ('+CT.risers.length+' / '+CT.fallers.length+')':'');
+  const P=$('cxP'); if(!P||P.style.display==='none') return; if(!CT){ P.innerHTML='<span class="mu">The contra study is published with the evening plan (15:55 / 17:35).</span>'; return; }
+  const R=contraRows(), by={}; R.forEach(r=>by[r.s+'|'+r.side]=r);
+  const tb=(L,side)=>`<table style="width:auto"><thead><tr><th class="l">${side>0?'🛟 Rises On Weak Days':'🗡 Falls On Strong Days'}</th><th>${side>0?'Up On Weak Days':'Down On Strong Days'}</th><th>Avg Move</th><th>Beta</th><th>Now</th><th>Day Range Pos</th><th class="l">Live</th></tr></thead><tbody>`+
+    L.slice(0,15).map(x=>{ const r=by[x.s+'|'+side]; return `<tr><td class="l"><b>${x.s}</b></td><td>${side>0?x.upd:x.dnu}% <span class="mu">of ${side>0?x.nd:x.nu}</span></td><td class="${side>0?'up':'dn'}">${pc(side>0?x.avgd:x.avgu)}</td><td>${x.beta!=null?x.beta:'–'}</td><td class="${r&&r.ch>=0?'up':'dn'}">${r?pc(r.ch):'–'}</td><td>${r?Math.round(r.pos*100)+'%':'–'}</td><td class="l">${r&&r.on?'<b class="'+(side>0?'up':'dn')+'">🔃 '+(side>0?'BUY':'SELL')+' signal</b>':'<span class="mu">watching</span>'}</td></tr>`; }).join('')+'</tbody></table>';
+  P.innerHTML=`<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start"><div><b>Nifty now ${pc(nc)}</b> · ${nc==null?'':nc<=-0.3?'<b class="dn">weak - watching the risers for BUY</b>':nc>=0.3?'<b class="up">strong - watching the fallers for SELL</b>':'<span class="mu">flat - contra signals start when Nifty moves 0.3%+</span>'}<br><span class="mu" style="font-size:10.5px">study of ${CT.sessions} sessions, made ${String(CT.made).slice(0,16).replace('T',' ')}</span></div>${tb(CT.risers,1)}${tb(CT.fallers,-1)}</div>`; }
+window.bzChart=s=>{ const c=Object.values(book()).filter(x=>x.sym===s).sort((a,b)=>(a.closed?1:0)-(b.closed?1:0))[0]; if(c) chartPop(c.key); };
+/* ---------- extra feeds: stock stats (delivery, F&O build-up, sector flow), results, accumulation, news, FII / DII ---------- */
+async function feeds(){ const g=async(k,u)=>{ try{ FEED[k]=await J(u,20000); }catch(e){} };
+  await Promise.all([g('ss',SA+'stock_stats.json'),g('res',SA+'results.json'),g('acc',SA+'accum.json'),g('fii',SA+'fiidii.json'),g('news',GH+'news/news.json?x='+Math.floor(Date.now()/300000)),g('heat',GH+'heat/heat.json?x='+Math.floor(Date.now()/120000))]);
+  try{ FEED.isin=await PF.isinMap(); }catch(e){} }
+function extraIcons(s){ const o=[], st=FEED.ss&&FEED.ss.stocks&&FEED.ss.stocks[s], H=FEED.heat, CT=FEED.contra;
+  if(CT){ const a=CT.risers.find(x=>x.s===s), b=CT.fallers.find(x=>x.s===s); if(a) o.push({k:'RIS',t:'up on '+a.upd+'% of '+a.nd+' weak Nifty days, avg '+pc(a.avgd)}); if(b) o.push({k:'FAL',t:'down on '+b.dnu+'% of '+b.nu+' strong Nifty days, avg '+pc(b.avgu)}); }
+  if(H&&H.bf&&H.bf[s]) o.push({k:'BF',t:'Big Fish at '+H.bf[s][0]+' ₹'+fx(H.bf[s][1])}); if(H&&H.bs&&H.bs[s]) o.push({k:'TF',t:'Tail Fish at '+H.bs[s][0]+' ₹'+fx(H.bs[s][1])});
+  if(st){ if(st.dp>=60) o.push({k:'DEL',t:'delivery '+st.dp+'%'}); if(/Long build/i.test(st.bu||'')) o.push({k:'LB',t:st.bu+(st.oip!=null?' · OI '+pc(st.oip):'')}); if(/Short build/i.test(st.bu||'')) o.push({k:'SB',t:st.bu}); if(/covering/i.test(st.bu||'')) o.push({k:'SC',t:st.bu}); if(st.flow==='IN') o.push({k:'SEC',t:(st.sec||'sector')+' money in'}); }
+  const up=FEED.res&&FEED.res.upcoming&&FEED.res.upcoming[s]; if(up&&up.length){ const dd=Math.round((Date.parse(up[0].date)-Date.parse(today()))/864e5); if(dd>=0&&dd<=7) o.push({k:'RES',t:'results '+up[0].date}); }
+  if(FEED.acc&&(FEED.acc.watch||[]).concat(FEED.acc.picks||[]).some(x=>x.sym===s)) o.push({k:'ACC',t:'in the accumulation list'});
+  const nw=newsOf(s); if(nw.n.length) o.push({k:'NWS',t:nw.n[0].title}); if(nw.c.length) o.push({k:'TVC',t:(nw.c[0].act||'')+' · '+nw.c[0].src+' · '+nw.c[0].title});
+  return o; }
+const NM={}; function names(s){ if(NM[s]) return NM[s]; const n=[s.toLowerCase()]; const I=FEED.isin; if(I&&I.n) Object.entries(I.n).forEach(([k,v])=>{ if(v===s&&k.length>=5) n.push(k.replace(/(limited|ltd|industries|india|corporation|company)$/,'')); }); return NM[s]=[...new Set(n)].filter(x=>x.length>=4); }
+function newsOf(s){ const N=FEED.news; if(!N) return {n:[],c:[]}; const ns=names(s), hit=x=>{ const t=String(x.title||'').toLowerCase().replace(/[^a-z0-9]/g,''); return ns.some(n=>t.indexOf(n)>=0); }, fresh=x=>Date.now()/1000-(x.t||0)<86400;
+  return {n:(N.news||[]).filter(x=>fresh(x)&&hit(x)),c:(N.calls||[]).filter(x=>fresh(x)&&hit(x))}; }
+/* ---------- market alert ticker ---------- */
+const MK=[['^NSEI','Nifty'],['^NSEBANK','Bank Nifty'],['^INDIAVIX','India VIX'],['CL=F','Crude (WTI)'],['INR=X','USD / INR'],['DX-Y.NYB','Dollar index'],['^TNX','US 10Y'],['GC=F','Gold']];
+async function macro(){ const A=[]; await Promise.all(MK.map(async([y,n])=>{ try{ const B=await yahoo(y,'3mo','1d'); if(B.length<25) return; FEED[y]=B; }catch(e){} }));
+  const chg=y=>{ const B=FEED[y]; return B?(B[B.length-1].c/B[B.length-2].c-1)*100:null; }, G=(t,c)=>A.push(`<span><b class="${c}">${t}</b></span>`);
+  ['^NSEI','^NSEBANK'].forEach(y=>{ const B=FEED[y]; if(!B) return; const nm=y==='^NSEI'?'Nifty':'Bank Nifty', p=B[B.length-1].c, L=levels(null,B), n=L.slice().sort((a,b)=>Math.abs(a.v-p)-Math.abs(b.v-p))[0], g=(p/n.v-1)*100, sup=/^S|Low|Pivot|Prev L/.test(n.n)&&p>=n.v;
+      G(`${nm} ${fx(p)} ${pc(chg(y))}`,chg(y)>=0?'g':'r'); if(Math.abs(g)<=0.35) G(`${sup?'🟢':'🔴'} ${nm} near ${sup?'support':'resistance'} ${n.n} ${fx(n.v)}`,sup?'g':'r');
+      const J=window.JCC&&JCC.study(B); if(J){ if(J.hh>=2) G(`📶 ${nm} higher highs & lows ×${J.hh}`,'g'); if(J.ll>=2) G(`📉 ${nm} lower highs & lows ×${J.ll}`,'r'); if(J.rsi>70) G(`🔥 ${nm} RSI ${J.rsi.toFixed(0)} overbought`,'y'); if(J.rsi<30) G(`🧊 ${nm} RSI ${J.rsi.toFixed(0)} oversold`,'y'); if(J.oh&&!J.oh.ago) G(`${nm} Open = High (${J.oh.ctx})`,J.oh.ctx==='base'?'y':'r'); if(J.ol&&!J.ol.ago) G(`🚀 ${nm} Open = Low`,'g'); } });
+  const v=chg('^INDIAVIX'); if(v!=null) G(`India VIX ${pc(v)} - ${v>3?'fear rising, cut position size':v<-3?'fear easing, supportive':'calm'}`,v>3?'r':v<-3?'g':'y');
+  const cr=chg('CL=F'); if(cr!=null) G(`🛢 Crude ${cr>=0?'rising':'falling'} ${pc(cr)} - ${Math.abs(cr)<0.5?'neutral':cr>0?'bearish for the market (import bill)':'bullish for the market'}`,Math.abs(cr)<0.5?'y':cr>0?'r':'g');
+  const fx_=chg('INR=X'); if(fx_!=null) G(`💱 USD/INR ${fx_>=0?'rising':'falling'} ${pc(fx_)} - rupee ${Math.abs(fx_)<0.1?'steady':fx_>0?'weak, negative for the market':'strong, positive for the market'}`,Math.abs(fx_)<0.1?'y':fx_>0?'r':'g');
+  const dx=chg('DX-Y.NYB'); if(dx!=null) G(`💵 Dollar index ${pc(dx)} - ${dx>0.3?'FII outflow risk':dx<-0.3?'good for emerging markets':'steady'}`,dx>0.3?'r':dx<-0.3?'g':'y');
+  const ty=chg('^TNX'); if(ty!=null) G(`US 10Y yield ${pc(ty)}`,ty>1?'r':ty<-1?'g':'y'); const gd=chg('GC=F'); if(gd!=null) G(`🥇 Gold ${pc(gd)}${gd>1?' - risk-off':''}`,gd>1?'y':'y');
+  const F=FEED.fii&&FEED.fii.daily, f=F&&(Array.isArray(F)?F[F.length-1]:Object.entries(F).sort().pop()); if(f){ const x=f[1]||f; G(`🏦 FII ${x.fii_net>=0?'bought':'sold'} ₹${fx(Math.abs(x.fii_net))} cr · DII ${x.dii_net>=0?'bought':'sold'} ₹${fx(Math.abs(x.dii_net))} cr (${f[0]||''})`,x.fii_net>=0?'g':'r'); }
+  const M=FEED.ss&&FEED.ss.market; if(M) G(`Breadth ${M.adv} up / ${M.dec} down · Nifty PCR ${M.nifty_pcr}`,M.adv>M.dec?'g':'r');
+  const NW=((FEED.news&&FEED.news.news)||[]).filter(x=>Date.now()/1000-(x.t||0)<6*3600&&/nifty|sensex|market|rbi|repo|fed\b|crude|oil|rupee|fii|fpi|dii|inflation|gdp|tariff|bond yield|global|selloff|rally/i.test(x.title||'')).slice(0,5);
+  NW.forEach(x=>G(`🗞 ${esc(String(x.title).slice(0,110))}`,'y'));
+  const MA=A.splice(0,A.length);
+  const nc_=niftyChg(); contraRows().filter(r=>r.on).slice(0,6).forEach(r=>G(`${r.side>0?'🛟':'🗡'} ${r.s} ${pc(r.ch)} while Nifty ${pc(nc_)} - ${r.side>0?'supporting the index':'dragging the index'}`,r.side>0?'g':'r'));
+  const HF=FEED.heat; if(HF){ Object.entries(HF.bf||{}).sort((a,b)=>String(b[1][0]).localeCompare(String(a[1][0]))).slice(0,8).forEach(([s,v])=>G(`🐟 ${s} Big Fish ${v[0]} ₹${fx(v[1])}`,'g')); Object.entries(HF.bs||{}).sort((a,b)=>String(b[1][0]).localeCompare(String(a[1][0]))).slice(0,6).forEach(([s,v])=>G(`🐠 ${s} Tail Fish ${v[0]} ₹${fx(v[1])}`,'r')); }
+  WL.forEach(s=>{ const nw=newsOf(s); if(nw.n[0]) G(`📰 ${s}: ${esc(nw.n[0].title.slice(0,90))}`,'y'); if(nw.c[0]) G(`📺 ${s} ${nw.c[0].act||''} call on ${esc(nw.c[0].src||'')}`,'y'); });
+  Object.values(book()).filter(c=>c.hit&&c.hit.T1&&!c.closed&&c.day===today()).forEach(c=>G(`🎯 ${c.sym} ${c.side} Tg1 done - trail SL ${fx(c.tsl)}`,'g'));
+  tkSet('bzTk',MA,80); tkSet('bzSk',A,85); }
+/* tickers move at a steady reading speed (pixels per second) whatever their length */
+function tkSet(id,L,pps){ const el=$(id); if(!el||!L.length) return; el.innerHTML=L.join('')+L.join(''); requestAnimationFrame(()=>{ const w=el.scrollWidth/2; el.style.animationDuration=Math.max(18,Math.round(w/pps))+'s'; }); }
+/* ---------- ⭐ My Stocks: add / remove your own; the scan picks are shown beside them ---------- */
+function myPaint(){ const b=$('myB'); if(b) b.textContent='👁 Stocks Buzzer Watches ('+WL.length+')'; const P=$('myP'); if(!P||P.style.display==='none') return;
+  P.innerHTML=`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b>⭐ My Stocks</b><input id="myIn" placeholder="NSE symbol e.g. TATAPOWER" style="width:190px;padding:3px 6px;border:1px solid #CFC9A3;border-radius:6px;text-transform:uppercase"><button class="cb" id="myAdd" style="font-size:12px;padding:2px 10px">+ Add</button>`+
+    MY.map(x=>`<span class="lg" style="display:inline-flex;gap:4px;align-items:center;background:#FFF8DC;border:1px solid #E8C96A;border-radius:999px;padding:1px 8px;font:800 11px Inter">${esc(x)}<b data-rm="${esc(x)}" style="cursor:pointer;color:#C0345F" title="Remove">✕</b></span>`).join('')+`</div>`+
+    `<div class="mu" style="margin-top:5px;font-size:11px"><b>🔎 Live scan picks</b> (strongest movers of the Nifty 500 now, refreshed every 10 min): ${SCAN.map(esc).join(' · ')||'appear in market hours'}</div>`;
+  const add=()=>{ const v=String($('myIn').value||'').trim().toUpperCase().replace(/\.NS$/,''); if(!/^[A-Z0-9&-]{2,20}$/.test(v)||MY.includes(v)) return; MY.push(v); saveMy(); WL=[...new Set(MY.concat(SCAN))]; if(!U.includes(v)) U.push(v); myPaint(); loadDay(U).then(run); };
+  $('myAdd').onclick=add; $('myIn').onkeydown=e=>{ if(e.key==='Enter') add(); };
+  P.querySelectorAll('[data-rm]').forEach(x=>x.onclick=()=>{ MY=MY.filter(y=>y!==x.dataset.rm); saveMy(); WL=[...new Set(MY.concat(SCAN))]; myPaint(); }); }
+$('cxB').onclick=()=>{ const P=$('cxP'); P.style.display=P.style.display==='none'?'':'none'; contraPaint(); };
+$('myB').onclick=()=>{ const P=$('myP'); P.style.display=P.style.display==='none'?'':'none'; myPaint(); };
+/* ---------- table ---------- */
+let FLT='ALL'; const TYN={ALL:'All',TODAY:'Today',AM:'🌅 AM Pitch',PM:'🌇 PM Pitch',BT:'BTST',ST:'STBT',ND:'Next-Day',CX:'Contra',BF:'Big Fish',TF:'Tail Fish',LA:'Live Alert',HN:'HNT',SW:'Swing',RV:'Reversal',ID:'Intraday',OPEN:'Open Only'};
+function fltPaint(){ const A=Object.values(book()).filter(c=>c.day===today()||!c.closed), n=k=>k==='ALL'?A.length:k==='TODAY'?A.filter(c=>c.day===today()).length:k==='OPEN'?A.filter(c=>!c.closed).length:k==='AM'||k==='PM'?A.filter(c=>c.ses===k).length:A.filter(c=>c.ty===k).length;
+  $('flt').innerHTML=Object.keys(TYN).map(k=>`<button data-f="${k}" class="${k===FLT?'on':''}" title="calls of today + every call still open">${TYN[k]} <b>${n(k)}</b></button>`).join(''); }
+fltPaint();
+$('flt').onclick=e=>{ const b=e.target.closest('[data-f]'); if(!b) return; FLT=b.dataset.f; paint(); };
+$('srch').oninput=()=>paint();
+$('t345').onclick=()=>{ document.body.classList.toggle('no345'); $('t345').classList.toggle('on'); freezeCols(); };
+const STL={W:['Waiting','W','entry not reached yet'],A:['Active','A','entry done - running'],SL:['SL Hit','SL','first stop-loss hit - closed'],TR:['Trail Exit','TR','closed at the trailing SL - profit kept'],EOD:['Squared Off','TR','intraday call closed at 15:15'],T5:['Tg5 Hit','T','all targets done'],X:['Skipped','X','not traded'],TX:['Time Exit','TR','booked at the session time (AM pitch 10:00 · PM pitch 15:10 · BTST / STBT next day 10:00)'],HX:['Risk Exit','SL','high-risk 5-min call not confirmed by the first 15-min bar - exited at the market price at 09:35, SL or target not needed'],BE:['Cost Exit','TR','SL had moved to cost after half a risk in favour - closed near entry']};
+const TYL={CX:'CONTRA',SW:'SWING',RV:'REVERSAL',ID:'INTRADAY',ND:'NEXT-DAY',BF:'BIG FISH',TF:'TAIL FISH',LA:'LIVE ALERT',HN:'HNT',BT:'BTST',ST:'STBT'}, SRV={BF:1,TF:1,LA:1,HN:1};
+function trend(s){ const p=LTP[s], q=PREV[s]; let d=0; if(p!=null&&q!=null&&p!==q) d=p>q?1:-1; else { const M=M15[s]; if(M&&M.length>1){ const a=M[M.length-1]; d=a.c>a.o?1:a.c<a.o?-1:0; } else { const B=DAY[s]; if(B&&B.length>1) d=Math.sign(B[B.length-1].c-B[B.length-2].c); } }
+  return d>0?'<span class="tr u" title="moving up right now">▲</span>':d<0?'<span class="tr d" title="moving down right now">▼</span>':'<span class="tr f" title="no change">▬</span>'; }
+const allIcons=c=>{ const I=iconsOf(c.bd).concat(extraIcons(c.sym)); const s=SIG[c.sym]; if(c.ty==='SW'||c.ty==='RV'){ /* live badges for running daily calls */ } return I; };
+function paint(){ const ALL=Object.values(book()), mode=MODE(), vis=c=>!c.closed||c.day===today()||(c.hit&&c.hit.X&&c.day>=addDays(today(),-3));
+  let rows=ALL.filter(vis); if(mode==='N') rows=rows.filter(c=>c.ty==='ND'||!c.closed);
+  const SQ=String(($('srch')||{}).value||'').trim().toUpperCase(); if(SQ){ rows=ALL.filter(c=>c.sym.indexOf(SQ)>=0); }
+  else if(FLT==='OPEN') rows=rows.filter(c=>!c.closed); else if(FLT==='TODAY') rows=rows.filter(c=>c.day===today()); else if(FLT==='AM'||FLT==='PM') rows=rows.filter(c=>c.ses===FLT); else if(FLT!=='ALL') rows=rows.filter(c=>c.ty===FLT);
+  const IC={}; rows.forEach(c=>IC[c.key]=allIcons(c));
+  const hk=(c,k)=>c.ty===k||IC[c.key].some(x=>x.k===k)||(k==='BL'&&blast(c))||k==='FZ', has=c=>!ICS.size||(ICM==='ALL'?[...ICS].every(k=>hk(c,k)):[...ICS].some(k=>hk(c,k)));
+  if(ICS.size) rows=rows.filter(has);
+  const ord=c=>c.closed?2:c.st==='W'?1:0, cur=c=>c.day>=today()?0:1; rows.sort((a,b)=>ICF?((has(b)?1:0)-(has(a)?1:0)||cur(a)-cur(b)||(b.conv||0)-(a.conv||0)):(cur(a)-cur(b)||ord(a)-ord(b)||(b.str||0)-(a.str||0)));
+  const n=f=>ALL.filter(c=>c.day===today()||!c.closed).filter(f).length;
+  const TD=ALL.filter(c=>c.day===today()||!c.closed), TC=TD.filter(c=>c.closed&&c.st!=='X'), pp=TC.filter(c=>c.pl>=0.15).reduce((a,c)=>a+c.pl,0), pn=-TC.filter(c=>c.pl<=-0.15).reduce((a,c)=>a+c.pl,0);
+  SUMG={Calls:[TD,'calls of today plus every call still open'],Active:[TD.filter(c=>!c.closed&&c.st!=='W'),'running now'],Waiting:[TD.filter(c=>!c.closed&&c.st==='W'),'entry not reached'],'Profit Exits':[TC.filter(c=>c.st!=='BE'&&c.pl>=0.15),'closed with profit'],'Cost Exits':[TC.filter(c=>c.st==='BE'||(c.pl>-0.15&&c.pl<0.15)),'closed at about the entry (SL had moved to cost)'],'SL Hit':[TC.filter(c=>c.st!=='BE'&&c.pl<=-0.15),'closed with a loss'],Skipped:[TD.filter(c=>c.st==='X'),'next-day calls not traded (gap / morning check / expired)']};
+  const gq=GATE[today()]||{}, gn=Object.values(gq).reduce((a,x)=>a+x.size,0), lr=pp?pn/pp*100:(pn?999:0);
+  $('sum').innerHTML=Object.entries(SUMG).map(([k,[L,t]])=>`<div class="st" data-sg="${k}" title="${t} - tap for the list"><span>${k}</span><b>${L.length}</b></div>`).join('')+
+    `<div class="st" data-sg="LP" title="today's losses booked as a % of profit booked (target 10% or less) - tap for the list"><span>Loss % Of Profit</span><b class="${lr<=10?'up':'dn'}">${pp||pn?(lr>=999?'all loss':Math.round(lr)+'%'):'–'}</b></div>`+
+    `<div class="st" data-sg="GT" title="calls the entry gate kept out today (before 09:45, against the market, against the stock's own open, no 15-min close beyond the opening range, weak breakout volume, own-history stops beat targets, risk too wide, after 3 SL hits) - tap for the list"><span>Kept Out</span><b>${gn}</b></div>`;
+  /* one row per stock: the best-placed call leads the row, every other call type of the same stock is shown in its Type cell */
+  { const G=new Map(); rows.forEach(c=>{ const g=G.get(c.sym); if(g) g.push(c); else G.set(c.sym,[c]); }); rows=[...G.values()].map(g=>Object.assign({},g[0],{grp:g})); }
+  SLN={}; SLS={}; rows.forEach((c,i)=>{ c.grp.forEach(x=>{ SLN[x.key]=i+1; }); SLS[c.sym]=[i+1]; });
+  const tyMore=c=>c.grp.slice(1).map(x=>{ const sl=STL[x.st]||['Tg'+String(x.st).slice(1)+' Hit']; return `<span class="ty ${x.ty} tyx${x.side!==c.side?' opp':''}" data-ch="${esc(x.key)}" data-tip="${esc(TYL[x.ty]+' '+x.side+' from '+dlab(x.day)+' '+x.at+' · entry '+rs(x.en)+' · SL '+rs(x.tsl)+' · Tg1 '+rs(x.t[0])+' · '+sl[0]+(x.side!==c.side?' · OPPOSITE side to the main call':'')+' - tap for its chart')}">${TYL[x.ty]}${x.side!==c.side?' '+x.side:''}</span>`; }).join('');
+  const H=rows.map((c,i)=>{ const s=c.sym, p=LTP[s], d=c.side==='BUY'?1:-1, R=Math.abs(c.en-c.sl0), I=IC[c.key], nx=[0,1,2,3,4].find(j=>!c.hit['T'+(j+1)]), done=c.closed, st=STL[c.st]||['Tg'+c.st.slice(1)+' Hit','T','target reached, SL trailed'];
+      const pl=c.st!=='W'&&c.st!=='X'?d*((done&&c.exit!=null?c.exit:p)/c.en-1)*100:null;
+      const tg=j=>`<td class="${j>1?'t345 ':''}${c.hit['T'+(j+1)]?'hit':''}" data-tip="Tg${j+1} = entry ${d>0?'+':'-'} ${j+1} x risk, moved to the nearest real level${c.hit['T'+(j+1)]?' · hit at '+c.hit['T'+(j+1)]:''}"><b class="up">${rs(c.t[j])}</b>${c.hit['T'+(j+1)]?' ✓':''}${near(s,c.t[j])}</td>`;
+      return `<tr class="row h${c.hz||'ST'}${done?' cl':''}${ICF&&!has(c)?' dim':''}" data-k="${esc(c.key)}" data-n="${i+1}"><td><b>${i+1}</b></td><td class="c"><span class="ty ${c.ty}">${TYL[c.ty]}</span><span class="sm">${c.ty==='ND'?'<b>for '+dlab(c.day)+'</b>':c.hz==='ID'?(c.day===today()?'for '+dlab(c.day):'open since '+dlab(c.day)):'from '+dlab(c.day)+' · ~'+(c.days||'?')+' d'}${c.ses?'<br><b>'+(c.ses==='AM'?(c.hr?'⚡ High-risk 5-min call'+(c.hrOK?' ✓ confirmed':' · confirm by 09:35'):'🌅 AM pitch'):'🌇 PM pitch')+(c.mom?' · 🚀 momentum - time exit lifted, trailing SL':' · book by '+c.tx)+'</b>':c.txn?'<br><b>'+(c.ty==='BT'?'sell':'buy back')+' tomorrow by '+c.tx+'</b>':''}</span>${c.grp.length>1?'<span class="tym">'+tyMore(c)+'</span>':''}</td><td class="c"><span class="cal ${d>0?'B':'S'}">${c.side}</span>${trend(s)}</td>
+        <td class="l"><span class="sym">${s}</span><button class="cb" data-ch="${esc(c.key)}" title="Open the chart of ${s} - all indicators and this call's levels; drag the title bar to move, the corner to resize">📈</button><span class="sm">🔒 ${c.day.slice(8)}-${c.day.slice(5,7)} ${c.at}${c.cf?' · ✔ '+c.cf:''}</span>${c.why2?`<span class="sm" title="${esc(c.why2)}">${esc(c.why2.slice(0,40))}</span>`:''}</td>
+        <td><b>${rs(done&&c.exit!=null?c.exit:p)}</b>${pl!=null?`<span class="sm ${pl>=0?'up':'dn'}">${pc(pl)}</span>`:''}${near(s,p)}</td>
+        <td class="c">${rs(R)} : ${rs(Math.abs(c.t[1]-c.en))}<span class="sm">1 : ${(Math.abs(c.t[1]-c.en)/R).toFixed(1)}</span></td>
+        <td><b>${rs(c.en)}</b>${near(s,c.en)}</td><td class="dn ${c.st==='SL'?'hitS':''}">${rs(c.sl0)}${near(s,c.sl0)}</td>
+        <td class="${c.tsl!==c.sl0?'up':'dn'}"><b>${rs(c.tsl)}</b>${c.tsl!==c.sl0?'<span class="sm">locks '+pc(d*(c.tsl/c.en-1)*100)+'</span>':''}${near(s,c.tsl)}</td>
+        ${[0,1,2,3,4].map(tg).join('')}
+        <td class="c"><span class="trg ${st[1]}" title="${esc(c.why2||st[2])}">${st[0]}</span>${c.hit.A?'<span class="sm">in '+c.hit.A+(c.hit.X?' · out '+c.hit.X:'')+'</span>':''}</td>
+        <td class="l">${nx!=null&&!done?pbar(prob(c,p,nx),'Tg'+(nx+1))+pbar(prob(c,p,4),'Tg5'):`<span class="mu">${c.pl!=null?'closed '+pc(c.pl):'closed'}</span>`}</td>
+        <td class="c"><b>${c.str!=null?Math.round(c.str):'–'}</b><span class="sm">conv ${c.conv!=null?c.conv:'–'}</span></td>
+        <td class="l" style="min-width:170px;white-space:normal" ${c.why?`title="${esc(c.why)}"`:''}>${[...new Set(c.grp.map(x=>x.ty))].map(t=>ic(t)).join('')}${blast(c)?ic('BL'):''}${ic('FZ','frozen '+c.day+' '+c.at)}${I.map(x=>ic(x.k,x.t)).join('')}</td></tr>`; }).join('');
+  $('tb').innerHTML=H||`<tr><td colspan="18" class="c mu">${SQ?'No call for <b>'+esc(SQ)+'</b> in Buzzer - searched every date and every call type'+(LTP[SQ]?' · LTP '+rs(LTP[SQ]):'')+'.':ICS.size?'No call carries the ticked indicator'+(ICS.size>1?'s':'')+(ICM==='ALL'?' (all of them)':'')+' - change or ✕ clear the filter.':mode==='N'?'Next-day calls appear here once tomorrow\'s plan is published (after about 15:55).':'No calls yet - they appear the moment a stock meets the rules.'}</td></tr>`;
+  document.querySelectorAll('[data-ch]').forEach(bt=>bt.onclick=()=>chartPop(bt.dataset.ch));
+  document.querySelectorAll('tr.row').forEach(tr=>{ const c=book()[tr.dataset.k]; if(c&&PREV[c.sym]!=null&&PREV[c.sym]!==LTP[c.sym]) tr.cells[4].classList.add('blink'); });
+  fltPaint(); freezeCols(); if(POP&&POP.k){ const z=POP.el.querySelector('.sln'); if(z) z.textContent=SLN[POP.k]?'#'+SLN[POP.k]:'#–'; }
+  perf(); }
+/* freeze # · Type · Call · Symbol · LTP (narrow screens: # · Symbol · LTP) and keep the top scroll bar as wide as the table */
+let SLN={}, SLS={}, SUMG={}; function freezeCols(){ const T=$('bzT'), X=$('tbx'); if(!T) return; const hr=T.tHead.rows[0]; if(!hr.cells[0].getBoundingClientRect().width) return; const F=innerWidth<700?[0,3,4]:[0,1,2,3,4], L={}; let x=0;
+  for(let j=0;j<=4;j++){ if(F.includes(j)){ L[j]=x; x+=hr.cells[j].getBoundingClientRect().width; } }
+  const set=(cl,j)=>{ if(!cl) return; const on=j in L; cl.classList.toggle('fz',on); cl.classList.toggle('fzE',on&&j===F[F.length-1]); cl.style.left=on?L[j]+'px':''; };
+  for(let j=0;j<=4;j++) set(hr.cells[j],j); [...T.tBodies[0].rows].forEach(r=>{ if(r.cells.length<5) return; for(let j=0;j<=4;j++) set(r.cells[j],j); });
+  $('tsb').firstChild.style.width=T.scrollWidth+'px'; $('tsb').style.display=T.scrollWidth>X.clientWidth+2?'':'none'; }
+{ let lk=0; const a=$('tsb'), b=$('tbx'); a.onscroll=()=>{ if(lk===2){ lk=0; return; } lk=1; b.scrollLeft=a.scrollLeft; }; b.addEventListener('scroll',()=>{ if(lk===1){ lk=0; return; } lk=2; a.scrollLeft=b.scrollLeft; }); addEventListener('resize',()=>freezeCols()); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) freezeCols(); }); }
+/* Sl No on pop-ups: tap it to jump to the row */
+window.bzSlNo=s=>(SLS[s]||[]).slice(); window.bzFind=n=>{ const tr=document.querySelector('#tb tr[data-n="'+n+'"]'); if(!tr) return; const X=$('tbx'); X.scrollTop=tr.offsetTop-X.clientHeight/3; X.scrollLeft=0; tr.scrollIntoView({block:'nearest'}); tr.classList.remove('fnd'); void tr.offsetWidth; tr.classList.add('fnd'); setTimeout(()=>tr.classList.remove('fnd'),3500); };
+document.addEventListener('click',e=>{ const z=e.target.closest('.sln'); if(z){ const n=(z.textContent.match(/\d+/)||[])[0]; if(n) bzFind(n); } });
+const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], dlab=d=>{ const t=new Date(d+'T00:00:00Z'); return DOW[t.getUTCDay()]+' '+d.slice(8)+'-'+d.slice(5,7); };
+const addDays=(d,n)=>{ const t=new Date(d+'T00:00:00Z'); t.setUTCDate(t.getUTCDate()+n); return t.toISOString().slice(0,10); };
+function blast(c){ const J=SIG[c.sym]&&SIG[c.sym].J; return !c.closed&&c.hit&&c.hit.T1&&J&&(J.vrMax>=1.3||J.flow>=4); }
+/* ---------- performance tracker: by day, week, month, stock ---------- */
+let PFV='D'; const PFN={D:'Day',W:'Week',M:'Month',S:'Stock',T:'Type'};
+$('pft').innerHTML=Object.keys(PFN).map(k=>`<button data-p="${k}" class="${k===PFV?'on':''}">${PFN[k]}-Wise</button>`).join('');
+$('pft').onclick=e=>{ const b=e.target.closest('[data-p]'); if(!b) return; PFV=b.dataset.p; $('pft').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); perf(); };
+const wkOf=d=>{ const t=new Date(d+'T00:00:00Z'), w=(t.getUTCDay()+6)%7; t.setUTCDate(t.getUTCDate()-w); return 'wk of '+t.toISOString().slice(0,10); };
+function perf(){ const A=Object.values(book()).filter(c=>c.st!=='X'), key=c=>PFV==='D'?c.day:PFV==='W'?wkOf(c.day):PFV==='M'?c.day.slice(0,7):PFV==='S'?c.sym:TYL[c.ty], G={};
+  A.forEach(c=>{ const k=key(c), g=G[k]=G[k]||{k,n:0,won:0,lost:0,sc:0,open:0,pl:0,pp:0,pn:0,best:null,worst:null,cl:0}; g.n++; if(!c.closed){ g.open++; return; } g.cl++; const v=c.pl||0; g.pl+=v; if(v>=0.15){ g.won++; g.pp+=v; } else if(v<=-0.15){ g.lost++; g.pn-=v; } else g.sc++;
+    if(g.best==null||v>g.best.v) g.best={v,s:c.sym}; if(g.worst==null||v<g.worst.v) g.worst={v,s:c.sym}; });
+  const L=Object.values(G).sort((a,b)=>PFV==='S'||PFV==='T'?b.pl-a.pl:b.k.localeCompare(a.k)), T=L.reduce((a,g)=>({n:a.n+g.n,won:a.won+g.won,lost:a.lost+g.lost,sc:a.sc+g.sc,open:a.open+g.open,pl:a.pl+g.pl,pp:a.pp+g.pp,pn:a.pn+g.pn,cl:a.cl+g.cl}),{n:0,won:0,lost:0,sc:0,open:0,pl:0,pp:0,pn:0,cl:0});
+  const row=(g,b)=>`<tr${b?' style="font-weight:900;background:#F7F4E6"':''}><td class="l">${esc(g.k)}</td><td>${g.n}</td><td class="up">${g.won}</td><td class="dn">${g.lost}</td><td>${g.sc}</td><td>${g.open}</td><td>${g.cl?Math.round(g.won/g.cl*100)+'%':'–'}</td><td class="${g.pp&&g.pn/g.pp<=0.1?'up':'dn'}" title="losses booked as a % of profit booked - target 10% or less">${g.pp?Math.round(g.pn/g.pp*100)+'%':g.pn?'all loss':'–'}</td><td class="${g.pl>=0?'up':'dn'}">${g.cl?pc(g.pl/g.cl):'–'}</td><td class="${g.pl>=0?'up':'dn'}">${g.cl?pc(g.pl):'–'}</td><td class="l">${g.best?esc(g.best.s)+' '+pc(g.best.v):'–'}</td><td class="l">${g.worst?esc(g.worst.s)+' '+pc(g.worst.v):'–'}</td></tr>`;
+  $('pfo').innerHTML=L.length?`<div class="tb" style="max-height:340px"><table><thead><tr><th class="l">${PFN[PFV]}</th><th>Calls</th><th>Won</th><th>Lost</th><th title="closed within ±0.15% of entry (SL moved to cost)">Scratch</th><th>Open</th><th>Win %</th><th title="losses booked as a % of profit booked - target ≤ 10%">Loss % Of Profit</th><th>Avg P&amp;L / Call</th><th>Total P&amp;L %</th><th>Best</th><th>Worst</th></tr></thead><tbody>${L.map(g=>row(g)).join('')}${row(Object.assign({k:'Total'},T,{best:null,worst:null}),1)}</tbody></table></div><div class="mu" style="font-size:11px;margin-top:4px">P&amp;L % per call from entry to exit (target, trailing SL, SL or 15:15 square-off) · skipped next-day calls are not counted · open calls count once closed.</div>`:'<div class="mu">No calls recorded yet.</div>'; }
+/* table tooltips drawn on top of the page (a cell's own tooltip was hidden behind the frozen columns) */
+{ const T=document.createElement('div'); T.id='jcTip'; document.body.appendChild(T); let cur=null;
+  document.addEventListener('mouseover',e=>{ const x=e.target.closest&&e.target.closest('#bzT [data-tip]'); if(x===cur) return; cur=x; if(!x){ T.style.display='none'; return; } T.textContent=x.dataset.tip; T.style.display='block';
+    const r=x.getBoundingClientRect(), w=T.offsetWidth, h=T.offsetHeight; let top=r.top-h-6; if(top<4) top=r.bottom+6; T.style.top=top+'px'; T.style.left=Math.max(4,Math.min(innerWidth-w-4,r.left+r.width/2-w/2))+'px'; });
+  document.addEventListener('scroll',()=>{ T.style.display='none'; cur=null; },true); }
+/* ---------- tile lists: tap a summary tile for the stocks behind it ---------- */
+function sumPop(k){ let L, ttl, H; const R=c=>{ const sl=STL[c.st]||['Tg'+String(c.st).slice(1)+' Hit']; return `<tr><td class="l"><b>${esc(c.sym)}</b></td><td class="c"><span class="ty ${c.ty}">${TYL[c.ty]}</span></td><td class="c">${c.side}</td><td class="l">${dlab(c.day)} ${esc(c.at||'')}</td><td>${rs(c.en)}</td><td class="dn">${rs(c.sl0)}</td><td>${c.exit!=null?rs(c.exit):rs(LTP[c.sym])}</td><td class="${(c.pl||0)>=0?'up':'dn'}">${c.pl!=null?pc(c.pl):'–'}</td><td class="l">${sl[0]}${c.hit&&c.hit.X?' · '+c.hit.X:''}</td><td><b class="sln">${SLN[c.key]?'#'+SLN[c.key]:''}</b></td></tr>`; };
+  if(k==='GT'){ const g=GATE[today()]||{}; ttl='Kept out by the entry gate today'; H=`<table><thead><tr><th class="l">Reason</th><th>Calls</th><th class="l">Stocks</th></tr></thead><tbody>${Object.entries(g).sort((a,b)=>b[1].size-a[1].size).map(([w,S])=>`<tr><td class="l"><b>${esc(w)}</b></td><td>${S.size}</td><td class="l" style="white-space:normal">${[...S].map(esc).join(' · ')}</td></tr>`).join('')||'<tr><td colspan="3" class="c mu">nothing kept out yet today</td></tr>'}</tbody></table>`; }
+  else { if(k==='LP'){ L=SUMG['Profit Exits'][0].concat(SUMG['SL Hit'][0]); ttl='Profit exits and losses today'; } else { L=SUMG[k][0]; ttl=k+' - '+SUMG[k][1]; }
+    L=L.slice().sort((a,b)=>(b.pl||0)-(a.pl||0)); const P=L.filter(c=>c.pl>0).reduce((a,c)=>a+c.pl,0), N=L.filter(c=>c.pl<0).reduce((a,c)=>a+c.pl,0);
+    H=`<table><thead><tr><th class="l">Stock</th><th>Type</th><th>Call</th><th class="l">Frozen</th><th>Entry</th><th>SL</th><th>Exit / LTP</th><th>P&amp;L %</th><th class="l">Status</th><th>#</th></tr></thead><tbody>${L.map(R).join('')||'<tr><td colspan="10" class="c mu">none</td></tr>'}</tbody>${P||N?`<tfoot><tr style="font-weight:900;background:#F7F4E6"><td class="l" colspan="7">Total profit ${pc(P)} · total loss ${pc(N)}${P?' · loss = '+Math.round(-N/P*100)+'% of profit (target ≤ 10%)':''}</td><td class="${P+N>=0?'up':'dn'}">${pc(P+N)}</td><td colspan="2"></td></tr></tfoot>`:''}</table>`; }
+  let el=$('sgPop'); if(el) el.remove(); el=document.createElement('div'); el.id='sgPop'; el.className='pop'; el.style.height='auto'; el.style.maxHeight='80vh';
+  el.innerHTML=`<div class="ph">📋 ${esc(ttl)}<button title="Close (Esc)">✕</button></div><div class="pc">${H}</div>`; document.body.appendChild(el); el.querySelector('button').onclick=()=>el.remove(); }
+document.addEventListener('click',e=>{ const t=e.target.closest('[data-sg]'); if(t) sumPop(t.dataset.sg); });
+addEventListener('keydown',e=>{ if(e.key==='Escape'&&$('sgPop')) $('sgPop').remove(); });
+/* ---------- chart pop-up ---------- */
+let POP=null; function chartPop(k){ const c=book()[k]; if(!c) return; const s=c.sym; if(POP){ POP.ch&&POP.ch.destroy(); POP.el.remove(); }
+  const st=FEED.ss&&FEED.ss.stocks&&FEED.ss.stocks[s], J=SIG[s]&&SIG[s].J, nw=newsOf(s);
+  const pin=[['Strength',c.str!=null?Math.round(c.str):'–'],['RSI 14',J&&J.rsi!=null?J.rsi.toFixed(1):st&&st.rsi||'–'],['EMA 9 / 21 / 50',J?fx(J.e9)+' / '+fx(J.e21)+' / '+fx(J.e50):'–'],['ATR',J&&J.atr?fx(J.atr)+' ('+J.atrPct.toFixed(1)+'%)':'–'],['Volume x 20D',J&&J.vrMax!=null?J.vrMax.toFixed(2)+'x':st&&st.vm||'–'],['Delivery %',st&&st.dp!=null?st.dp+'%':'–'],['F&O',st&&st.bu?st.bu+(st.pcr!=null?' · PCR '+st.pcr:''):'–'],['Call / Put wall',st&&st.cwall?fx(st.cwall)+' / '+fx(st.pwall):'–'],['Sector',st&&st.sec?st.sec+(st.flow?' · money '+st.flow:''):'–'],['News',nw.n[0]?nw.n[0].title.slice(0,70):'–']];
+  const el=document.createElement('div'); el.className='pop'; el.innerHTML=`<div class="ph"><span class="sln" title="Sl No of this call in the table - tap to find the row">${SLN[k]?'#'+SLN[k]:'#–'}</span> 📈 ${s} · ${TYL[c.ty]} · ${c.side} 🔒 ${rs(c.en)} <span class="rz">drag here to move · corner to resize · Esc closes</span><button title="Close (Esc)">✕</button></div><div class="pc"><div class="pin">${pin.map(([k,v])=>`<div><span>${k}</span>${esc(v)}</div>`).join('')}</div><div class="cc" style="height:calc(100% - 90px);min-height:300px"></div></div>`;
+  document.body.appendChild(el); POP={el,k}; el.querySelector('button').onclick=()=>{ POP.ch&&POP.ch.destroy(); el.remove(); POP=null; };
+  const h=el.querySelector('.ph'); h.onmousedown=e=>{ if(e.target.tagName==='BUTTON'||e.target.closest('.sln')) return; const r=el.getBoundingClientRect(), dx=e.clientX-r.left, dy=e.clientY-r.top; el.style.transform='none';
+    const mv=ev=>{ el.style.left=Math.max(0,ev.clientX-dx)+'px'; el.style.top=Math.max(0,ev.clientY-dy)+'px'; }, up=()=>{ removeEventListener('mousemove',mv); removeEventListener('mouseup',up); }; addEventListener('mousemove',mv); addEventListener('mouseup',up); };
+  JCChart.mount(el.querySelector('.cc'),{sym:s+' · '+TYL[c.ty],tf:c.hz==='ID'?'15':'D',call:{side:c.side,en:c.en,sl:c.tsl,sl0:c.sl0,t:c.t},load:async tf=>tf==='D'?(DAY[s]||await yahoo(s,'1y','1d')).slice(-180):tf==='60'?agg(await yahoo(s,'1mo','15m'),4):(M15[s]&&M15[s].length?M15[s]:await yahoo(s,'5d','15m'))}).then(x=>{ if(POP&&POP.el===el) POP.ch=x; }); }
+addEventListener('keydown',e=>{ if(e.key==='Escape'&&POP){ POP.ch&&POP.ch.destroy(); POP.el.remove(); POP=null; } });
+function agg(B,k){ const o=[]; B.forEach(b=>{ const x=o[o.length-1]; if(!x||x.n>=k||x.d!==b.d) o.push({t:b.t,d:b.d,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v,n:1}); else { x.h=Math.max(x.h,b.h); x.l=Math.min(x.l,b.l); x.c=b.c; x.v+=b.v; x.n++; } }); return o; }
+/* ---------- data loops ---------- */
+async function live(){ const CT=FEED.contra, L=[...new Set(U.concat(CT?CT.risers.concat(CT.fallers).map(x=>x.s):[],Object.values(book()).filter(c=>!c.closed).map(c=>c.sym)))]; for(let i=0;i<L.length;i+=40){ try{ const j=await J(BACKEND+'?action=liveq&symbols='+encodeURIComponent(L.slice(i,i+40).map(s=>s+'.NS').join(',')),15000); if(j&&j.q) Object.keys(j.q).forEach(k=>{ const q=j.q[k], s=k.replace('.NS',''); if(q&&q[0]>0){ PREV[s]=LTP[s]; LTP[s]=q[0]; const B=DAY[s]; if(B&&B.length>2&&q[7]){ const qd=new Date(q[7]*1000+19800000).toISOString().slice(0,10), pb=B.filter(b=>b.d<qd).pop(); if(pb&&pb.c>0&&Math.abs(q[1]/pb.c-1)>0.0015) q[1]=pb.c; } LQ[s]=q; } }); }catch(e){} } }
+async function loadDay(L){ let i=0; const one=async()=>{ while(i<L.length){ const s=L[i++]; if(DAY[s]) continue; try{ DAY[s]=await yahoo(s,'1y','1d',1); if(!LTP[s]) LTP[s]=DAY[s][DAY[s].length-1].c; }catch(e){} $('bzSt').textContent='loading '+Object.keys(DAY).length+' / '+U.length; } }; await Promise.all([one(),one(),one(),one(),one()]); }
+async function load15(){ let i=0; const L=[...new Set(WL.concat(Object.values(book()).filter(c=>(!c.closed&&c.hz==='ID')||(c.ty==='ND'&&c.day===today())).map(c=>c.sym)))]; const one=async()=>{ while(i<L.length){ const s=L[i++]; try{ M15[s]=await yahoo(s,'5d','15m',1); }catch(e){} } }; await Promise.all([one(),one(),one(),one()]); }
+function modeBar(){ document.body.classList.toggle('mclosed',!mktOpen()); const m=MODE(), T={N:['N','🌙 Next-Day Calls','tomorrow\'s plan as waiting calls - re-confirmed 09:00-09:15'],C:['C','☀️ Re-Confirm','checking next-day calls against the pre-open price'],L:['L','● Live Calls','swing, reversal and intraday calls found live and tracked']}[m];
+  $('mode').innerHTML=`<span class="m ${T[0]}">${T[1]}</span><span class="mu">${T[2]}${FEED.plan?' · <b>next-day calls for '+dlab(FEED.plan.for)+'-'+FEED.plan.for.slice(0,4)+'</b> ('+FEED.plan.calls.length+' calls)':''}</span><span class="st" id="bzSt">${mktOpen()?'<b style="color:#0F9A72">● LIVE</b> ':'market closed · '}${ist().toISOString().slice(11,19)} IST · ${U.length} stocks · prices every 10 s</span>`; }
+/* ---------- BTST / STBT (14:30-15:00): BUY the strongest closers to sell tomorrow; SELL weak stocks that are HELD in the portfolio, to buy back tomorrow ---------- */
+let HELD=null, HQ={}, HQT=0;
+function heldStocks(){ if(HELD) return HELD; const H={}; try{ (PF.tb().trades||[]).forEach(t=>{ if(/intra/i.test(t.prod||'')) return; const k=t.sym, x=H[k]=H[k]||{q:0,c:{}}; const q=(t.side==='B'?1:-1)*(+t.q||0); x.q+=q; x.c[t.c]=(x.c[t.c]||0)+q; }); }catch(e){}
+  HELD={}; Object.entries(H).forEach(([k,x])=>{ const cl=Object.values(x.c).filter(v=>v>0).length; if(x.q>0&&cl) HELD[k]={q:x.q,cl}; }); return HELD; }
+async function btstScan(){ const m=mins(); if(!mktOpen()||m<870||m>=900) return; const Hs=heldStocks(), hl=Object.keys(Hs);
+  if(Date.now()-HQT>180000){ HQT=Date.now(); const L=hl.filter(s=>!LQ[s]); for(let i=0;i<L.length;i+=40){ try{ const j=await J(BACKEND+'?action=liveq&symbols='+encodeURIComponent(L.slice(i,i+40).map(s=>s+'.NS').join(',')),15000); if(j&&j.q) Object.keys(j.q).forEach(k=>{ const q=j.q[k]; if(q&&q[0]>0) HQ[k.replace('.NS','')]=q; }); }catch(e){} } }
+  const Q=s=>LQ[s]||HQ[s], mk=(s,q)=>{ const [p,pc,o,h,l]=q, ch=pc>0?(p/pc-1)*100:0, pos=h>l?(p-l)/(h-l):0.5; return {s,p,pc,o,h,l,ch,pos,rng:h-l}; };
+  const bt=U.map(s=>Q(s)?mk(s,Q(s)):null).filter(x=>x&&x.p>=50&&x.ch>=0.8&&x.pos>=0.75&&x.p>x.o&&(!SIG[s]||!SIG[s].call||SIG[s].call==='BUY')).sort((a,b)=>b.ch-a.ch).slice(0,5);
+  const st=hl.map(s=>Q(s)?mk(s,Q(s)):null).filter(x=>x&&x.p>=50&&x.ch<=-0.8&&x.pos<=0.25&&x.p<x.o).sort((a,b)=>a.ch-b.ch).slice(0,5);
+  const one=(x,side)=>{ const d=side==='BUY'?1:-1, at=SIG[x.s]&&SIG[x.s].J&&SIG[x.s].J.atr, R=Math.max(x.rng*0.6,x.p*0.008,at?at*0.6:0), Rc=Math.min(R,x.p*0.015), en=x.p, sl=en-d*Rc;
+    LTP[x.s]=LTP[x.s]||x.p;
+    freeze(x.s,side==='BUY'?'BT':'ST',side,en,sl,{atr:at||Rc,str:Math.min(100,Math.round(Math.abs(x.ch)*15+(side==='BUY'?x.pos:1-x.pos)*40)),conv:Math.round((side==='BUY'?x.pos:1-x.pos)*100),bd:[],why:(side==='BUY'?'BTST: closing strong ':'STBT: held in the portfolio ('+Hs[x.s].cl+' client'+(Hs[x.s].cl>1?'s':'')+', '+Hs[x.s].q+' shares), closing weak ')+(x.ch>=0?'+':'')+x.ch.toFixed(2)+'% at '+Math.round(x.pos*100)+'% of the day range'}); };
+  bt.forEach(x=>one(x,'BUY')); st.forEach(x=>one(x,'SELL')); }
+function run(){ btstScan().catch(()=>0); U.forEach(s=>{ const B=DAY[s]; if(!B) return; try{ SIG[s]=PF.wlSig(B,LTP[s]||null); }catch(e){ SIG[s]=null; }
+    const M=M15[s]; if(M&&M.length>40){ try{ SIG[s+'|15']=PF.wlSig(M,LTP[s]||null); }catch(e){} } if(WL.includes(s)) liveCalls(s); });
+  try{ contraScan(); contraPaint(); }catch(e){}
+  if(MODE()==='C') reconfirm(); else Object.values(book()).filter(c=>c.ty==='ND'&&c.day===today()&&c.st==='W'&&!c.closed&&mins()>=555).forEach(replay);
+  Object.values(book()).filter(c=>!c.closed).forEach(c=>{ const p=LTP[c.sym]; if(p) track(c,p); });
+  modeBar(); paint(); try{ backup(); }catch(e){} }
+try{ if(!localStorage.getItem('jc_bz_mig3')){ const b=book(); Object.values(b).forEach(c=>{ if(c.st==='BE'&&!c.v2){ c.closed=0; c.st='A'; c.tsl=c.sl0; delete c.exit; delete c.pl; if(c.hit) delete c.hit.X; } }); save(b); localStorage.setItem('jc_bz_mig3','1'); } }catch(e){}
+/* one-time fix: next-day calls marked "expired" before replay existed are re-opened so today's bars can decide them */
+try{ if(!localStorage.getItem('jc_bz_mig2')){ const b=book(); Object.values(b).forEach(c=>{ if(c.ty==='ND'&&c.hit&&c.hit.A>'15:30'){ c.closed=0; c.st='W'; c.hit={}; c.tsl=c.sl0; c.best=c.en; delete c.exit; delete c.pl; } }); save(b); localStorage.setItem('jc_bz_mig2','1'); } }catch(e){}
+try{ if(!localStorage.getItem('jc_bz_mig1')){ const b=book(); Object.values(b).forEach(c=>{ if(c.ty==='ND'&&c.st==='X'&&/expired/.test(c.why2||'')){ c.closed=0; c.st='W'; delete c.why2; delete c.hit.X; } }); save(b); localStorage.setItem('jc_bz_mig1','1'); } }catch(e){}
+try{ bkMerge(); }catch(e){}
+addEventListener('pf-drive',()=>{ try{ if(bkMerge()) paint(); bkStat(); }catch(e){} });
+if(localStorage.getItem('jc_admin_key')) setTimeout(()=>PF.stateSync().then(()=>{ if(bkMerge()) paint(); bkStat(); }).catch(()=>bkStat()),4000); bkStat();
+(async()=>{ window.genPaint=genPaint; modeBar(); await Promise.all([feeds(),loadPlan(),loadContra()]); scanPicks(); myPaint(); await loadHN(); loadSig(); await loadDay(U); await live(); run(); macro(); load15().then(run);
+  /* ---------- 🎯 Genuine Calls: the filtered call structure, today's genuine calls with live trail stage, and their performance by grade / market cap ---------- */
+  var GP=(()=>{ try{ return localStorage.getItem('jc_gen_p')||'all'; }catch(e){ return 'all'; } })();
+  function R0(x){ return Math.abs(x.entry-x.stop)/x.entry*100; }
+  function gGrade(x){ const m=(x.time||'12:00').split(':'), g=JCG.grade(x.src_kind,x.pace||0,x.risk||R0(x),(+m[0])*60+(+m[1]),x.s); return Object.assign({},x,{g:g.g,cap:g.cap,why:g.why}); }
+  function gBF(x){ const H=FEED.heat; return !!((H&&H.bf&&H.bf[x.s])||(x.src||[]).some(z=>/big fish/i.test(z))); }
+  function gLive(x){ const d=x.side==='BUY'?1:-1, Rr=Math.abs(x.entry-x.stop)||1, open=x.status==='OPEN', px=open?((typeof LTP!=='undefined'&&LTP[x.s])||x.last):x.exit, r=px?d*(px-x.entry)/Rr:0, best=d*((x.best==null?x.entry:x.best)-x.entry)/Rr;
+    return {d,Rr,open,px,r,best,pct:px?d*(px/x.entry-1)*100:0}; }
+  function GSTG(x,L){ return !L.open?({TARGET:'🎯 Target hit',STOP:'🛑 Stopped',TRAIL:'🔒 Trailed out',EXPIRED:'⌛ Expired'}[x.status]||x.status):L.best>=2?'🔒 SL at +1R':L.best>=1?'🔒 SL at cost':'SL at stop'; }
+  function gMin(x){ const a=(x.time||'09:15').split(':'), s=(+a[0])*60+(+a[1]); let e; if(x.status!=='OPEN'&&x.exit_time){ const b=String(x.exit_time).split(':'); e=(+b[0])*60+(+b[1]); } else { const n=ist(); e=n.getUTCHours()*60+n.getUTCMinutes(); if(x.date!==today()) e=930; } return Math.max(0,Math.min(e,930)-s); }
+  function gDur(m){ return m+' min'; }
+  function gTab(x,i){ const L=gLive(x), cls=!L.open?'gt-c':L.r>=1?'gt-hot':L.r>=0.3?'gt-up':L.r<=-0.5?'gt-dn':''; const act=L.open&&L.r>=0.3&&i<6;  /* blink: the six strongest live tabs of each table */
+    return `<button type="button" class="gt ${cls}${act?' gt-bl':''}" data-gk="${esc(x.s)}|${x.date}|${x.time}|${x.side}" title="${esc(x.s)} ${x.side} - ${GSTG(x,L)} · click for the locked call and chart"><b>${esc(x.s)}</b><span>${x.side==='BUY'?'▲':'▼'} ${L.r>=0?'+':''}${L.r.toFixed(1)}R</span><i>${x.g!=='N'?x.g:''}</i>${x.__n>1?`<em>×${x.__n}</em>`:''}</button>`; }
+  function gDedupe(list){ const M={}; list.forEach(x=>{ (M[x.s]=M[x.s]||[]).push(x); }); return Object.values(M).map(g=>{ g.sort((a,b)=>{ const A=gLive(a),B=gLive(b); return (B.open-A.open)||(B.r-A.r); }); const top=Object.assign({},g[0]); top.__n=g.length; return top; }); }  /* one tab per stock: its strongest live call, with a x-count */
+  function gTable(ttl,sub,list0){ const list=gDedupe(list0), S=list.slice().sort((a,b)=>{ const A=gLive(a),B=gLive(b); return (B.open-A.open)||(B.r-A.r); });
+    const op=S.filter(x=>gLive(x).open).length, up=S.filter(x=>{ const L=gLive(x); return L.open&&L.r>0; }).length;
+    return `<div class="gtb"><div class="gth">${ttl} <span class="mu">${S.length} calls · ${op} active · ${up} in profit${sub?' · '+sub:''}</span></div><div class="gtr">${S.length?S.map((x,i)=>gTab(x,i)).join(''):'<span class="mu" style="padding:6px">No call yet today</span>'}</div></div>`; }
+  function genPaint(){ const el=$('gno'); if(!el||!window.HNT||!window.JCG) return; const td=today(), dt=new Date(td+'T00:00:00Z'), wk=new Date(dt-((dt.getUTCDay()+6)%7)*864e5).toISOString().slice(0,10), mo=td.slice(0,7)+'-01';
+    const from=GP==='day'?td:GP==='week'?wk:GP==='month'?mo:'0000';
+    const G=HNT.trades.filter(x=>x.src_kind==='IM'||x.src_kind==='HNT').map(gGrade); window.__GG=G;
+    const now=G.filter(x=>x.date===td||x.status==='OPEN'), gen=now.filter(x=>x.g!=='N'), BF=now.filter(x=>gBF(x)&&x.status!=='EXPIRED'||gBF(x)&&x.date===td);
+    const P=G.filter(x=>x.date>=from);
+    const st=L=>{ const c=L.filter(x=>x.status!=='OPEN'&&x.ret!=null), n=c.length, sl=c.filter(x=>x.status==='STOP').length, w=c.filter(x=>x.ret>0).length, net=c.reduce((a,x)=>a+x.ret,0), tn=c.reduce((a,x)=>a+JCG.trailRet(x),0); return {all:L.length,n,sl,w,net,tn,op:L.filter(x=>x.status==='OPEN').length}; };
+    const col=v=>`<span style="color:${v>=0?'#0b9e5f':'#d0143c'};font-weight:800">${v>=0?'+':''}${v.toFixed(1)}</span>`;
+    const row=(lab,L,cls)=>{ const S=st(L); return `<tr class="${cls||''}"><td>${lab}</td><td>${S.all}</td><td>${S.n}</td><td>${S.n?Math.round(S.sl/S.n*100)+'%':'–'}</td><td>${S.n?Math.round(S.w/S.n*100)+'%':'–'}</td><td>${S.n?col(S.net):'–'}</td><td>${S.n?col(S.net/S.n):'–'}</td><td>${S.n?col(S.tn):'–'}</td><td>${S.op}</td></tr>`; };
+    const pg=P.filter(x=>x.g!=='N'), pn=P.filter(x=>x.g==='N');
+    const perf=row('🎯 All genuine',pg,'tt')+row('🐟 Big Fish calls',P.filter(gBF))+[['Large','A'],['Mid','B'],['Small','C']].map(([c,g])=>row(`${c} cap · grade ${g}`,P.filter(x=>x.g===g))).join('')+row('🔇 Filtered out (noise)',pn,'nz')+row('All calls before filter',P,'');
+    const css='<style>.gnw .gtb{border:1px solid #CFC9A3;border-radius:9px;margin:6px 0;background:#fff}.gnw .gth{background:#3f3c00;color:#fff;padding:4px 9px;font:900 12px Inter,Arial;border-radius:8px 8px 0 0}.gnw .gth .mu{font:600 10.5px Inter;color:#e7e3a8}.gnw .gtr{display:flex;flex-wrap:wrap;gap:5px;padding:6px}.gnw .gt{display:inline-flex;align-items:center;gap:6px;border:1px solid #CFC9A3;background:#fafaf0;border-radius:8px;padding:3px 9px;font:700 11.5px Inter,Arial;cursor:pointer}.gnw .gt b{font-weight:900}.gnw .gt span{font:800 11px ui-monospace,Consolas,monospace;color:#555}.gnw .gt em{font:800 10px Inter;color:#3f3c00;background:#f2e9a0;border-radius:4px;padding:0 4px;font-style:normal}.gnw .gt i{font:900 10px Inter;color:#fff;background:#8a8a8a;border-radius:4px;padding:0 4px;font-style:normal}.gnw .gt-up{background:#e6f6ec;border-color:#0b9e5f}.gnw .gt-up span{color:#0b9e5f}.gnw .gt-hot{background:#c9f0d8;border-color:#0b9e5f}.gnw .gt-hot span{color:#087a49}.gnw .gt-dn{background:#fde8ec;border-color:#d0143c}.gnw .gt-dn span{color:#d0143c}.gnw .gt-c{opacity:.55}.gnw .gt-bl{animation:gtbl 1s ease-in-out infinite}.gnw .gt-hot.gt-bl{animation-duration:.6s}@keyframes gtbl{0%,100%{box-shadow:0 0 0 0 rgba(11,158,95,.0)}50%{box-shadow:0 0 0 4px rgba(11,158,95,.55);background:#b6ecc9}}.gnw table{width:100%;border-collapse:collapse;font:700 12px ui-monospace,Consolas,monospace}.gnw th{background:#3f3c00;color:#fff;font:800 10px Inter,Arial;text-transform:uppercase;padding:4px 6px;text-align:right}.gnw th:first-child,.gnw td:first-child{text-align:left}.gnw td{padding:3px 6px;text-align:right;border-bottom:1px solid #e5e0c0;white-space:nowrap}.gnw tr.tt td{background:#f3efc4;font-weight:900}.gnw tr.nz td{color:#8a8a8a}.gnw .gb{border:1px solid #CFC9A3;background:#fff;border-radius:999px;padding:2px 10px;font:800 11px Inter,Arial;cursor:pointer;margin-right:4px}.gnw .gb.on{background:#3f3c00;color:#fff}.gnw .rl{font:600 11.5px/1.5 Inter,Arial;color:#444;margin:6px 0}.gnw h4{margin:8px 0 4px;font:900 12.5px Inter,Arial;color:#3f3c00}.gnw .gcr{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:3px 12px;font:600 11.5px Inter,Arial;margin:6px 0}.gnw .gcr .ok{color:#0b9e5f}.gnw .gcr .no{color:#d0143c}</style>';
+    const bfTitle='<img src="data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 40"><path d="M4 20c8-14 26-16 40-6l12-8-3 14 3 14-12-8C30 36 12 34 4 20z" fill="#f2a900"/><circle cx="16" cy="17" r="2.6" fill="#3f3c00"/></svg>')+'" style="height:15px;vertical-align:-3px;margin-right:4px" alt=""> Big Fish';
+    el.innerHTML=css+`<div class="gnw"><div class="rl"><b>Genuine calls.</b> Index / sector-mover calls with a stop 1%+ away, and HNT calls at pace 1.5-3x with a stop 1-2.5% away, entered before 11:00. The old rules (HNT pace 3x+, top-N ranking, tight stops, late entries) lost money and are dropped; they stay only as the "filtered out" row below. Tabs blink when a live call is running in profit; the strongest sit first. Click a tab for the locked call, criteria, risk, duration, pivots and the chart.</div>
+      ${gTable(bfTitle,'one tab per stock · any call on a stock the Big Fish scanner flags',BF)}${gTable('🏢 Large Cap','grade A · full size',gen.filter(x=>x.g==='A'))}${gTable('🏬 Mid Cap','grade B · full size',gen.filter(x=>x.g==='B'))}${gTable('🏪 Small Cap','grade C · half size',gen.filter(x=>x.g==='C'))}
+      <h4>Performance <span style="font:400 11px Inter">${[['day','Today'],['week','This week'],['month','This month'],['all','All']].map(([k,l])=>`<button type="button" class="gb ${k===GP?'on':''}" data-gp="${k}">${l}</button>`).join('')}</span></h4><div style="overflow:auto"><table><thead><tr><th>Group</th><th>Calls</th><th>Closed</th><th>Stopped</th><th>Win</th><th>Net %</th><th>Avg %</th><th>Net % with trail</th><th>Open</th></tr></thead><tbody>${perf}</tbody></table></div>
+      <div class="rl">Trade it: A and B full size, C half size · stop at the call's SL · at +1R book part and move the stop to cost · at +2R stop to +1R · exit by 15:15. Net % with trail counts a stopped call that first ran +1R at cost.</div></div>`;
+    el.querySelectorAll('[data-gp]').forEach(b=>b.onclick=()=>{ GP=b.dataset.gp; try{ localStorage.setItem('jc_gen_p',GP); }catch(e){} genPaint(); });
+    el.querySelectorAll('[data-gk]').forEach(b=>b.onclick=()=>gnPop(b.dataset.gk)); }
+  /* popup: locked call, criteria met, risk, duration, nearest pivots, major support / resistance, chart */
+  var GPOP=null;
+  function gnPop(key){ const [s,d,t,side]=key.split('|'), all=(window.__GG||[]).filter(z=>z.s===s&&(z.date===d||z.status==='OPEN')), x=all.find(z=>z.date===d&&z.time===t&&z.side===side)||all[0]; if(!x) return; if(GPOP){ GPOP.ch&&GPOP.ch.destroy(); GPOP.el.remove(); }
+    if(!document.getElementById('gnpCss')){ const c=document.createElement('style'); c.id='gnpCss'; c.textContent='.pop.gfull{top:0;left:0;transform:none;width:100vw;height:100vh;max-width:none;resize:none;border-radius:0}.gfull .gl{display:flex;height:calc(100% - 40px)}.gfull .gc{flex:2 1 0;min-width:0;padding:6px}.gfull .gr{flex:1 1 0;min-width:300px;max-width:520px;overflow:auto;padding:8px;border-left:1px solid #CFC9A3;background:#fcfbf3}.gfull .gr h5{margin:8px 0 3px;font:900 11.5px Inter,Arial;color:#fff;background:#3f3c00;padding:3px 8px;border-radius:5px;text-transform:uppercase;letter-spacing:.3px}.gfull .gr h5:first-child{margin-top:0}.gfull table.gk{width:100%;border-collapse:collapse;font:700 12px ui-monospace,Consolas,monospace;background:#fff}.gfull .gk td,.gfull .gk th{padding:3px 7px;border-bottom:1px solid #e5e0c0;text-align:right;white-space:nowrap}.gfull .gk td:first-child,.gfull .gk th:first-child{text-align:left;font:700 11.5px Inter,Arial;color:#555}.gfull .gk th{background:#efe9c0;font:800 10px Inter;text-transform:uppercase}.gfull .gk .ok{color:#0b9e5f}.gfull .gk .no{color:#d0143c}.gfull .gk tr.cur td{background:#f3efc4}.gfull .gk tr.me td{background:#fff3c4}@media(max-width:900px){.gfull .gl{flex-direction:column}.gfull .gr{max-width:none}}'; document.head.appendChild(c); }
+    const el=document.createElement('div'); el.className='pop gfull'; el.innerHTML=`<div class="ph"></div><div class="gl"><div class="gc"><div class="cc" style="height:100%"></div></div><div class="gr"></div></div>`; document.body.appendChild(el); GPOP={el};
+    const close=()=>{ GPOP&&GPOP.ch&&GPOP.ch.destroy(); el.remove(); GPOP=null; };
+    const isIM=x.src_kind==='IM', bf=gBF(x), H=FEED.heat, st=FEED.ss&&FEED.ss.stocks&&FEED.ss.stocks[s];
+    function fill(){ const L=gLive(x), mi=((x.time||'12:00').split(':')).reduce((a,b)=>a*60+(+b),0), risk=x.risk||R0(x), tg=(x.tg&&x.tg.length?x.tg:[x.target]), t1=x.entry+L.d*L.Rr, t2=x.entry+L.d*2*L.Rr, px=L.px||x.entry;
+      let lv=[]; try{ lv=levels(s)||[]; }catch(e){} if(!lv.length&&H&&H.rows){ const r=H.rows.find(z=>z[0]===s); if(r) lv=[['Prev Close',r[3]],['Day High',r[5]],['Day Low',r[6]],['1M High',r[10]],['1M Low',r[11]]].filter(a=>a[1]>0).map(([n,q])=>({n,v:q})); }
+      const wall=st&&st.cwall?[{n:'Call wall',v:st.cwall},{n:'Put wall',v:st.pwall}]:[], pc=v=>((v/px-1)*100>=0?'+':'')+((v/px-1)*100).toFixed(1)+'%';
+      const pv=lv.filter(a=>/^(Pivot|R\d|S\d|Prev|Day)/.test(a.n)).sort((a,b)=>b.v-a.v), mj=lv.filter(a=>/^(20D|60D|1M)/.test(a.n)).concat(wall).sort((a,b)=>b.v-a.v);
+      const tr=(k,v,c)=>`<tr><td>${k}</td><td class="${c||''}">${v}</td></tr>`, ck=(ok,k,v)=>`<tr><td>${k}</td><td class="${ok?'ok':'no'}">${ok?'✔':'✘'} ${v}</td></tr>`, lrow=a=>`<tr class="${a.v>=px?'':''}"><td>${a.n}</td><td>${fx(a.v)}</td><td>${pc(a.v)}</td></tr>`;
+      const cur=lv.length?`<tr class="cur"><td>▶ Price now</td><td>${fx(px)}</td><td></td></tr>`:'';
+      const lvTab=A=>{ const up=A.filter(a=>a.v>=px), dn=A.filter(a=>a.v<px); return up.map(lrow).join('')+cur+dn.map(lrow).join(''); };
+      const calls=all.slice().sort((a,b)=>(a.time||'').localeCompare(b.time||'')).map(z=>{ const l=gLive(z); return `<tr class="${z===x||(z.time===x.time&&z.side===x.side&&z.date===x.date)?'me':''}"><td>${z.date===today()?'':z.date.slice(5)+' '}${z.time}</td><td>${z.side}</td><td>${fx(z.entry)}</td><td>${fx(z.stop)}</td><td>${l.r>=0?'+':''}${l.r.toFixed(1)}R</td><td>${GSTG(z,l)}</td></tr>`; }).join('');
+      el.querySelector('.ph').innerHTML=`${bf?'🐟 ':''}📈 ${esc(s)} · ${x.g!=='N'?'GENUINE '+x.g+' · '+x.cap+' cap':'Filtered call'} · ${x.side} 🔒 ${fx(x.entry)} · now ${fx(px)} (${L.r>=0?'+':''}${L.r.toFixed(2)}R) <span class="rz">Esc closes</span><button title="Close (Esc)">✕</button>`; el.querySelector('.ph button').onclick=close;
+      el.querySelector('.gr').innerHTML=`<h5>The call 🔒</h5><table class="gk">${tr('Side · entry',x.side+' '+fx(x.entry)+' · '+(x.time||''))}${tr('Stop loss',fx(x.stop))}${tr('T1 +1R / T2 +2R',fx(t1)+' / '+fx(t2))}${tr('Scanner targets',tg.map(fx).join(' / '))}${tr('Stage',GSTG(x,L))}${tr('Now',(L.r>=0?'+':'')+L.r.toFixed(2)+'R · '+(L.pct>=0?'+':'')+L.pct.toFixed(2)+'%',L.r>=0?'ok':'no')}${tr('Risk to stop',risk.toFixed(2)+'%')}${tr('Duration',gDur(gMin(x))+(L.open?' running':' to close'))}</table>
+        <h5>Criteria met</h5><table class="gk">${ck(true,'Source',isIM?'Index / sector-mover call':'HNT call')}${ck(mi<660,'Entry before 11:00',x.time||'')}${ck(risk>=1,'Stop 1%+ away',risk.toFixed(2)+'%')}${isIM?'':ck((x.pace||0)>=1.5&&(x.pace||0)<3,'Volume pace 1.5-3x',(x.pace||0).toFixed(1)+'x')}${isIM?'':ck(risk<=2.5,'Stop within 2.5%',risk.toFixed(2)+'%')}${ck(x.g!=='N',(x.cap||'?')+' cap',x.g==='N'?'filtered out: '+x.why:'grade '+x.g+(x.g==='C'?' · half size':' · full size'))}${ck(bf,'Big Fish flag',bf&&H&&H.bf&&H.bf[s]?'at '+H.bf[s][0]+' ₹'+fx(H.bf[s][1]):'not flagged')}</table>
+        <h5>Pivots &amp; nearest levels</h5><table class="gk"><thead><tr><th>Level</th><th>Price</th><th>From now</th></tr></thead><tbody>${pv.length?lvTab(pv):'<tr><td colspan="3">loading levels…</td></tr>'}</tbody></table>
+        <h5>Major support / resistance</h5><table class="gk"><thead><tr><th>Level</th><th>Price</th><th>From now</th></tr></thead><tbody>${mj.length?lvTab(mj):'<tr><td colspan="3">loading levels…</td></tr>'}</tbody></table>
+        <h5>Scanner · ${esc(s)}</h5><table class="gk">${tr('Sources',(x.src||[]).map(esc).join(', ')||'–')}${tr('Volume pace',(x.pace||0).toFixed(1)+'x')}${tr('Room to target',x.room!=null?(+x.room).toFixed(2)+'%':'–')}${tr('Reward : risk',x.rr!=null?(+x.rr).toFixed(2):'–')}${st?tr('RSI 14',st.rsi!=null?st.rsi:'–')+tr('Delivery %',st.dp!=null?st.dp+'%':'–')+tr('Sector',esc(st.sec||'–')):''}</table>
+        <h5>All calls on ${esc(s)} · ${all.length}</h5><table class="gk"><thead><tr><th>Time</th><th>Side</th><th>Entry</th><th>SL</th><th>Now</th><th>Stage</th></tr></thead><tbody>${calls}</tbody></table>`; }
+    fill(); if(!DAY[s]) yahoo(s,'1y','1d').then(B=>{ DAY[s]=B; if(GPOP&&GPOP.el===el) fill(); }).catch(()=>{});
+    JCChart.mount(el.querySelector('.cc'),{sym:s+' · '+(isIM?'IM':'HNT'),tf:'15',call:{side:x.side,en:x.entry,sl:x.stop,sl0:x.stop,t:(x.tg&&x.tg.length?x.tg:[x.target])},load:async tf=>tf==='D'?(DAY[s]||await yahoo(s,'1y','1d')).slice(-180):tf==='60'?agg(await yahoo(s,'1mo','15m'),4):(M15[s]&&M15[s].length?M15[s]:await yahoo(s,'5d','15m'))}).then(c=>{ if(GPOP&&GPOP.el===el) GPOP.ch=c; }); }
+  addEventListener('keydown',e=>{ if(e.key==='Escape'&&GPOP){ GPOP.ch&&GPOP.ch.destroy(); GPOP.el.remove(); GPOP=null; } });
+  /* ---------- 🌡 Market barometer (moved here from the Watchlist, which is idle now): Fear & Greed from India VIX, breadth, 1-month highs vs lows and Nifty's move,
+     read from the heat-map feed (~500 stocks, no data-backend quota) + the header's live index quotes; saved to jc_baro, which the header shows ---------- */
+  function baroB(){ try{ const H=FEED.heat; if(!H||!H.rows) return; const t=today(), rows=H.rows.filter(r=>r[9]===t&&r[3]>0&&r[2]>0); if(rows.length<50) return;
+    let adv=0,dec=0,h1=0,l1=0,nh=0,nl=0,sum=0; rows.forEach(r=>{ const p=r[2],pc=r[3],hi=r[5],lo=r[6],mh=r[10],ml=r[11]; sum+=(p/pc-1)*100; if(p>pc) adv++; else if(p<pc) dec++; if(hi&&p>=hi*0.998) nh++; if(lo&&p<=lo*1.002) nl++; if(mh&&p>=mh) h1++; if(ml&&p<=ml) l1++; });
+    const Q=(window.parent&&window.parent.JCQ)||window.JCQ||{}, vx=Q['^INDIAVIX'], nf=Q['^NSEI'], cl=(x,a,b)=>Math.max(a,Math.min(b,x)), n=rows.length, ap=adv/(adv+dec||1)*100, avg=sum/n, comp=[];
+    if(vx&&vx[0]>0) comp.push(['India VIX '+vx[0].toFixed(1),cl((25-vx[0])/15*100,0,100)]); comp.push(['Breadth '+ap.toFixed(0)+'% up',ap]);
+    if(h1+l1>0) comp.push(['1M highs vs lows '+h1+'/'+l1,h1/(h1+l1)*100]); if(nf&&nf[0]>0&&nf[1]>0){ const c=(nf[0]/nf[1]-1)*100; comp.push(['Nifty '+c.toFixed(2)+'%',cl(50+c*25,0,100)]); }
+    const fg=comp.reduce((a,c)=>a+c[1],0)/comp.length, lab=fg<25?'EXTREME FEAR':fg<45?'FEAR':fg<55?'NEUTRAL':fg<75?'GREED':'EXTREME GREED', z=fg<25?0:fg<45?1:fg<55?2:fg<75?3:4;
+    const wx=fg>=75?['🔥','Overheated · avoid chasing']:fg>=55?['⚠️','Getting risky · tighten stops']:fg>=45?['⚖️','Balanced · stock-specific']:fg>=25?['🛒','Opportunity building · stagger buys']:['💎','Opportunity · accumulate in stages'];
+    const ch=(l,v,g)=>`<span class="bmc ${g?'g':'r'}"><i>${l}</i><b>${v}</b></span>`;
+    const html=`<div class="bmf z${z}" title="Market barometer · own score (not an official index) from: ${comp.map(c=>c[0]).join(' · ')}&#10;${n} stocks · stance is a contrarian read: more greed = more risk, more fear = more opportunity"><span class="bmi">${wx[0]}</span><span class="bms"><small>FEAR &amp; GREED</small><b>${fg.toFixed(0)}</b></span><span class="bml"><em>${lab}</em><small>${wx[1]}</small></span></div>
+   <div class="bmt">${ch('Adv / Dec',adv+' / '+dec,ap>=50)}${ch('Avg move',(avg>=0?'+':'')+avg.toFixed(2)+'%',avg>=0)}${ch('Day H / L',nh+' / '+nl,nh>=nl)}${ch('1M H / L',h1+' / '+l1,h1>=l1)}</div>`;
+    localStorage.setItem('jc_baro',JSON.stringify({t:Date.now(),z,fg,html})); }catch(e){ console.warn('baro',e); } }
+  setTimeout(baroB,4000); setInterval(()=>{ if(!document.hidden) baroB(); },60000);
+  addEventListener('storage',e=>{ if(e.key&&e.key.indexOf('jc_sig_')===0){ loadSig(); run(); } }); setInterval(()=>{ loadSig(); },30000);
+  setInterval(async()=>{ if(document.hidden||!(mktOpen()||mins()<1000)) return; await loadHN(); try{ FEED.heat=await J(GH+'heat/heat.json?x='+Math.floor(Date.now()/120000),20000); }catch(e){} baroB(); scanPicks(); myPaint(); await loadDay(U); run(); },120000);
+  setInterval(async()=>{ if(document.hidden) return; if(mktOpen()||MODE()==='C'){ await live(); } run(); try{ genPaint(); }catch(e){} },10000);
+  setInterval(async()=>{ if(document.hidden) return; if(mktOpen()){ await load15(); } macro(); },120000);
+  setInterval(async()=>{ if(document.hidden) return; const n=U.length; await loadPlan(); if(U.length>n) await loadDay(U); await feeds(); run(); },600000); })();
+</script>
+<script src="signals.js?v=19"></script>
+<script src="appbar.js?v=32"></script>
+</body></html>
