@@ -52,7 +52,7 @@ function draw(){
   document.getElementById('tiles').innerHTML=tile('',T.length,'Schedules','All scheduled tasks on the account')+tile('ok',on,'Active','Switched on and will fire')+tile('off',off,'Paused','Switched off - they will not run until turned on')+tile('ok',ok,'Last Run OK','Latest recorded run or build finished well')+tile(bad?'bad':'ok',bad,'Failed','Latest recorded run failed');
   var rows='',n=0;
   T.slice().sort(function(a,b){return (a.time+a.name).localeCompare(b.time+b.name)}).filter(function(t){ return f==='all'||(f==='on'&&t.enabled)||(f==='off'&&!t.enabled)||(f==='bad'&&t.last&&t.last.status!=='SUCCEEDED'); }).forEach(function(t){
-    n++; var lr=t.last?ist(t.last.fired):(t.lastBuild?esc(t.lastBuild)+' (Build)':'-'), rs=t.last?res(t):(t.lastBuild?'<span class="b ok">OK</span>':'<span class="b am">Not Visible</span>');
+    n++; var lr=t.last?ist(t.last.fired):(t.lastBuild?esc(t.lastBuild)+' (Build)':'-'), rs=t.last?res(t):(t.lastBuild?'<span class="b ok">OK</span>':(/Office|JCGG/.test(t.source)?'<span class="b am">Not Visible</span>':res(t)));
     rows+='<tr><td class="n">'+n+'</td><td title="'+esc(t.id)+'"><b>'+esc(t.name)+'</b></td><td>'+esc(t.source)+'</td><td>'+esc(t.time)+'</td><td>'+esc(t.days)+'</td><td>'+(t.enabled?'<span class="b ok">Active</span>':'<span class="b off">Paused</span>')+'</td><td>'+lr+'</td><td>'+rs+'</td><td>'+(t.last?mins(t.last.fired,t.last.finished):'-')+'</td><td>'+(t.enabled&&t.next?ist(t.next):'-')+'</td><td>'+esc(t.delivery)+'</td><td class="mu">'+esc(t.note)+'</td></tr>';
   });
   document.getElementById('rows').innerHTML=rows||'<tr><td colspan="11" class="mu">Nothing in this view.</td></tr>';
