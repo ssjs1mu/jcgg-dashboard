@@ -562,9 +562,9 @@ try{ if(!localStorage.getItem('jc_bz_mig1')){ const b=book(); Object.values(b).f
 try{ bkMerge(); }catch(e){}
 addEventListener('pf-drive',()=>{ try{ if(bkMerge()) paint(); bkStat(); }catch(e){} });
 if(localStorage.getItem('jc_admin_key')) setTimeout(()=>PF.stateSync().then(()=>{ if(bkMerge()) paint(); bkStat(); }).catch(()=>bkStat()),4000); bkStat();
-(async()=>{ modeBar(); await Promise.all([feeds(),loadPlan(),loadContra()]); scanPicks(); myPaint(); await loadHN(); loadSig(); await loadDay(U); await live(); run(); macro(); load15().then(run);
+(async()=>{ window.genPaint=genPaint; modeBar(); await Promise.all([feeds(),loadPlan(),loadContra()]); scanPicks(); myPaint(); await loadHN(); loadSig(); await loadDay(U); await live(); run(); macro(); load15().then(run);
   /* ---------- 🎯 Genuine Calls: the filtered call structure, today's genuine calls with live trail stage, and their performance by grade / market cap ---------- */
-  let GP=(()=>{ try{ return localStorage.getItem('jc_gen_p')||'all'; }catch(e){ return 'all'; } })();
+  var GP=(()=>{ try{ return localStorage.getItem('jc_gen_p')||'all'; }catch(e){ return 'all'; } })();
   function genPaint(){ const el=$('gno'); if(!el||!window.HNT||!window.JCG) return; const T=HNT.trades.filter(x=>x.src_kind==='IM'||x.src_kind==='HNT'), td=today(), dt=new Date(td+'T00:00:00Z'), wk=new Date(dt-((dt.getUTCDay()+6)%7)*864e5).toISOString().slice(0,10), mo=td.slice(0,7)+'-01';
     const from=GP==='day'?td:GP==='week'?wk:GP==='month'?mo:'0000';
     const G=T.map(x=>{ const m=(x.time||'12:00').split(':'); const g=JCG.grade(x.src_kind,x.pace||0,x.risk||R0(x),(+m[0])*60+(+m[1]),x.s); return Object.assign({},x,{g:g.g,cap:g.cap,why:g.why}); });
@@ -585,8 +585,7 @@ if(localStorage.getItem('jc_admin_key')) setTimeout(()=>PF.stateSync().then(()=>
       <h4>Performance <span style="font:400 11px Inter">${[['day','Today'],['week','This week'],['month','This month'],['all','All']].map(([k,l])=>`<button type="button" class="gb ${k===GP?'on':''}" data-gp="${k}">${l}</button>`).join('')}</span></h4><div style="overflow:auto"><table><thead><tr><th>Group</th><th>Calls</th><th>Closed</th><th>Stopped</th><th>Win</th><th>Net %</th><th>Avg %</th><th>Net % with trail</th><th>Open</th></tr></thead><tbody>${perf}</tbody></table></div>
       <div class="rl">Net % = sum of each call's % return from entry to its result. "With trail" = a stopped call that first ran +1R is counted at cost.</div></div>`;
     el.querySelectorAll('[data-gp]').forEach(b=>b.onclick=()=>{ GP=b.dataset.gp; try{ localStorage.setItem('jc_gen_p',GP); }catch(e){} genPaint(); }); }
-  const R0=x=>Math.abs(x.entry-x.stop)/x.entry*100;
-  window.genPaint=genPaint;
+  function R0(x){ return Math.abs(x.entry-x.stop)/x.entry*100; }
   /* ---------- 🌡 Market barometer (moved here from the Watchlist, which is idle now): Fear & Greed from India VIX, breadth, 1-month highs vs lows and Nifty's move,
      read from the heat-map feed (~500 stocks, no data-backend quota) + the header's live index quotes; saved to jc_baro, which the header shows ---------- */
   function baroB(){ try{ const H=FEED.heat; if(!H||!H.rows) return; const t=today(), rows=H.rows.filter(r=>r[9]===t&&r[3]>0&&r[2]>0); if(rows.length<50) return;
