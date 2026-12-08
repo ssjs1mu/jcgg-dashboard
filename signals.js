@@ -158,7 +158,7 @@
   /* ---------- live prices for the calls on screen (cards + tiles), every 10 s ---------- */
   const LP={}, LPprev={};
   function onScreen(){ const S=new Set(); document.querySelectorAll('#jcSig .jcs[data-s],#jcTiles .jt[data-s]').forEach(e=>S.add(e.dataset.s)); return [...S]; }
-  async function lpPoll(){ if(document.hidden) return; const L=onScreen(); if(!L.length) return;
+  async function lpPoll(){ if(document.hidden||navigator.webdriver) return; const L=onScreen(); if(!L.length) return;
     if(typeof window.ltpOf==='function'){ L.forEach(s=>{ const v=window.ltpOf(s); if(v) LP[s]=v; }); }
     const miss=L.filter(s=>typeof window.ltpOf!=='function'||!window.ltpOf(s));
     if(miss.length){ try{ const j=await (await fetch(BACKEND+'?action=liveq&symbols='+encodeURIComponent(miss.map(s=>s+'.NS').join(',')))).json(); if(j&&j.q) miss.forEach(s=>{ const q=j.q[s+'.NS']; if(q&&q[0]) LP[s]=q[0]; }); }catch(e){} }
