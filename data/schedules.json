@@ -1,0 +1,98 @@
+{
+ "asOf": "2026-12-08T12:55:00+05:30",
+ "note": "Scheduled tasks only. The JCGG-Sync robot on the office PC keeps its log in C:\\\\JCGG-Sync and is not visible here.",
+ "tasks": [
+  {
+   "id": "trig_01SVYC91Jku71w6MwxFcQ9HY",
+   "name": "Daily RM reminder - AP compliance",
+   "group": "AP Compliance",
+   "time": "10:47",
+   "days": "Daily",
+   "enabled": true,
+   "last": null,
+   "next": "2026-12-09T05:17:00Z",
+   "note": "Mail to Durgesh Yadav with files from Drive; stops once he confirms"
+  },
+  {
+   "id": "trig_01BZ7mPnQNr68UKC5R7zvZu4",
+   "name": "Pre-Market News Brief",
+   "group": "Daily Reports",
+   "time": "08:00",
+   "days": "Mon-Fri",
+   "enabled": false,
+   "last": null,
+   "next": null,
+   "note": "Paused since 16 Oct; older copy last ran 16 Oct (OK)"
+  },
+  {
+   "id": "trig_01EtE1RWZbw2ywSCHNrQMyhc",
+   "name": "Morning Updates (Detailed)",
+   "group": "Daily Reports",
+   "time": "08:30",
+   "days": "Mon-Fri",
+   "enabled": false,
+   "last": null,
+   "next": null,
+   "note": "Paused since 16 Oct; older copy last ran 16 Oct (OK)"
+  },
+  {
+   "id": "trig_01MQJqzhZbcA45rQyUK9Yc7o",
+   "name": "Morning Updates (Brief)",
+   "group": "Daily Reports",
+   "time": "08:30",
+   "days": "Mon-Fri",
+   "enabled": false,
+   "last": null,
+   "next": null,
+   "note": "Paused since 16 Oct; older copy last ran 16 Oct (OK)"
+  },
+  {
+   "id": "trig_019bAdmr8sFZLnuxEA1w6Kq9",
+   "name": "Morning Pulse Infographic",
+   "group": "Daily Reports",
+   "time": "08:45",
+   "days": "Mon-Fri",
+   "enabled": false,
+   "last": null,
+   "next": null,
+   "note": "Paused since 16 Oct; older copy last ran 16 Oct (OK)"
+  },
+  {
+   "id": "trig_01JHeFkKrwYrgsxgBfzTNekM",
+   "name": "Evening Market Wrap",
+   "group": "Daily Reports",
+   "time": "18:00",
+   "days": "Mon-Fri",
+   "enabled": false,
+   "last": null,
+   "next": null,
+   "note": "Paused since 16 Oct; older copy last ran 16 Oct (OK)"
+  },
+  {
+   "id": "trig_017Tx6mTF8GNKreDsnosyCPL",
+   "name": "Evening News Wrap (Next-Day Calendar)",
+   "group": "Daily Reports",
+   "time": "19:00",
+   "days": "Mon-Fri",
+   "enabled": false,
+   "last": null,
+   "next": null,
+   "note": "Paused since 16 Oct; older copy last ran 16 Oct (OK)"
+  },
+  {
+   "id": "trig_01TDfJMwtQUXfamf74rgtCq3",
+   "name": "Circuit Watch - Price-Band & Momentum Scanner",
+   "group": "Daily Reports",
+   "time": "21:00",
+   "days": "Mon-Fri",
+   "enabled": false,
+   "last": {
+    "status": "SUCCEEDED",
+    "fired": "2026-11-20T15:38:46Z",
+    "finished": "2026-11-20T15:47:34Z"
+   },
+   "next": null,
+   "note": "Switched off on 22 Nov; last run 20 Nov (OK)"
+  }
+ ]
+}

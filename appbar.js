@@ -14,7 +14,7 @@
   if(window.top!==window||window.JCHDR) return; window.JCHDR=1;
   if(document.getElementById('wlNav')) return;   /* the Watchlist builds this header itself */
   var old=document.querySelector('body > .top, body > header, .top, header'); if(!old||!old.querySelector('h1')) return;
-  var PG=[['./','MACRO DASHBOARD'],['indices.html','INDEX MOVERS'],['buzzer.html','🔔 BUZZER'],['calculator.html','PIVOT CALCULATOR'],['review.html','PORTFOLIO AUDIT'],['portfolio.html','PORTFOLIO'],['reports.html','REPORTS'],['compliance.html','AP COMPLIANCE']];
+  var PG=[['./','MACRO DASHBOARD'],['indices.html','INDEX MOVERS'],['buzzer.html','🔔 BUZZER'],['calculator.html','PIVOT CALCULATOR'],['review.html','PORTFOLIO AUDIT'],['portfolio.html','PORTFOLIO'],['reports.html','REPORTS'],['compliance.html','AP COMPLIANCE'],['schedules.html','SCHEDULES']];
   var here=(location.pathname.split('/').pop()||'index.html'); if(here==='index.html') here='./';
   if(!PG.some(function(g){ return g[0]===here; })&&!/^(watchlist|plan)\.html$/.test(here)) return;   /* Watchlist / Tomorrow's Calls: hidden from the menu (trial of Buzzer) but still open by direct link */   /* only the 8 main pages; trading screens and TV keep their own */
   var MO=[['💎','Extreme fear','Fear is on sale - quality gets cheap, buy in small steps 🙏'],['🌥','Fearful','Clouds pass - protect capital, pick your spots calmly'],['⚖️','Balanced','Calm market - let the stocks tell their own story'],['🌤','Cheerful','Markets are smiling - ride the trend, trail your stops 🌿'],['☀️','Euphoric','Sunshine everywhere - book some profits, stay humble ✨']];

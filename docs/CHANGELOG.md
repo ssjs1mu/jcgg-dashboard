@@ -1,5 +1,6 @@
 | Date (IST) | Change |
 |---|---|
+| 2026-12-08 | New page **Schedules Blackboard** (schedules.html, tile 'Schedules'): every scheduled task with time (IST), days, active / paused, last run, result, minutes taken and next run, in a chalkboard look; data in data/schedules.json, refreshed daily. |
 | 2026-12-03 | **DP statement vs trade book**: the DP holding is now compared with the trade book **as on the statement's own date**, not with today's book. A sale dated after the statement (e.g. APOLLO sold on 03-12 against a 30-11 statement) no longer creates a phantom 'in the DP but not in the trade book' start position, so the sold shares leave the holding. Removes 18 phantom start rows (APOLLO x6 clients, HDFCBANK x5, DLF, HAL x2, COCHINSHIP, CGPOWER, ASHOKLEY, VEDL). |
 | 2026-12-03 | Portfolio mark: new **Suspended** option next to Trading and Investment (per client + stock dropdown, Holdings filter). Suspended stocks get no trading alerts and are left out of the 'what to sell' (liquidation) lists, since they cannot be sold. |
 | 2026-12-03 | Contract notes: the older 2017-18 SSJ Finance layout (Trade Date 'Oct 19 2017', 'BSE - CAPITAL - Rolling Market' headers, 'BUY 250 D 57.85' lines, ISIN under each group) now reads - date, client, fills, ISIN and net bill. Fixes S1MU004 note of 19-10-2017 (HBL Power 500 buy, Jain DVR 500 sell) that would not upload. |
