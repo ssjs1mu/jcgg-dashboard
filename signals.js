@@ -136,7 +136,7 @@
   const mount=()=>{ document.body.appendChild(box); document.body.appendChild(bell); document.body.appendChild(L); }; if(document.body) mount(); else addEventListener('DOMContentLoaded',mount);
   const shown=new Set(ld('jc_sig_shown_'+day(),[]));
   const tm=t=>new Date(t+19800000).toISOString().slice(11,16);
-  const chartHref=s=>IS_WL?'#':/buzzer\.html/.test(location.pathname)?'#':'buzzer.html';
+  const chartHref=s=>IS_WL?'#':/buzzer\.html/.test(location.pathname)?'#':'buzzer.html?open='+encodeURIComponent(s);
   const KC={'Sector leader':['LEADER','🟢 SECTOR LEADER'],'Sector laggard':['LAGGARD','🔴 SECTOR LAGGARD'],'Index heavyweight':['HEAVY','🏋 INDEX HEAVYWEIGHT'],'Quality bounce':['BOUNCE','💜 QUALITY BOUNCE']};
   function card(x){ setTimeout(lpPoll,300); const el=document.createElement('div'), ks=(x.src||[]).map(k=>KC[k]).filter(Boolean), cls=ks.length>1?'MIX':ks.length?ks[0][0]:'MIX'; el.className='jcs k '+cls+' '+(x.side==='BUY'?'b':'s'); el.dataset.k=x.k; el.dataset.s=x.s;
     el.innerHTML=`<button class="x" title="Dismiss">✕</button><div class="h"><span class="tagk">${ks.length?ks.map(k=>k[1]).join(" + "):"⚡ DAY-TRADE CALL"}</span>${x.grade&&x.grade!=="N"?`<span style="background:${x.grade==="A"?"#0b9e5f":x.grade==="B"?"#2b6fd6":"#c57b00"};color:#fff;border-radius:6px;padding:0 6px;margin-left:5px;font:900 10.5px Inter,Arial" title="Genuine call, grade ${x.grade} (${x.cap} cap). C = half size.">GENUINE ${x.grade} · ${x.cap}</span>`:""}<span class="bzn"></span><i>${tm(x.t)} IST</i></div>
@@ -149,6 +149,7 @@
     const slN=()=>{ const z=el.querySelector('.bzn'); if(!z||typeof window.bzSlNo!=='function') return; const L=window.bzSlNo(x.s); z.innerHTML=L.length?'<span class="sln" title="Sl No of this call in the Buzzer table - tap to find the row" style="margin:0 6px">#'+L.join(' #')+'</span>':''; };   /* Buzzer: the call\'s Sl No in its table */
     slN(); setTimeout(slN,3000); setTimeout(slN,12000);
     el.querySelector('.x').onclick=kill; el.querySelector('.ok').onclick=kill;
+    el.style.cursor='pointer'; el.addEventListener('click',e=>{ if(e.target.closest('button,a')) return; const a=el.querySelector('[data-ch]'); a&&a.click(); });
     el.querySelector('[data-ch]').onclick=e=>{ if(IS_WL&&typeof window.chOpen==='function'){ e.preventDefault(); chOpen(x.s+'.NS',x.s); kill(); } else if(typeof window.bzChart==='function'){ e.preventDefault(); window.bzChart(x.s); kill(); } };
     const upd=()=>{ const c=window.CB&&window.CB.find(x.s).find(c=>c.src==='IM'&&c.side===x.side), v=el.querySelector('.lvx'); if(c&&v&&typeof window.ltpOf==='function'){ v.innerHTML=window.CB.stHtml(window.CB.track(c,window.ltpOf(x.s)),window.ltpOf(x.s)); } };
     upd(); const iv=(window.__rawSI||setInterval)(()=>{ if(!el.isConnected) clearInterval(iv); else upd(); },10000);

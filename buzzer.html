@@ -66,7 +66,7 @@ details.pf{margin-top:10px;background:#fff;border:1px solid #CFC9A3;border-radiu
  <div class="in" id="gno"></div>
  <div class="note"><b>📘 <a href="buzzer-guide.html" target="_blank" rel="noopener">Buzzer Guide</a> · <a href="buzzer-archive.html" target="_blank" rel="noopener">Archive (retired versions)</a></b><br><b>How Buzzer works.</b> Only <b>genuine calls</b> are tracked: index / sector-mover calls with a stop 1%+ away and HNT calls at volume pace 1.5-3x with a stop 1-2.5% away, entered before 11:00. Each call is graded by market cap (A large, B mid, C small = half size) and checked against the technical trend (EMA 9 above 21 and price above EMA 50 in the call's direction). Stop at the call's SL · +1R: stop to cost · +2R: stop to +1R · exit by 15:15. The old call book (swing, reversal, next-day, contra, BTST) is retired.</div>
 </div>
-<script src="idle.js?v=2"></script><script src="genuine.js?v=1"></script><script src="jc-params.js?v=1"></script><script src="pf-core.js?v=2026-12-09g"></script><script src="call-std.js?v=1"></script><script src="jc-chart.js?v=6"></script>
+<script src="idle.js?v=2"></script><script src="genuine.js?v=1"></script><script src="jc-params.js?v=1"></script><script src="pf-core.js?v=2026-12-09h"></script><script src="call-std.js?v=1"></script><script src="jc-chart.js?v=6"></script>
 <script>
 const BACKEND='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec', SA='https://raw.githubusercontent.com/ssjs1mu/jc-stock-analyst/main/data/', GH='https://raw.githubusercontent.com/ssjs1mu/jcgg-dashboard/';
 const $=id=>document.getElementById(id), esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -210,6 +210,8 @@ function modeBar(){ const n=(window.__GG||[]).filter(x=>x.g!=='N'&&(x.date===tod
     return {ok:ck[0][1]&&ck[1][1],ck,rs}; }
   function techLoad(){ const hb=HNB&&HNB.b; if(!hb) return; (window.__GG||[]).forEach(x=>{ const e=hb[x.s]; if(!e) return; if(e.d&&!DAY[x.s]) DAY[x.s]=e.d.map(r=>({t:r[0],d:new Date((r[0]+19800)*1000).toISOString().slice(0,10),o:r[1],h:r[2],l:r[3],c:r[4],v:r[5]})); const fm=e.f||e.m; if(fm) M15[x.s]=fm.map(r=>({t:r[0],d:new Date((r[0]+19800)*1000).toISOString().slice(0,10),o:r[1],h:r[2],l:r[3],c:r[4],v:r[5]})); }); }
 
+  window.bzChart=function(sym){ var L=(window.__GG||[]).filter(function(z){return z.s===sym}); if(!L.length) return false; L.sort(function(a,b){ return ((b.status==='OPEN')-(a.status==='OPEN'))||String(b.date+b.time).localeCompare(a.date+a.time); }); var x=L[0]; gnPop(x.s+'|'+x.date+'|'+x.time+'|'+x.side); return true; };
+  (function(){ var o=(location.search.match(/[?&]open=([^&]+)/)||[])[1]; if(o){ o=decodeURIComponent(o); var n=0, iv=setInterval(function(){ if(window.bzChart(o)||++n>40) clearInterval(iv); },500); } })();
   window.genPaint=genPaint; modeBar();
   const pF=feeds().then(()=>{ genPaint(); baroB(); }), pB=hnBars().then(()=>genPaint());  /* the panel paints as soon as the calls arrive; feeds and bars fill in after */
   await loadHN(); genPaint(); modeBar(); live().then(()=>genPaint()); macro(); Promise.all([pF,pB]).then(()=>{ genPaint(); modeBar(); });
@@ -219,6 +221,6 @@ function modeBar(){ const n=(window.__GG||[]).filter(x=>x.g!=='N'&&(x.date===tod
   setInterval(()=>{ if(!document.hidden) macro(); },180000);
 })();
 </script>
-<script src="signals.js?v=19"></script>
+<script src="signals.js?v=20"></script>
 <script src="appbar.js?v=33"></script>
 </body></html>
