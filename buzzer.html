@@ -607,6 +607,6 @@ if(localStorage.getItem('jc_admin_key')) setTimeout(()=>PF.stateSync().then(()=>
   setInterval(async()=>{ if(document.hidden) return; if(mktOpen()){ await load15(); } macro(); },120000);
   setInterval(async()=>{ if(document.hidden) return; const n=U.length; await loadPlan(); if(U.length>n) await loadDay(U); await feeds(); run(); },600000); })();
 </script>
-<script src="signals.js?v=18"></script>
+<script src="signals.js?v=19"></script>
 <script src="appbar.js?v=30"></script>
 </body></html>

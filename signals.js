@@ -76,10 +76,11 @@
   const LK='jc_sig_lead', SK=()=>'jc_sig_'+day();
   function lead(){ const l=ld(LK,null), now=Date.now(); if((IS_PRI&&!(l&&l.wl&&!IS_WL&&now-l.ts<45000))||!l||l.id===ME||now-l.ts>45000){ sv(LK,{id:ME,ts:now,wl:IS_WL}); return true; } return false; }   // the Watchlist always takes over; otherwise the first tab, until it goes quiet
   async function scan(){ if(!window_()||document.hidden&&!IS_PRI) return; if(!lead()) return;
-    try{ const R=await rows(); if(R.length<200) return; const frac=Math.max((mins()-555)/375,0.04), top=im(R,frac,await cons()).slice(0,15);
+    try{ const R=await rows(); if(R.length<200) return; const frac=Math.max((mins()-555)/375,0.04), K0=await cons(), top=im(R,frac,K0).slice(0,15); try{ window.JCG&&JCG.load(K0); }catch(e){}
       const S=ld(SK(),{list:[],seen:{}}); let added=0;
-      top.forEach((c,i)=>{ const k=c.s+'|'+c.d; if(S.seen[k]) return; S.seen[k]=1; added++;
-        S.list.unshift({k,t:Date.now(),s:c.s,side:c.d>0?'BUY':'SELL',en:+c.p.toFixed(2),sl:+c.stop.toFixed(2),t1:+c.t1.toFixed(2),t2:+c.t2.toFixed(2),risk:+c.risk.toFixed(2),room:+c.room.toFixed(2),rr:+c.rr.toFixed(2),pace:+c.pace.toFixed(1),ch:+c.ch.toFixed(2),src:c.src,rank:i+1}); });
+      top.forEach((c,i)=>{ const k=c.s+'|'+c.d; if(S.seen[k]) return; const gr=window.JCG?JCG.grade('IM',c.pace,c.risk,mins(),c.s):null; if(gr&&gr.g==='N'&&gr.cap) return;   /* noise call (stop under 1% away or after 11:00): tracked, but no popup */
+        S.seen[k]=1; added++;
+        S.list.unshift({k,t:Date.now(),s:c.s,side:c.d>0?'BUY':'SELL',en:+c.p.toFixed(2),sl:+c.stop.toFixed(2),t1:+c.t1.toFixed(2),t2:+c.t2.toFixed(2),risk:+c.risk.toFixed(2),room:+c.room.toFixed(2),rr:+c.rr.toFixed(2),pace:+c.pace.toFixed(1),ch:+c.ch.toFixed(2),src:c.src,rank:i+1,grade:gr?gr.g:'',cap:gr?gr.cap:''}); });
       if(added){ S.list=S.list.slice(0,60); sv(SK(),S); showNew(S); try{ BC&&BC.postMessage('sig'); }catch(e){} }
     }catch(e){} }
   const BC=window.BroadcastChannel?new BroadcastChannel('jc-sig'):null; if(BC) BC.onmessage=()=>showNew(ld(SK(),{list:[]}));
@@ -138,7 +139,7 @@
   const chartHref=s=>IS_WL?'#':/buzzer\.html/.test(location.pathname)?'#':'buzzer.html';
   const KC={'Sector leader':['LEADER','🟢 SECTOR LEADER'],'Sector laggard':['LAGGARD','🔴 SECTOR LAGGARD'],'Index heavyweight':['HEAVY','🏋 INDEX HEAVYWEIGHT'],'Quality bounce':['BOUNCE','💜 QUALITY BOUNCE']};
   function card(x){ setTimeout(lpPoll,300); const el=document.createElement('div'), ks=(x.src||[]).map(k=>KC[k]).filter(Boolean), cls=ks.length>1?'MIX':ks.length?ks[0][0]:'MIX'; el.className='jcs k '+cls+' '+(x.side==='BUY'?'b':'s'); el.dataset.k=x.k; el.dataset.s=x.s;
-    el.innerHTML=`<button class="x" title="Dismiss">✕</button><div class="h"><span class="tagk">${ks.length?ks.map(k=>k[1]).join(" + "):"⚡ DAY-TRADE CALL"}</span><span class="bzn"></span><i>${tm(x.t)} IST</i></div>
+    el.innerHTML=`<button class="x" title="Dismiss">✕</button><div class="h"><span class="tagk">${ks.length?ks.map(k=>k[1]).join(" + "):"⚡ DAY-TRADE CALL"}</span>${x.grade&&x.grade!=="N"?`<span style="background:${x.grade==="A"?"#0b9e5f":x.grade==="B"?"#2b6fd6":"#c57b00"};color:#fff;border-radius:6px;padding:0 6px;margin-left:5px;font:900 10.5px Inter,Arial" title="Genuine call, grade ${x.grade} (${x.cap} cap). C = half size.">GENUINE ${x.grade} · ${x.cap}</span>`:""}<span class="bzn"></span><i>${tm(x.t)} IST</i></div>
      <div class="n"><b>${esc(x.s)}</b><em>${x.side}</em><span>${x.ch>=0?'+':''}${x.ch}% today · vol ${x.pace}x</span></div><div class="w">${x.src.map(esc).join(' · ')}</div>
      <table><tr><th>ENTRY</th><th>EXIT / SL</th><th>T1</th><th>T2</th></tr><tr><td class="en">${fx(x.en)}</td><td class="sl">${fx(x.sl)}</td><td class="tg">${fx(x.t1)}</td><td class="tg">${fx(x.t2)}</td></tr></table>
      <div class="lpbox">LIVE <span class="lpx">${lpHtml(x)}</span></div>

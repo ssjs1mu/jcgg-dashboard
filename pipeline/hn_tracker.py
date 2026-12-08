@@ -329,6 +329,19 @@ def main():
         tr['pts'] = round((px - tr['entry']) * tr['d'], 2) if px else None
         if tr['status'] == 'STOP' and tr.get('best') is not None:
             tr['missed_by'] = round(abs(tr['target'] - tr['best']), 2)
+    # genuine-call grade + cap on every trade (rule = genuine.js): IM with stop >= 1% away, or HNT pace 1.5-3x with stop 1-2.5% away, entered before 11:00; A large / B mid / C small
+    try:
+        _ix = getj('https://raw.githubusercontent.com/ssjs1mu/jcgg-dashboard/idx/idx.json', 40)['indices']
+        _L = {r[0] for r in _ix['NIFTY 100']['rows']}; _M = {r[0] for r in _ix['NIFTY MIDCAP 150']['rows']}
+        for tr in T['trades']:
+            if tr.get('src_kind') not in ('IM', 'HNT'):
+                tr['grade'] = 'N'; continue
+            hh, mm = (tr.get('time') or '12:00').split(':'); mins = int(hh) * 60 + int(mm); risk = tr.get('risk') or abs(tr['entry'] - tr['stop']) / tr['entry'] * 100
+            ok = mins < 660 and risk >= 1 and (tr['src_kind'] == 'IM' or (tr.get('pace', 0) < 3 and risk <= 2.5))
+            tr['cap'] = 'Large' if tr['s'] in _L else 'Mid' if tr['s'] in _M else 'Small'
+            tr['grade'] = ('A' if tr['cap'] == 'Large' else 'B' if tr['cap'] == 'Mid' else 'C') if ok else 'N'
+    except Exception as e:
+        print('grade skipped', e)
     closed = [t for t in T['trades'] if t['status'] != 'OPEN' and t.get('ret') is not None]
     eq = 1.0
     for t in closed:
@@ -346,6 +359,10 @@ def main():
         L = [t for t in T['trades'] if t.get('src_kind', 'HNT') == k]; Lc = [t for t in L if t['status'] != 'OPEN' and t.get('ret') is not None]
         T['summary'][k] = {'calls': len(L), 'closed': len(Lc), 'targets': sum(1 for t in Lc if t['status'] in ('TARGET', 'TRAIL')), 'stops': sum(1 for t in Lc if t['status'] == 'STOP'),
                            'net_sum': round(sum(t['ret'] for t in Lc), 2), 'open_mtm': round(sum(t['ret'] or 0 for t in L if t['status'] == 'OPEN'), 2)}
+    T['summary']['GEN'] = {}
+    for g in ('A', 'B', 'C', 'N'):
+        L = [t for t in T['trades'] if t.get('grade') == g]; Lc = [t for t in L if t['status'] != 'OPEN' and t.get('ret') is not None]
+        T['summary']['GEN'][g] = {'calls': len(L), 'closed': len(Lc), 'stops': sum(1 for t in Lc if t['status'] == 'STOP'), 'net_sum': round(sum(t['ret'] for t in Lc), 2)}
     T['updated'] = now.isoformat(timespec='seconds'); T['log'] = T['log'][-120:]
     json.dump(T, open(os.environ.get('OUT', '/tmp/hntrack.json'), 'w'), indent=1)
     print(json.dumps(T['summary']), '|', T['log'][-3:])
