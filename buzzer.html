@@ -573,11 +573,11 @@ if(localStorage.getItem('jc_admin_key')) setTimeout(()=>PF.stateSync().then(()=>
   function GSTG(x,L){ return !L.open?({TARGET:'🎯 Target hit',STOP:'🛑 Stopped',TRAIL:'🔒 Trailed out',EXPIRED:'⌛ Expired'}[x.status]||x.status):L.best>=2?'🔒 SL at +1R':L.best>=1?'🔒 SL at cost':'SL at stop'; }
   function gMin(x){ const a=(x.time||'09:15').split(':'), s=(+a[0])*60+(+a[1]); let e; if(x.status!=='OPEN'&&x.exit_time){ const b=String(x.exit_time).split(':'); e=(+b[0])*60+(+b[1]); } else { const n=ist(); e=n.getUTCHours()*60+n.getUTCMinutes(); if(x.date!==today()) e=930; } return Math.max(0,Math.min(e,930)-s); }
   function gDur(m){ return m+' min'; }
-  function gTab(x){ const L=gLive(x), cls=!L.open?'gt-c':L.r>=1?'gt-hot':L.r>=0.3?'gt-up':L.r<=-0.5?'gt-dn':''; const act=L.open&&L.r>=0.3;
+  function gTab(x,i){ const L=gLive(x), cls=!L.open?'gt-c':L.r>=1?'gt-hot':L.r>=0.3?'gt-up':L.r<=-0.5?'gt-dn':''; const act=L.open&&L.r>=0.3&&i<6;  /* blink: the six strongest live tabs of each table */
     return `<button type="button" class="gt ${cls}${act?' gt-bl':''}" data-gk="${esc(x.s)}|${x.date}|${x.time}|${x.side}" title="${esc(x.s)} ${x.side} - ${GSTG(x,L)} · click for the locked call and chart"><b>${esc(x.s)}</b><span>${x.side==='BUY'?'▲':'▼'} ${L.r>=0?'+':''}${L.r.toFixed(1)}R</span><i>${x.g!=='N'?x.g:''}</i></button>`; }
   function gTable(ttl,sub,list){ const S=list.slice().sort((a,b)=>{ const A=gLive(a),B=gLive(b); return (B.open-A.open)||(B.r-A.r); });
     const op=S.filter(x=>gLive(x).open).length, up=S.filter(x=>{ const L=gLive(x); return L.open&&L.r>0; }).length;
-    return `<div class="gtb"><div class="gth">${ttl} <span class="mu">${S.length} calls · ${op} active · ${up} in profit${sub?' · '+sub:''}</span></div><div class="gtr">${S.length?S.map(gTab).join(''):'<span class="mu" style="padding:6px">No call yet today</span>'}</div></div>`; }
+    return `<div class="gtb"><div class="gth">${ttl} <span class="mu">${S.length} calls · ${op} active · ${up} in profit${sub?' · '+sub:''}</span></div><div class="gtr">${S.length?S.map((x,i)=>gTab(x,i)).join(''):'<span class="mu" style="padding:6px">No call yet today</span>'}</div></div>`; }
   function genPaint(){ const el=$('gno'); if(!el||!window.HNT||!window.JCG) return; const td=today(), dt=new Date(td+'T00:00:00Z'), wk=new Date(dt-((dt.getUTCDay()+6)%7)*864e5).toISOString().slice(0,10), mo=td.slice(0,7)+'-01';
     const from=GP==='day'?td:GP==='week'?wk:GP==='month'?mo:'0000';
     const G=HNT.trades.filter(x=>x.src_kind==='IM'||x.src_kind==='HNT').map(gGrade); window.__GG=G;
@@ -598,7 +598,7 @@ if(localStorage.getItem('jc_admin_key')) setTimeout(()=>PF.stateSync().then(()=>
     el.querySelectorAll('[data-gk]').forEach(b=>b.onclick=()=>gnPop(b.dataset.gk)); }
   /* popup: locked call, criteria met, risk, duration, nearest pivots, major support / resistance, chart */
   var GPOP=null;
-  function gnPop(key){ const [s,d,t,side]=key.split('|'), x=(window.__GG||[]).find(z=>z.s===s&&z.date===d&&z.time===t&&z.side===side); if(!x) return; if(GPOP){ GPOP.ch&&GPOP.ch.destroy(); GPOP.el.remove(); }
+  async function gnPop(key){ const [s,d,t,side]=key.split('|'); try{ if(!DAY[s]) DAY[s]=await yahoo(s,'1y','1d'); }catch(e){} const x=(window.__GG||[]).find(z=>z.s===s&&z.date===d&&z.time===t&&z.side===side); if(!x) return; if(GPOP){ GPOP.ch&&GPOP.ch.destroy(); GPOP.el.remove(); }
     const L=gLive(x), m=(t||'12:00').split(':'), mi=(+m[0])*60+(+m[1]), risk=x.risk||R0(x), bf=gBF(x), H=FEED.heat, st=FEED.ss&&FEED.ss.stocks&&FEED.ss.stocks[s], tg=(x.tg&&x.tg.length?x.tg:[x.target]), t1=x.entry+L.d*L.Rr, t2=x.entry+L.d*2*L.Rr;
     const px=L.px||x.entry, lv=(function(){ try{ return levels(s)||[]; }catch(e){ return []; } })(), dn=lv.filter(a=>a.v<px).sort((a,b)=>b.v-a.v), up=lv.filter(a=>a.v>=px).sort((a,b)=>a.v-b.v);
     const pv=lv.filter(a=>/^(Pivot|R\d|S\d|Prev)/.test(a.n)), pAbove=pv.filter(a=>a.v>=px).sort((a,b)=>a.v-b.v)[0], pBelow=pv.filter(a=>a.v<px).sort((a,b)=>b.v-a.v)[0], mj=lv.filter(a=>/^(20D|60D)/.test(a.n));
