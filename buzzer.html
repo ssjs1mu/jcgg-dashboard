@@ -570,7 +570,7 @@ if(localStorage.getItem('jc_admin_key')) setTimeout(()=>PF.stateSync().then(()=>
   function gBF(x){ const H=FEED.heat; return !!((H&&H.bf&&H.bf[x.s])||(x.src||[]).some(z=>/big fish/i.test(z))); }
   function gLive(x){ const d=x.side==='BUY'?1:-1, Rr=Math.abs(x.entry-x.stop)||1, open=x.status==='OPEN', px=open?((typeof LTP!=='undefined'&&LTP[x.s])||x.last):x.exit, r=px?d*(px-x.entry)/Rr:0, best=d*((x.best==null?x.entry:x.best)-x.entry)/Rr;
     return {d,Rr,open,px,r,best,pct:px?d*(px/x.entry-1)*100:0}; }
-  const GSTG=(x,L)=>!L.open?({TARGET:'🎯 Target hit',STOP:'🛑 Stopped',TRAIL:'🔒 Trailed out',EXPIRED:'⌛ Expired'}[x.status]||x.status):L.best>=2?'🔒 SL at +1R':L.best>=1?'🔒 SL at cost':'SL at stop';
+  function GSTG(x,L){ return !L.open?({TARGET:'🎯 Target hit',STOP:'🛑 Stopped',TRAIL:'🔒 Trailed out',EXPIRED:'⌛ Expired'}[x.status]||x.status):L.best>=2?'🔒 SL at +1R':L.best>=1?'🔒 SL at cost':'SL at stop'; }
   function gMin(x){ const a=(x.time||'09:15').split(':'), s=(+a[0])*60+(+a[1]); let e; if(x.status!=='OPEN'&&x.exit_time){ const b=String(x.exit_time).split(':'); e=(+b[0])*60+(+b[1]); } else { const n=ist(); e=n.getUTCHours()*60+n.getUTCMinutes(); if(x.date!==today()) e=930; } return Math.max(0,Math.min(e,930)-s); }
   function gDur(m){ return m+' min'; }
   function gTab(x){ const L=gLive(x), cls=!L.open?'gt-c':L.r>=1?'gt-hot':L.r>=0.3?'gt-up':L.r<=-0.5?'gt-dn':''; const act=L.open&&L.r>=0.3;
@@ -597,7 +597,7 @@ if(localStorage.getItem('jc_admin_key')) setTimeout(()=>PF.stateSync().then(()=>
     el.querySelectorAll('[data-gp]').forEach(b=>b.onclick=()=>{ GP=b.dataset.gp; try{ localStorage.setItem('jc_gen_p',GP); }catch(e){} genPaint(); });
     el.querySelectorAll('[data-gk]').forEach(b=>b.onclick=()=>gnPop(b.dataset.gk)); }
   /* popup: locked call, criteria met, risk, duration, nearest pivots, major support / resistance, chart */
-  let GPOP=null;
+  var GPOP=null;
   function gnPop(key){ const [s,d,t,side]=key.split('|'), x=(window.__GG||[]).find(z=>z.s===s&&z.date===d&&z.time===t&&z.side===side); if(!x) return; if(GPOP){ GPOP.ch&&GPOP.ch.destroy(); GPOP.el.remove(); }
     const L=gLive(x), m=(t||'12:00').split(':'), mi=(+m[0])*60+(+m[1]), risk=x.risk||R0(x), bf=gBF(x), H=FEED.heat, st=FEED.ss&&FEED.ss.stocks&&FEED.ss.stocks[s], tg=(x.tg&&x.tg.length?x.tg:[x.target]), t1=x.entry+L.d*L.Rr, t2=x.entry+L.d*2*L.Rr;
     const px=L.px||x.entry, lv=(function(){ try{ return levels(s)||[]; }catch(e){ return []; } })(), dn=lv.filter(a=>a.v<px).sort((a,b)=>b.v-a.v), up=lv.filter(a=>a.v>=px).sort((a,b)=>a.v-b.v);
