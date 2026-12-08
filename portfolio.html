@@ -135,7 +135,7 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
  <details class="pan" id="rates"><summary>⚙ Brokerage, Charges &amp; Interest (Per Client)</summary><div class="in" id="ratesIn"></div></details>
  <div class="note">Uploads are kept in this browser and a copy (client codes only, no personal details) is saved to Google Drive by type and client code. Intraday = the part of a client's buys and sells in the same symbol on the same day that offsets; the rest is delivery. Net rate includes brokerage and all charges (buy: rate + charges, sell: rate − charges). Holding cost = interest on the net cost of each delivery lot from T+1 to today (open) or to the sale date (closed). Prices: live during market hours, last close otherwise.</div>
 </div>
-<script src="pf-core.js?v=2026-12-09h"></script>
+<script src="pf-core.js?v=2026-12-09i"></script>
 <script>
 'use strict';
 /* header index strip: shared appbar.js (fills #tk) */
@@ -183,7 +183,7 @@ const CKX=/^jc_pf_(dstat|sync|seen|state_.*|dirty|drive|tab|client|hv|audit)$/;
 function ckSig(){ const o=[]; try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(!/^jc_pf_/.test(k)||CKX.test(k)) continue; const v=localStorage.getItem(k)||''; o.push(k+':'+v.length+':'+v.slice(-64)); } }catch(e){} return o.sort().join('|')+'#'+PF.todayS()+'#'+JSON.stringify(STAT); }
 let CE=null, CTR=null, COP=null, CSG=''; let CBL=null, CBTR=null, CBSG='';
 function compute(){ const sg=ckSig(); if(CE&&TR===CTR&&OPEN===COP&&sg===CSG) return CE;
-  const E=PF.fundAdj(PF.compute(PF.caAdjust(TR.concat(OPEN)),STAT,rateOf)); E.lr=PF.recovery(E); CE=E; CTR=TR; COP=OPEN; CSG=sg; return E; }
+  const E=PF.fundAdj(PF.compute(PF.caAdjust(TR.concat(OPEN)),STAT,rateOf)); E.lr=PF.recovery(E); try{ const m={}; Object.values(E.lr).forEach(x=>{ if(x.bal>0){ const z=m[x.sym]=m[x.sym]||{bal:0,n:0}; z.bal+=x.bal; z.n++; } }); localStorage.setItem('jc_recov',JSON.stringify({t:Date.now(),m})); }catch(e){} CE=E; CTR=TR; COP=OPEN; CSG=sg; return E; }
 
 /* ---------- ledger file: balance per client (positive = Dr, client owes) ---------- */
 function ledgerBal(c){ return PF.ledFresh(c,TR||[])?PF.ledBal(c):null; }   /* a ledger that ends before the client's last trade is an old period - its balance is not today's cash */
