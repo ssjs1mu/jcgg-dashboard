@@ -87,7 +87,7 @@
       '.jcFr{position:fixed;left:0;width:100%;bottom:0;border:0;background:#fff;z-index:1}.jcFr.off{visibility:hidden;pointer-events:none;left:-300vw}';
     document.head.appendChild(cs);
     function place(){ var t=Math.max(0,H.getBoundingClientRect().bottom+4); Object.keys(FR).forEach(function(k){ FR[k].style.top=t+'px'; FR[k].style.height='calc(100vh - '+t+'px)'; }); }
-    function frame(k){ var f=FR[k]; if(f) return f; f=document.createElement('iframe'); f.className='jcFr off'; f.src=k==='./'?'./?fr=1':k+'?fr=1'; f.title=k; document.body.appendChild(f); FR[k]=f; place(); return f; }
+    function frame(k){ var f=FR[k]; if(f) return f; f=document.createElement('iframe'); f.className='jcFr off'; var bq='&b='+(typeof BUILD!=='undefined'?BUILD:''); f.src=k==='./'?'./?fr=1'+bq:k+'?fr=1'+bq;  /* build in the frame URL: a new release is never served from a cached copy */ f.title=k; document.body.appendChild(f); FR[k]=f; place(); return f; }
     function mark(k){ var g=PG.find(function(x){ return x[0]===k; }); H.querySelectorAll('#jcNav a').forEach(function(a){ a.classList.toggle('on',key(a.href)===k); }); var b=mn.querySelector('button'); if(g) b.textContent='☰ '+g[1]+' ▾'; mn.classList.remove('open'); }
     function show(k,push){ if(!k||k===cur) return; scrollTo(0,0);
       Object.keys(FR).forEach(function(x){ if(x!==k&&x!=='buzzer.html'&&x!=='portfolio.html'&&x!==home){ FR[x].remove(); delete FR[x]; } });   /* only Buzzer + the page on screen stay loaded */
