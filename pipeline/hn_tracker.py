@@ -15,6 +15,9 @@ import datetime as dt, json, os, urllib.parse, urllib.request
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 UA = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36', 'Accept': '*/*'}
 MAX_SESSIONS = 20
+# Dec-2026 call-book study (1,052 closed calls, 17 sessions): HNT calls at volume pace >= 3x hit the stop 60-63% of the time (chasing a move already spent);
+# pace 1.5-3x was the only HNT band profitable in both halves of the sample. The old score ranked those chases first (top-3 ranks: -51 pts, 65% stops).
+HNT_MAX_PACE = 3.0
 
 
 def getj(u, t=30):
@@ -59,7 +62,7 @@ def pick(rows, frac):
         ss = [n for k, n in (('BS', 'Tail Fish'), ('VD', 'Vol down breakout'), ('ML', '1-month low'), ('WL', '52-week low')) if k in H]
         if 'OH' in H and p < pc: ss.insert(1, 'Open = High')
         for d, src in ((1, ls), (-1, ss)):
-            if not src or not any(('Fish' in x or 'Open' in x or 'breakout' in x) for x in src) or pace is None or pace < 1.5:
+            if not src or not any(('Fish' in x or 'Open' in x or 'breakout' in x) for x in src) or pace is None or pace < 1.5 or pace >= HNT_MAX_PACE:
                 continue
             stop = (max(l, o if o < p else l) * 0.998) if d > 0 else (min(h, o if o > p else h) * 1.002)
             risk = abs(p - stop) / p * 100
@@ -77,7 +80,7 @@ def pick(rows, frac):
                 continue
             C.append({'s': sy, 'side': 'BUY' if d > 0 else 'SELL', 'd': d, 'entry': round(p, 2), 'stop': round(stop, 2), 'target': round(tg[0], 2), 'tgN': tg[1],
                       'room': round(room, 2), 'risk': round(risk, 2), 'rr': round(rr, 2), 'pace': round(pace, 1), 'src': src,
-                      'score': room * (1 + 0.25 * (len(src) - 1)) * min(pace, 4) / 4 * min(rr, 3) / 3})
+                      'score': min(room, 4) * (1 + 0.25 * (len(src) - 1)) * min(pace, 2.5) / 2.5 * min(rr, 2.5) / 2.5})
     C.sort(key=lambda c: -c['score'])
     return C
 

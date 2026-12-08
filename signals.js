@@ -29,12 +29,12 @@
       if(pace!=null&&pace>=2&&p>pc&&((mh!=null&&p>mh)||p>=h)) H.VU=1; if(pace!=null&&pace>=2&&p<pc&&((ml!=null&&p<ml)||p<=l)) H.VD=1;
       const ls=[], ss=[]; if(H.BF) ls.push('Big Fish'); if(H.OL&&p>pc) ls.push('Open = Low'); if(H.VU) ls.push('Vol up breakout'); if(H.MH) ls.push('1-month high'); if(H.WH) ls.push('52-week high');
       if(H.BS) ss.push('Tail Fish'); if(H.OH&&p<pc) ss.push('Open = High'); if(H.VD) ss.push('Vol down breakout'); if(H.ML) ss.push('1-month low'); if(H.WL) ss.push('52-week low');
-      [[1,ls],[-1,ss]].forEach(([d,src])=>{ if(!src.length||!src.some(x=>/Fish|Open|breakout/.test(x))||pace==null||pace<1.5) return;
+      [[1,ls],[-1,ss]].forEach(([d,src])=>{ if(!src.length||!src.some(x=>/Fish|Open|breakout/.test(x))||pace==null||pace<1.5||pace>=3) return;   /* pace >= 3x = chasing a spent move: 60%+ stopped out in the call book (Dec 2026 study) */
         const stop=d>0?Math.max(l,o<p?o:l)*0.998:Math.min(h,o>p?o:h)*1.002, risk=Math.abs(p-stop)/p*100; if(risk<=0.15||risk>3) return;
         const lv=d>0?[mh,wh].filter(x=>x&&x>p*1.003).sort((a,b)=>a-b):[ml,wl].filter(x=>x&&x<p*0.997).sort((a,b)=>b-a);
         let tg=lv.length?lv[0]:p+d*2*Math.abs(p-stop); const reach=1.5*(h-l); if(Math.abs(tg-p)>reach) tg=p+d*reach;
         const room=Math.abs(tg-p)/p*100, rr=room/risk; if(rr<1.5) return;
-        C.push({s,d,p,stop,t1:p+d*Math.abs(p-stop),t2:tg,room,risk,rr,pace,ch:(p/pc-1)*100,src,score:room*(1+0.25*(src.length-1))*Math.min(pace,4)/4*Math.min(rr,3)/3}); }); });
+        C.push({s,d,p,stop,t1:p+d*Math.abs(p-stop),t2:tg,room,risk,rr,pace,ch:(p/pc-1)*100,src,score:Math.min(room,4)*(1+0.25*(src.length-1))*Math.min(pace,2.5)/2.5*Math.min(rr,2.5)/2.5}); }); });
     return C.sort((a,b)=>b.score-a.score); }
 
   /* ---------- day-trade calls from the index movers (same rules as pipeline/hn_tracker.py im_calls) ---------- */
