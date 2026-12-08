@@ -114,7 +114,7 @@ html.jc-light img,html.jc-light video,html.jc-light iframe{filter:invert(1) hue-
 #jcThemeB{position:fixed;right:10px;bottom:10px;z-index:99999;width:38px;height:38px;border-radius:50%;border:1px solid #2fd0ff;background:#0d5a73;color:#fff;font:700 18px/1 "Segoe UI",sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4)}
 html.jc-light #jcThemeB{filter:none}
 </style>
-<script src="idle.js?v=1"></script><script>(function(){ try{ if(localStorage.getItem('jc_theme')==='light') document.documentElement.classList.add('jc-light'); }catch(e){}
+<script src="idle.js?v=2"></script><script>(function(){ try{ if(localStorage.getItem('jc_theme')==='light') document.documentElement.classList.add('jc-light'); }catch(e){}
  document.addEventListener('DOMContentLoaded',function(){ var b=document.createElement('button'); b.id='jcThemeB'; b.type='button'; var r=document.documentElement;
   function set(){ var l=r.classList.contains('jc-light'); b.textContent=l?'🌙':'☀'; b.title=l?'Switch to the dark theme':'Switch to the light theme'; }
   b.onclick=function(){ r.classList.toggle('jc-light'); try{ localStorage.setItem('jc_theme',r.classList.contains('jc-light')?'light':'dark'); }catch(e){} set(); };
@@ -403,5 +403,5 @@ loadAll(); setInterval(()=>{ if(!document.hidden) loadAll(); },60000);
   addEventListener('keydown',e=>{ if(e.key==='Escape') P.style.display='none'; });
 })();</script>
 <script src="genuine.js?v=1"></script><script src="signals.js?v=19"></script>
-<script src="appbar.js?v=31"></script>
+<script src="appbar.js?v=32"></script>
 </body></html>

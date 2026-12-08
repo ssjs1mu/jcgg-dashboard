@@ -16,7 +16,7 @@
   var old=document.querySelector('body > .top, body > header, .top, header'); if(!old||!old.querySelector('h1')) return;
   var PG=[['./','MACRO DASHBOARD'],['indices.html','INDEX MOVERS'],['buzzer.html','🔔 BUZZER'],['calculator.html','PIVOT CALCULATOR'],['review.html','PORTFOLIO AUDIT'],['portfolio.html','PORTFOLIO'],['reports.html','REPORTS'],['compliance.html','AP COMPLIANCE'],['schedules.html','SCHEDULES']];
   var here=(location.pathname.split('/').pop()||'index.html'); if(here==='index.html') here='./';
-  if(!PG.some(function(g){ return g[0]===here; })&&!/^(watchlist|plan)\.html$/.test(here)) return;   /* Watchlist / Tomorrow's Calls: hidden from the menu (trial of Buzzer) but still open by direct link */   /* only the 8 main pages; trading screens and TV keep their own */
+  if(!PG.some(function(g){ return g[0]===here; })) return;   /* Watchlist / Tomorrow's Calls: hidden from the menu (trial of Buzzer) but still open by direct link */   /* only the 8 main pages; trading screens and TV keep their own */
   var MO=[['💎','Extreme fear','Fear is on sale - quality gets cheap, buy in small steps 🙏'],['🌥','Fearful','Clouds pass - protect capital, pick your spots calmly'],['⚖️','Balanced','Calm market - let the stocks tell their own story'],['🌤','Cheerful','Markets are smiling - ride the trend, trail your stops 🌿'],['☀️','Euphoric','Sunshine everywhere - book some profits, stay humble ✨']];
   var css=document.createElement('style'); css.dataset.ssj='1';
   css.textContent=
@@ -80,7 +80,7 @@
      TV, mood belt, indices - never reloads and the TV keeps playing. Buzzer keeps running in its own frame on weekdays 09:00-15:35 IST
      whichever page is on screen, so no call is missed. Back / Forward and the address bar follow the page on screen. ---------- */
   (function(){
-    var KEYS=PG.map(function(g){ return g[0]; }).concat(['watchlist.html','plan.html']), home=here, cur=here, FR={};
+    var KEYS=PG.map(function(g){ return g[0]; }).concat([]), home=here, cur=here, FR={};
     var key=function(u){ try{ var x=new URL(u,location.href); if(x.origin!==location.origin) return null; var p=x.pathname.split('/').pop(); p=(!p||p==='index.html')?'./':p; return KEYS.indexOf(p)>=0?p:null; }catch(e){ return null; } };
     if(H.parentNode!==document.body) document.body.insertBefore(H,document.body.firstChild);
     var cs=document.createElement('style'); cs.textContent='body.jcSh>*:not(#jcH):not(.jcFr):not(#jcRef):not(script):not(style):not(link){display:none!important}body.jcSh{overflow:hidden!important}'+

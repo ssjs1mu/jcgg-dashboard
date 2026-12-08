@@ -34,7 +34,7 @@ td .ic{animation:pulse 4s ease-in-out infinite}td .ic:nth-child(3n+2){animation-
 .pop .ph{display:flex;align-items:center;gap:8px;padding:5px 10px;background:#3f3c00;color:#fff;cursor:move;font:900 13px Inter;user-select:none}.pop .ph button{margin-left:auto;border:0;background:#C0345F;color:#fff;border-radius:6px;padding:2px 9px;font:900 12px Inter;cursor:pointer}
 .pop .pc{flex:1;min-height:0;padding:6px}.pop .jch{height:100%;display:flex;flex-direction:column}.pop .jch .box{flex:1;height:auto;min-height:160px}.pop .rz{font:600 10px Inter;color:#E8C96A}
 </style></head><body>
-<div class="hd"><h1>Joshi's Corner</h1><h2>📋 Call Board <span style="color:#E8C96A">· SAMPLE for approval</span></h2><a href="watchlist.html">← Watchlist</a><span class="st" id="st">loading…</span></div>
+<div class="hd"><h1>Joshi's Corner</h1><h2>📋 Call Board <span style="color:#E8C96A">· SAMPLE for approval</span></h2><a href="buzzer.html">← Buzzer</a><span class="st" id="st">loading…</span></div>
 <div class="wrap">
  <div class="leg" id="leg"></div>
  <div class="bar2"><div class="sum" id="sum"></div><span class="flt" id="flt"></span><span class="flt"><button id="t345" class="on" title="Show / hide targets 3, 4 and 5">Tg3-Tg5</button></span></div>
@@ -49,7 +49,7 @@ td .ic{animation:pulse 4s ease-in-out infinite}td .ic:nth-child(3n+2){animation-
   <th>Indicators</th></tr></thead><tbody id="tb"><tr><td colspan="18" class="c mu">loading price history…</td></tr></tbody></table></div>
  <div class="note" style="margin-top:8px">Every call is <b>🔒 frozen</b> when it appears (entry, SL, targets never change) and tracked with the live price every 10 s. <b>Trail SL</b> moves up as targets are hit (Tg1 → entry, Tg2 → Tg1 …) and follows the price by 1.5 ATR, so a stock that keeps running is held to Tg5 for the maximum gain. Under every price: the nearest level (Pivot, R1-R3, S1-S3, 20 / 60-day high-low). Three kinds of call: <span class="ty SW">SWING</span> daily trend · <span class="ty RV">REVERSAL</span> trend turning · <span class="ty ID">INTRADAY</span> 15-minute bars, today only. Hover any heading or icon for its meaning · tap 📈 beside a symbol for its chart (pop-up: move and resize it) · ▲ / ▼ under the call = the instant trend.</div>
 </div>
-<script src="idle.js?v=1"></script><script src="jc-params.js?v=1"></script><script src="pf-core.js?v=2026-12-08y"></script><script src="call-std.js?v=1"></script><script src="jc-chart.js?v=2"></script>
+<script src="idle.js?v=2"></script><script src="jc-params.js?v=1"></script><script src="pf-core.js?v=2026-12-08z"></script><script src="call-std.js?v=1"></script><script src="jc-chart.js?v=2"></script>
 <script>
 const BACKEND='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec';
 const $=id=>document.getElementById(id), esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));

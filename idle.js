@@ -5,7 +5,7 @@
   var raw=window.setInterval; window.__rawSI=raw.bind(window);
   var page=(location.pathname.split('/').pop()||'index.html').toLowerCase();
   if(/^(buzzer|portfolio)\.html$/.test(page)) return;
-  var STOP=/^watchlist\.html$/.test(page);
+  var STOP=false;
   function onScr(){ try{ if(document.hidden) return false; if(window.parent!==window&&window.parent.JCVIS) return !!window.parent.JCVIS(window); if(window.JCVIS) return !!window.JCVIS(window); }catch(e){} return true; }
   window.setInterval=function(fn,ms){
     if(typeof fn!=='function') return raw.apply(window,arguments);
