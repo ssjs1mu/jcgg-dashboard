@@ -38,10 +38,12 @@ td.n{width:30px;color:var(--mu);text-align:center}
  <div class="hd"><h2>&#9998; Schedules Blackboard</h2><span class="mu" id="asof">Loading...</span></div>
  <div class="tiles" id="tiles"></div>
  <div class="bar"><span>Show</span><select id="flt"><option value="all">All Schedules</option><option value="on">Active Only</option><option value="off">Paused Only</option><option value="bad">Failed Last Run</option></select><button class="btn" id="invBtn" style="margin-left:auto" title="Create a Telegram invite link for a client and send it on WhatsApp">&#9993; Send Telegram Invite</button></div>
- <div class="sx"><table><thead><tr><th>#</th><th>Schedule</th><th>Source</th><th>Time (IST)</th><th>Days</th><th>State</th><th>Last Run</th><th>Result</th><th>Took</th><th>Next Run</th><th>Delivery</th><th>Note</th></tr></thead><tbody id="rows"></tbody></table></div>
+ <div class="sx"><table><thead><tr><th>#</th><th>Schedule</th><th>Source</th><th>Time (IST)</th><th>Days</th><th>State</th><th>Last Report / Push</th><th>Result</th><th>Took</th><th>Next Push</th><th>Delivery</th><th>Note</th></tr></thead><tbody id="rows"></tbody></table></div>
  <div class="hd" style="margin-top:14px"><h2>&#9993; Clients on Telegram</h2><span class="mu" id="cnote"></span></div>
  <div class="sx"><table><thead><tr><th>#</th><th>Client Code</th><th>Watchlist</th><th>Stocks</th><th>Chat Linked</th><th>Receives</th></tr></thead><tbody id="crows"></tbody></table></div>
- <div class="foot" id="foot"></div>
+ <div class="hd" style="margin-top:14px"><h2>&#9742; Connected To Telegram</h2><span class="mu" id="ctnote"></span><select id="cfl" style="margin-left:auto"><option value="today">Connected Today</option><option value="all">All Connected</option></select></div>
+<div class="sx"><table><thead><tr><th>#</th><th>Client Code</th><th>Name</th><th>Connected On</th><th>Stocks</th><th>Last Morning Push</th><th>Last Closing Push</th><th>Last Holdings Push</th><th>Next Push</th></tr></thead><tbody id="ctrows"></tbody></table></div>
+<div class="foot" id="foot"></div>
 </div>
 <div class="mod" id="invMod"><div class="card">
  <h3>Telegram Invite</h3>
@@ -81,18 +83,31 @@ function mins(a,b){ if(!a||!b) return '-'; var m=Math.round((new Date(b)-new Dat
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
 function res(t){ if(!t.last) return t.enabled?'<span class="b am">Waiting</span>':'<span class="b off">No Run Yet</span>'; var s=t.last.status; return s==='SUCCEEDED'?'<span class="b ok">OK</span>':'<span class="b bad">'+esc(s)+'</span>'; }
 function tile(c,n,l,tip){ return '<div class="tile '+c+'" title="'+esc(tip)+'"><b>'+n+'</b><span>'+l+'</span></div>'; }
+
+var LIVE=null;
+function nextRun(t){ if(!t.enabled) return ''; var hm=String(t.time).split(':'), now=new Date(Date.now()+19800000); for(var i=0;i<9;i++){ var d=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+i,+hm[0],+hm[1])); var wd=d.getUTCDay(); if(String(t.days).indexOf('Mon-Fri')===0&&(wd===0||wd===6)) continue; if(d.getTime()>now.getTime()) return new Date(d.getTime()-19800000).toISOString(); } return ''; }
+function liveLast(t){ if(!LIVE) return ''; var R=LIVE.rows||[], best=''; if(t.feed){ R.forEach(function(c){ var v=c[t.feed]; if(v&&v>best) best=v; }); return best; } if(t.pushCode){ var c=R.filter(function(x){return String(x.code).toUpperCase()===t.pushCode})[0]; return c&&c.holdings?c.holdings:''; } return ''; }
 function draw(){
   var f=document.getElementById('flt').value, T=D.tasks;
   var on=T.filter(function(t){return t.enabled}).length, off=T.length-on, bad=T.filter(function(t){return t.last&&t.last.status!=='SUCCEEDED'}).length, ok=T.filter(function(t){return (t.last&&t.last.status==='SUCCEEDED')||t.lastBuild}).length;
   document.getElementById('tiles').innerHTML=tile('',T.length,'Schedules','All scheduled tasks on the account')+tile('ok',on,'Active','Switched on and will fire')+tile('off',off,'Paused','Switched off - they will not run until turned on')+tile('ok',ok,'Last Run OK','Latest recorded run or build finished well')+tile(bad?'bad':'ok',bad,'Failed','Latest recorded run failed');
   var rows='',n=0;
   T.slice().sort(function(a,b){return (a.time+a.name).localeCompare(b.time+b.name)}).filter(function(t){ return f==='all'||(f==='on'&&t.enabled)||(f==='off'&&!t.enabled)||(f==='bad'&&t.last&&t.last.status!=='SUCCEEDED'); }).forEach(function(t){
-    n++; var lr=t.last?ist(t.last.fired):(t.lastBuild?esc(t.lastBuild)+' (Build)':'-'), rs=t.last?res(t):(t.lastBuild?'<span class="b ok">OK</span>':(/Office|JCGG/.test(t.source)?'<span class="b am">Not Visible</span>':res(t)));
-    rows+='<tr><td class="n">'+n+'</td><td title="'+esc(t.id)+'"><b>'+esc(t.name)+'</b></td><td>'+esc(t.source)+'</td><td>'+esc(t.time)+'</td><td>'+esc(t.days)+'</td><td>'+(t.enabled?'<span class="b ok">Active</span>':'<span class="b off">Paused</span>')+'</td><td>'+lr+'</td><td>'+rs+'</td><td>'+(t.last?mins(t.last.fired,t.last.finished):'-')+'</td><td>'+(t.enabled&&t.next?ist(t.next):'-')+'</td><td>'+esc(t.delivery)+'</td><td class="mu">'+esc(t.note)+'</td></tr>';
+    n++; var ll=liveLast(t), lr=t.last?ist(t.last.fired):(ll?ist(ll)+' (Sent)':(t.lastBuild?esc(t.lastBuild)+' (Build)':'No Record Yet')), rs=t.last?res(t):((ll||t.lastBuild)?'<span class="b ok">OK</span>':(/Office|JCGG/.test(t.source)?'<span class="b am">Not Visible</span>':res(t)));
+    rows+='<tr><td class="n">'+n+'</td><td title="'+esc(t.id)+'"><b>'+esc(t.name)+'</b></td><td>'+esc(t.source)+'</td><td>'+esc(t.time)+'</td><td>'+esc(t.days)+'</td><td>'+(t.enabled?'<span class="b ok">Active</span>':'<span class="b off">Paused</span>')+'</td><td>'+lr+'</td><td>'+rs+'</td><td>'+(t.last?mins(t.last.fired,t.last.finished):'-')+'</td><td>'+(t.enabled?ist(t.next||nextRun(t)):'-')+'</td><td>'+esc(t.delivery)+'</td><td class="mu">'+esc(t.note)+'</td></tr>';
   });
   document.getElementById('rows').innerHTML=rows||'<tr><td colspan="11" class="mu">Nothing in this view.</td></tr>';
 }
-fetch('data/schedules.json?x='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){ D=j; document.getElementById('asof').textContent='Updated '+ist(j.asOf)+' IST'; document.getElementById('foot').textContent=j.note||''; document.getElementById('flt').onchange=draw; draw(); var C=j.clients||{rows:[]}; document.getElementById('cnote').textContent=C.note||''; document.getElementById('crows').innerHTML=C.rows.map(function(c,i){return '<tr><td class="n">'+(i+1)+'</td><td><b>'+esc(c.code)+'</b></td><td>'+esc(c.list)+'</td><td>'+c.stocks+'</td><td>'+(c.linked?'<span class="b ok">Linked</span>':'<span class="b am">Waiting</span>')+'</td><td class="mu">'+esc(c.gets)+'</td></tr>';}).join(''); }).catch(function(){ document.getElementById('asof').textContent='Could not load data/schedules.json'; });
+
+function drawConn(){
+  var tb=document.getElementById('ctrows'), nt=document.getElementById('ctnote');
+  if(!LIVE){ tb.innerHTML='<tr><td colspan="9" class="mu">Live status needs the admin passcode - open Send Telegram Invite once and enter it, then reload.</td></tr>'; return; }
+  var all=document.getElementById('cfl').value==='all', td=LIVE.today, R=(LIVE.rows||[]).filter(function(c){return c.linked&&c.joined&&(all||c.joined.slice(0,10)===td)}).sort(function(a,b){return b.joined.localeCompare(a.joined)});
+  var morning=D.tasks.filter(function(t){return t.feed==='morning'})[0], nx=morning?ist(nextRun(morning)):'-';
+  nt.textContent=R.length+(all?' connected in all':' connected today ('+td+')')+' - push starts automatically for their watchlist stocks';
+  tb.innerHTML=R.map(function(c,i){ return '<tr><td class="n">'+(i+1)+'</td><td><b>'+esc(c.code||'-')+'</b></td><td>'+esc(c.name)+'</td><td>'+ist(c.joined)+'</td><td>'+c.stocks+'</td><td>'+(c.morning?ist(c.morning):'Not Yet')+'</td><td>'+(c.closing?ist(c.closing):'Not Yet')+'</td><td>'+(c.holdings?ist(c.holdings):'-')+'</td><td>'+nx+'</td></tr>'; }).join('')||'<tr><td colspan="9" class="mu">Nobody has connected '+(all?'yet':'today')+'.</td></tr>';
+}
+fetch('data/schedules.json?x='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){ D=j; document.getElementById('asof').textContent='Updated '+ist(j.asOf)+' IST'; document.getElementById('foot').textContent=j.note||''; document.getElementById('flt').onchange=draw; document.getElementById('cfl').onchange=drawConn; draw(); drawConn(); (function(){ if(!key()) return; api('cl_status').then(function(j){ LIVE=j; draw(); drawConn(); }).catch(function(){}); })(); var C=j.clients||{rows:[]}; document.getElementById('cnote').textContent=C.note||''; document.getElementById('crows').innerHTML=C.rows.map(function(c,i){return '<tr><td class="n">'+(i+1)+'</td><td><b>'+esc(c.code)+'</b></td><td>'+esc(c.list)+'</td><td>'+c.stocks+'</td><td>'+(c.linked?'<span class="b ok">Linked</span>':'<span class="b am">Waiting</span>')+'</td><td class="mu">'+esc(c.gets)+'</td></tr>';}).join(''); }).catch(function(){ document.getElementById('asof').textContent='Could not load data/schedules.json'; });
 })();
 </script>
 </body></html>

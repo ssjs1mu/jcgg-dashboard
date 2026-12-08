@@ -13,7 +13,8 @@
    "lastBuild": "2026-12-08",
    "next": null,
    "delivery": "Telegram channel 08:45; clients from 08:20",
-   "note": "Built by GitHub; last build is from the report log"
+   "note": "Built by GitHub; last build is from the report log",
+   "feed": "morning"
   },
   {
    "id": "sync-am",
@@ -39,7 +40,36 @@
    "lastBuild": null,
    "next": null,
    "delivery": "Telegram chat of S1MU058",
-   "note": "Live from 9 Dec morning"
+   "note": "Live from 9 Dec morning",
+   "pushCode": "S1MU058"
+  },
+  {
+   "id": "push-am2",
+   "name": "Client Holdings Push: S1MY004 + S1MU048",
+   "source": "JCGG-Sync Push",
+   "time": "09:05",
+   "days": "Mon-Fri",
+   "enabled": true,
+   "last": null,
+   "lastBuild": null,
+   "next": null,
+   "pushCode": "S1MY004",
+   "delivery": "Telegram chat of S1MY004",
+   "note": "Morning report only - no 14:30 push, no margin pledge. Starts once S1MY004 has linked Telegram and the robot is set"
+  },
+  {
+   "id": "push-am3",
+   "name": "Client Holdings Push: S1MU010 + S1MU026",
+   "source": "JCGG-Sync Push",
+   "time": "09:05",
+   "days": "Mon-Fri",
+   "enabled": true,
+   "last": null,
+   "lastBuild": null,
+   "next": null,
+   "pushCode": "S1MU010",
+   "delivery": "Telegram chat of S1MU010",
+   "note": "Morning report only - no 14:30 push, no margin pledge. Starts once S1MU010 has linked Telegram and the robot is set"
   },
   {
    "id": "trig_01SVYC91Jku71w6MwxFcQ9HY",
@@ -64,7 +94,8 @@
    "lastBuild": null,
    "next": null,
    "delivery": "Telegram chat of S1MU058",
-   "note": "Live from 8 Dec 14:30 run; adds news and pivot levels"
+   "note": "Live from 8 Dec 14:30 run; adds news and pivot levels",
+   "pushCode": "S1MU058"
   },
   {
    "id": "sync-pm",
@@ -90,7 +121,8 @@
    "lastBuild": "2026-12-07",
    "next": null,
    "delivery": "Telegram channel; clients 16:30-18:30 (Closing Bell)",
-   "note": "Built by GitHub by 16:30; last build is from the report log"
+   "note": "Built by GitHub by 16:30; last build is from the report log",
+   "feed": "closing"
   },
   {
    "id": "sector-digest",
