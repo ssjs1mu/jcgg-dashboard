@@ -6,8 +6,8 @@
   if(g.JCChart) return;
   const LWC='https://cdn.jsdelivr.net/npm/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js';
   const lib=()=>g.LightweightCharts?Promise.resolve():new Promise((ok,no)=>{ const e=document.createElement('script'); e.src=LWC; e.onload=ok; e.onerror=()=>no(new Error('chart library blocked')); document.head.appendChild(e); });
-  const IND=[['e9','EMA 9','#f2a900'],['e21','EMA 21','#2f6fd0'],['e50','EMA 50','#8e44ad'],['bb','Bollinger','#7d8ea8'],['st','Supertrend','#0F9A72'],['vw','VWAP','#e84393'],['pv','Pivots','#6d7f99'],['vol','Volume','#9aa9c0'],['rsi','RSI 14','#d98a00'],['macd','MACD','#2f6fd0'],['mx','MACD cross','#2f6fd0'],['sg','Buy / sell signals','#0F9A72'],['call','Call levels','#12233f']];
-  const KEY='jc_chart_ind', on=()=>{ try{ return Object.assign({e9:1,e21:1,e50:0,bb:0,st:1,vw:1,pv:0,vol:1,rsi:1,macd:0,mx:1,sg:1,call:1},JSON.parse(localStorage.getItem(KEY)||'{}')); }catch(e){ return {e9:1,e21:1,st:1,vw:1,vol:1,rsi:1,call:1}; } };
+  const IND=[['e9','EMA 9','#f2a900'],['e21','EMA 21','#2f6fd0'],['e50','EMA 50','#8e44ad'],['bb','Bollinger','#7d8ea8'],['st','Supertrend','#0F9A72'],['vw','VWAP','#e84393'],['pv','Pivots','#6d7f99'],['vol','Volume','#9aa9c0'],['rsi','RSI 14','#d98a00'],['macd','MACD + histogram','#2f6fd0'],['sg','Buy / sell signals','#0F9A72'],['call','Call levels','#12233f']];
+  const KEY='jc_chart_ind2', on=()=>{ try{ return Object.assign({e9:1,e21:1,e50:0,bb:0,st:1,vw:1,pv:0,vol:1,rsi:1,macd:1,sg:1,call:1},JSON.parse(localStorage.getItem(KEY)||'{}')); }catch(e){ return {e9:1,e21:1,st:1,vw:1,vol:1,rsi:1,call:1}; } };
   function ema(a,n){ const k=2/(n+1), o=[]; let e=null; a.forEach(x=>{ e=x==null?e:e==null?x:x*k+e*(1-k); o.push(e); }); return o; }
   function css(){ if(document.getElementById('jchCss')) return; const s=document.createElement('style'); s.id='jchCss';
     s.textContent='.jch{border:1px solid #CFC9A3;border-radius:10px;background:#fff;overflow:hidden}.jch .bar{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;padding:6px 8px;background:#F7F4E6;border-bottom:1px solid #E5DFC0;font:700 11.5px Inter,Segoe UI,sans-serif;color:#2E2C14}'+
@@ -42,19 +42,22 @@
       let pane=1;
       if(on.rsi){ const r=Array(n).fill(null); let G=0,Lo=0; for(let i=1;i<n;i++){ const d=c[i]-c[i-1]; if(i<=14){ G+=Math.max(d,0); Lo+=Math.max(-d,0); if(i===14){ G/=14; Lo/=14; r[i]=Lo?100-100/(1+G/Lo):100; } } else { G=(G*13+Math.max(d,0))/14; Lo=(Lo*13+Math.max(-d,0))/14; r[i]=Lo?100-100/(1+G/Lo):100; } }
         const s=line(r,'#d98a00',1.5,'RSI 14',0,pane); s.createPriceLine({price:70,color:'#C0345F',lineWidth:1,lineStyle:2,axisLabelVisible:false}); s.createPriceLine({price:30,color:'#0F9A72',lineWidth:1,lineStyle:2,axisLabelVisible:false}); pane++; }
+      let macdSer=null;
       if(on.macd){ const e12=ema(c,12), e26=ema(c,26), m=c.map((x,i)=>e12[i]-e26[i]), sg=ema(m,9); const h=C.addSeries(L.HistogramSeries,{priceLineVisible:false,lastValueVisible:false},pane); h.setData(m.map((v,i)=>({time:T[i],value:v-sg[i],color:v-sg[i]>=0?'rgba(15,154,114,.6)':'rgba(192,52,95,.6)'})));
-        line(m,'#2f6fd0',1.5,'MACD',0,pane); line(sg,'#f2a900',1.2,'Signal',0,pane); pane++; }
-      /* MACD crossovers (bull ▲ / bear ▼) and BUY / SELL signals: a crossover that agrees with the trend (EMA 9 vs 21 and close vs EMA 50) becomes a signal with a stop (1.5 x ATR 14) and profit-booking levels T1 +1R (book part, stop to cost) and T2 +2R (stop to +1R) drawn forward from the signal bar */
-      delete ft.dataset.sig; if(on.mx||on.sg){ try{ const e12=ema(c,12), e26=ema(c,26), mm=c.map((x,i)=>e12[i]-e26[i]), sg2=ema(mm,9), e9=ema(c,9), e21=ema(c,21), e50=ema(c,50), atr=[]; let a14=null;
+        macdSer=line(m,'#2f6fd0',1.5,'MACD',0,pane); line(sg,'#f2a900',1.2,'Signal',0,pane); pane++; }
+      /* MACD histogram crossovers = the signals. Every MACD / signal-line crossover is one BUY (bull) or SELL (bear): the same bar carries the arrow on the price chart and on the MACD pane at the bottom, so they always match.
+         Each signal shows its stop (1.5 x ATR 14) and profit-booking levels T1 +1R (book part, stop to cost) and T2 +2R as % from entry; T✔ = the trend also agrees (EMA 9 vs 21 and close vs EMA 50), T✘ = against the trend (reversal attempt, size down). */
+      delete ft.dataset.sig; if(on.macd||on.sg){ try{ const e12=ema(c,12), e26=ema(c,26), mm=c.map((x,i)=>e12[i]-e26[i]), sg2=ema(mm,9), e9=ema(c,9), e21=ema(c,21), e50=ema(c,50), atr=[]; let a14=null;
         B.forEach((b,i)=>{ const tr=i?Math.max(b.h-b.l,Math.abs(b.h-B[i-1].c),Math.abs(b.l-B[i-1].c)):b.h-b.l; a14=a14==null?tr:(a14*13+tr)/14; atr.push(a14); });
-        const mk=[], sigs=[];
-        for(let i=30;i<n;i++){ const up=mm[i]>sg2[i]&&mm[i-1]<=sg2[i-1], dn=mm[i]<sg2[i]&&mm[i-1]>=sg2[i-1]; if(!up&&!dn) continue; const d=up?1:-1, trend=(e9[i]>e21[i])===(d>0)&&(c[i]>e50[i])===(d>0);
-          if(on.sg&&trend){ const R=1.5*atr[i]; sigs.push({i,d,en:c[i],sl:c[i]-d*R,t1:c[i]+d*R,t2:c[i]+d*2*R}); mk.push({time:T[i],position:d>0?'belowBar':'aboveBar',color:d>0?'#0F9A72':'#C0345F',shape:d>0?'arrowUp':'arrowDown',text:(d>0?'BUY ':'SELL ')+c[i].toFixed(2),size:2}); }
-          else if(on.mx) mk.push({time:T[i],position:d>0?'belowBar':'aboveBar',color:d>0?'#2f6fd0':'#d98a00',shape:d>0?'arrowUp':'arrowDown',text:d>0?'MACD ▲':'MACD ▼',size:1}); }
-        if(L.createSeriesMarkers) L.createSeriesMarkers(cs,mk.sort((x,y)=>x.time<y.time?-1:x.time>y.time?1:0));
-        sigs.slice(-5).forEach((q,k,arr)=>{ const end=Math.min(n-1,q.i+(k===arr.length-1?n:24)); const seg=(v,col,st,ttl)=>{ const ln=C.addSeries(L.LineSeries,{color:col,lineWidth:1.2,lineStyle:st,priceLineVisible:false,lastValueVisible:k===arr.length-1,title:k===arr.length-1?ttl:'',crosshairMarkerVisible:false}); const dd=[]; for(let j=q.i;j<=end;j++) dd.push({time:T[j],value:v}); ln.setData(dd); };
-          seg(q.sl,'#C0345F',2,'SL'); seg(q.t1,'#0F9A72',2,'T1 book'); seg(q.t2,'#0b7a5a',2,'T2'); });
-        if(sigs.length){ const q=sigs[sigs.length-1]; ft.dataset.sig='Last signal: '+(q.d>0?'BUY':'SELL')+' '+q.en.toFixed(2)+' · SL '+q.sl.toFixed(2)+' · T1 '+q.t1.toFixed(2)+' · T2 '+q.t2.toFixed(2); }
+        const pm=[], mkM=[], sigs=[], f=v=>(v>=0?'+':'')+v.toFixed(1)+'%';
+        for(let i=30;i<n;i++){ const up=mm[i]>sg2[i]&&mm[i-1]<=sg2[i-1], dn=mm[i]<sg2[i]&&mm[i-1]>=sg2[i-1]; if(!up&&!dn) continue; const d=up?1:-1, trend=(e9[i]>e21[i])===(d>0)&&(c[i]>e50[i])===(d>0), R=1.5*atr[i], q={i,d,trend,en:c[i],sl:c[i]-d*R,t1:c[i]+d*R,t2:c[i]+d*2*R}; q.slp=(q.sl/q.en-1)*100; q.t1p=(q.t1/q.en-1)*100; q.t2p=(q.t2/q.en-1)*100; sigs.push(q);
+          pm.push({time:T[i],position:d>0?'belowBar':'aboveBar',color:d>0?'#0F9A72':'#C0345F',shape:d>0?'arrowUp':'arrowDown',text:(d>0?'BUY ':'SELL ')+c[i].toFixed(2)+(trend?' T✔':' T✘')+' · SL '+f(q.slp)+' · T1 '+f(q.t1p)+' · T2 '+f(q.t2p),size:2});
+          mkM.push({time:T[i],position:d>0?'belowBar':'aboveBar',color:d>0?'#0F9A72':'#C0345F',shape:d>0?'arrowUp':'arrowDown',text:(d>0?'BUY':'SELL')+' · SL '+f(q.slp),size:2}); }
+        const srt=a=>a.sort((x,y)=>x.time<y.time?-1:x.time>y.time?1:0);
+        if(L.createSeriesMarkers){ if(on.sg) L.createSeriesMarkers(cs,srt(pm)); if(on.macd&&macdSer) L.createSeriesMarkers(macdSer,srt(mkM)); }
+        if(on.sg) sigs.slice(-5).forEach((q,k,arr)=>{ const last=k===arr.length-1, end=Math.min(n-1,q.i+(last?n:24)); const seg=(v,col,st,ttl)=>{ const ln=C.addSeries(L.LineSeries,{color:col,lineWidth:1.2,lineStyle:st,priceLineVisible:false,lastValueVisible:last,title:last?ttl:'',crosshairMarkerVisible:false}); const dd=[]; for(let j=q.i;j<=end;j++) dd.push({time:T[j],value:v}); ln.setData(dd); };
+          seg(q.sl,'#C0345F',2,'SL '+f(q.slp)); seg(q.t1,'#0F9A72',2,'T1 '+f(q.t1p)); seg(q.t2,'#0b7a5a',2,'T2 '+f(q.t2p)); });
+        if(sigs.length){ const q=sigs[sigs.length-1]; ft.dataset.sig='Last signal: '+(q.d>0?'BUY':'SELL')+' '+q.en.toFixed(2)+(q.trend?' (with the trend)':' (against the trend - size down)')+' · SL '+q.sl.toFixed(2)+' ('+f(q.slp)+') · T1 '+q.t1.toFixed(2)+' ('+f(q.t1p)+') · T2 '+q.t2.toFixed(2)+' ('+f(q.t2p)+')'; }
       }catch(e){ console.warn('signals',e); } }
       try{ const P=C.panes(); P.forEach((p,i)=>{ if(i) p.setHeight(90); }); }catch(e){}
       C.timeScale().fitContent(); const last=B[n-1]; ft.innerHTML=`${daily?'Daily':ST.tf+'-minute'} · ${n} bars · last ${daily?(last.d||''):new Date((last.t+19800)*1000).toISOString().slice(0,16).replace('T',' ')} · O ${last.o.toFixed(2)} H ${last.h.toFixed(2)} L ${last.l.toFixed(2)} C ${last.c.toFixed(2)} · drag to pan, scroll to zoom${ft.dataset.sig?' · '+ft.dataset.sig:''}`; }
