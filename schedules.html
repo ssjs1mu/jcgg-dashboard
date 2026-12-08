@@ -25,6 +25,11 @@ td.n{width:30px;color:var(--mu);text-align:center}
 .b.ok{color:var(--ok);border-color:var(--ok)}.b.bad{color:var(--bad);border-color:var(--bad)}.b.off{color:var(--off);border-color:var(--off)}.b.am{color:var(--am);border-color:var(--am)}
 .mu{color:var(--mu)}
 .foot{font-size:11px;color:var(--mu);margin-top:8px;border-top:2px dashed var(--line);padding-top:6px}
+.btn{background:#e8c46a;color:#1a1408;border:0;border-radius:7px;padding:5px 12px;font:700 12px "Segoe UI",sans-serif;cursor:pointer}.btn.sec{background:transparent;color:var(--chalk);border:1px solid var(--line)}.btn:disabled{opacity:.5;cursor:wait}
+.mod{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:50}.mod.on{display:flex}
+.card{background:#16241d;border:2px solid var(--line);border-radius:10px;padding:14px 16px;width:min(380px,92vw)}.card h3{font:700 16px "Segoe Print","Comic Sans MS",cursive;color:var(--am);margin-bottom:8px}
+.card label{display:block;font-size:11px;color:var(--mu);text-transform:uppercase;letter-spacing:.5px;margin:8px 0 2px}.card input{width:100%;background:#0f1a15;color:var(--chalk);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:13px "Segoe UI",sans-serif}
+.card .row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.card .msg{font-size:12px;margin-top:8px;min-height:16px}.card .msg.bad{color:var(--bad)}.card .msg.ok{color:var(--ok)}
 @media(max-width:820px){.board{border-width:5px;padding:6px}}
 </style></head>
 <body>
@@ -32,12 +37,42 @@ td.n{width:30px;color:var(--mu);text-align:center}
 <div class="board">
  <div class="hd"><h2>&#9998; Schedules Blackboard</h2><span class="mu" id="asof">Loading...</span></div>
  <div class="tiles" id="tiles"></div>
- <div class="bar"><span>Show</span><select id="flt"><option value="all">All Schedules</option><option value="on">Active Only</option><option value="off">Paused Only</option><option value="bad">Failed Last Run</option></select></div>
+ <div class="bar"><span>Show</span><select id="flt"><option value="all">All Schedules</option><option value="on">Active Only</option><option value="off">Paused Only</option><option value="bad">Failed Last Run</option></select><button class="btn" id="invBtn" style="margin-left:auto" title="Create a Telegram invite link for a client and send it on WhatsApp">&#9993; Send Telegram Invite</button></div>
  <div class="sx"><table><thead><tr><th>#</th><th>Schedule</th><th>Source</th><th>Time (IST)</th><th>Days</th><th>State</th><th>Last Run</th><th>Result</th><th>Took</th><th>Next Run</th><th>Delivery</th><th>Note</th></tr></thead><tbody id="rows"></tbody></table></div>
  <div class="hd" style="margin-top:14px"><h2>&#9993; Clients on Telegram</h2><span class="mu" id="cnote"></span></div>
  <div class="sx"><table><thead><tr><th>#</th><th>Client Code</th><th>Watchlist</th><th>Stocks</th><th>Chat Linked</th><th>Receives</th></tr></thead><tbody id="crows"></tbody></table></div>
  <div class="foot" id="foot"></div>
 </div>
+<div class="mod" id="invMod"><div class="card">
+ <h3>Telegram Invite</h3>
+ <label for="invCode">Client Code</label><input id="invCode" list="invList" placeholder="e.g. S1MU058" autocomplete="off"><datalist id="invList"></datalist>
+ <label for="invPh">WhatsApp Number</label><input id="invPh" inputmode="tel" placeholder="10-digit mobile (91 added)">
+ <div id="invPassW" style="display:none"><label for="invPass">Admin Passcode</label><input id="invPass" type="password" autocomplete="off"></div>
+ <div class="row"><button class="btn" id="invGo">Create Link &amp; Open WhatsApp</button><button class="btn sec" id="invCopy">Copy Link</button><button class="btn sec" id="invX">Close</button></div>
+ <div class="msg" id="invMsg"></div></div></div>
+<script>
+(function(){
+var BE='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec',$=function(i){return document.getElementById(i)},L=null,last='';
+function key(){ var k=''; try{k=localStorage.getItem('jc_admin_key')||''}catch(e){} return $('invPass').value||k; }
+function say(t,c){ var m=$('invMsg'); m.textContent=t; m.className='msg '+(c||''); }
+async function api(a,x){ var r=await fetch(BE,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action:a,key:key()},x||{}))}); var j=JSON.parse(await r.text()); if(j.error) throw new Error(j.error); return j; }
+async function load(){ try{ var j=await api('cl_list'); L=j.clients||[]; $('invList').innerHTML=L.map(function(c){return '<option value="'+String(c.name||c.listName).replace(/"/g,'')+'">'}).join(''); $('invPassW').style.display='none'; }catch(e){ L=null; if(/passcode/i.test(e.message)||!key()){ $('invPassW').style.display='block'; say('Type the admin passcode (the one set in Client dashboards).','bad'); } else say(e.message,'bad'); } }
+function wa(ph,txt){ var d=String(ph).replace(/\D/g,''); if(d.length===10) d='91'+d; if(d.length<11) return ''; return 'https://wa.me/'+d+'?text='+encodeURIComponent(txt); }
+$('invBtn').onclick=function(){ $('invMod').classList.add('on'); say(''); if(!L) load(); };
+$('invX').onclick=function(){ $('invMod').classList.remove('on'); };
+$('invPass').onchange=load;
+$('invGo').onclick=async function(){
+  var code=$('invCode').value.trim().toLowerCase(), ph=$('invPh').value; if(!code) return say('Enter the client code.','bad'); if(!wa(ph,'x')) return say('Enter a valid WhatsApp number.','bad');
+  $('invGo').disabled=true; say('Working...');
+  try{ if(!L) await load(); if(!L) throw new Error('Passcode needed first.');
+    var c=L.filter(function(x){return String(x.name||'').toLowerCase()===code||String(x.listName||'').toLowerCase()===code})[0]; if(!c) throw new Error('Code not found in the client list.');
+    var j=await api('cl_invite',{id:c.id}); last=j.link;
+    var txt='Namaste '+(c.name||'')+', tap this link and press Start to get your Joshi\u2019s Corner market reports on Telegram: '+j.link;
+    window.open(wa(ph,txt),'_blank'); say((j.linked?'Already linked - link sent again. ':'')+'WhatsApp opened with the link. Press send there.','ok');
+  }catch(e){ say(e.message||'Failed','bad'); } $('invGo').disabled=false; };
+$('invCopy').onclick=function(){ if(!last) return say('Create the link first.','bad'); try{navigator.clipboard.writeText(last); say('Link copied.','ok');}catch(e){ say(last,'ok'); } };
+})();
+</script>
 <script>
 (function(){
 var D=null;
