@@ -70,10 +70,10 @@
     [['^NSEI','Nifty'],['^NSEBANK','Bank Nifty'],['^BSESN','Sensex']].forEach(function(s){ var x=q[s[0]]; if(x&&x[0]>0&&x[1]>0){ var ch=(x[0]/x[1]-1)*100; c.push([s[1]+' '+ch.toFixed(2)+'%',Math.max(0,Math.min(100,50+ch*25))]); } });
     if(!c.length) return; var fg=c.reduce(function(a,b){return a+b[1];},0)/c.length, z=fg<25?0:fg<45?1:fg<55?2:fg<75?3:4, lab=['EXTREME FEAR','FEAR','NEUTRAL','GREED','EXTREME GREED'][z],
       wx=fg>=75?['🔥','Overheated · avoid chasing']:fg>=55?['⚠️','Getting risky · tighten stops']:fg>=45?['⚖️','Balanced · stock-specific']:fg>=25?['🛒','Opportunity building · stagger buys']:['💎','Opportunity · accumulate in stages'];
-    bm.innerHTML='<div class="bmf z'+z+'" title="Quick reading from: '+c.map(function(x){return x[0];}).join(' · ')+'&#10;Open the Watchlist for the full reading (breadth of ~500 stocks)"><span class="bmi">'+wx[0]+'</span><span class="bms"><small>FEAR &amp; GREED</small><b>'+fg.toFixed(0)+'</b></span><span class="bml"><em>'+lab+'</em><small>'+wx[1]+'</small></span></div><span class="jcsrc">index-based</span>';
+    bm.innerHTML='<div class="bmf z'+z+'" title="Quick reading from: '+c.map(function(x){return x[0];}).join(' · ')+'&#10;Buzzer page keeps the full reading (breadth of ~500 stocks) - open it once"><span class="bmi">'+wx[0]+'</span><span class="bms"><small>FEAR &amp; GREED</small><b>'+fg.toFixed(0)+'</b></span><span class="bml"><em>'+lab+'</em><small>'+wx[1]+'</small></span></div><span class="jcsrc">index-based</span>';
     setMood(z,fg,'quick reading from India VIX and the index moves'); }
   function paint(){ var b=null; try{ b=JSON.parse(localStorage.getItem('jc_baro')||'null'); }catch(e){}
-    if(b&&b.html&&Date.now()-b.t<15*60000){ bm.innerHTML=b.html; if(b.z!=null) setMood(b.z,b.fg,'Watchlist · Fear & Greed of ~500 stocks'); return true; } 
+    if(b&&b.html&&Date.now()-b.t<15*60000){ bm.innerHTML=b.html; if(b.z!=null) setMood(b.z,b.fg,'Buzzer · Fear & Greed of ~500 stocks'); return true; } 
     if(window.JCQ) lite(window.JCQ); return false; }
   paint(); (window.__rawSI||setInterval)(paint,20000); addEventListener('storage',function(e){ if(e.key==='jc_baro') paint(); }); addEventListener('jcq',paint);
   /* ---------- ONE header for the whole visit (Dec 2026): after the first page, every page opens in a frame BELOW this header, so the header -

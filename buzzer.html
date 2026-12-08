@@ -561,12 +561,26 @@ try{ bkMerge(); }catch(e){}
 addEventListener('pf-drive',()=>{ try{ if(bkMerge()) paint(); bkStat(); }catch(e){} });
 if(localStorage.getItem('jc_admin_key')) setTimeout(()=>PF.stateSync().then(()=>{ if(bkMerge()) paint(); bkStat(); }).catch(()=>bkStat()),4000); bkStat();
 (async()=>{ modeBar(); await Promise.all([feeds(),loadPlan(),loadContra()]); scanPicks(); myPaint(); await loadHN(); loadSig(); await loadDay(U); await live(); run(); macro(); load15().then(run);
+  /* ---------- 🌡 Market barometer (moved here from the Watchlist, which is idle now): Fear & Greed from India VIX, breadth, 1-month highs vs lows and Nifty's move,
+     read from the heat-map feed (~500 stocks, no data-backend quota) + the header's live index quotes; saved to jc_baro, which the header shows ---------- */
+  function baroB(){ try{ const H=FEED.heat; if(!H||!H.rows) return; const t=today(), rows=H.rows.filter(r=>r[9]===t&&r[3]>0&&r[2]>0); if(rows.length<50) return;
+    let adv=0,dec=0,h1=0,l1=0,nh=0,nl=0,sum=0; rows.forEach(r=>{ const p=r[2],pc=r[3],hi=r[5],lo=r[6],mh=r[10],ml=r[11]; sum+=(p/pc-1)*100; if(p>pc) adv++; else if(p<pc) dec++; if(hi&&p>=hi*0.998) nh++; if(lo&&p<=lo*1.002) nl++; if(mh&&p>=mh) h1++; if(ml&&p<=ml) l1++; });
+    const Q=(window.parent&&window.parent.JCQ)||window.JCQ||{}, vx=Q['^INDIAVIX'], nf=Q['^NSEI'], cl=(x,a,b)=>Math.max(a,Math.min(b,x)), n=rows.length, ap=adv/(adv+dec||1)*100, avg=sum/n, comp=[];
+    if(vx&&vx[0]>0) comp.push(['India VIX '+vx[0].toFixed(1),cl((25-vx[0])/15*100,0,100)]); comp.push(['Breadth '+ap.toFixed(0)+'% up',ap]);
+    if(h1+l1>0) comp.push(['1M highs vs lows '+h1+'/'+l1,h1/(h1+l1)*100]); if(nf&&nf[0]>0&&nf[1]>0){ const c=(nf[0]/nf[1]-1)*100; comp.push(['Nifty '+c.toFixed(2)+'%',cl(50+c*25,0,100)]); }
+    const fg=comp.reduce((a,c)=>a+c[1],0)/comp.length, lab=fg<25?'EXTREME FEAR':fg<45?'FEAR':fg<55?'NEUTRAL':fg<75?'GREED':'EXTREME GREED', z=fg<25?0:fg<45?1:fg<55?2:fg<75?3:4;
+    const wx=fg>=75?['🔥','Overheated · avoid chasing']:fg>=55?['⚠️','Getting risky · tighten stops']:fg>=45?['⚖️','Balanced · stock-specific']:fg>=25?['🛒','Opportunity building · stagger buys']:['💎','Opportunity · accumulate in stages'];
+    const ch=(l,v,g)=>`<span class="bmc ${g?'g':'r'}"><i>${l}</i><b>${v}</b></span>`;
+    const html=`<div class="bmf z${z}" title="Market barometer · own score (not an official index) from: ${comp.map(c=>c[0]).join(' · ')}&#10;${n} stocks · stance is a contrarian read: more greed = more risk, more fear = more opportunity"><span class="bmi">${wx[0]}</span><span class="bms"><small>FEAR &amp; GREED</small><b>${fg.toFixed(0)}</b></span><span class="bml"><em>${lab}</em><small>${wx[1]}</small></span></div>
+   <div class="bmt">${ch('Adv / Dec',adv+' / '+dec,ap>=50)}${ch('Avg move',(avg>=0?'+':'')+avg.toFixed(2)+'%',avg>=0)}${ch('Day H / L',nh+' / '+nl,nh>=nl)}${ch('1M H / L',h1+' / '+l1,h1>=l1)}</div>`;
+    localStorage.setItem('jc_baro',JSON.stringify({t:Date.now(),z,fg,html})); }catch(e){ console.warn('baro',e); } }
+  setTimeout(baroB,4000); setInterval(()=>{ if(!document.hidden) baroB(); },60000);
   addEventListener('storage',e=>{ if(e.key&&e.key.indexOf('jc_sig_')===0){ loadSig(); run(); } }); setInterval(()=>{ loadSig(); },30000);
-  setInterval(async()=>{ if(document.hidden||!(mktOpen()||mins()<1000)) return; await loadHN(); try{ FEED.heat=await J(GH+'heat/heat.json?x='+Math.floor(Date.now()/120000),20000); }catch(e){} scanPicks(); myPaint(); await loadDay(U); run(); },120000);
+  setInterval(async()=>{ if(document.hidden||!(mktOpen()||mins()<1000)) return; await loadHN(); try{ FEED.heat=await J(GH+'heat/heat.json?x='+Math.floor(Date.now()/120000),20000); }catch(e){} baroB(); scanPicks(); myPaint(); await loadDay(U); run(); },120000);
   setInterval(async()=>{ if(document.hidden) return; if(mktOpen()||MODE()==='C'){ await live(); } run(); },10000);
   setInterval(async()=>{ if(document.hidden) return; if(mktOpen()){ await load15(); } macro(); },120000);
   setInterval(async()=>{ if(document.hidden) return; const n=U.length; await loadPlan(); if(U.length>n) await loadDay(U); await feeds(); run(); },600000); })();
 </script>
 <script src="signals.js?v=16"></script>
-<script src="appbar.js?v=29"></script>
+<script src="appbar.js?v=30"></script>
 </body></html>
