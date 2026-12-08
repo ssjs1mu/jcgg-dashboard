@@ -75,7 +75,7 @@
   function paint(){ var b=null; try{ b=JSON.parse(localStorage.getItem('jc_baro')||'null'); }catch(e){}
     if(b&&b.html&&Date.now()-b.t<15*60000){ bm.innerHTML=b.html; if(b.z!=null) setMood(b.z,b.fg,'Watchlist · Fear & Greed of ~500 stocks'); return true; } 
     if(window.JCQ) lite(window.JCQ); return false; }
-  paint(); setInterval(paint,20000); addEventListener('storage',function(e){ if(e.key==='jc_baro') paint(); }); addEventListener('jcq',paint);
+  paint(); (window.__rawSI||setInterval)(paint,20000); addEventListener('storage',function(e){ if(e.key==='jc_baro') paint(); }); addEventListener('jcq',paint);
   /* ---------- ONE header for the whole visit (Dec 2026): after the first page, every page opens in a frame BELOW this header, so the header -
      TV, mood belt, indices - never reloads and the TV keeps playing. Buzzer keeps running in its own frame on weekdays 09:00-15:35 IST
      whichever page is on screen, so no call is missed. Back / Forward and the address bar follow the page on screen. ---------- */
@@ -90,7 +90,7 @@
     function frame(k){ var f=FR[k]; if(f) return f; f=document.createElement('iframe'); f.className='jcFr off'; f.src=k==='./'?'./?fr=1':k+'?fr=1'; f.title=k; document.body.appendChild(f); FR[k]=f; place(); return f; }
     function mark(k){ var g=PG.find(function(x){ return x[0]===k; }); H.querySelectorAll('#jcNav a').forEach(function(a){ a.classList.toggle('on',key(a.href)===k); }); var b=mn.querySelector('button'); if(g) b.textContent='☰ '+g[1]+' ▾'; mn.classList.remove('open'); }
     function show(k,push){ if(!k||k===cur) return; scrollTo(0,0);
-      Object.keys(FR).forEach(function(x){ if(x!==k&&x!=='buzzer.html'&&x!==home){ FR[x].remove(); delete FR[x]; } });   /* only Buzzer + the page on screen stay loaded */
+      Object.keys(FR).forEach(function(x){ if(x!==k&&x!=='buzzer.html'&&x!=='portfolio.html'&&x!==home){ FR[x].remove(); delete FR[x]; } });   /* only Buzzer + the page on screen stay loaded */
       if(k===home){ document.body.classList.remove('jcSh'); Object.keys(FR).forEach(function(x){ FR[x].classList.add('off'); }); document.title=window.JCT0||document.title; try{ dispatchEvent(new Event('resize')); }catch(e){} }
       else { if(!window.JCT0) window.JCT0=document.title; document.body.classList.add('jcSh'); var f=frame(k); Object.keys(FR).forEach(function(x){ FR[x].classList.toggle('off',x!==k); });
         try{ f.contentWindow.dispatchEvent(new Event('resize')); if(f.contentDocument&&f.contentDocument.title) document.title=f.contentDocument.title; }catch(e){} f.onload=function(){ try{ if(!f.classList.contains('off')) document.title=f.contentDocument.title; }catch(e){} }; }
@@ -102,8 +102,8 @@
     try{ history.replaceState({jc:home},'',location.href); }catch(e){}
     addEventListener('popstate',function(e){ var k=(e.state&&e.state.jc)||key(location.href); if(k) show(k,false); });
     if(window.ResizeObserver) new ResizeObserver(place).observe(H); addEventListener('resize',place);
-    function keep(){ var n=new Date(Date.now()+19800000), d=n.getUTCDay(), m=n.getUTCHours()*60+n.getUTCMinutes(); if(home!=='buzzer.html'&&!FR['buzzer.html']&&d>0&&d<6&&m>=540&&m<935) frame('buzzer.html'); }
-    setTimeout(keep,6000); setInterval(keep,60000);
+    function keep(){ var n=new Date(Date.now()+19800000), d=n.getUTCDay(), m=n.getUTCHours()*60+n.getUTCMinutes(); if(d>0&&d<6&&m>=540&&m<935){ if(home!=='buzzer.html'&&!FR['buzzer.html']) frame('buzzer.html'); if(home!=='portfolio.html'&&!FR['portfolio.html']) frame('portfolio.html'); } }
+    setTimeout(keep,6000); (window.__rawSI||setInterval)(keep,60000);
   })();
 })();
 /* Joshi's Corner - live index strip on every page (header, top left): Nifty, Bank Nifty, Crude, USD/INR, Dollar Index.
@@ -148,7 +148,7 @@
       el.innerHTML=TK.map(function(t){ var x=q[t[0]]; if(!x||!(x[0]>0)) return '<span><i>'+t[1]+'</i>–</span>'; var ch=x[1]>0?(x[0]/x[1]-1)*100:null;
         return '<span><i>'+t[1]+'</i>'+f(x[0],x[0]<200?2:0)+(ch!=null?' <b class="'+(ch>=0?'u':'d')+'">'+(ch>=0?'▲':'▼')+Math.abs(ch).toFixed(2)+'%</b>':'')+'</span>'; }).join('')+(open()?'<span class="lv" title="live - every 20 seconds">● LIVE</span>':''); }).catch(function(){}); }
   if(document.readyState==='loading') addEventListener('DOMContentLoaded',mount); else mount();
-  setInterval(function(){ if(Date.now()-last>=(open()?20000:120000)) pull(); },5000);
+  (window.__rawSI||setInterval)(function(){ if(Date.now()-last>=(open()?20000:120000)) pull(); },5000);
   document.addEventListener('visibilitychange',function(){ if(!document.hidden&&Date.now()-last>15000) pull(); });
 })();
 /* Joshi's Corner - ⟳ app refresh button (Android app only, every page).
@@ -164,7 +164,7 @@
   if(document.body) mount(); else addEventListener('DOMContentLoaded',mount);
   function ver(){ return fetch('version.json?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){ return j.build; }).catch(function(){ return null; }); }
   ver().then(function(v){ B0=v; });
-  setInterval(function(){ if(document.hidden) return; ver().then(function(v){ if(v&&B0&&v!==B0){ b.classList.add('new'); b.querySelector('i').textContent='Update'; b.title='A newer version ('+v+') is out - tap to load it'; } }); },300000);
+  (window.__rawSI||setInterval)(function(){ if(document.hidden) return; ver().then(function(v){ if(v&&B0&&v!==B0){ b.classList.add('new'); b.querySelector('i').textContent='Update'; b.title='A newer version ('+v+') is out - tap to load it'; } }); },300000);
   b.addEventListener('click',function(){ b.classList.add('spin');
     var done=function(){ var u=new URL(location.href); u.searchParams.set('_r',Date.now()); if(!u.searchParams.has('app')) u.searchParams.set('app','1'); location.replace(u.toString()); };
     try{ (window.caches?caches.keys().then(function(k){ return Promise.all(k.map(function(x){ return caches.delete(x); })); }):Promise.resolve()).then(done,done); }catch(e){ done(); } });
@@ -257,7 +257,7 @@
   function start(){ el=document.getElementById('jcBelt'); if(!el) return; document.head.appendChild(css);
     Promise.all([loadDaily(),loadIntra()]).then(draw);
     addEventListener('jcq',draw); addEventListener('jcmood',draw); var rt=null; addEventListener('resize',function(){ clearTimeout(rt); rt=setTimeout(function(){ S=null; draw(); },300); });
-    setInterval(function(){ if(document.hidden) return; if(open()) loadIntra().then(draw); },120000);
-    setInterval(function(){ if(!document.hidden) loadDaily().then(draw); },3600000); }
+    (window.__rawSI||setInterval)(function(){ if(document.hidden) return; if(open()) loadIntra().then(draw); },120000);
+    (window.__rawSI||setInterval)(function(){ if(!document.hidden) loadDaily().then(draw); },3600000); }
   if(document.readyState==='loading') addEventListener('DOMContentLoaded',start); else setTimeout(start,0);
 })();

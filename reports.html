@@ -47,7 +47,7 @@ h3.sec:after{content:"";flex:1;height:2px;background:linear-gradient(90deg,var(-
 .appq h4{margin:0 0 4px;font:900 17px Inter,sans-serif;color:#FFF1A8}.appq p{margin:2px 0;font:600 12.5px Inter,sans-serif}.appq a.dl{display:inline-block;margin-top:6px;background:#FFF1A8;color:#3f3c00;font:900 13px Inter,sans-serif;padding:7px 14px;border-radius:9px;text-decoration:none}
 .appq code{font-size:10.5px;opacity:.85;word-break:break-all}
 </style>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0e1621"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" type="image/png" href="icons/icon-192.png"><link rel="stylesheet" href="mobile.css?v=7"><script src="mobile.js?v=3"></script>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0e1621"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" type="image/png" href="icons/icon-192.png"><link rel="stylesheet" href="mobile.css?v=7"><script src="idle.js?v=1"></script><script src="mobile.js?v=3"></script>
 </head><body>
 <div class="top"><span class="st" id="st">loading reports…</span><h1>Joshi's Corner</h1>
  <nav class="nav"><a class="sw" href="./">MACRO DASHBOARD</a><a class="sw" href="indices.html">INDEX MOVERS</a><a class="sw" href="buzzer.html">🔔 BUZZER</a><a class="sw" href="calculator.html">PIVOT CALCULATOR</a><a class="sw" href="review.html">PORTFOLIO AUDIT</a><a class="sw" href="portfolio.html">PORTFOLIO</a><a class="sw on" href="reports.html">REPORTS</a></nav></div>
@@ -140,6 +140,6 @@ $('span').onchange=()=>{ try{localStorage.setItem('jc_rep_span',$('span').value)
 load(); setInterval(load,300000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) load(); });
 </script>
-<script src="signals.js?v=15"></script>
-<script src="appbar.js?v=28"></script>
+<script src="signals.js?v=16"></script>
+<script src="appbar.js?v=29"></script>
 </body></html>

@@ -15,7 +15,7 @@ body.idle #bar{opacity:.25}
 <div id="st">connecting…</div>
 <button id="snd" title="Turn the sound on">🔊 Tap for sound</button>
 <div id="bar"><button id="mu" title="Sound on / off">🔊</button><button id="bo" title="Volume maximizer: 100% → 150% → 200% → 300%">🔈 100%</button><button id="b10" title="Back 10 seconds">⟲ 10s</button><button id="lv" title="Jump to live">⚡ Live</button><button id="sz" title="Bigger / smaller">⇕</button><button id="fl" title="Float over other apps">⧉</button><button id="x" title="Close the TV">✕</button></div>
-<script>
+<script src="idle.js?v=1"></script><script>
 (function(){
  const $=id=>document.getElementById(id), v=$('v'), st=$('st');
  const TOK='https://03nwj0csy5.execute-api.ap-south-1.amazonaws.com/prod/cf-token', SRC='https://dwby15d04agvq.cloudfront.net/index.m3u8', LIB='https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.17/hls.min.js';
@@ -52,6 +52,6 @@ body.idle #bar{opacity:.25}
  let t=null; const wake=()=>{ document.body.classList.remove('idle'); clearTimeout(t); t=setTimeout(()=>document.body.classList.add('idle'),4000); }; ['touchstart','mousemove'].forEach(e=>addEventListener(e,wake)); wake();
  start();
 })();
-</script><script src="signals.js?v=15"></script>
-<script src="appbar.js?v=28"></script>
+</script><script src="signals.js?v=16"></script>
+<script src="appbar.js?v=29"></script>
 </body></html>

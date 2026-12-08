@@ -52,7 +52,7 @@ td.n{width:30px;color:var(--mu);text-align:center}
  <div id="invPassW" style="display:none"><label for="invPass">Admin Passcode</label><input id="invPass" type="password" autocomplete="off"></div>
  <div class="row"><button class="btn" id="invGo">Create Link &amp; Open WhatsApp</button><button class="btn sec" id="invCopy">Copy Link</button><button class="btn sec" id="invX">Close</button></div>
  <div class="msg" id="invMsg"></div><a id="invLink" class="btn" target="_blank" rel="noopener" style="display:none;margin-top:8px;text-align:center;text-decoration:none;background:#7be0a4">Open WhatsApp</a></div></div>
-<script>
+<script src="idle.js?v=1"></script><script>
 (function(){
 var BE='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec',$=function(i){return document.getElementById(i)},L=null,last='';
 function key(){ var k=''; try{k=localStorage.getItem('jc_admin_key')||''}catch(e){} return $('invPass').value||k; }

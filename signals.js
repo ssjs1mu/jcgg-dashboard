@@ -150,7 +150,7 @@
     el.querySelector('.x').onclick=kill; el.querySelector('.ok').onclick=kill;
     el.querySelector('[data-ch]').onclick=e=>{ if(IS_WL&&typeof window.chOpen==='function'){ e.preventDefault(); chOpen(x.s+'.NS',x.s); kill(); } else if(typeof window.bzChart==='function'){ e.preventDefault(); window.bzChart(x.s); kill(); } };
     const upd=()=>{ const c=window.CB&&window.CB.find(x.s).find(c=>c.src==='IM'&&c.side===x.side), v=el.querySelector('.lvx'); if(c&&v&&typeof window.ltpOf==='function'){ v.innerHTML=window.CB.stHtml(window.CB.track(c,window.ltpOf(x.s)),window.ltpOf(x.s)); } };
-    upd(); const iv=setInterval(()=>{ if(!el.isConnected) clearInterval(iv); else upd(); },10000);
+    upd(); const iv=(window.__rawSI||setInterval)(()=>{ if(!el.isConnected) clearInterval(iv); else upd(); },10000);
     let hover=false; el.onmouseenter=()=>hover=true; el.onmouseleave=()=>hover=false; setTimeout(function t(){ if(hover) setTimeout(t,5000); else kill(); },90000);
     return el; }
   const onScr=()=>{ try{ if(window.JCFRAME) return window.parent.JCVIS(window); if(window.JCVIS) return window.JCVIS(window); }catch(e){} return true; };   /* one-header app: only the page on screen beeps */
@@ -168,7 +168,7 @@
     return `<b class="lp${fl}">${fx(p)}</b> <span class="${r>=0?'lpg':'lpr'}">${(r>=0?'+':'')+r.toFixed(2)}%${st}</span>`; }
   function lpPaint(){ const S=ld(SK(),{list:[]}); document.querySelectorAll('#jcSig .jcs[data-k] .lpx,#jcTiles .jt[data-k] .lpx').forEach(el=>{ const k=el.closest('[data-k]').dataset.k, x=S.list.find(y=>y.k===k); if(x) el.innerHTML=lpHtml(x); });
     Object.keys(LP).forEach(s=>LPprev[s]=LP[s]); }
-  setInterval(lpPoll,10000);
+  (window.__rawSI||setInterval)(lpPoll,10000);
 
   /* small tiles: whichever page is opened shows today's calls of the last 60 minutes as small flashing tiles (each page keeps its own
      "seen" list, so a call already shown in another tab still flashes here); a tile opens the full card; ✕ hides it on this page */
@@ -188,7 +188,7 @@
     const t=e.target.closest('.jt'); if(!t) return; const x=S.list.find(y=>y.k===t.dataset.k); if(!x) return;
     if(e.target.closest('.jx')){ PS[x.k]=Object.assign(PS[x.k]||{},{x:1}); psv(); paintTiles(S); return; }
     box.innerHTML=''; box.appendChild(card(x)); });
-  setInterval(()=>{ if(!document.hidden) paintTiles(); },20000);
+  (window.__rawSI||setInterval)(()=>{ if(!document.hidden) paintTiles(); },20000);
   function showNew(S){ if(!S||!S.list) return; let n=0;
     S.list.forEach(x=>{ if(!PS[x.k]&&Date.now()-x.t<60*60000) n++; shown.add(x.k); });
     sv('jc_sig_shown_'+day(),[...shown]); paintTiles(S);
@@ -207,6 +207,6 @@
   // a new day starts clean
   try{ Object.keys(localStorage).forEach(k=>{ if(/^jc_sig_(shown_)?\d{4}-/.test(k)&&k.indexOf(day())<0) localStorage.removeItem(k); }); }catch(e){}
   setTimeout(()=>{ showNew(ld(SK(),{list:[]})); },1500);
-  setTimeout(scan,IS_PRI?8000:4000); setInterval(scan,IS_PRI?30000:60000);
+  setTimeout(scan,IS_PRI?8000:4000); (window.__rawSI||setInterval)(scan,IS_PRI?30000:60000);
   window.JCSIG={scan,pick,im,cons,test:x=>{ const S=ld(SK(),{list:[],seen:{}}); const k='TEST'+Date.now(); S.list.unshift(Object.assign({k,t:Date.now(),s:'TESTCO',side:'BUY',en:100,sl:98.5,t1:101.5,t2:103.2,risk:1.5,room:3.2,rr:2.13,pace:2.4,ch:2.1,src:['Big Fish','Vol up breakout'],rank:1},x||{})); sv(SK(),S); showNew(S); }};
 })();
