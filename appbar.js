@@ -1,3 +1,16 @@
+/* Joshi's Corner - data-backend quota meter: counts this browser's calls to the Apps Script backend (all frames share localStorage jc_q) and notices
+   Google's "invoked too many times" answer; the header shows % used and the next refresh (the daily quota renews at midnight Pacific time). */
+(function(){ if(window.__jcq) return; window.__jcq=1; var K='jc_q', F=window.fetch; if(!F) return;
+  function day(){ try{ return new Date().toLocaleDateString('en-CA',{timeZone:'America/Los_Angeles'}); }catch(e){ return new Date().toISOString().slice(0,10); } }
+  function ld(){ try{ var o=JSON.parse(localStorage.getItem(K)||'{}'); if(o.day!==day()) o={day:day(),n:0,out:0}; return o; }catch(e){ return {day:day(),n:0,out:0}; } }
+  function sv(o){ try{ localStorage.setItem(K,JSON.stringify(o)); }catch(e){} }
+  var BAD=/service invoked too many times|too many times for one day|urlfetch[^"]{0,40}quota|quota[^"]{0,40}urlfetch/i;
+  window.fetch=function(u){ var url=typeof u==='string'?u:(u&&u.url)||''; if(url.indexOf('script.google.com/macros')<0) return F.apply(this,arguments);
+    var o=ld(); o.n++; sv(o);
+    return F.apply(this,arguments).then(function(r){ try{ var cl=+r.headers.get('content-length')||0;
+      if(cl>50000){ var q=ld(); if(q.out&&r.ok){ q.out=0; sv(q); } }
+      else r.clone().text().then(function(t){ var q=ld(); if(BAD.test(t.slice(0,800))){ q.out=Date.now(); sv(q); } else if(q.out&&r.ok){ q.out=0; sv(q); } }).catch(function(){}); }catch(e){} return r; }); };
+})();
 /* Joshi's Corner - inside the one-header frame (see "ONE header for the whole visit" below): the page's own header is hidden and links to
    other app pages switch the frame instead of reloading the header */
 (function(){
@@ -52,6 +65,17 @@
   H.innerHTML='<div class="hl"></div><div class="hbr"><h1>Joshi\'s Corner</h1><span id="jcMood">🌤 reading the market mood…</span></div><div class="hr"><div id="jcTVs"></div><div class="bmw" id="jcBm" style="display:none"></div></div>'+
     '<div id="jcR2"><div id="jcMenu"><button type="button" title="All pages">☰ '+((PG.find(function(g){ return g[0]===here; })||['',''])[1])+' ▾</button><nav id="jcNav">'+PG.map(function(g){ return '<a href="'+g[0]+'"'+(g[0]===here?' class="on"':'')+'>'+g[1]+'</a>'; }).join('')+'</nav></div><div id="jcBelt"></div></div>';
   var hl=H.querySelector('.hl'), hr=H.querySelector('.hr');
+  (function(){ var Q=document.createElement('div'); Q.id='jcQ'; Q.style.cssText='font:800 10.5px Inter,Arial,sans-serif;border-radius:999px;padding:2px 10px;white-space:nowrap;cursor:help;border:1px solid rgba(255,255,255,.25)'; hr.insertBefore(Q,hr.firstChild);
+    function paintQ(){ var o={}; try{ o=JSON.parse(localStorage.getItem('jc_q')||'{}'); }catch(e){}
+      var pd=new Date().toLocaleDateString('en-CA',{timeZone:'America/Los_Angeles'}); if(o.day!==pd) o={day:pd,n:0,out:0};
+      var lim=+localStorage.getItem('jc_quota_lim')||20000, pct=o.out?100:Math.min(100,Math.round((o.n||0)/lim*100));
+      var la=new Date(new Date().toLocaleString('en-US',{timeZone:'America/Los_Angeles'})), left=86400000-((la.getHours()*60+la.getMinutes())*60+la.getSeconds())*1000, at=new Date(Date.now()+left),
+          hh=at.toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:false}), m=Math.round(left/60000), inn=Math.floor(m/60)+'h '+('0'+m%60).slice(-2)+'m';
+      var c=pct>=100?['#7a1020','#ffd3da']:pct>=70?['#7a5200','#ffe9b0']:['#0d5a3c','#c9ffe6'];
+      Q.style.background=c[0]; Q.style.color=c[1];
+      Q.innerHTML='⛽ Data quota '+pct+'%'+(o.out?' · exhausted':'')+' · refresh '+hh+' IST <small style="opacity:.8">(in '+inn+')</small>';
+      Q.title='Apps Script data backend (live quotes, news, Yahoo history through the proxy) - daily limit.\n'+(o.out?'Google said the day\'s limit is used up; pages now run on the published feeds.\n':'')+'Used so far: '+(o.n||0)+' calls counted from this browser of about '+lim.toLocaleString('en-IN')+' (other devices and robots are not counted; the bar jumps to 100% when Google refuses).\nRenews at midnight Pacific time = '+hh+' IST. Change the limit: localStorage jc_quota_lim.'; }
+    paintQ(); setInterval(paintQ,20000); addEventListener('storage',function(e){ if(e.key==='jc_q') paintQ(); }); })();
   var tk=old.querySelector('#tk'); if(tk){ hl.appendChild(tk); } else { tk=document.createElement('div'); tk.id='tk'; hl.appendChild(tk); }
   /* keep the page's own live bits (status line, update notes, Macro dashboard's trend / live / clock / timer) - their ids stay the same */
   ['#st','#upd','#global-trend-badge'].forEach(function(q){ var e=old.querySelector(q); if(e){ e.classList.add('jcx'); hl.appendChild(e); } });
