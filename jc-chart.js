@@ -15,7 +15,7 @@
       '.jch label{display:inline-flex;align-items:center;gap:3px;cursor:pointer;white-space:nowrap}.jch label i{display:inline-block;width:10px;height:3px;border-radius:2px}.jch .box{height:430px}.jch .ft{padding:4px 8px;font:600 11px Inter;color:#5b5a48;background:#FBFAF3;border-top:1px solid #E5DFC0}';
     document.head.appendChild(s); }
   async function mount(el,o){ css(); const ST={tf:o.tf||'D',on:on(),bars:null,chart:null};
-    el.innerHTML=`<div class="jch"><div class="bar"><b>${o.sym}</b><span class="tf">${[['15','15 m'],['60','1 h'],['D','Day']].map(([k,l])=>`<button type="button" data-tf="${k}" class="${k===ST.tf?'on':''}">${l}</button>`).join('')}</span>`+
+    el.innerHTML=`<div class="jch"><div class="bar"><b>${o.sym}</b><span class="tf">${(o.has5?[['5','5 m']]:[]).concat([['15','15 m'],['60','1 h'],['D','Day']]).map(([k,l])=>`<button type="button" data-tf="${k}" class="${k===ST.tf?'on':''}">${l}</button>`).join('')}</span>`+
       IND.map(([k,l,c])=>`<label title="Show / hide ${l}"><input type="checkbox" data-ind="${k}" ${ST.on[k]?'checked':''}><i style="background:${c}"></i>${l}</label>`).join('')+`</div><div class="box"></div><div class="ft">loading…</div></div>`;
     const box=el.querySelector('.box'), ft=el.querySelector('.ft');
     el.querySelectorAll('[data-tf]').forEach(b=>b.onclick=async()=>{ ST.tf=b.dataset.tf; el.querySelectorAll('[data-tf]').forEach(x=>x.classList.toggle('on',x===b)); await load(); });

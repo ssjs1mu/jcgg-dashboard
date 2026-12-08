@@ -66,7 +66,7 @@ details.pf{margin-top:10px;background:#fff;border:1px solid #CFC9A3;border-radiu
  <div class="in" id="gno"></div>
  <div class="note"><b>📘 <a href="buzzer-guide.html" target="_blank" rel="noopener">Buzzer Guide</a> · <a href="buzzer-archive.html" target="_blank" rel="noopener">Archive (retired versions)</a></b><br><b>How Buzzer works.</b> Only <b>genuine calls</b> are tracked: index / sector-mover calls with a stop 1%+ away and HNT calls at volume pace 1.5-3x with a stop 1-2.5% away, entered before 11:00. Each call is graded by market cap (A large, B mid, C small = half size) and checked against the technical trend (EMA 9 above 21 and price above EMA 50 in the call's direction). Stop at the call's SL · +1R: stop to cost · +2R: stop to +1R · exit by 15:15. The old call book (swing, reversal, next-day, contra, BTST) is retired.</div>
 </div>
-<script src="idle.js?v=2"></script><script src="genuine.js?v=1"></script><script src="jc-params.js?v=1"></script><script src="pf-core.js?v=2026-12-09e"></script><script src="call-std.js?v=1"></script><script src="jc-chart.js?v=4"></script>
+<script src="idle.js?v=2"></script><script src="genuine.js?v=1"></script><script src="jc-params.js?v=1"></script><script src="pf-core.js?v=2026-12-09f"></script><script src="call-std.js?v=1"></script><script src="jc-chart.js?v=5"></script>
 <script>
 const BACKEND='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec', SA='https://raw.githubusercontent.com/ssjs1mu/jc-stock-analyst/main/data/', GH='https://raw.githubusercontent.com/ssjs1mu/jcgg-dashboard/';
 const $=id=>document.getElementById(id), esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -76,12 +76,13 @@ const wkday=()=>{ const d=ist().getUTCDay(); return d>0&&d<6; }, mktOpen=()=>wkd
 const MODE=()=>mktOpen()?'L':'N';
 async function J(u,ms,o){ const c=new AbortController(), t=setTimeout(()=>c.abort(),ms||25000); try{ const r=await fetch(u,Object.assign({cache:'no-store',signal:c.signal},o||{})); if(!r.ok) throw new Error(r.status); return await r.json(); } finally{ clearTimeout(t); } }
 let HNB=null, HNBT=0; async function hnBars(){ if(HNB&&Date.now()-HNBT<120000) return HNB; try{ HNB=await J('https://raw.githubusercontent.com/ssjs1mu/jcgg-dashboard/hntrack/hnbars.json?x='+Math.floor(Date.now()/60000),25000); HNBT=Date.now(); }catch(e){} return HNB; }
+async function pubBars(sym,iv){ const hb=await hnBars(), e=hb&&hb.b&&hb.b[sym]; if(!e) return null; const mk=r=>({t:r[0],d:new Date((r[0]+19800)*1000).toISOString().slice(0,10),o:r[1],h:r[2],l:r[3],c:r[4],v:r[5]});
+  if(iv==='1d') return e.d&&e.d.map(mk); if(iv==='5m') return e.f?e.f.map(mk):null; if(e.f) return agg(e.f.map(mk),3); return e.m?e.m.map(mk):null; }
 async function yahoo(sym,range,iv,bulk){ const y=/[\^=]/.test(sym)?sym:sym+'.NS', u='https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(y)+'?range='+range+'&interval='+iv+'&includePrePost=false';
-  if(!/[\^=]/.test(sym)&&(iv==='1d'||iv==='15m')){ const hb=await hnBars(), e=hb&&hb.b&&hb.b[sym], A=e&&(iv==='1d'?e.d:e.m); if(A&&A.length>2) return A.map(r=>({t:r[0],d:new Date((r[0]+19800)*1000).toISOString().slice(0,10),o:r[1],h:r[2],l:r[3],c:r[4],v:r[5]})); }  /* published bars first: instant, no quota */
+  if(!/[\^=]/.test(sym)&&(iv==='1d'||iv==='5m'||iv==='15m')){ const A=await pubBars(sym,iv); if(A&&A.length>2) return A; }  /* published bars first: instant, no quota */
   let j; try{ j=await J(u,12000); }catch(e){ if(!bulk){ try{ j=await J(BACKEND+'?action=fetch&url='+encodeURIComponent(u)); }catch(e2){} } }  /* bulk loads never touch the Apps Script quota: published bars or nothing */
   if(!j||!j.chart||!j.chart.result){ /* browser blocked and the Apps Script quota is out: use the bars the Actions runner publishes for today's calls */
-    const hb=await hnBars(), e=hb&&hb.b&&hb.b[sym], A=e&&(iv==='1d'?e.d:e.m); if(!A||!A.length) throw new Error('no bars for '+sym);
-    return A.map(r=>({t:r[0],d:new Date((r[0]+19800)*1000).toISOString().slice(0,10),o:r[1],h:r[2],l:r[3],c:r[4],v:r[5]})); }
+    const A=await pubBars(sym,iv); if(!A||!A.length) throw new Error('no bars for '+sym); return A; }
   const x=j.chart.result[0], q=x.indicators.quote[0]; return (x.timestamp||[]).map((t,i)=>({t,d:new Date((t+19800)*1000).toISOString().slice(0,10),o:q.open[i],h:q.high[i],l:q.low[i],c:q.close[i],v:q.volume[i]||0})).filter(b=>b.c!=null&&b.h!=null); }
 const DAY={}, M15={}, LTP={}, PREV={}, SIG={}, FEED={}, LQ={};
 function levels(s,B){ B=B||DAY[s]; if(!B||B.length<3) return []; const k=B[B.length-1].d===today()?B.length-2:B.length-1, p=B[k], P=(p.h+p.l+p.c)/3;
@@ -183,7 +184,7 @@ function modeBar(){ const n=(window.__GG||[]).filter(x=>x.g!=='N'&&(x.date===tod
         <h5>Scanner · ${esc(s)}</h5><table class="gk">${tr('Sources',(x.src||[]).map(esc).join(', ')||'–')}${tr('Volume pace',(x.pace||0).toFixed(1)+'x')}${tr('Room to target',x.room!=null?(+x.room).toFixed(2)+'%':'–')}${tr('Reward : risk',x.rr!=null?(+x.rr).toFixed(2):'–')}${st?tr('RSI 14',st.rsi!=null?st.rsi:'–')+tr('Delivery %',st.dp!=null?st.dp+'%':'–')+tr('Sector',esc(st.sec||'–')):''}</table>
         <h5>All calls on ${esc(s)} · ${all.length}</h5><table class="gk"><thead><tr><th>Time</th><th>Side</th><th>Entry</th><th>SL</th><th>Now</th><th>Stage</th></tr></thead><tbody>${calls}</tbody></table>`; }
     fill(); if(!DAY[s]) yahoo(s,'1y','1d').then(B=>{ DAY[s]=B; if(GPOP&&GPOP.el===el) fill(); }).catch(()=>{});
-    JCChart.mount(el.querySelector('.cc'),{sym:s+' · '+(isIM?'IM':'HNT'),tf:'15',call:{side:x.side,en:x.entry,sl:x.stop,sl0:x.stop,t:(x.tg&&x.tg.length?x.tg:[x.target])},load:async tf=>tf==='D'?(DAY[s]||await yahoo(s,'1y','1d')).slice(-180):tf==='60'?agg(await yahoo(s,'1mo','15m'),4):(M15[s]&&M15[s].length?M15[s]:await yahoo(s,'5d','15m'))}).then(c=>{ if(GPOP&&GPOP.el===el) GPOP.ch=c; }); }
+    JCChart.mount(el.querySelector('.cc'),{sym:s+' · '+(isIM?'IM':'HNT'),tf:'5',has5:true,call:{side:x.side,en:x.entry,sl:x.stop,sl0:x.stop,t:(x.tg&&x.tg.length?x.tg:[x.target])},load:async tf=>tf==='D'?(DAY[s]||await yahoo(s,'1y','1d')).slice(-180):tf==='60'?agg(await yahoo(s,'1mo','15m'),4):tf==='5'?await yahoo(s,'5d','5m'):await yahoo(s,'5d','15m')}).then(c=>{ if(GPOP&&GPOP.el===el) GPOP.ch=c; }); }
   addEventListener('keydown',e=>{ if(e.key==='Escape'&&GPOP){ GPOP.ch&&GPOP.ch.destroy(); GPOP.el.remove(); GPOP=null; } });
   /* ---------- 🌡 Market barometer (moved here from the Watchlist, which is idle now): Fear & Greed from India VIX, breadth, 1-month highs vs lows and Nifty's move,
      read from the heat-map feed (~500 stocks, no data-backend quota) + the header's live index quotes; saved to jc_baro, which the header shows ---------- */
@@ -207,7 +208,7 @@ function modeBar(){ const n=(window.__GG||[]).filter(x=>x.g!=='N'&&(x.date===tod
     const M=(M15[x.s]||[]).filter(b=>b.d===x.date), vw=M.length?M.reduce((a,b)=>a+(b.h+b.l+b.c)/3*b.v,0)/Math.max(1,M.reduce((a,b)=>a+b.v,0)):null, last=M.length?M[M.length-1].c:null;
     const ck=[['EMA 9 vs EMA 21',al(e9,e21),fx(e9)+' / '+fx(e21),1],['Close vs EMA 50',al(c[n],e50),fx(c[n])+' / '+fx(e50),1],['RSI 14 zone',d>0?rs>=50&&rs<=72:rs>=28&&rs<=50,rs==null?'–':rs.toFixed(1),0],['MACD vs signal',al(m[n],sg[n]),(m[n]-sg[n]).toFixed(2),0],['Price vs VWAP (15 m)',vw==null?null:al(last,vw),vw==null?'–':fx(last)+' / '+fx(vw),0]];
     return {ok:ck[0][1]&&ck[1][1],ck,rs}; }
-  function techLoad(){ const hb=HNB&&HNB.b; if(!hb) return; (window.__GG||[]).forEach(x=>{ const e=hb[x.s]; if(!e) return; if(e.d&&!DAY[x.s]) DAY[x.s]=e.d.map(r=>({t:r[0],d:new Date((r[0]+19800)*1000).toISOString().slice(0,10),o:r[1],h:r[2],l:r[3],c:r[4],v:r[5]})); if(e.m) M15[x.s]=e.m.map(r=>({t:r[0],d:new Date((r[0]+19800)*1000).toISOString().slice(0,10),o:r[1],h:r[2],l:r[3],c:r[4],v:r[5]})); }); }
+  function techLoad(){ const hb=HNB&&HNB.b; if(!hb) return; (window.__GG||[]).forEach(x=>{ const e=hb[x.s]; if(!e) return; if(e.d&&!DAY[x.s]) DAY[x.s]=e.d.map(r=>({t:r[0],d:new Date((r[0]+19800)*1000).toISOString().slice(0,10),o:r[1],h:r[2],l:r[3],c:r[4],v:r[5]})); const fm=e.f||e.m; if(fm) M15[x.s]=fm.map(r=>({t:r[0],d:new Date((r[0]+19800)*1000).toISOString().slice(0,10),o:r[1],h:r[2],l:r[3],c:r[4],v:r[5]})); }); }
 
   window.genPaint=genPaint; modeBar();
   const pF=feeds().then(()=>{ genPaint(); baroB(); }), pB=hnBars().then(()=>genPaint());  /* the panel paints as soon as the calls arrive; feeds and bars fill in after */

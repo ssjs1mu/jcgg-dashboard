@@ -1,4 +1,4 @@
-"""Chart bars for the Buzzer call popup: 15-minute (5 days) and daily (6 months) OHLCV for every stock with a tracked call today or still open.
+"""Chart bars for the Buzzer call popup: 5-minute (5 days, the page builds 15 m and 1 h from them) and daily (6 months) OHLCV for every stock with a tracked call today or still open.
 The browser cannot reach Yahoo directly and the Apps Script proxy has a daily quota, so the Actions runner (which can) publishes them next to hntrack.json.
 env: TRK=/tmp/hntrack.json  OUT=/tmp/hnbars.json  OLD=/tmp/oldbars.json (previous file, reused when fresh)"""
 import json, os, time, urllib.request, urllib.parse, datetime as dt
@@ -19,7 +19,7 @@ def get(sym, rng, iv):
 def one(s):
     o = OLD.get('b', {}).get(s, {}); d = o.get('d')
     if not d or OLD.get('day') != today: d = get(s, '6mo', '1d') or d
-    return s, {'m': get(s, '5d', '15m') or o.get('m'), 'd': d}
+    return s, {'f': get(s, '5d', '5m') or o.get('f'), 'd': d}
 with ThreadPoolExecutor(8) as ex: B = dict(ex.map(one, syms))
-json.dump({'ts': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'), 'day': today, 'b': {k: v for k, v in B.items() if v['m'] or v['d']}}, open(os.environ.get('OUT', '/tmp/hnbars.json'), 'w'), separators=(',', ':'))
+json.dump({'ts': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'), 'day': today, 'b': {k: v for k, v in B.items() if v.get('f') or v['d']}}, open(os.environ.get('OUT', '/tmp/hnbars.json'), 'w'), separators=(',', ':'))
 print(len(B), 'stocks')
