@@ -37,7 +37,7 @@ td.n{width:30px;color:var(--mu);text-align:center}
 <div class="board">
  <div class="hd"><h2>&#9998; Schedules Blackboard</h2><span class="mu" id="asof">Loading...</span></div>
  <div class="tiles" id="tiles"></div>
- <div class="bar"><span>Show</span><select id="flt"><option value="all">All Schedules</option><option value="on">Active Only</option><option value="off">Paused Only</option><option value="bad">Failed Last Run</option></select><button class="btn" id="invBtn" style="margin-left:auto" title="Create a Telegram invite link for a client and send it on WhatsApp">&#9993; Send Telegram Invite</button></div>
+ <div class="bar"><span>Show</span><select id="flt"><option value="all">All Schedules</option><option value="on">Active Only</option><option value="off">Paused Only</option><option value="bad">Failed Last Run</option></select><button class="btn sec" id="chkBtn" style="margin-left:auto" title="Look for Telegram Start from the clients whose invite is waiting - only those, nobody else">&#10003; Check Connections</button><button class="btn" id="invBtn" title="Create a Telegram invite link for a client and send it on WhatsApp">&#9993; Send Telegram Invite</button></div>
  <div class="sx"><table><thead><tr><th>#</th><th>Schedule</th><th>Source</th><th>Time (IST)</th><th>Days</th><th>State</th><th>Last Report / Push</th><th>Result</th><th>Took</th><th>Next Push</th><th>Delivery</th><th>Note</th></tr></thead><tbody id="rows"></tbody></table></div>
  <div class="hd" style="margin-top:14px"><h2>&#9993; Clients on Telegram</h2><span class="mu" id="cnote"></span></div>
  <div class="sx"><table><thead><tr><th>#</th><th>Client Code</th><th>Watchlist</th><th>Stocks</th><th>Chat Linked</th><th>Receives</th></tr></thead><tbody id="crows"></tbody></table></div>
@@ -86,6 +86,8 @@ function res(t){ if(!t.last) return t.enabled?'<span class="b am">Waiting</span>
 function tile(c,n,l,tip){ return '<div class="tile '+c+'" title="'+esc(tip)+'"><b>'+n+'</b><span>'+l+'</span></div>'; }
 
 var LIVE=null;
+document.getElementById('chkBtn').onclick=async function(){ var b=this, nt=document.getElementById('ctnote'); b.disabled=true; nt.textContent='Checking the clients whose invite is waiting...'; try{ var r=await window.JCAPI.api('cl_check'); LIVE=await window.JCAPI.api('cl_status'); draw(); drawConn(); nt.textContent=r.msg+(r.pending?' Still waiting: '+r.left+'.':''); }catch(e){ nt.textContent='Check failed: '+e.message; } b.disabled=false; };
+
 function nextRun(t){ if(!t.enabled) return ''; var hm=String(t.time).split(':'), now=new Date(Date.now()+19800000); for(var i=0;i<9;i++){ var d=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+i,+hm[0],+hm[1])); var wd=d.getUTCDay(); if(String(t.days).indexOf('Mon-Fri')===0&&(wd===0||wd===6)) continue; if(d.getTime()>now.getTime()) return new Date(d.getTime()-19800000).toISOString(); } return ''; }
 function liveLast(t){ if(!LIVE) return ''; var R=LIVE.rows||[], best=''; if(t.feed){ R.forEach(function(c){ var v=c[t.feed]; if(v&&v>best) best=v; }); return best; } if(t.pushCode){ var c=R.filter(function(x){return String(x.code).toUpperCase()===t.pushCode})[0]; return c&&c.holdings?c.holdings:''; } return ''; }
 function draw(){
