@@ -163,8 +163,12 @@ function scanPicks(){ const H=FEED.heat; if(!H||!H.rows) return; const t=today()
   const L=R.map(sc).filter(x=>Math.abs(x.ch)>=1.2); const up=L.filter(x=>x.up).sort((a,b)=>b.v-a.v).slice(0,15), dn=L.filter(x=>!x.up).sort((a,b)=>b.v-a.v).slice(0,10);
   SCAN=up.concat(dn).map(x=>x.s); WL=[...new Set(MY.concat(SCAN))]; WL.forEach(s=>{ if(!U.includes(s)) U.push(s); }); }
 async function J(u,ms,o){ const c=new AbortController(), t=setTimeout(()=>c.abort(),ms||25000); try{ const r=await fetch(u,Object.assign({cache:'no-store',signal:c.signal},o||{})); if(!r.ok) throw new Error(r.status); return await r.json(); } finally{ clearTimeout(t); } }
+let HNB=null, HNBT=0; async function hnBars(){ if(HNB&&Date.now()-HNBT<120000) return HNB; try{ HNB=await J('https://raw.githubusercontent.com/ssjs1mu/jcgg-dashboard/hntrack/hnbars.json?x='+Math.floor(Date.now()/60000),25000); HNBT=Date.now(); }catch(e){} return HNB; }
 async function yahoo(sym,range,iv){ const y=/[\^=]/.test(sym)?sym:sym+'.NS', u='https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(y)+'?range='+range+'&interval='+iv+'&includePrePost=false';
-  let j; try{ j=await J(u,12000); }catch(e){ j=await J(BACKEND+'?action=fetch&url='+encodeURIComponent(u)); }
+  let j; try{ j=await J(u,12000); }catch(e){ try{ j=await J(BACKEND+'?action=fetch&url='+encodeURIComponent(u)); }catch(e2){} }
+  if(!j||!j.chart||!j.chart.result){ /* browser blocked and the Apps Script quota is out: use the bars the Actions runner publishes for today's calls */
+    const hb=await hnBars(), e=hb&&hb.b&&hb.b[sym], A=e&&(iv==='1d'?e.d:e.m); if(!A||!A.length) throw new Error('no bars for '+sym);
+    return A.map(r=>({t:r[0],d:new Date((r[0]+19800)*1000).toISOString().slice(0,10),o:r[1],h:r[2],l:r[3],c:r[4],v:r[5]})); }
   const x=j.chart.result[0], q=x.indicators.quote[0]; return (x.timestamp||[]).map((t,i)=>({t,d:new Date((t+19800)*1000).toISOString().slice(0,10),o:q.open[i],h:q.high[i],l:q.low[i],c:q.close[i],v:q.volume[i]||0})).filter(b=>b.c!=null&&b.h!=null); }
 const DAY={}, M15={}, LTP={}, PREV={}, SIG={}, FEED={}, LQ={};
 /* ---------- levels: yesterday's classic pivots + previous day high / low + 20 / 60-day high-low ---------- */

@@ -36,4 +36,7 @@ jobs:
           fi
           OLD=/tmp/old.json OUT=/tmp/hntrack.json python pipeline/hn_tracker.py
           test -s /tmp/hntrack.json
-          b=$(git hash-object -w /tmp/hntrack.json); t=$(printf '100644 blob %s\thntrack.json\n' "$b" | git mktree); c=$(git commit-tree "$t" -m "hntrack $(date -u +%FT%TZ)"); git push -q -f origin "$c":refs/heads/hntrack
+          git show FETCH_HEAD:hnbars.json > /tmp/oldbars.json 2>/dev/null || echo '{}' > /tmp/oldbars.json
+          M=$(TZ=Asia/Kolkata date +%M); if [ ! -s /tmp/oldbars.json ] || [ "$((10#$M % 6))" -lt 2 ] || [ "$(wc -c < /tmp/oldbars.json)" -lt 10 ]; then TRK=/tmp/hntrack.json OUT=/tmp/hnbars.json OLD=/tmp/oldbars.json python pipeline/hn_bars.py || cp /tmp/oldbars.json /tmp/hnbars.json; else cp /tmp/oldbars.json /tmp/hnbars.json; fi
+          bb=$(git hash-object -w /tmp/hnbars.json)
+          b=$(git hash-object -w /tmp/hntrack.json); t=$(printf '100644 blob %s\thntrack.json\n100644 blob %s\thnbars.json\n' "$b" "$bb" | git mktree); c=$(git commit-tree "$t" -m "hntrack $(date -u +%FT%TZ)"); git push -q -f origin "$c":refs/heads/hntrack
