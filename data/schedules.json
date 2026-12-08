@@ -1,5 +1,5 @@
 {
- "asOf": "2026-12-08T13:40:00+05:30",
+ "asOf": "2026-12-08T21:52:00+05:30",
  "note": "Seven old Claude report tasks were deleted on 8 Dec 2026. The JCGG-Sync robot and its client push run on the office PC and Apps Script; their logs are not visible here. Telegram chat ids are kept private.",
  "tasks": [
   {
@@ -30,6 +30,20 @@
    "note": "Log stays on the office PC (C:\\JCGG-Sync); CAPTCHA typed by you"
   },
   {
+   "id": "push-am3",
+   "name": "Client Holdings Push: S1MU010 + S1MU026",
+   "source": "JCGG-Sync Push",
+   "time": "09:05",
+   "days": "Mon-Fri",
+   "enabled": true,
+   "last": null,
+   "lastBuild": null,
+   "next": null,
+   "pushCode": "S1MU010",
+   "delivery": "Telegram chat of S1MU010",
+   "note": "Morning report only - no 14:30 push, no margin pledge. Starts once S1MU010 has linked Telegram and the robot is set"
+  },
+  {
    "id": "push-am",
    "name": "Client Holdings Push: S1MU058 + S1MU045",
    "source": "JCGG-Sync Push",
@@ -58,20 +72,6 @@
    "note": "Morning report only - no 14:30 push, no margin pledge. Starts once S1MY004 has linked Telegram and the robot is set"
   },
   {
-   "id": "push-am3",
-   "name": "Client Holdings Push: S1MU010 + S1MU026",
-   "source": "JCGG-Sync Push",
-   "time": "09:05",
-   "days": "Mon-Fri",
-   "enabled": true,
-   "last": null,
-   "lastBuild": null,
-   "next": null,
-   "pushCode": "S1MU010",
-   "delivery": "Telegram chat of S1MU010",
-   "note": "Morning report only - no 14:30 push, no margin pledge. Starts once S1MU010 has linked Telegram and the robot is set"
-  },
-  {
    "id": "trig_01SVYC91Jku71w6MwxFcQ9HY",
    "name": "Daily RM reminder - AP compliance",
    "time": "10:47",
@@ -79,7 +79,7 @@
    "enabled": true,
    "last": null,
    "next": "2026-12-09T05:17:00Z",
-   "note": "Mail to Durgesh Yadav with files from Drive; stops once he confirms",
+   "note": "Mail to Durgesh Yadav with files from Drive; stops once he confirms. Not fired yet (first run 9 Dec 10:47 IST); no reply from him in last 2 days",
    "source": "Claude Task",
    "delivery": "Mail to RM (Durgesh Yadav)"
   },
