@@ -49,7 +49,7 @@ td.n{width:30px;color:var(--mu);text-align:center}
  <label for="invPh">WhatsApp Number</label><input id="invPh" inputmode="tel" placeholder="10-digit mobile (91 added)">
  <div id="invPassW" style="display:none"><label for="invPass">Admin Passcode</label><input id="invPass" type="password" autocomplete="off"></div>
  <div class="row"><button class="btn" id="invGo">Create Link &amp; Open WhatsApp</button><button class="btn sec" id="invCopy">Copy Link</button><button class="btn sec" id="invX">Close</button></div>
- <div class="msg" id="invMsg"></div></div></div>
+ <div class="msg" id="invMsg"></div><a id="invLink" class="btn" target="_blank" rel="noopener" style="display:none;margin-top:8px;text-align:center;text-decoration:none;background:#7be0a4">Open WhatsApp</a></div></div>
 <script>
 (function(){
 var BE='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec',$=function(i){return document.getElementById(i)},L=null,last='';
@@ -63,13 +63,13 @@ $('invX').onclick=function(){ $('invMod').classList.remove('on'); };
 $('invPass').onchange=load;
 $('invGo').onclick=async function(){
   var code=$('invCode').value.trim().toLowerCase(), ph=$('invPh').value; if(!code) return say('Enter the client code.','bad'); if(!wa(ph,'x')) return say('Enter a valid WhatsApp number.','bad');
-  $('invGo').disabled=true; say('Working...');
+  $('invGo').disabled=true; say('Working...'); $('invLink').style.display='none'; var w=null; try{ w=window.open('about:blank','_blank'); }catch(e){}
   try{ if(!L) await load(); if(!L) throw new Error('Passcode needed first.');
     var c=L.filter(function(x){return String(x.name||'').toLowerCase()===code||String(x.listName||'').toLowerCase()===code})[0]; if(!c) throw new Error('Code not found in the client list.');
     var j=await api('cl_invite',{id:c.id}); last=j.link;
     var txt='Namaste '+(c.name||'')+', tap this link and press Start to get your Joshi\u2019s Corner market reports on Telegram: '+j.link;
-    window.open(wa(ph,txt),'_blank'); say((j.linked?'Already linked - link sent again. ':'')+'WhatsApp opened with the link. Press send there.','ok');
-  }catch(e){ say(e.message||'Failed','bad'); } $('invGo').disabled=false; };
+    var u=wa(ph,txt), a=$('invLink'); a.href=u; a.style.display='block'; if(w&&!w.closed){ w.location.href=u; say((j.linked?'Already linked - link sent again. ':'')+'WhatsApp opened. Press send there.','ok'); } else say((j.linked?'Already linked. ':'')+'Link ready - tap the green button below to open WhatsApp.','ok');
+  }catch(e){ try{ if(w) w.close(); }catch(x){} say(e.message||'Failed','bad'); } $('invGo').disabled=false; };
 $('invCopy').onclick=function(){ if(!last) return say('Create the link first.','bad'); try{navigator.clipboard.writeText(last); say('Link copied.','ok');}catch(e){ say(last,'ok'); } };
 })();
 </script>
