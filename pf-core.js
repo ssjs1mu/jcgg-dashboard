@@ -31,7 +31,17 @@ function lsSetRaw(k,v){ const s=(/^jc_pf_/.test(k)&&v.length>4000)?ZP+LZString.c
 /* MEMO: while a page draws (PF.memo(fn)) each stored item is parsed once and shared - drawing only reads. Outside it every get() is a fresh copy. */
 let MEMO=null;
 const LS={get(k,d){ if(MEMO&&k in MEMO) return MEMO[k]===undefined?d:MEMO[k]; try{ const v=lsGetRaw(k), o=v?JSON.parse(v):undefined; if(MEMO) MEMO[k]=o; return o===undefined?d:o; }catch(e){ return d; } },
-  set(k,v){ if(MEMO) delete MEMO[k]; if(k==='jc_pf_tb'&&UNDO_LBL) try{ undoRec(UNDO_LBL,v); }catch(e){ console.warn('undo',e); } try{ return lsSetRaw(k,JSON.stringify(v)); }catch(e){ return false; } }};
+  set(k,v){ if(MEMO) delete MEMO[k]; if(k==='jc_pf_tb'){ if(UNDO_LBL) try{ undoRec(UNDO_LBL,v); }catch(e){ console.warn('undo',e); } try{ jrnRec(UNDO_LBL||('code: '+callerHint()),jrnOld(),v); }catch(e){ console.warn('journal',e); } } try{ return lsSetRaw(k,JSON.stringify(v)); }catch(e){ return false; } }};
+/* ---------- Change journal: EVERY change to the trade book is written here with what changed and where it came from - an upload, a hand entry,
+   an edit / delete / undo, a Drive copy loaded into this browser, or a code path nobody labelled. Last 300 changes on this device (jc_journal_tb, not synced).
+   Open it with the 🕘 Journal button: nothing can add, move or remove a trade without leaving a line here. ---------- */
+const JK='jc_journal_tb';
+function callerHint(){ try{ return (new Error().stack||'').split('\n').slice(3,7).map(x=>x.trim().replace(/^at\s+/,'').replace(/\(?https?:\/\/[^\s)]*\/([^\/\s)]*)\)?/,'$1')).filter(Boolean).join(' < ').slice(0,200); }catch(e){ return ''; } }
+function jrnOld(){ const raw=lsGetRaw('jc_pf_tb'); return raw?JSON.parse(raw):{trades:[],files:[]}; }
+function jrnRec(src,o,n){ const d=tbDiff(o,n); if(!d.rm.length&&!d.add.length) return;
+  const N=new Map((n.trades||[]).map(x=>[x.id,x])), sm=x=>[x.c,x.sym,x.d,x.side,x.q,x.r,x.man?'MANUAL':(x.src||'')].join(' '), adds=d.add.map(id=>N.get(id)).filter(Boolean);
+  const a=ul(JK); a.push({at:Date.now(),src,na:adds.length,nr:d.rm.length,add:adds.slice(0,30).map(sm),rm:d.rm.slice(0,30).map(sm),fut:adds.filter(x=>x.d>todayS()).length}); while(a.length>300) a.shift(); usv(JK,a); }
+const journal=()=>ul(JK);
 /* ---------- ↶ Undo for the trade book: every upload, hand entry, edit, delete, Placed By change and removal is recorded here
    (only the trades it changed and the file list before it) - last 25 actions, on this device (jc_undo_tb, not synced) ---------- */
 let UNDO_LBL=null;
@@ -95,11 +105,15 @@ const rateOfFrom=R=>(c,d)=>{ const L=(LS.get('jc_pf_brkled',{})||{})[c]||{}, o=O
 function tb(){ let t=LS.get('jc_pf_tb',null);
   if(!t){ const o=LS.get('jc_pf_trades',null); t={files:[],trades:[]}; if(o&&o.trades&&o.trades.length){ t.trades=o.trades; t.files=[{name:o.name,at:o.at,clients:[...new Set(o.trades.map(x=>x.c))],n:o.trades.length}]; } LS.set('jc_pf_tb',t); try{ localStorage.removeItem('jc_pf_trades'); }catch(e){} }
   let ch=false; t.trades.forEach(x=>{ if(!x.id){ x.id=nid(); ch=true; } }); if(ch) LS.set('jc_pf_tb',t);
+  { const td=todayS(), fut=t.trades.filter(x=>x.d>td);   /* a trade cannot be dated after today: never kept in the book, set aside with a note so it can be looked at */
+    if(fut.length){ const q=LS.get('jc_pf_quar',[]); fut.forEach(x=>q.push(Object.assign({},x,{qAt:Date.now(),qWhy:'dated after today'}))); LS.set('jc_pf_quar',q.slice(-200));
+      t.trades=t.trades.filter(x=>x.d<=td); undoAs('Set aside: '+fut.length+' trade(s) dated after today',()=>LS.set('jc_pf_tb',t)); try{ setTimeout(()=>toast('⚠ '+fut.length+' trade(s) dated after today were set aside (not in the book): '+esc2(fut.slice(0,3).map(x=>x.c+' '+x.sym+' '+dmy(x.d)).join(', ')),true),0); }catch(e){} } }
   return t; }
 const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 /* an upload replaces a client's trades only inside the dates the file covers (first to last trade date in it) - files of other
    periods (last year, earlier months) stay, so several files build one date-wise history. Trades entered by hand are kept. */
-function addTrades(name,at,rows){ const t=tb(), cs=[...new Set(rows.map(x=>x.c))]; rows.forEach(x=>{ if(!x.id) x.id=nid(); });
+function addTrades(name,at,rows){ { const td=todayS(), bad=rows.filter(x=>x.d>td); if(bad.length){ rows=rows.filter(x=>x.d<=td); try{ toast('⚠ '+bad.length+' fill(s) dated after today were left out of '+esc2(name)+': '+esc2(bad.slice(0,3).map(x=>x.c+' '+x.sym+' '+dmy(x.d)).join(', ')),true); }catch(e){} } }
+  const t=tb(), cs=[...new Set(rows.map(x=>x.c))]; rows.forEach(x=>{ if(!x.id) x.id=nid(); });
   const rg={}; rows.forEach(x=>{ const g=rg[x.c]=rg[x.c]||[x.d,x.d]; if(x.d<g[0]) g[0]=x.d; if(x.d>g[1]) g[1]=x.d; });
   const snap={}; rows.forEach(x=>{ if(x.man) snap[x.c]=1; });
   /* a file replaces that client's earlier fills in its own date range - but only on the exchange(s) it covers: an NSE report and a BSE report
@@ -159,6 +173,7 @@ function clean(x){ const o={d:String(x.d).slice(0,10),c:String(x.c).trim().toUpp
   /* TIN = shares received from another DP (rate = original cost, date = original buy date) · TOUT = shares sent to another DP (no sale, no P&L) */
   if(x.tag==='TIN'&&x.side!=='S'){ o.tag='TIN'; if(!(o.r>0)) o.r=0; } if(x.tag==='TOUT'&&x.side==='S'){ o.tag='TOUT'; if(!(o.r>0)) o.r=0; }
   if(String(x.by||'').toUpperCase()==='SELF') o.by='SELF';   /* who placed the trade: SELF = the client · unmarked = S1MY */
+  if(o.d>todayS()) throw new Error('trade date is after today ('+dmy(o.d)+') - a trade cannot be in the future');
   if(!/^\d{4}-\d\d-\d\d$/.test(o.d)||!o.c||!o.sym||!(o.q>0)||!(o.tag==='TOUT'||o.tag==='TIN'&&!(o.r>0)||rateOk(o.sym,o.r))) throw new Error('date, client code, symbol, quantity and rate are all needed'+(x.tag==='TIN'?' (rate = original cost per share)':'')); return o; }
 const byOf=t=>t&&t.by==='SELF'?'Self':'S1MY';
 /* mark who placed trades: ids = list of trade ids, by = 'SELF' or '' (S1MY) */
@@ -892,7 +907,7 @@ async function driveSave(type,name,files,again,P){ if(!files.length) return null
 /* ---------- Drive -> this device: newest upload of every client and type, so an upload on the phone app shows on the laptop too.
    A Drive file loads when it is newer than this device's own upload / removal of that client (jc_pf_sync). ---------- */
 /* ---------- upload progress: every upload shows 3 steps - read the file · saved in the app · backed up to Google Drive ---------- */
-const BUILD='2026-12-09j';
+const BUILD='2026-12-09k';
 let PROG=null;
 function progCss(){ if(document.getElementById('pfProgCss')) return; const s=document.createElement('style'); s.id='pfProgCss';
   s.textContent=`#pfProg{position:fixed;inset:0;background:rgba(30,28,10,.45);z-index:10000;display:flex;align-items:center;justify-content:center;font:14px Inter,system-ui,sans-serif}
@@ -1379,8 +1394,9 @@ async function statePush(force){ if(ST_BUSY) return; const raw=stRaw(), h=hsh(ra
     lsRaw('jc_pf_state_t',String(j.t)); lsRaw('jc_pf_state_h',h); lsRaw('jc_pf_state_n',String(raw.length)); lsRaw('jc_pf_dirty',null); driveStat({ok:true,saved:j.t,mode:'state'}); }
   catch(e){ lsRaw('jc_pf_dirty','1'); driveStat({ok:false,why:e.name==='AbortError'?'timeout':e.message,dirty:true}); }
   finally{ ST_BUSY=false; } }
-function stateApply(st){ const D=(st&&st.data)||{}; let ok=true; Object.keys(D).forEach(k=>{ if(/^jc_pf_/.test(k)&&!SKIP.has(k)&&!lsRaw(k,D[k])) ok=false; });
+function stateApply(st){ const D=(st&&st.data)||{}; let ok=true, J0=null; try{ J0=jrnOld(); }catch(e){} Object.keys(D).forEach(k=>{ if(/^jc_pf_/.test(k)&&!SKIP.has(k)&&!lsRaw(k,D[k])) ok=false; });
   if(ok) stKeys().forEach(k=>{ if(!(k in D)) lsRaw(k,null); });   /* only after every key of the Drive copy is stored */
+  try{ if(J0) jrnRec('Drive copy loaded (saved '+new Date((st&&st.t)||0).toLocaleString('en-IN')+')',J0,jrnOld()); }catch(e){}
   return ok; }
 /* open: newest copy from Drive unless this browser holds changes not saved yet (those go up first) */
 let ST_LAST='';
@@ -1426,11 +1442,15 @@ function driveLoad(force){ if(LOADED&&!force) return LOADED; return LOADED=(asyn
   const j=await fetch(BE,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'pf_load',key:k}),signal:ac.signal}).then(r=>r.json());
   if(j.error) throw new Error(j.error);
   if(P){ P.set('list','ok',(j.files||[]).length+' files in Drive'); P.set('app','run','loading…'); }
+  const B0=force?lsGetRaw('jc_pf_tb'):null;
   const S=LS.get('jc_pf_sync',{}), SN=LS.get('jc_pf_seen',{}), done=[], bad=[]; LOADING=true;   /* S = when this device removed a client's data; SN = Drive files already merged here */
   try{ for(const f of (j.files||[]).sort((a,b)=>a.t-b.t)){ const key=f.type+'|'+f.client; if((S['rm|'+key]||0)>=f.t) continue; if(!force&&f.id&&SN[f.id]) continue; if(!force&&!f.id&&(S['up|'+key]||0)>=f.t) continue;
       const file=new File([f.csv],f.name.replace(/^.*\((.*)\)\.csv$/,'$1')+' (Drive).csv',{type:'text/csv'});
       try{ if(f.type==='trade') await importTrades(file); else if(f.type==='ledger') await importLedger(file); else if(f.type==='dp') await importDP(file); if(f.id) SN[f.id]=1; else S['up|'+key]=f.t; LS.set('jc_pf_seen',SN); LS.set('jc_pf_sync',Object.assign(LS.get('jc_pf_sync',{}),{['up|'+key]:Math.max(f.t,S['up|'+key]||0)})); done.push(f.type+' '+f.client+(f.name?' ('+f.name.replace(/^.*\((.*)\)\.csv$/,'$1')+')':'')); }catch(e){ console.warn('drive load',key,e); bad.push(f.type+' '+f.client+': '+e.message); } } }
   finally{ LOADING=false; }
+  if(force&&B0){ try{ const key=x=>[x.c,x.sym,x.d,x.side,+x.q,+x.r].join('|'), cnt=a=>{ const m=new Map(); a.forEach(x=>m.set(key(x),(m.get(key(x))||0)+1)); return m; }, o=cnt((JSON.parse(B0).trades)||[]), n=cnt(tb().trades), add=[], rm=[];
+      n.forEach((v,k)=>{ for(let i=0;i<v-(o.get(k)||0);i++) add.push(k); }); o.forEach((v,k)=>{ for(let i=0;i<v-(n.get(k)||0);i++) rm.push(k); });
+      if((add.length||rm.length)&&!confirm('☁ Load from Drive would change the trade book:\n\n+ '+add.length+' trade(s) added'+(add.length?'\n   e.g. '+add.slice(0,6).join('\n        '):'')+'\n− '+rm.length+' trade(s) removed'+(rm.length?'\n   e.g. '+rm.slice(0,6).join('\n        '):'')+'\n\n(client | symbol | date | B/S | qty | rate)\n\nOK = apply these changes\nCancel = keep the trade book exactly as it was')){ lsRaw('jc_pf_tb',B0); bad.push('trade book change declined - book restored'); } }catch(e){ console.warn('drive-load check',e); } }
   if(done.length&&!P) toast('☁ Loaded from Drive: '+esc2(done.join(', ')),false,true);
   if(P) P.set('app',bad.length?'err':'ok',(done.length?'loaded: '+esc2(done.join(', ')):'already up to date')+(bad.length?'<br>not loaded: '+esc2(bad.join(' · ')):''));
   driveStat({ok:!bad.length,n:(j.files||[]).length,loaded:done.length,bad}); return {n:done.length,done,bad};
@@ -1482,5 +1502,5 @@ return wlSig; })();
   setBy=W(setBy,(ids,by)=>'Placed By → '+(by==='SELF'?'Self':'S1MY')+' on '+ids.length+' trade'+(ids.length>1?'s':''));
   saveTrade=W(saveTrade,x=>(x.id?'Edit ':'Add ')+tl(Object.assign({},x,{q:Math.abs(+x.q)})));
   deleteTrade=W(deleteTrade,id=>'Delete '+tl(tb().trades.find(y=>y.id===id))); }
-window.PF={addManual,parseCN,readCN,cnDiff,cnApply,cnRemove,cnAll,isETF,stOf,undoAs,undo,redo,undoList,redoList,ask,askKey,memo,cachedJSON,auditIssues,setBy,byOf,liquidateNew,secLoad,secOf,secFill,dmPending,isRE,xlsxLib,wlSig,dpCost,setDpCost,dpOpenRows,withOpening,grp,setGrp,grpOk,grpLabels,ipoData,ipoDet,ipoDetOf,ipoDetAt:()=>(IPOX&&IPOX.asOf)||'',ipoFind,ipoUniq,ipoScripts,listInfo,listings,ipoRows,dmRecords,addDemerger,userDm,DEMERGERS,caRun,caExtra,ledCover,ledFresh,excessReport,sheets,sheetOn,SHEET0,reconWhy,reconFix,reconAll,rateAt,readListing,applyListing,chargeSplit,profitSplit,taxPlan,sectorOf,taxCalc,fyOf,isLT,markOf,markSplit,stateSync,statePush,clearAll,canonSym,dpKey,autoAlias,setAlias,aliases,backupClient,fundAdj,hurdleOf,tally,gapHints,histRange,ledgerRecon,brkFromLedgers,corpActs,caAdjust,caRows,caFactor,BUILD,upload,progOpen,driveLoad,syncMark,varMap,isinMap,template,pdfLines,parseDPpdf,parseLedgerPdf,importDP,dp,removeDP,driveSave,driveAll,toast,importTrades,importLedger,tb,addTrades,removeTrades,saveTrade,deleteTrade,editor,led,addLedger,removeLedger,ledBal,kindOf,tdays,ageing,sellNet,liquidate,xirr,ist,todayS,dmy,days,addD,LS,STAT0,stat,rates,rateOfFrom,loadTrades,compute,recovery,roundTrip,qtyFor,marks:()=>new Proxy(LS.get('jc_pf_mark',{}),{get:(o,k)=>typeof k==='string'?(o[k]||'T'):o[k]}) /* every script is Trading unless marked Investment */};
+window.PF={journal,quarantine:()=>LS.get('jc_pf_quar',[]),addManual,parseCN,readCN,cnDiff,cnApply,cnRemove,cnAll,isETF,stOf,undoAs,undo,redo,undoList,redoList,ask,askKey,memo,cachedJSON,auditIssues,setBy,byOf,liquidateNew,secLoad,secOf,secFill,dmPending,isRE,xlsxLib,wlSig,dpCost,setDpCost,dpOpenRows,withOpening,grp,setGrp,grpOk,grpLabels,ipoData,ipoDet,ipoDetOf,ipoDetAt:()=>(IPOX&&IPOX.asOf)||'',ipoFind,ipoUniq,ipoScripts,listInfo,listings,ipoRows,dmRecords,addDemerger,userDm,DEMERGERS,caRun,caExtra,ledCover,ledFresh,excessReport,sheets,sheetOn,SHEET0,reconWhy,reconFix,reconAll,rateAt,readListing,applyListing,chargeSplit,profitSplit,taxPlan,sectorOf,taxCalc,fyOf,isLT,markOf,markSplit,stateSync,statePush,clearAll,canonSym,dpKey,autoAlias,setAlias,aliases,backupClient,fundAdj,hurdleOf,tally,gapHints,histRange,ledgerRecon,brkFromLedgers,corpActs,caAdjust,caRows,caFactor,BUILD,upload,progOpen,driveLoad,syncMark,varMap,isinMap,template,pdfLines,parseDPpdf,parseLedgerPdf,importDP,dp,removeDP,driveSave,driveAll,toast,importTrades,importLedger,tb,addTrades,removeTrades,saveTrade,deleteTrade,editor,led,addLedger,removeLedger,ledBal,kindOf,tdays,ageing,sellNet,liquidate,xirr,ist,todayS,dmy,days,addD,LS,STAT0,stat,rates,rateOfFrom,loadTrades,compute,recovery,roundTrip,qtyFor,marks:()=>new Proxy(LS.get('jc_pf_mark',{}),{get:(o,k)=>typeof k==='string'?(o[k]||'T'):o[k]}) /* every script is Trading unless marked Investment */};
 })();

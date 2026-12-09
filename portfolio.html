@@ -135,7 +135,7 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
  <details class="pan" id="rates"><summary>⚙ Brokerage, Charges &amp; Interest (Per Client)</summary><div class="in" id="ratesIn"></div></details>
  <div class="note">Uploads are kept in this browser and a copy (client codes only, no personal details) is saved to Google Drive by type and client code. Intraday = the part of a client's buys and sells in the same symbol on the same day that offsets; the rest is delivery. Net rate includes brokerage and all charges (buy: rate + charges, sell: rate − charges). Holding cost = interest on the net cost of each delivery lot from T+1 to today (open) or to the sale date (closed). Prices: live during market hours, last close otherwise.</div>
 </div>
-<script src="pf-core.js?v=2026-12-09j"></script>
+<script src="pf-core.js?v=2026-12-09k"></script>
 <script>
 'use strict';
 /* header index strip: shared appbar.js (fills #tk) */
@@ -1193,7 +1193,11 @@ function undoPop(){ const U=PF.undoList().slice().reverse(), R=PF.redoList().sli
   const m=popBox('↶ Undo / ↷ Redo - Trade Book',`<div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap"><button class="btn" id="uDo"${U.length?'':' disabled'}>↶ Undo Last${U[0]?' - '+esc(U[0].label.slice(0,60)):''}</button><button class="btn" id="rDo"${R.length?'':' disabled'}>↷ Redo${R[0]?' - '+esc(R[0].label.slice(0,60)):''}</button></div>
    <div class="sx"><table class="x"><thead><tr><th class="l">When</th><th class="l">Change (newest first)</th><th title="trades added / changed">Added</th><th title="trades removed / replaced">Removed</th><th class="l"></th></tr></thead><tbody>${U.length?U.map((e,i)=>row(e,i,'u')).join(''):'<tr><td colspan="5" class="mu">No changes recorded yet on this device.</td></tr>'}</tbody></table></div>
    ${R.length?`<div class="t" style="margin-top:8px;font-weight:800">Undone (can be redone)</div><div class="sx"><table class="x"><tbody>${R.map((e,i)=>row(e,i,'r')).join('')}</tbody></table></div>`:''}
-   <div class="note" style="margin-top:6px">Undo goes back one change at a time, newest first. The last 25 changes are kept on this device; the restored trade book saves to Google Drive as usual.</div>`);
+   <div class="note" style="margin-top:6px">Undo goes back one change at a time, newest first. The last 25 changes are kept on this device; the restored trade book saves to Google Drive as usual.</div>
+   ${(()=>{ const J=(PF.journal?PF.journal():[]).slice().reverse().slice(0,60), Q=PF.quarantine?PF.quarantine():[];
+     return `<div class="t" style="margin-top:10px;font-weight:800">🕘 Change Journal - every change to the trade book, with its source</div>
+     <div class="sx" style="max-height:260px;overflow:auto"><table class="x"><thead><tr><th class="l">When</th><th class="l">Source</th><th title="trades added / changed">Added</th><th title="trades removed / replaced">Removed</th><th class="l">First rows (client symbol date side qty rate source)</th></tr></thead><tbody>${J.length?J.map(e=>`<tr${e.fut?' style="background:#FFE3E6"':''}><td class="l">${uTime(e.at)}</td><td class="l" style="white-space:normal">${esc(e.src)}</td><td>${e.na}</td><td>${e.nr}</td><td class="l mu" style="white-space:normal;font-size:10.5px">${esc((e.add||[]).slice(0,3).map(x=>'+ '+x).concat((e.rm||[]).slice(0,3).map(x=>'− '+x)).join(' · '))}${(e.na+e.nr)>6?' …':''}</td></tr>`).join(''):'<tr><td colspan="5" class="mu">Nothing recorded yet on this device.</td></tr>'}</tbody></table></div>
+     ${Q.length?`<div class="note" style="margin-top:6px;color:#b91c1c">⚠ ${Q.length} trade(s) dated after today were set aside and are not in the book: ${esc(Q.slice(-5).map(x=>x.c+' '+x.sym+' '+x.d).join(' · '))}</div>`:''}`; })()}`);
   m.querySelector('#uDo').onclick=()=>undoDo(PF.undo,'Undone'); m.querySelector('#rDo').onclick=()=>undoDo(PF.redo,'Redone'); }
 $('undoB').onclick=()=>undoPop();
 setInterval(undoBtn,3000); setTimeout(undoBtn,500);
