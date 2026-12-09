@@ -40,9 +40,11 @@ td.n{width:30px;color:var(--mu);text-align:center}
  <div class="bar"><span>Show</span><select id="flt"><option value="all">All Schedules</option><option value="on">Active Only</option><option value="off">Paused Only</option><option value="bad">Failed Last Run</option></select><button class="btn sec" id="chkBtn" style="margin-left:auto" title="Look for Telegram Start from the clients whose invite is waiting - only those, nobody else">&#10003; Check Connections</button><button class="btn" id="invBtn" title="Create a Telegram invite link for a client and send it on WhatsApp">&#9993; Send Telegram Invite</button></div>
  <div class="sx"><table><thead><tr><th>#</th><th>Schedule</th><th>Source</th><th>Time (IST)</th><th>Days</th><th>State</th><th>Last Report / Push</th><th>Result</th><th>Took</th><th>Next Push</th><th>Delivery</th><th>Note</th></tr></thead><tbody id="rows"></tbody></table></div>
  <div class="hd" style="margin-top:14px"><h2>&#9993; Clients on Telegram</h2><span class="mu" id="cnote"></span></div>
- <div class="sx"><table><thead><tr><th>#</th><th>Client Code</th><th>Watchlist</th><th>Stocks</th><th>Chat Linked</th><th>Receives</th></tr></thead><tbody id="crows"></tbody></table></div>
+ <div class="sx"><table><thead id="chead"><tr><th>#</th><th>Client Code</th><th>Watchlist</th><th>Stocks</th><th>Chat Linked</th><th>Receives</th></tr></thead><tbody id="crows"></tbody></table></div>
  <div class="hd" style="margin-top:14px"><h2>&#9742; Connected To Telegram</h2><span class="mu" id="ctnote"></span><select id="cfl" style="margin-left:auto"><option value="today">Connected Today</option><option value="all">All Connected</option></select></div>
 <div class="sx"><table><thead><tr><th>#</th><th>Client Code</th><th>Name</th><th>Connected On</th><th>Stocks</th><th>Last Morning Push</th><th>Last Closing Push</th><th>Last Holdings Push</th><th>Next Push</th></tr></thead><tbody id="ctrows"></tbody></table></div>
+<div class="hd" style="margin-top:14px"><h2>&#128220; Telegram Send Log</h2><span class="mu" id="lnote"></span><span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><select id="lcode"><option value="">All Clients</option></select><select id="lrep"><option value="">All Reports</option><option value="morning">Morning</option><option value="closing">Closing</option><option value="holdings">Holdings</option></select><button class="btn sec" id="lload">&#8635; Refresh Log</button><input id="lmail" type="email" placeholder="Mail To (e-mail)" style="min-width:170px"><button class="btn" id="lsend" title="Mail the ticked lines from ssj.s1mu@gmail.com">&#9993; Mail Selected</button></span></div>
+<div class="sx"><table><thead><tr><th><input type="checkbox" id="lall"></th><th>Date-Time (IST)</th><th>Client Code</th><th>Name</th><th>Report</th><th>File</th><th>Result</th></tr></thead><tbody id="lrows"></tbody></table></div>
 <div class="foot" id="foot"></div>
 </div>
 <div class="mod" id="invMod"><div class="card">
@@ -90,11 +92,33 @@ var LIVE=null, CST={rows:[]}, GETS='Sunrise dashboard 08:20+; Closing Bell after
    On open (and every 5 min) the page asks the backend to look for new Start messages, but only when an invite is waiting (cl_check does nothing otherwise). */
 function drawClients(){
   var tb=document.getElementById('crows'), nt=document.getElementById('cnote');
-  if(!LIVE){ var C=CST; nt.textContent=C.note||''; tb.innerHTML=(C.rows||[]).map(function(c,i){return '<tr><td class="n">'+(i+1)+'</td><td><b>'+esc(c.code)+'</b></td><td>'+esc(c.list)+'</td><td>'+c.stocks+'</td><td>'+(c.linked?'<span class="b ok">Linked</span>':'<span class="b am">Waiting</span>')+'</td><td class="mu">'+esc(c.gets)+'</td></tr>';}).join(''); return; }
-  var R=(LIVE.rows||[]).filter(function(c){return c.linked||c.invited}).sort(function(a,b){ return (b.linked?1:0)-(a.linked?1:0)||(b.joined||'').localeCompare(a.joined||''); }), nl=R.filter(function(c){return c.linked}).length;
-  nt.textContent='Live - '+nl+' linked, '+(R.length-nl)+' invited and waiting (updates itself when a client presses Start)';
-  tb.innerHTML=R.map(function(c,i){ return '<tr><td class="n">'+(i+1)+'</td><td><b>'+esc(c.code||c.name||'-')+'</b></td><td>'+esc(c.list)+'</td><td>'+c.stocks+'</td><td>'+(c.linked?'<span class="b ok">Linked</span>':'<span class="b am">Waiting</span>')+'</td><td class="mu">'+(c.linked?GETS:'Starts once the client presses Start on the invite link')+'</td></tr>'; }).join('')||'<tr><td colspan="6" class="mu">No client has been invited yet.</td></tr>';
+  if(!LIVE){ var C=CST; document.getElementById('chead').innerHTML='<tr><th>#</th><th>Client Code</th><th>Watchlist</th><th>Stocks</th><th>Chat Linked</th><th>Receives</th></tr>'; nt.textContent=C.note||''; tb.innerHTML=(C.rows||[]).map(function(c,i){return '<tr><td class="n">'+(i+1)+'</td><td><b>'+esc(c.code)+'</b></td><td>'+esc(c.list)+'</td><td>'+c.stocks+'</td><td>'+(c.linked?'<span class="b ok">Linked</span>':'<span class="b am">Waiting</span>')+'</td><td class="mu">'+esc(c.gets)+'</td></tr>';}).join(''); return; }
+  var FQ=[['daily','Daily'],['alt','Alternate Day'],['weekly','Weekly'],['fortnight','Fortnightly'],['monthly','Monthly'],['quarterly','Quarterly']];
+  var R=(LIVE.rows||[]).filter(function(c){return c.linked||c.invited}).sort(function(a,b){ return (b.linked?1:0)-(a.linked?1:0)||String(a.code||a.name).localeCompare(String(b.code||b.name)); }), nl=R.filter(function(c){return c.linked}).length;
+  nt.textContent='Live - '+nl+' linked, '+(R.length-nl)+' invited and waiting. Tick the reports each client gets and how often - saved at once.';
+  document.getElementById('chead').innerHTML='<tr><th>#</th><th>Client Code</th><th>Watchlist</th><th>Stocks</th><th>Chat</th><th title="Sunrise dashboard, sent at its scheduled time">Morning</th><th title="Closing Bell, sent at its scheduled time">Closing</th><th title="Holdings report from the 08:30 robot">Holdings</th><th>Frequency</th><th>Last Sent</th></tr>';
+  tb.innerHTML=R.map(function(c,i){ var u=c.sub||{reports:{morning:true,closing:true,holdings:true},freq:'daily',last:{}}, L=u.last||{}, dd=function(x){return x?ist(x):'-';};
+    return '<tr data-id="'+esc(c.id)+'"><td class="n">'+(i+1)+'</td><td><b>'+esc(c.code||c.name||'-')+'</b></td><td>'+esc(c.list)+'</td><td>'+c.stocks+'</td><td>'+(c.linked?'<span class="b ok">Linked</span>':'<span class="b am">Waiting</span>')+'</td>'
+     +['morning','closing','holdings'].map(function(k){return '<td style="text-align:center"><input type="checkbox" class="sub-r" data-k="'+k+'"'+(u.reports[k]?' checked':'')+'></td>';}).join('')
+     +'<td><select class="sub-f">'+FQ.map(function(f){return '<option value="'+f[0]+'"'+(u.freq===f[0]?' selected':'')+'>'+f[1]+'</option>';}).join('')+'</select></td><td class="mu">M '+dd(L.morning)+' · C '+dd(L.closing)+' · H '+dd(L.holdings)+'</td></tr>'; }).join('')||'<tr><td colspan="10" class="mu">No client has been invited yet.</td></tr>';
 }
+document.getElementById('crows').addEventListener('change',async function(e){
+  var tr=e.target.closest('tr'); if(!tr||!tr.getAttribute('data-id')||!(e.target.classList.contains('sub-r')||e.target.classList.contains('sub-f'))) return;
+  var r={}; tr.querySelectorAll('.sub-r').forEach(function(x){ r[x.getAttribute('data-k')]=x.checked; }); var f=tr.querySelector('.sub-f').value, nt=document.getElementById('cnote');
+  try{ await window.JCAPI.api('cl_sub_set',{id:tr.getAttribute('data-id'),reports:r,freq:f}); var c=(LIVE.rows||[]).filter(function(x){return String(x.id)===tr.getAttribute('data-id')})[0]; if(c) c.sub={reports:r,freq:f,last:(c.sub&&c.sub.last)||{}}; nt.textContent='Saved for '+(c&&(c.code||c.name)||'client')+' - '+Object.keys(r).filter(function(k){return r[k]}).join(', ')+' / '+f; }
+  catch(x){ nt.textContent='Could not save: '+x.message; }
+});
+var LOG=[];
+function drawLog(){
+  var tb=document.getElementById('lrows'); document.getElementById('lnote').textContent=LOG.length+' line(s) shown - newest first';
+  tb.innerHTML=LOG.map(function(x,i){ return '<tr><td><input type="checkbox" class="lsel" data-i="'+i+'"></td><td>'+esc(String(x.t||'').replace('T',' '))+'</td><td><b>'+esc(x.code||'-')+'</b></td><td>'+esc(x.name)+'</td><td>'+esc(x.rep)+'</td><td>'+esc(x.file)+'</td><td>'+(x.ok?'<span class="b ok">Sent</span>':'<span class="b bad">'+esc(x.msg||'Failed')+'</span>')+'</td></tr>'; }).join('')||'<tr><td colspan="7" class="mu">No Telegram send has been logged yet - lines appear from the next push.</td></tr>';
+}
+async function loadLog(){ if(!window.JCAPI||!window.JCAPI.key()) return; try{ var j=await window.JCAPI.api('cl_log',{n:300,code:document.getElementById('lcode').value,rep:document.getElementById('lrep').value}); LOG=j.rows||[]; drawLog(); }catch(e){ document.getElementById('lnote').textContent='Log error: '+e.message; } }
+document.getElementById('lload').onclick=loadLog; document.getElementById('lcode').onchange=loadLog; document.getElementById('lrep').onchange=loadLog;
+document.getElementById('lall').onchange=function(){ var v=this.checked; document.querySelectorAll('.lsel').forEach(function(x){x.checked=v}); };
+document.getElementById('lsend').onclick=async function(){ var to=document.getElementById('lmail').value.trim(), nt=document.getElementById('lnote'), sel=[]; document.querySelectorAll('.lsel:checked').forEach(function(x){ sel.push(LOG[+x.getAttribute('data-i')]); });
+  if(!sel.length) return nt.textContent='Tick at least one log line first.'; if(!to) return nt.textContent='Type the e-mail address to send to.';
+  this.disabled=true; nt.textContent='Sending...'; try{ var r=await window.JCAPI.api('cl_log_mail',{to:to,entries:sel,subject:'Telegram report log - '+sel.length+' line(s)'}); nt.textContent='Mailed '+r.sent+' line(s) to '+r.to+' from '+r.from; }catch(e){ nt.textContent='Mail failed: '+e.message; } this.disabled=false; };
 async function liveRefresh(){
   if(!window.JCAPI||!window.JCAPI.key()) return;
   var nt=document.getElementById('ctnote');
@@ -102,6 +126,7 @@ async function liveRefresh(){
     if(w){ try{ await window.JCAPI.api('cl_check'); LIVE=await window.JCAPI.api('cl_status'); }catch(e){ nt.textContent='Connection check could not run: '+e.message; } }
   }catch(e){ nt.textContent='Live status error: '+e.message; return; }
   draw(); drawConn(); drawClients();
+  var sel=document.getElementById('lcode'); if(sel.options.length<2){ (LIVE.rows||[]).filter(function(c){return c.linked}).map(function(c){return c.code||c.name}).sort().forEach(function(v){ var o=document.createElement('option'); o.value=v; o.textContent=v; sel.appendChild(o); }); loadLog(); }
 }
 
 document.getElementById('chkBtn').onclick=async function(){ var b=this, nt=document.getElementById('ctnote'); b.disabled=true; nt.textContent='Checking the clients whose invite is waiting...'; try{ var r=await window.JCAPI.api('cl_check'); LIVE=await window.JCAPI.api('cl_status'); draw(); drawConn(); drawClients(); nt.textContent=r.msg+(r.pending?' Still waiting: '+r.left+'.':''); }catch(e){ nt.textContent='Check failed: '+e.message; } b.disabled=false; };
