@@ -85,8 +85,26 @@ function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){retur
 function res(t){ if(!t.last) return t.enabled?'<span class="b am">Waiting</span>':'<span class="b off">No Run Yet</span>'; var s=t.last.status; return s==='SUCCEEDED'?'<span class="b ok">OK</span>':'<span class="b bad">'+esc(s)+'</span>'; }
 function tile(c,n,l,tip){ return '<div class="tile '+c+'" title="'+esc(tip)+'"><b>'+n+'</b><span>'+l+'</span></div>'; }
 
-var LIVE=null;
-document.getElementById('chkBtn').onclick=async function(){ var b=this, nt=document.getElementById('ctnote'); b.disabled=true; nt.textContent='Checking the clients whose invite is waiting...'; try{ var r=await window.JCAPI.api('cl_check'); LIVE=await window.JCAPI.api('cl_status'); draw(); drawConn(); nt.textContent=r.msg+(r.pending?' Still waiting: '+r.left+'.':''); }catch(e){ nt.textContent='Check failed: '+e.message; } b.disabled=false; };
+var LIVE=null, CST={rows:[]}, GETS='Sunrise dashboard 08:20+; Closing Bell after Evening Breeze';
+/* Clients on Telegram + Connected To Telegram are built from the LIVE client list (cl_status), so a client who presses Start shows in both lists at once - no manual refresh.
+   On open (and every 5 min) the page asks the backend to look for new Start messages, but only when an invite is waiting (cl_check does nothing otherwise). */
+function drawClients(){
+  var tb=document.getElementById('crows'), nt=document.getElementById('cnote');
+  if(!LIVE){ var C=CST; nt.textContent=C.note||''; tb.innerHTML=(C.rows||[]).map(function(c,i){return '<tr><td class="n">'+(i+1)+'</td><td><b>'+esc(c.code)+'</b></td><td>'+esc(c.list)+'</td><td>'+c.stocks+'</td><td>'+(c.linked?'<span class="b ok">Linked</span>':'<span class="b am">Waiting</span>')+'</td><td class="mu">'+esc(c.gets)+'</td></tr>';}).join(''); return; }
+  var R=(LIVE.rows||[]).filter(function(c){return c.linked||c.invited}).sort(function(a,b){ return (b.linked?1:0)-(a.linked?1:0)||(b.joined||'').localeCompare(a.joined||''); }), nl=R.filter(function(c){return c.linked}).length;
+  nt.textContent='Live - '+nl+' linked, '+(R.length-nl)+' invited and waiting (updates itself when a client presses Start)';
+  tb.innerHTML=R.map(function(c,i){ return '<tr><td class="n">'+(i+1)+'</td><td><b>'+esc(c.code||c.name||'-')+'</b></td><td>'+esc(c.list)+'</td><td>'+c.stocks+'</td><td>'+(c.linked?'<span class="b ok">Linked</span>':'<span class="b am">Waiting</span>')+'</td><td class="mu">'+(c.linked?GETS:'Starts once the client presses Start on the invite link')+'</td></tr>'; }).join('')||'<tr><td colspan="6" class="mu">No client has been invited yet.</td></tr>';
+}
+async function liveRefresh(){
+  if(!window.JCAPI||!window.JCAPI.key()) return;
+  var nt=document.getElementById('ctnote');
+  try{ LIVE=await window.JCAPI.api('cl_status'); var w=(LIVE.rows||[]).filter(function(c){return c.invited&&!c.linked}).length;
+    if(w){ try{ await window.JCAPI.api('cl_check'); LIVE=await window.JCAPI.api('cl_status'); }catch(e){ nt.textContent='Connection check could not run: '+e.message; } }
+  }catch(e){ nt.textContent='Live status error: '+e.message; return; }
+  draw(); drawConn(); drawClients();
+}
+
+document.getElementById('chkBtn').onclick=async function(){ var b=this, nt=document.getElementById('ctnote'); b.disabled=true; nt.textContent='Checking the clients whose invite is waiting...'; try{ var r=await window.JCAPI.api('cl_check'); LIVE=await window.JCAPI.api('cl_status'); draw(); drawConn(); drawClients(); nt.textContent=r.msg+(r.pending?' Still waiting: '+r.left+'.':''); }catch(e){ nt.textContent='Check failed: '+e.message; } b.disabled=false; };
 
 function nextRun(t){ if(!t.enabled) return ''; var hm=String(t.time).split(':'), now=new Date(Date.now()+19800000); for(var i=0;i<9;i++){ var d=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+i,+hm[0],+hm[1])); var wd=d.getUTCDay(); if(String(t.days).indexOf('Mon-Fri')===0&&(wd===0||wd===6)) continue; if(d.getTime()>now.getTime()) return new Date(d.getTime()-19800000).toISOString(); } return ''; }
 function liveLast(t){ if(!LIVE) return ''; var R=LIVE.rows||[], best=''; if(t.feed){ R.forEach(function(c){ var v=c[t.feed]; if(v&&v>best) best=v; }); return best; } if(t.pushCode){ var c=R.filter(function(x){return String(x.code).toUpperCase()===t.pushCode})[0]; return c&&c.holdings?c.holdings:''; } return ''; }
@@ -110,7 +128,7 @@ function drawConn(){
   nt.textContent=R.length+(all?' connected in all':' connected today ('+td+')')+' - push starts automatically for their watchlist stocks';
   tb.innerHTML=R.map(function(c,i){ return '<tr><td class="n">'+(i+1)+'</td><td><b>'+esc(c.code||'-')+'</b></td><td>'+esc(c.name)+'</td><td>'+(c.joined?ist(c.joined):'Before Tracking')+'</td><td>'+c.stocks+'</td><td>'+(c.morning?ist(c.morning):'Not Yet')+'</td><td>'+(c.closing?ist(c.closing):'Not Yet')+'</td><td>'+(c.holdings?ist(c.holdings):'-')+'</td><td>'+nx+'</td></tr>'; }).join('')||'<tr><td colspan="9" class="mu">Nobody has connected '+(all?'yet':'today')+'.</td></tr>';
 }
-fetch('data/schedules.json?x='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){ D=j; document.getElementById('asof').textContent='Updated '+ist(j.asOf)+' IST'; document.getElementById('foot').textContent=j.note||''; document.getElementById('flt').onchange=draw; document.getElementById('cfl').onchange=drawConn; draw(); drawConn(); (function(){ if(!window.JCAPI||!window.JCAPI.key()) return; window.JCAPI.api('cl_status').then(function(j){ LIVE=j; draw(); drawConn(); }).catch(function(e){ document.getElementById('ctnote').textContent='Live status error: '+e.message; }); })(); var C=j.clients||{rows:[]}; document.getElementById('cnote').textContent=C.note||''; document.getElementById('crows').innerHTML=C.rows.map(function(c,i){return '<tr><td class="n">'+(i+1)+'</td><td><b>'+esc(c.code)+'</b></td><td>'+esc(c.list)+'</td><td>'+c.stocks+'</td><td>'+(c.linked?'<span class="b ok">Linked</span>':'<span class="b am">Waiting</span>')+'</td><td class="mu">'+esc(c.gets)+'</td></tr>';}).join(''); }).catch(function(e){ document.getElementById('asof').textContent='Could not load data/schedules.json ('+(e&&e.message)+')'; });
+fetch('data/schedules.json?x='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){ D=j; document.getElementById('asof').textContent='Updated '+ist(j.asOf)+' IST'; document.getElementById('foot').textContent=j.note||''; document.getElementById('flt').onchange=draw; document.getElementById('cfl').onchange=drawConn; draw(); drawConn(); (function(){ if(!window.JCAPI||!window.JCAPI.key()) return; liveRefresh(); setInterval(liveRefresh,300000); })(); CST=j.clients||{rows:[]}; drawClients(); var C=CST; document.getElementById('crows').setAttribute('data-static','1'); void C.rows.map(function(c,i){return '<tr><td class="n">'+(i+1)+'</td><td><b>'+esc(c.code)+'</b></td><td>'+esc(c.list)+'</td><td>'+c.stocks+'</td><td>'+(c.linked?'<span class="b ok">Linked</span>':'<span class="b am">Waiting</span>')+'</td><td class="mu">'+esc(c.gets)+'</td></tr>';}).join(''); }).catch(function(e){ document.getElementById('asof').textContent='Could not load data/schedules.json ('+(e&&e.message)+')'; });
 })();
 </script>
 </body></html>
