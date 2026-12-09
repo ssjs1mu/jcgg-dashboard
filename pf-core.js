@@ -132,7 +132,8 @@ function renameSyms(t,M){ const live=new Set(Object.values((M&&M.i)||{})), chg=(
   t.trades.forEach(x=>{ const y=to(x.sym); if(y!==x.sym){ x.was=x.was||x.sym; x.sym=y; n++; } }); return n; }
 async function loadTrades(base){ stateSync().catch(()=>0); /* Drive sync runs in the background - pages refresh on the 'pf-drive' event */ const up=tb(); try{ await isinMap(); }catch(e){} try{ await corpActs(); }catch(e){}
   try{ if(renameSyms(up,ISIN)) LS.set('jc_pf_tb',up); }catch(e){}
-  const op=dpOpenRows(up.trades).map(openTrade), nc=[...new Set(op.map(x=>x.c))].length, dpn=op.length?' + '+op.length+' DP holding'+(op.length>1?'s':'')+' not in the trade book ('+nc+' client'+(nc>1?'s':'')+', start position from the DP statement)':'';
+  const op0=dpOpenRows(up.trades); try{ const F={}, old=LS.get('jc_pf_dpfirst',{})||{}; op0.forEach(x=>{ (F[x.c]=F[x.c]||{})[x.sym]=((old[x.c]||{})[x.sym])||x.d; }); if(JSON.stringify(F)!==JSON.stringify(old)) LS.set('jc_pf_dpfirst',F); }catch(e){}   /* a DP start position keeps the date it was FIRST seen - a fresh DP download must not re-date it to the new statement day */
+  const op=op0.map(openTrade), nc=[...new Set(op.map(x=>x.c))].length, dpn=op.length?' + '+op.length+' DP holding'+(op.length>1?'s':'')+' not in the trade book ('+nc+' client'+(nc>1?'s':'')+', start position from the DP statement)':'';
   if(up.trades.length){ const cs=[...new Set(up.trades.map(x=>x.c))]; return {trades:up.trades,open:op,src:'uploaded trade books - '+cs.length+' client'+(cs.length>1?'s':'')+', '+up.trades.length+' fills'+dpn,up:true}; }
   if(op.length) return {trades:[],open:op,src:'no trades uploaded'+dpn,up:false};
   return {trades:[],open:[],src:'no trades yet - upload a trade book or add trades',up:false}; }
@@ -156,7 +157,7 @@ function dpOpenRows(trades){ const D=dp(), CO=dpCost(), out=[]; if(!Object.keys(
         compute(caAdjust(T0.filter(t=>t.d<ao)),stat(),rateOfFrom(rates())).hold.forEach(h=>{ const k=canonSym(h.sym); q2[k]=(q2[k]||0)+h.q; });
         bkA={q1,q2}; }catch(e){ bkA=null; } }
     Object.values(g).forEach(o=>{ const have=bkA?Math.max(bkA.q1[o.sym]||0,bkA.q2[o.sym]||0):(bk[c+'|'+o.sym]||0), gap=Math.round((o.q-have)*1e4)/1e4; if(!(gap>0.0001)) return;
-      const e=(CO[c]||{})[o.sym]||{}, d=e.d||M.asOf||M.rateDate||todayS(), r=e.r||o.rate; if(!(r>0)) return;
+      const e=(CO[c]||{})[o.sym]||{}, F=((LS.get('jc_pf_dpfirst',{})||{})[c]||{})[o.sym], d0=e.d||F||M.asOf||M.rateDate||todayS(), d=d0>todayS()?todayS():d0, r=e.r||o.rate; if(!(r>0)) return;
       out.push({c,sym:o.sym,q:gap,dpQ:o.q,have,d,r,own:!!(e.r||e.d),dpRate:o.rate,dpDate:M.asOf||M.rateDate||''}); }); });
   return out; }
 const openTrade=x=>({d:x.d,c:x.c,sym:x.sym,side:'B',q:x.q,r:x.r,tag:'DPO',src:'dp'});
@@ -907,7 +908,7 @@ async function driveSave(type,name,files,again,P){ if(!files.length) return null
 /* ---------- Drive -> this device: newest upload of every client and type, so an upload on the phone app shows on the laptop too.
    A Drive file loads when it is newer than this device's own upload / removal of that client (jc_pf_sync). ---------- */
 /* ---------- upload progress: every upload shows 3 steps - read the file · saved in the app · backed up to Google Drive ---------- */
-const BUILD='2026-12-09k';
+const BUILD='2026-12-09m';
 let PROG=null;
 function progCss(){ if(document.getElementById('pfProgCss')) return; const s=document.createElement('style'); s.id='pfProgCss';
   s.textContent=`#pfProg{position:fixed;inset:0;background:rgba(30,28,10,.45);z-index:10000;display:flex;align-items:center;justify-content:center;font:14px Inter,system-ui,sans-serif}
