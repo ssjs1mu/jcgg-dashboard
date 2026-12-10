@@ -240,7 +240,7 @@ def main():
         nd += dt.timedelta(days=1)
     heat = getj('https://raw.githubusercontent.com/ssjs1mu/jcgg-dashboard/heat/heat.json?x=%d' % now.timestamp())
     cons = getj('https://raw.githubusercontent.com/ssjs1mu/jcgg-dashboard/idx/idx.json', 40)
-    frac = 1.0 if stage != 'scan' else max((m - 555) / 375, 0.5)
+    frac = min(max((m - 555) / 375, 0.5), 1.0)          # share of the session gone (volume pace); 1 after the close
     LV = live_oi() if stage == 'scan' else None
     rows = [r for r in heat['rows'] if r[9] == today.isoformat() and r[3] and r[4] and r[5] and r[6]]
     if len(rows) < 200:
@@ -268,6 +268,8 @@ def main():
             for k, cur in (('btst', bt), ('stbt', st)):
                 got = {c['s'] for c in cur}
                 cur.extend(dict(c, action='ENTER BY 15:25 (from the earlier scan)') for c in P.get(k, []) if c['s'] not in got)
+    held = {c['s'] for c in bt + st}             # a stock held overnight is not repeated as an early call
+    eb = [c for c in eb if c['s'] not in held]; es = [c for c in es if c['s'] not in held]; res = [c for c in res if c['s'] not in held]
     L = {'for': nd.isoformat(), 'from': t, 'stage': stage, 'stages': dict(P.get('stages', {})) if P.get('from') == t else {},
          'btst': bt, 'stbt': st, 'early': eb + es, 'reserve': res, 'dropped': drop[:30], 'removed': [], 'added': [],
          'fno': {'eod': (FN or {}).get('date'), 'live': (LV or {}).get('at'), 'stocks': len(fo_set)},
