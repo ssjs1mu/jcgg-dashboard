@@ -68,12 +68,17 @@ function famRoute_(a, b) {   // returns a JSON string, or null when the action i
   });
 }
 
-/* ---- the hooks (each is one line in Clients.server.gs) ----
-   1. cliRoute_(a, b), first line:               var fr = famRoute_(a, b); if (fr !== null) return fr;
-   2. cliPub_(c)  -> add to the returned object:  fam: famName_(c)       (optional, see below)
-   3. clGet_(k)   (client dashboard link), replace  (c.syms || [])  with  famSymsFor_(d, c)
-   4. tgClients_ and tgClientsEve_ loops: after the "if (!c.chat ...) return" line add:   if (famSkip_(d, c)) return;   (use "continue" form in filter: && !famSkip_(d, d.clients[id]))
-   5. cliStatus_ rows: replace  stocks: (c.syms || []).length  with  stocks: famSymsFor_(d, c).length,  and add  fam: (famByCode_(d)[cliCode_(c).toUpperCase()] || {}).name || '',
-      famMember: famSkip_(d, c)
-   The JCGG-Sync robot (cl_push by client code) should also use famSkip_ / the head: push the family report to the head's chat only. */
+/* ---- INSTALL: PHASE 1 = exactly ONE edited line (gives client-code entry + family merge screen) ----
+   In Clients.server.gs, function postRoute_, near the bottom, the block
+        if (/^(cl_|tg_)/.test(a)) { ... return cliRoute_(a, b); }
+   change ONLY the last line  "return cliRoute_(a, b);"  to:
+        var fr = famRoute_(a, b); return fr !== null ? fr : cliRoute_(a, b);
+   (Passcode check above it stays, so the new actions are protected the same way.)  Undo = put the old line back.
+
+   PHASE 2 (optional, later - makes the push itself use the family's unique stocks and skip duplicate member pushes):
+   a. clGet_(k):            replace  (c.syms || [])  with  famSymsFor_(d, c)
+   b. tgClients_ / tgClientsEve_: after the line that skips clients without a chat add:  if (famSkip_(d, c)) return;
+      (in tgClientsEve_ the filter becomes:  d.clients[id].chat && sent[id] !== today && !famSkip_(d, d.clients[id]) )
+   c. cliStatus_ rows:      stocks: famSymsFor_(d, c).length,  fam: (famByCode_(d)[cliCode_(c).toUpperCase()] || {}).name || '',  famMember: famSkip_(d, c)
+   d. JCGG-Sync robot: push the family report to the head's chat only. */
 function famName_(c) { var d = cliRead_(), f = famByCode_(d)[cliCode_(c).toUpperCase()]; return f ? f.name : ''; }
