@@ -48,6 +48,7 @@ td.n{width:30px;color:var(--mu);text-align:center}
 <div class="sx"><table><thead><tr><th><input type="checkbox" id="mall"></th><th>Recorded (IST)</th><th>Client Code</th><th>Name</th><th>Report</th><th>Time</th><th>File / Where</th><th>Reason</th><th>Status</th></tr></thead><tbody id="mrows"></tbody></table></div>
 <div class="hd" style="margin-top:14px"><h2>&#128220; Telegram Send Log</h2><span class="mu" id="lnote"></span><span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><select id="lcode"><option value="">All Clients</option></select><select id="lrep"><option value="">All Reports</option><option value="morning">Morning</option><option value="closing">Closing</option><option value="holdings">DP Holdings</option><option value="sector">Sector Watch</option></select><button class="btn sec" id="lload">&#8635; Refresh Log</button><input id="lmail" type="email" placeholder="Mail To (e-mail)" style="min-width:170px"><button class="btn" id="lsend" title="Mail the ticked lines from ssj.s1mu@gmail.com">&#9993; Mail Selected</button></span></div>
 <div class="sx"><table><thead><tr><th><input type="checkbox" id="lall"></th><th>Date-Time (IST)</th><th>Client Code</th><th>Name</th><th>Report</th><th>File</th><th>Result</th></tr></thead><tbody id="lrows"></tbody></table></div>
+<div id="fmBox" style="margin-top:14px"></div><script src="clientfam.js?v=1"></script>
 <div class="foot" id="foot"></div>
 </div>
 <div class="mod" id="invMod"><div class="card">
@@ -104,7 +105,7 @@ function drawClients(){
   var AT=[['','Default'],['both','8:30 + 14:30'],['am','8:30 only'],['pm','14:30 only']];
   tb.innerHTML=R.map(function(c,i){ var u=c.sub||{}, rp=u.reports||{morning:true,closing:true,holdings:true,sector:false}, fq=u.freq||{}, at=u.at||{}, L=u.last||{}, dd=function(x){return x?ist(x):'-';};
     var lastTxt=Object.keys(L).sort().map(function(k){return k.replace('holdings','DP').replace('morning','M').replace('closing','C').replace('sector','S').replace('@am','·8:30').replace('@pm','·14:30')+' '+dd(L[k]);}).join(' | ')||'-';
-    return '<tr data-id="'+esc(c.id)+'"><td class="n">'+(i+1)+'</td><td><b>'+esc(c.code||c.name||'-')+'</b></td><td>'+esc(c.list)+'</td><td>'+c.stocks+'</td><td>'+(c.linked?'<span class="b ok">Linked</span>':'<span class="b am">Waiting</span>')+'</td>'
+    return '<tr data-id="'+esc(c.id)+'"><td class="n">'+(i+1)+'</td><td>'+(c.code?'<b>'+esc(c.code)+'</b>':codeCell('',c.name)+'<br><span class="mu">'+esc(c.name||'')+'</span>')+'</td><td>'+esc(c.list)+'</td><td>'+c.stocks+'</td><td>'+(c.linked?'<span class="b ok">Linked</span>':'<span class="b am">Waiting</span>')+'</td>'
      +RP.map(function(r){ var k=r[0], f=typeof fq==='object'?fq[k]:fq; return '<td style="white-space:nowrap"><input type="checkbox" class="sub-r" data-k="'+k+'"'+(rp[k]?' checked':'')+'> <select class="sub-f" data-k="'+k+'">'+FQ.map(function(x){return '<option value="'+x[0]+'"'+((f||'daily')===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select>'
        +((k==='holdings'||k==='sector')?' <select class="sub-a" data-k="'+k+'">'+AT.map(function(x){return '<option value="'+x[0]+'"'+((at[k]||'')===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select>':'')+'</td>'; }).join('')
      +'<td class="mu">'+esc(lastTxt)+'</td></tr>'; }).join('')||'<tr><td colspan="10" class="mu">No client has been invited yet.</td></tr>';
@@ -115,10 +116,16 @@ document.getElementById('crows').addEventListener('change',async function(e){
   try{ await window.JCAPI.api('cl_sub_set',{id:tr.getAttribute('data-id'),reports:r,freq:f,at:a}); var c=(LIVE.rows||[]).filter(function(x){return String(x.id)===tr.getAttribute('data-id')})[0]; if(c) c.sub={reports:r,freq:f,at:a,last:(c.sub&&c.sub.last)||{}}; nt.textContent='Saved for '+(c&&(c.code||c.name)||'client')+' - '+Object.keys(r).filter(function(k){return r[k]}).join(', '); }
   catch(x){ nt.textContent='Could not save: '+x.message; }
 });
+function codeOf(n){ var k=String(n||'').toLowerCase(), r=((LIVE&&LIVE.rows)||[]).filter(function(c){return c.code&&String(c.name||'').toLowerCase()===k})[0]; return r?r.code:''; }
+/* a client with no client code: type it here - saved to the client record (the Client Reports source) at once, and the Portfolio watchlist sync then fills the same record */
+function codeCell(code,name){ if(code) return '<b>'+esc(code)+'</b>'; return '<span class="cset"><input class="ccode" data-n="'+esc(name)+'" placeholder="Client code" maxlength="14" size="10" style="text-transform:uppercase"> <button class="btn sec csave" data-n="'+esc(name)+'" title="Save this client code on the client record">Save</button></span>'; }
+async function saveCode(btn){ var name=btn.getAttribute('data-n'), inp=btn.parentNode.querySelector('.ccode'), nt=document.getElementById('lnote'), code=(inp.value||'').trim().toUpperCase(); if(!code) return nt.textContent='Type the client code first.'; btn.disabled=true; nt.textContent='Saving code '+code+'...';
+  try{ await window.JCAPI.api('cl_code_set',{name:name,code:code}); LIVE=await window.JCAPI.api('cl_status'); nt.textContent='Saved: '+name+' = '+code+' (client record and Client Reports source updated)'; draw(); drawConn(); drawClients(); drawLog(); }catch(e){ nt.textContent='Could not save: '+(/unknown action/i.test(e.message)?'backend add-on for client codes is not installed yet (tools/backend-client-code-family.gs)':e.message); btn.disabled=false; } }
+document.addEventListener('click',function(e){ if(e.target.classList&&e.target.classList.contains('csave')) saveCode(e.target); });
 var LOG=[];
 function drawLog(){
   var tb=document.getElementById('lrows'); document.getElementById('lnote').textContent=LOG.length+' line(s) shown - newest first';
-  tb.innerHTML=LOG.map(function(x,i){ return '<tr><td><input type="checkbox" class="lsel" data-i="'+i+'"></td><td>'+esc(String(x.t||'').replace('T',' '))+'</td><td><b>'+esc(x.code||'-')+'</b></td><td>'+esc(x.name)+'</td><td>'+esc(x.rep)+'</td><td>'+esc(x.file)+'</td><td>'+(x.ok?'<span class="b ok">Sent</span>':'<span class="b bad">'+esc(x.msg||'Failed')+'</span>')+'</td></tr>'; }).join('')||'<tr><td colspan="7" class="mu">No Telegram send has been logged yet - lines appear from the next push.</td></tr>';
+  tb.innerHTML=LOG.map(function(x,i){ return '<tr><td><input type="checkbox" class="lsel" data-i="'+i+'"></td><td>'+esc(String(x.t||'').replace('T',' '))+'</td><td>'+codeCell(x.code||codeOf(x.name),x.name)+'</td><td>'+esc(x.name)+'</td><td>'+esc(x.rep)+'</td><td>'+esc(x.file)+'</td><td>'+(x.ok?'<span class="b ok">Sent</span>':'<span class="b bad">'+esc(x.msg||'Failed')+'</span>')+'</td></tr>'; }).join('')||'<tr><td colspan="7" class="mu">No Telegram send has been logged yet - lines appear from the next push.</td></tr>';
 }
 async function loadLog(){ if(!window.JCAPI||!window.JCAPI.key()) return; try{ var j=await window.JCAPI.api('cl_log',{n:300,code:document.getElementById('lcode').value,rep:document.getElementById('lrep').value}); LOG=j.rows||[]; drawLog(); }catch(e){ document.getElementById('lnote').textContent='Log error: '+e.message; } }
 document.getElementById('lload').onclick=loadLog; document.getElementById('lcode').onchange=loadLog; document.getElementById('lrep').onchange=loadLog;
@@ -141,7 +148,7 @@ async function liveRefresh(){
   try{ LIVE=await window.JCAPI.api('cl_status'); var w=(LIVE.rows||[]).filter(function(c){return c.invited&&!c.linked}).length;
     if(w){ try{ await window.JCAPI.api('cl_check'); LIVE=await window.JCAPI.api('cl_status'); }catch(e){ nt.textContent='Connection check could not run: '+e.message; } }
   }catch(e){ nt.textContent='Live status error: '+e.message; return; }
-  draw(); drawConn(); drawClients(); loadMan();
+  draw(); drawConn(); drawClients(); loadMan(); if(window.JCFam&&!window.__fmM){ window.__fmM=1; window.JCFam.mount(document.getElementById('fmBox')); }
   var sel=document.getElementById('lcode'); if(sel.options.length<2){ (LIVE.rows||[]).filter(function(c){return c.linked}).map(function(c){return c.code||c.name}).sort().forEach(function(v){ var o=document.createElement('option'); o.value=v; o.textContent=v; sel.appendChild(o); }); loadLog(); }
 }
 
