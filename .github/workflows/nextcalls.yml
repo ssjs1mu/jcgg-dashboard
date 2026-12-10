@@ -1,0 +1,80 @@
+name: BTST / STBT / next-day early calls (F&O checked)
+# Stages on trading days (IST). GitHub starts scheduled runs late by a few minutes, so each one is set a little early.
+#   scan   14:50, 15:05, 15:15   live cash indicators + F&O -> BTST / STBT to act on before the close, draft early calls
+#   draft  15:40                 closing data
+#   final  19:35, 19:50          today's end-of-day F&O file checks every call (F&O against = dropped) - list final by 20:00
+#   news   08:30                 stock news recheck: remove / add
+#   fresh  08:50, 09:00          fresh list for 09:00
+# Output: branch `nextcalls` (nextcalls.json, fno.json, hist/<date>.json). Read by the Buzzer; Telegram 20:00 / 09:00 by Apps Script.
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: 'scan | draft | final | news | fresh | fno'
+        required: true
+        default: 'final'
+      date:
+        description: 'F&O file date YYYY-MM-DD (optional, for a test)'
+        required: false
+  schedule:
+    - cron: '20 9 * * 1-5'     # 14:50 scan
+    - cron: '35 9 * * 1-5'     # 15:05 scan
+    - cron: '45 9 * * 1-5'     # 15:15 scan
+    - cron: '10 10 * * 1-5'    # 15:40 draft
+    - cron: '5 14 * * 1-5'     # 19:35 final
+    - cron: '20 14 * * 1-5'    # 19:50 final (retry, F&O file late)
+    - cron: '0 3 * * 1-5'      # 08:30 news
+    - cron: '20 3 * * 1-5'     # 08:50 fresh
+    - cron: '30 3 * * 1-5'     # 09:00 fresh (backup)
+permissions:
+  contents: write
+concurrency:
+  group: nextcalls
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Stage
+        id: st
+        run: |
+          S="${{ github.event.inputs.stage }}"
+          case "${{ github.event.schedule }}" in
+            '20 9 * * 1-5'|'35 9 * * 1-5'|'45 9 * * 1-5') S=scan;;
+            '10 10 * * 1-5') S=draft;;
+            '5 14 * * 1-5'|'20 14 * * 1-5') S=final;;
+            '0 3 * * 1-5') S=news;;
+            '20 3 * * 1-5'|'30 3 * * 1-5') S=fresh;;
+          esac
+          echo "stage=$S" >> "$GITHUB_OUTPUT"; echo "stage: $S"
+      - name: Build and publish
+        env:
+          STAGE: ${{ steps.st.outputs.stage }}
+          DATE: ${{ github.event.inputs.date }}
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p /tmp/nc
+          if git fetch -q origin nextcalls:nextcalls 2>/dev/null; then git --work-tree=/tmp/nc checkout nextcalls -- . 2>/dev/null || true; git reset -q; fi
+          cp /tmp/nc/nextcalls.json /tmp/old.json 2>/dev/null || echo '{}' > /tmp/old.json
+          # end-of-day F&O file: fetched on the evening stages (and on a manual 'fno' run); other stages use the last one
+          if [ "$STAGE" = final ] || [ "$STAGE" = fno ]; then
+            (cd pipeline && OUT=/tmp/fno_new.json python fno.py) && [ -s /tmp/fno_new.json ] && cp /tmp/fno_new.json /tmp/nc/fno.json || echo 'F&O file not ready - using the last one'
+          fi
+          [ -s /tmp/nc/fno.json ] && cp /tmp/nc/fno.json /tmp/fno.json || echo '{}' > /tmp/fno.json
+          if [ "$STAGE" != fno ]; then
+            (cd pipeline && OLD=/tmp/old.json FNO=/tmp/fno.json OUT=/tmp/nc_new.json python nextcalls.py) | tee /tmp/log.txt
+            if [ -s /tmp/nc_new.json ]; then cp /tmp/nc_new.json /tmp/nc/nextcalls.json; fi
+          fi
+          if [ -s /tmp/nc/nextcalls.json ] && { [ "$STAGE" = final ] || [ "$STAGE" = fresh ]; }; then
+            mkdir -p /tmp/nc/hist; f=$(python -c "import json;print(json.load(open('/tmp/nc/nextcalls.json')).get('for',''))"); [ -n "$f" ] && cp /tmp/nc/nextcalls.json "/tmp/nc/hist/$f.json"
+            ls -1 /tmp/nc/hist | sort | head -n -30 | while read x; do rm -f "/tmp/nc/hist/$x"; done
+          fi
+          export GIT_INDEX_FILE=/tmp/nc.idx GIT_DIR="$GITHUB_WORKSPACE/.git"
+          git --work-tree=/tmp/nc add -A /tmp/nc && t=$(git write-tree)
+          c=$(git commit-tree "$t" -m "nextcalls $STAGE $(date -u +%FT%TZ)")
+          git push -q -f origin "$c":refs/heads/nextcalls

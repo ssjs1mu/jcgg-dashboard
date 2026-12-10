@@ -68,27 +68,13 @@ def atr(B, n=14):
     return a
 
 
-def main():
-    now = dt.datetime.now(IST); today = now.strftime('%Y-%m-%d')
-    fest = getj('https://raw.githubusercontent.com/ssjs1mu/jc-stock-analyst/main/data/festivals.json')
-    hol = {x['date'] for x in fest.get('days', []) if x.get('trading_holiday')}
-    trade = lambda d: d.weekday() < 5 and d.isoformat() not in hol
-    if not trade(now.date()) or now.hour * 60 + now.minute < 930:
-        print('not after a trading session - nothing to plan'); return
-    nd = now.date() + dt.timedelta(days=1)
-    while not trade(nd):
-        nd += dt.timedelta(days=1)
-    try:
-        P = json.load(open(os.environ.get('OLD', '/tmp/old.json')))
-    except Exception:
-        P = {'plans': {}}
-    heat = json.load(open(os.environ['HEAT'])) if os.environ.get('HEAT') else getj('https://raw.githubusercontent.com/ssjs1mu/jcgg-dashboard/heat/heat.json?x=%d' % now.timestamp())
+def screen(heat, cons, today, frac=1.0, keep=70):
+    """the next-day screen on a heat snapshot (closing data, or the live 15:00 data with frac < 1). Returns (calls, rows, shortlist) or None."""
     rows = [r for r in heat['rows'] if r[9] == today and r[3] and r[4] and r[5] and r[6]]
     if len(rows) < 200:
-        print('heat feed has only %d rows for today - not planning' % len(rows)); return
-    cons = getj('https://raw.githubusercontent.com/ssjs1mu/jcgg-dashboard/idx/idx.json', 40)
+        print('heat feed has only %d rows for today - not planning' % len(rows)); return None
     # index-movers readings on the closing data (full session: frac = 1)
-    imc = {(c['s'], c['d']): c['kinds'] for c in H.im_calls(rows, 1.0, cons)}
+    imc = {(c['s'], c['d']): c['kinds'] for c in H.im_calls(rows, frac, cons)}
     Q = {r[0]: r for r in rows}; fl = cons.get('floats', {})
     sector_flow = {}
     for n, I in cons['indices'].items():
@@ -109,7 +95,7 @@ def main():
         sy, g, p, pc, o, h, l, v, av = r[:9]; mh, ml, wh, wl, rs = (r + [None] * 15)[10:15]
         if p < 50 or v < 300000 or h <= l:
             continue
-        ch = (p / pc - 1) * 100; pos = (p - l) / (h - l); vx = v / av if av else 0
+        ch = (p / pc - 1) * 100; pos = (p - l) / (h - l); vx = v / (av * frac) if av else 0
         for d in (1, -1):
             pts = []; why = []
             if d * ch >= 1: pts.append(1); why.append('%+.1f%% today' % ch)
@@ -128,7 +114,7 @@ def main():
             if sc_ >= 4.5 and d * ch > 0:
                 C.append({'s': sy, 'd': d, 'sc': sc_, 'why': why, 'r': r})
     C.sort(key=lambda c: -c['sc'])
-    C = C[:70]
+    C = C[:keep]
     # daily bars for the shortlist: EMA 9/21, ATR, RSI on final closes
     with cf.ThreadPoolExecutor(10) as ex:
         D = dict(zip([c['s'] for c in C], ex.map(daily, [c['s'] for c in C])))
@@ -174,6 +160,29 @@ def main():
                       'risk': round(risk, 2), 'atr': round(a, 2), 'rsi': round(rs, 1) if rs else None, 'e9': round(e9[-1], 2), 'e21': round(e21[-1], 2),
                       'sector': (sector_flow.get(c['s']) or [('', 0, 0)])[0][0]})
     calls.sort(key=lambda x: (-x['rank'], -x['score']))   # Trading Call Standard: conviction + money flow + closeness to entry
+    return calls, rows, C
+
+
+def main():
+    now = dt.datetime.now(IST); today = now.strftime('%Y-%m-%d')
+    fest = getj('https://raw.githubusercontent.com/ssjs1mu/jc-stock-analyst/main/data/festivals.json')
+    hol = {x['date'] for x in fest.get('days', []) if x.get('trading_holiday')}
+    trade = lambda d: d.weekday() < 5 and d.isoformat() not in hol
+    if not trade(now.date()) or now.hour * 60 + now.minute < 930:
+        print('not after a trading session - nothing to plan'); return
+    nd = now.date() + dt.timedelta(days=1)
+    while not trade(nd):
+        nd += dt.timedelta(days=1)
+    try:
+        P = json.load(open(os.environ.get('OLD', '/tmp/old.json')))
+    except Exception:
+        P = {'plans': {}}
+    heat = json.load(open(os.environ['HEAT'])) if os.environ.get('HEAT') else getj('https://raw.githubusercontent.com/ssjs1mu/jcgg-dashboard/heat/heat.json?x=%d' % now.timestamp())
+    cons = getj('https://raw.githubusercontent.com/ssjs1mu/jcgg-dashboard/idx/idx.json', 40)
+    res = screen(heat, cons, today)
+    if res is None:
+        return
+    calls, rows, C = res
     longs = [x for x in calls if x['d'] > 0][:12]; shorts = [x for x in calls if x['d'] < 0][:6]
     plan = {'for': nd.isoformat(), 'from': today, 'made': now.isoformat(timespec='seconds'), 'calls': longs + shorts,
             'rules': {'valid_from': '09:15', 'valid_to': '14:00', 'gap_skip_pct': 1.5, 'exit_by': '15:15'}}
