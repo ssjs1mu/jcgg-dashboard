@@ -75,10 +75,19 @@
   /* ---------- one tab works, all tabs show ---------- */
   const LK='jc_sig_lead', SK=()=>'jc_sig_'+day();
   function lead(){ const l=ld(LK,null), now=Date.now(); if((IS_PRI&&!(l&&l.wl&&!IS_WL&&now-l.ts<45000))||!l||l.id===ME||now-l.ts>45000){ sv(LK,{id:ME,ts:now,wl:IS_WL}); return true; } return false; }   // the Watchlist always takes over; otherwise the first tab, until it goes quiet
+  /* F&O rule: for an F&O stock a call is shown only when the futures (price vs OI: long / short build-up, short covering, long unwinding)
+     and the option Call / Put OI (writing / unwinding) do not stand against it. Live OI from the office PC (backend fno_live, under 20 min,
+     read at most every 5 min) over the last end-of-day file (branch nextcalls, fno.json). */
+  let FNO={t:0,lt:0,R:{}};
+  async function fnoBook(){ const now=Date.now();
+    try{ if(now-FNO.t>1800000){ const j=await (await fetch('https://raw.githubusercontent.com/ssjs1mu/jcgg-dashboard/nextcalls/fno.json?x='+Math.floor(now/600000),{cache:'no-store'})).json(); const R={}; Object.keys(j.stocks||{}).forEach(k=>R[k]=Object.assign({src:'EOD'},j.stocks[k])); FNO.R=Object.assign(R,FNO.live||{}); FNO.t=now; } }catch(e){}
+    try{ if(now-FNO.lt>300000){ FNO.lt=now; const j=await (await fetch(BACKEND+'?action=fno_live')).json(); if(j&&j.at&&now-new Date(j.at).getTime()<1200000&&j.stocks){ FNO.live={}; Object.keys(j.stocks).forEach(k=>FNO.live[k]=Object.assign({src:'live'},j.stocks[k])); Object.assign(FNO.R,FNO.live); } } }catch(e){}
+    return FNO.R; }
+  const fnoBad=(R,s,d)=>{ const r=R[s]; return r&&!(d>0?r.ok_buy:r.ok_sell); };
   async function scan(){ if(!window_()||document.hidden&&!IS_PRI) return; if(!lead()) return;
     try{ const R=await rows(); if(R.length<200) return; const frac=Math.max((mins()-555)/375,0.04), K0=await cons(), top=im(R,frac,K0).slice(0,15); try{ window.JCG&&JCG.load(K0); }catch(e){}
-      const S=ld(SK(),{list:[],seen:{}}); let added=0;
-      top.forEach((c,i)=>{ const k=c.s+'|'+c.d; if(S.seen[k]) return; const gr=window.JCG?JCG.grade('IM',c.pace,c.risk,mins(),c.s):null; if(gr&&gr.g==='N'&&gr.cap) return;   /* noise call (stop under 1% away or after 11:00): tracked, but no popup */
+      const S=ld(SK(),{list:[],seen:{}}); let added=0; const FR=await fnoBook();
+      top.forEach((c,i)=>{ const k=c.s+'|'+c.d; if(S.seen[k]) return; if(fnoBad(FR,c.s,c.d)){ S.seen[k]=1; return; }   /* F&O against: not shown */ const gr=window.JCG?JCG.grade('IM',c.pace,c.risk,mins(),c.s):null; if(gr&&gr.g==='N'&&gr.cap) return;   /* noise call (stop under 1% away or after 11:00): tracked, but no popup */
         S.seen[k]=1; added++;
         S.list.unshift({k,t:Date.now(),s:c.s,side:c.d>0?'BUY':'SELL',en:+c.p.toFixed(2),sl:+c.stop.toFixed(2),t1:+c.t1.toFixed(2),t2:+c.t2.toFixed(2),risk:+c.risk.toFixed(2),room:+c.room.toFixed(2),rr:+c.rr.toFixed(2),pace:+c.pace.toFixed(1),ch:+c.ch.toFixed(2),src:c.src,rank:i+1,grade:gr?gr.g:'',cap:gr?gr.cap:''}); });
       if(added){ S.list=S.list.slice(0,60); sv(SK(),S); showNew(S); try{ BC&&BC.postMessage('sig'); }catch(e){} }

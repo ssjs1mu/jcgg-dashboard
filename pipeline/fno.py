@@ -132,6 +132,7 @@ def build(rows):
                    'ce_wall': e['ce_max'][1], 'pe_wall': e['pe_max'][1], 'expiry': x}
         out[s] = classify(fut, opt)
         if opt: out[s]['expiry'] = opt['expiry']
+        if fut: out[s]['fut_oi'] = int(fut['oi'])
     return out
 
 

@@ -72,3 +72,26 @@ function ncText_(L, kind) {
   out.push('\nBuzzer: https://ssjs1mu.github.io/jcgg-dashboard/buzzer.html');
   var t = out.join('\n'); return t.length > 3900 ? t.slice(0, 3890) + '…' : t;
 }
+
+/* ===================== Live F&O open interest from the office PC robot =====================
+   The JCGG-Sync robot (jcgg_sync/fnolive.py) reads NSE's live futures and option-chain OI every 5 minutes in market hours, classifies each
+   F&O stock (futures build-up / unwinding, Call / Put OI writing / unwinding, the same rules as pipeline/fno.py) and posts it here:
+     POST {action:'fno_live_set', key:<admin passcode>, at:'<ISO IST>', stocks:{SYM:{fut, opt, label, ok_buy, ok_sell, conf, ...}}}
+   Read by the Buzzer pop-ups, the call tracker and the 15:00 BTST / STBT scan:   GET ?action=fno_live  -> {at, n, stocks}
+   Kept in the script cache for 6 hours (no Drive writes). Hooks: doGet (fno_live) and postRoute_ (fno_live_set, passcode-checked). */
+function fnoLiveSet_(b) {
+  var st = b.stocks || {}, at = String(b.at || new Date().toISOString());
+  var txt = JSON.stringify({ at: at, n: Object.keys(st).length, stocks: st });
+  var c = CacheService.getScriptCache(), parts = [], i;
+  for (i = 0; i < txt.length; i += 90000) parts.push(txt.slice(i, i + 90000));
+  var o = { FNOLIVE_N: String(parts.length) }; parts.forEach(function (p, k) { o['FNOLIVE_' + k] = p; });
+  c.putAll(o, 21600);
+  return JSON.stringify({ ok: true, n: Object.keys(st).length, at: at });
+}
+function fnoLiveGet_() {
+  var c = CacheService.getScriptCache(), n = +(c.get('FNOLIVE_N') || 0);
+  if (!n) return JSON.stringify({ at: null, n: 0, stocks: {} });
+  var k = []; for (var i = 0; i < n; i++) k.push('FNOLIVE_' + i);
+  var g = c.getAll(k), txt = k.map(function (x) { return g[x] || ''; }).join('');
+  try { JSON.parse(txt); return txt; } catch (e) { return JSON.stringify({ at: null, n: 0, stocks: {} }); }
+}

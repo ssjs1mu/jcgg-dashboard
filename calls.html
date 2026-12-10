@@ -182,5 +182,5 @@ async function load15(){ let i=0; const one=async()=>{ while(i<W.length){ const 
   await Promise.all([one(),one(),one(),one(),one()]); W.forEach(s=>{ if(DAY[s]&&!LTP[s]) LTP[s]=DAY[s][DAY[s].length-1].c; }); await live(); run(); load15().then(run);
   setInterval(async()=>{ if(document.hidden||!mktOpen()) return; await live(); run(); },10000);
   setInterval(async()=>{ if(document.hidden||!mktOpen()) return; await load15(); run(); },120000); })();
-</script><script src="genuine.js?v=1"></script><script src="signals.js?v=20"></script>
+</script><script src="genuine.js?v=1"></script><script src="signals.js?v=21"></script>
 </body></html>

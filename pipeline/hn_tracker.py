@@ -224,6 +224,35 @@ def follow(tr, now):
     return dict(status='OPEN', sl_now=round(sl, 2), tg=tg, hits=hits, t1_hit=hits[0][0] if hits else None, last=round(last[3], 2) if last else None, last_date=days[-1] if days else None, days=len(days) - 1 if days else 0, best=round(best, 2), best_day=best_day, mins=nb * 5)
 
 
+FNO_EOD = 'https://raw.githubusercontent.com/ssjs1mu/jcgg-dashboard/nextcalls/fno.json'
+FNO_BACKEND = 'https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec?action=fno_live'
+
+
+def fno_book(now):
+    """F&O readings for the gate: live OI from the office PC (backend fno_live, under 20 min old) over the last end-of-day file"""
+    R = {}
+    try:
+        R.update({k: dict(v, src='EOD') for k, v in getj(FNO_EOD + '?x=%d' % now.timestamp(), 30).get('stocks', {}).items()})
+    except Exception:
+        pass
+    try:
+        j = getj(FNO_BACKEND, 30); at = dt.datetime.fromisoformat(j['at'])
+        if (now - at).total_seconds() < 1200:
+            R.update({k: dict(v, src='live') for k, v in j.get('stocks', {}).items()})
+    except Exception:
+        pass
+    return R
+
+
+def fno_against(R, sym, d):
+    """None = allowed (or not an F&O stock); else the reason the F&O picture stands against the call"""
+    r = R.get(sym)
+    if not r:
+        return None
+    ok = r.get('ok_buy') if d > 0 else r.get('ok_sell')
+    return None if ok else '%s / %s (%s)' % (r.get('fut'), r.get('opt'), r.get('src'))
+
+
 def main():
     now = dt.datetime.now(IST); today = now.strftime('%Y-%m-%d'); mm = now.hour * 60 + now.minute
     try:
@@ -243,11 +272,15 @@ def main():
         if age <= 20 and len(rows) > 200:
             frac = max(((hts.astimezone(IST).hour * 60 + hts.astimezone(IST).minute) - 555) / 375, 0.04)
             have = {(t['date'], t['s'], t['side']) for t in T['trades'] if t.get('src_kind', 'HNT') == 'HNT'}
-            new = []
+            new = []; FR = fno_book(now); fdrop = []
             for rank, c in enumerate(pick(rows, frac)[:15], 1):
                 if (today, c['s'], c['side']) in have:
                     continue
+                why = fno_against(FR, c['s'], c['d'])
+                if why:                      # F&O rule: futures / option OI stand against the call - not generated
+                    fdrop.append('%s %s (%s)' % (c['s'], c['side'], why)); have.add((today, c['s'], c['side'])); continue
                 c.pop('score')
+                if c['s'] in FR: c['fno'] = FR[c['s']].get('label')
                 c.update(date=today, time=hts.astimezone(IST).strftime('%H:%M'), ts=int(hts.timestamp()), status='OPEN', rank=rank, top=rank == 1, src_kind='HNT')
                 T['trades'].append(c); new.append('%s %s #%d' % (c['s'], c['side'], rank))
             # index-movers day-trade calls (09:25-14:45)
@@ -258,13 +291,19 @@ def main():
                     for c in im_calls(rows, frac, cons)[:15]:
                         if (today, c['s'], c['side']) in haveI:
                             continue
+                        why = fno_against(FR, c['s'], c['d'])
+                        if why:
+                            fdrop.append('%s %s (%s)' % (c['s'], c['side'], why)); continue
                         c.pop('score')
+                        if c['s'] in FR: c['fno'] = FR[c['s']].get('label')
                         c.update(date=today, time=hts.astimezone(IST).strftime('%H:%M'), ts=int(hts.timestamp()), status='OPEN', src_kind='IM', src=[KIND[k] for k in c.pop('kinds')])
                         T['trades'].append(c); new.append('%s %s (index movers)' % (c['s'], c['side']))
                 except Exception as e:
                     T['log'].append('%s: index-movers calls skipped (%s)' % (today, e))
             if new:
                 T['log'].append('%s %s: recorded %s' % (today, hts.astimezone(IST).strftime('%H:%M'), ', '.join(new)))
+            if fdrop:
+                T['log'].append('%s %s: dropped by the F&O check: %s' % (today, hts.astimezone(IST).strftime('%H:%M'), '; '.join(fdrop[:12])))
         else:
             T['log'].append('%s %02d:%02d: heat feed %.0f min old / %d rows - nothing recorded this run' % (today, now.hour, now.minute, age, len(rows)))
     # 📅 next-day plan: a call becomes a trade when today's price crosses its trigger (09:15-14:00), not if it gapped past by > 1.5%

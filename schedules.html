@@ -189,5 +189,5 @@ function drawConn(){
 fetch('data/schedules.json?x='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){ D=j; document.getElementById('asof').textContent='Updated '+ist(j.asOf)+' IST'; document.getElementById('foot').textContent=j.note||''; document.getElementById('flt').onchange=draw; document.getElementById('cfl').onchange=drawConn; draw(); drawConn(); (function(){ if(!window.JCAPI||!window.JCAPI.key()) return; liveRefresh(); setInterval(liveRefresh,300000); })(); CST=j.clients||{rows:[]}; drawClients(); var C=CST; document.getElementById('crows').setAttribute('data-static','1'); void C.rows.map(function(c,i){return '<tr><td class="n">'+(i+1)+'</td><td><b>'+esc(c.code)+'</b></td><td>'+esc(c.list)+'</td><td>'+c.stocks+'</td><td>'+(c.linked?'<span class="b ok">Linked</span>':'<span class="b am">Waiting</span>')+'</td><td class="mu">'+esc(c.gets)+'</td></tr>';}).join(''); }).catch(function(e){ document.getElementById('asof').textContent='Could not load data/schedules.json ('+(e&&e.message)+')'; });
 })();
 </script>
-<script src="genuine.js?v=1"></script><script src="signals.js?v=20"></script>
+<script src="genuine.js?v=1"></script><script src="signals.js?v=21"></script>
 </body></html>
