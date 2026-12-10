@@ -27,7 +27,9 @@
    "lastBuild": null,
    "next": null,
    "delivery": "Uploads to Portfolio app",
-   "note": "Log stays on the office PC (C:\\JCGG-Sync); CAPTCHA typed by you"
+   "note": "Log stays on the office PC (C:\\JCGG-Sync); CAPTCHA typed by you",
+   "feed": "holdings",
+   "feedSlot": "am"
   },
   {
    "id": "push-am3",
@@ -74,7 +76,7 @@
   {
    "id": "trig_01SVYC91Jku71w6MwxFcQ9HY",
    "name": "Daily RM reminder - AP compliance",
-   "time": "10:47",
+   "time": "09:45",
    "days": "Daily",
    "enabled": true,
    "last": {
@@ -82,8 +84,8 @@
     "fired": "2026-12-09T05:17:26Z",
     "finished": null
    },
-   "next": "2026-12-10T05:17:00Z",
-   "note": "Fired 9 Dec 10:47 IST but no sent reminder or reply from Durgesh Yadav found in Gmail (last 3 days); run status not reported by scheduler",
+   "next": "2026-12-11T04:15:00Z",
+   "note": "Moved from 10:47 to 09:45 on 10 Dec. No reminder mail found in Sent on 9 or 10 Dec; run status not reported by scheduler",
    "source": "Claude Task",
    "delivery": "Mail to RM (Durgesh Yadav)"
   },
@@ -112,7 +114,9 @@
    "lastBuild": null,
    "next": null,
    "delivery": "Uploads to Portfolio app",
-   "note": "DP only; margin pledge for the 11 listed codes"
+   "note": "DP only; margin pledge for the 11 listed codes",
+   "feed": "holdings",
+   "feedSlot": "pm"
   },
   {
    "id": "evening-breeze",
