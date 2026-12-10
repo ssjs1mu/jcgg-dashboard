@@ -1,0 +1,51 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NO LONGER IN ACTIVE USE - Buzzer Guide build 2026-12-09 (superseded 10 Dec 2026)</title><meta name="robots" content="noindex">
+<style>@page{size:A4;margin:12mm}*{box-sizing:border-box}body{margin:0;background:#ece8d8;font:500 13px/1.5 Inter,"Segoe UI",Arial,sans-serif;color:#2b2a1a}
+.pg{background:#fff;max-width:210mm;margin:14px auto;padding:14mm;box-shadow:0 4px 18px rgba(0,0,0,.15);border-top:6px solid #b8892b}h1{font:400 44px "Brush Script MT",cursive;color:#a8873a;margin:0}h2{font:900 16px Inter;color:#3f3c00;border-bottom:3px solid #b8892b;padding-bottom:3px;margin:16px 0 6px}
+table{width:100%;border-collapse:collapse;margin:4px 0 8px}th{background:#3f3c00;color:#fff;font:800 10.5px Inter;text-transform:uppercase;padding:4px 7px;text-align:left}td{border:1px solid #e5dfc0;padding:4px 7px;vertical-align:top;font-size:12px}
+.g{display:inline-block;min-width:20px;text-align:center;border-radius:5px;color:#fff;font:900 11px Inter;padding:0 5px}.bar{position:sticky;top:0;z-index:5;display:flex;gap:8px;justify-content:center;padding:6px;background:#2e2c04}.bar a,.bar button{border:1px solid #e0c27a;background:#e0c27a;color:#2e2c04;border-radius:8px;padding:5px 12px;font:800 12px Inter;text-decoration:none;cursor:pointer}.mu{color:#6d6a4f;font-size:11px}
+@media print{body{background:#fff}.pg{box-shadow:none;margin:0;max-width:none;padding:0}.bar{display:none}th,.g{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body>
+<div class="bar"><a href="buzzer.html">← Back To Buzzer</a><a href="buzzer-archive.html">Archive (Retired Versions)</a><button onclick="print()">🖨 Print / Save As PDF</button></div>
+<div class="pg"><div style="background:#d0143c;color:#fff;font:900 14px Inter;padding:8px 12px;border-radius:8px;margin-bottom:8px">NO LONGER IN ACTIVE USE - superseded on 10 Dec 2026 by build 2026-12-10a (F&amp;O rule on every call, Next-Day Calls tables). Kept for reference only.</div><h1>Joshi's Corner</h1><b style="font:900 18px Inter">🔔 Buzzer Guide · Genuine Calls</b><div class="mu">Edition: build 2026-12-09a · 9 Dec 2026 · rewritten with every Buzzer change; superseded text moves to the Archive</div>
+
+<h2>1 · What The Buzzer Shows</h2>
+<table><thead><tr><th>Block</th><th>What it is</th></tr></thead><tbody>
+<tr><td>Market Alerts / Stock Alerts</td><td>Two tickers: indices, crude, USD/INR, VIX, FII / DII; Big Fish and Tail Fish flags, stock news, T1 done on live calls</td></tr>
+<tr><td>🐟 Big Fish</td><td>Every call on a stock the Big Fish scanner flags (price, volume and day-range breakout together). One tab per stock</td></tr>
+<tr><td>🏢 Large · 🏬 Mid · 🏪 Small Cap</td><td>Genuine calls by market cap (Nifty 100 = large, Midcap 150 = mid, rest = small). One tab per stock</td></tr>
+<tr><td>Performance</td><td>Today / This week / This month / All: calls, closed, stopped %, win %, net %, net % with trail, open</td></tr></tbody></table>
+
+<h2>2 · What Makes A Call Genuine</h2>
+<table><thead><tr><th>Source</th><th>Rule</th></tr></thead><tbody>
+<tr><td>Index / sector-mover call (IM)</td><td>Stop at least 1% away · entered before 11:00</td></tr>
+<tr><td>HNT call</td><td>Volume pace 1.5x to under 3x · stop 1% to 2.5% away · entered before 11:00</td></tr>
+<tr><td>Noise (filtered out)</td><td>Pace 3x or more (chasing), stop under 1% away, entered after 11:00. Tracked in the Performance table, no popup</td></tr></tbody></table>
+<p class="mu">Back-test, 12 Nov to 8 Dec 2026, 948 closed calls: all calls −90 pts, genuine only +111 pts (+124 with the trail), about 17 calls a day, 29% stopped.</p>
+
+<h2>3 · Grades And Size</h2>
+<table><thead><tr><th>Grade</th><th>Cap</th><th>Size</th><th>Stopped in back-test</th></tr></thead><tbody>
+<tr><td><span class="g" style="background:#0b9e5f">A</span></td><td>Large</td><td>Full</td><td>12%</td></tr><tr><td><span class="g" style="background:#2b6fd6">B</span></td><td>Mid</td><td>Full</td><td>34%</td></tr><tr><td><span class="g" style="background:#c57b00">C</span></td><td>Small</td><td>Half</td><td>about 51%</td></tr></tbody></table>
+
+<h2>4 · Technical Check (T✔ / T✘)</h2>
+<table><thead><tr><th>Indicator</th><th>Scored?</th><th>Reading</th></tr></thead><tbody>
+<tr><td>EMA 9 vs EMA 21 (daily)</td><td>★ Yes</td><td>EMA 9 above 21 for a BUY, below for a SELL</td></tr><tr><td>Close vs EMA 50 (daily)</td><td>★ Yes</td><td>Above for a BUY, below for a SELL</td></tr>
+<tr><td>RSI 14</td><td>Shown</td><td>BUY 50-72, SELL 28-50</td></tr><tr><td>MACD vs signal</td><td>Shown</td><td>Not scored: pointed the wrong way in the back-test</td></tr><tr><td>Price vs VWAP (15 m)</td><td>Shown</td><td>Above for a BUY, below for a SELL</td></tr></tbody></table>
+<p class="mu">Both ★ must agree for T✔. Back-test on 100 genuine calls: T✔ +0.85% per call, 23% stopped; T✘ +0.16%, 28% stopped. T✘ means size down; the call is not removed.</p>
+
+<h2>5 · Trade It</h2>
+<table><thead><tr><th>Step</th><th>Rule</th></tr></thead><tbody><tr><td>Entry · stop</td><td>Entry as called · stop at the call's SL</td></tr><tr><td>+1R (T1)</td><td>Book part, move the stop to cost</td></tr><tr><td>+2R (T2)</td><td>Move the stop to +1R</td></tr><tr><td>Exit</td><td>By 15:15 if still open</td></tr></tbody></table>
+
+<h2>6 · Reading The Tabs And The Popup</h2>
+<table><thead><tr><th>Item</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>Tab: SYMBOL ▲ +1.2R A T✔ ×3</td><td>Strongest call on the stock, live R, grade, technical check, number of calls on the stock</td></tr>
+<tr><td>Order · colour</td><td>Active first, then by live return. Green = in profit, red = hurting, faded = closed</td></tr><tr><td>Blinking</td><td>The six strongest live calls in each table that are running in profit</td></tr>
+<tr><td>Chart signals</td><td>The MACD pane (line, signal line and histogram) sits at the bottom of the chart. Every MACD / signal-line crossover is one signal: BUY (bull cross) or SELL (bear cross), with the arrow on the price candle and on the MACD pane at the same bar. Label: entry, T✔ (trend agrees) or T✘ (against the trend, a reversal attempt: size down), stop % (1.5 x ATR 14) and profit-booking T1 % (+1R, book part, stop to cost) and T2 % (+2R). The last five signals draw their SL / T1 / T2 lines forward. Toggles: MACD + histogram, Buy / sell signals</td></tr><tr><td>Popup (click a tab)</td><td>Full page: chart 2/3 on the left; right 1/3 tables: the call, criteria met, technical indicators, pivots, major support / resistance, scanner, all calls on the stock. Esc closes</td></tr></tbody></table>
+
+<h2>7 · Data And Refresh</h2>
+<table><thead><tr><th>Data</th><th>Source · refresh</th></tr></thead><tbody>
+<tr><td>Calls and results</td><td>Tracker (GitHub Actions) · about every 2 minutes in market hours</td></tr><tr><td>Chart bars (5 m, daily; 15 m and 1 h are built from the 5 m)</td><td>Published by the tracker for every stock with a call · about every 6 minutes</td></tr>
+<tr><td>Prices</td><td>Heat feed for all stocks · quote proxy every 30 s for live genuine calls only</td></tr></tbody></table>
+
+<h2>8 · Version History</h2>
+<table><thead><tr><th>Build</th><th>Change</th></tr></thead><tbody>
+<tr><td>2026-12-09i</td><td>New table Loss Recovery: any BUY call (filtered ones too) on a stock where a client still has a loss to recover (balances published by the Portfolio) shows as a tab with the same popup. Pivot Calculator: first call of the day frozen on top with live performance, and news moving the stock beside it</td></tr><tr><td>2026-12-09h</td><td>Clicking a call alert (anywhere on the card or Live chart) opens that call's full-page view: chart, locked call, criteria, pivots, scanner. From other pages it opens the Buzzer straight into it</td></tr><tr><td>2026-12-09g</td><td>Chart: signal details moved into a compact box (time, side, entry, SL %, T1 %, T2 %, trend); chart arrows carry only BUY / SELL; levels drawn for the last two signals</td></tr><tr><td>2026-12-09f</td><td>Chart opens on the 5-minute timeframe (5 m, 15 m, 1 h, Day) for day trading; the tracker publishes 5-minute bars</td></tr><tr><td>2026-12-09d</td><td>Chart: MACD pane with histogram always at the bottom; every MACD crossover is the BUY / SELL signal, marked on both the price chart and the MACD pane; labels carry SL %, T1 % and T2 %; T✔ / T✘ shows whether the trend agrees</td></tr><tr><td>2026-12-09c</td><td>Chart: MACD crossover arrows (bull ▲ / bear ▼); BUY / SELL signals when a crossover agrees with the trend, with stop (1.5 x ATR) and profit-booking levels T1 +1R and T2 +2R drawn forward</td></tr><tr><td>2026-12-09a</td><td>Buzzer rebuilt: genuine calls only; technical trend check; old call book and call types retired (see Archive)</td></tr><tr><td>2026-12-08r to z</td><td>Big Fish / cap tabs, full-page popup, published chart bars, Watchlist and Tomorrow's Calls pages removed</td></tr></tbody></table>
+</div></body></html>
