@@ -125,7 +125,7 @@ def overnight(rows, frac, FN, LV, fo_set, today):
         if ok is False:
             continue                              # F&O stands against the call: dropped
         if ok and c['fno'].get('conf') == d:
-            c['pts'] += 1.5; c['why'].append('F&O: ' + c['fno']['label'].lower())
+            c['pts'] += 1.5; c['why'].append('F&O: ' + c['fno']['label'])
         st = r[6] if d > 0 else r[5]              # the other side of today's range ...
         if abs(p - st) > 1.2 * a:
             st = p - d * 1.2 * a                  # ... but never more than 1.2 x ATR
@@ -154,7 +154,7 @@ def early(heat, cons, today, frac, FN, LV, fo_set):
         if ok is False:
             drop.append({'s': c['s'], 'side': c['side'], 'why': 'F&O against: %s / %s' % (c['fno']['fut'], c['fno']['opt'])}); continue
         if ok and c['fno'].get('conf') == c['d']:
-            c['why'].append('F&O: ' + c['fno']['label'].lower())
+            c['why'].append('F&O: ' + c['fno']['label'])
         keep[c['d']].append(c)
     b, s = keep[1], keep[-1]
     return b[:N_EARLY_B], s[:N_EARLY_S], b[N_EARLY_B:N_EARLY_B + N_RES] + s[N_EARLY_S:N_EARLY_S + 3], drop

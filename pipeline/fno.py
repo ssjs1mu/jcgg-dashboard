@@ -81,7 +81,9 @@ def classify(fut, opt):
     ok_sell = fb <= 0 and ob <= 0
     conf = 1 if (fb > 0 or ob > 0) and ok_buy else -1 if (fb < 0 or ob < 0) and ok_sell else 0
     label = {'LONG BUILD-UP': 'Fresh buying', 'SHORT BUILD-UP': 'Fresh selling', 'SHORT COVERING': 'Short covering',
-             'LONG UNWINDING': 'Profit booking'}.get(fs, 'No clear F&O signal')
+             'LONG UNWINDING': 'Profit booking'}.get(fs)
+    if not label:                                 # futures flat: the options decide the reading
+        label = {1: 'Options bullish (%s)' % os_.lower(), -1: 'Options bearish (%s)' % os_.lower()}.get(ob, 'No clear F&O signal')
     r = {'fut': fs, 'fut_bias': fb, 'px_chg': round(fut['px_chg'], 2) if fut else None, 'oi_chg_pct': round(oi_pct, 1),
          'opt': os_, 'opt_bias': ob, 'pcr': pcr, 'label': label, 'ok_buy': ok_buy, 'ok_sell': ok_sell, 'conf': conf}
     if opt:
