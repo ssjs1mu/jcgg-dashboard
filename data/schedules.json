@@ -1,5 +1,5 @@
 {
- "asOf": "2026-12-09T21:53:00+05:30",
+ "asOf": "2026-12-10T21:55:00+05:30",
  "note": "Seven old Claude report tasks were deleted on 8 Dec 2026. The JCGG-Sync robot and its client push run on the office PC and Apps Script; their logs are not visible here. Telegram chat ids are kept private.",
  "tasks": [
   {
@@ -10,7 +10,7 @@
    "days": "Mon-Fri",
    "enabled": true,
    "last": null,
-   "lastBuild": "2026-12-09",
+   "lastBuild": "2026-12-10",
    "next": null,
    "delivery": "Telegram channel 08:45; clients from 08:20",
    "note": "Built by GitHub; last build is from the report log",
@@ -81,13 +81,25 @@
    "enabled": true,
    "last": {
     "status": "unknown",
-    "fired": "2026-12-09T05:17:26Z",
+    "fired": "2026-12-10T05:17:23Z",
     "finished": null
    },
    "next": "2026-12-11T04:15:00Z",
-   "note": "Moved from 10:47 to 09:45 on 10 Dec. No reminder mail found in Sent on 9 or 10 Dec; run status not reported by scheduler",
+   "note": "Fired 10 Dec 10:47 IST (before move to 09:45); scheduler reports no run status. No reminder mail in Sent on 9 or 10 Dec and no reply from Durgesh in 2 days",
    "source": "Claude Task",
    "delivery": "Mail to RM (Durgesh Yadav)"
+  },
+  {
+   "id": "trig_01Bh9AynYZqeK5oDqbqMXQ9R",
+   "name": "JCGG daily update (Petpooja sales, cash, GPay, report)",
+   "time": "09:45",
+   "days": "Daily",
+   "enabled": true,
+   "last": null,
+   "next": "2026-12-11T04:15:00Z",
+   "note": "Needs the office PC browser; created 10 Dec; no run yet",
+   "source": "Claude Task",
+   "delivery": "Report to Joshi"
   },
   {
    "id": "push-pm",
@@ -126,7 +138,7 @@
    "days": "Mon-Fri",
    "enabled": true,
    "last": null,
-   "lastBuild": "2026-12-09",
+   "lastBuild": "2026-12-10",
    "next": null,
    "delivery": "Telegram channel; clients 16:30-18:30 (Closing Bell)",
    "note": "Built by GitHub by 16:30; last build is from the report log",
@@ -140,7 +152,7 @@
    "days": "Mon-Fri",
    "enabled": true,
    "last": null,
-   "lastBuild": "2026-12-09",
+   "lastBuild": "2026-12-10",
    "next": null,
    "delivery": "Telegram channel only",
    "note": "Built from NSE end-of-day files; not sent to clients"
