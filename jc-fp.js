@@ -64,7 +64,7 @@
       if(sp<4) return;   /* too dense to read - nothing drawn (zoom in) */
       const st=D.step, y0=series.priceToCoordinate(1000*st), y1=series.priceToCoordinate(1001*st); if(y0==null||y1==null) return;
       const rowPx=Math.abs(y0-y1), wide=sp>=46, m=Math.max(1,Math.ceil((wide?13:3)/Math.max(rowPx,1e-6))), mPx=rowPx*m, half=sp*0.46, text=wide&&mPx>=10, dark=!!opt.dark;   /* wide bars: rows merged to >= 13 px so every row carries its numbers */
-      if(top&&!text&&!(sp>=26)) return;
+      if(top&&!text&&!(sp>=34)) return;
       const fs=Math.min(11,Math.max(8,Math.floor(mPx-2)));
       for(let i=i0;i<=i1;i++){ const F=D.rows[i]; if(!F) continue; const cx=ts().logicalToCoordinate(i); if(cx==null||cx<-sp||cx>M.width+sp) continue;
         /* merge m fine rows into one drawn row (grid-aligned, so a row never jumps when zooming) */
@@ -80,7 +80,7 @@
           else if(text){ x.font=`${ib||is?800:600} ${fs}px Inter,Arial,sans-serif`; x.textBaseline='middle'; const ym=yt+hh/2;
             x.textAlign='right'; x.fillStyle=is?(dark?'#ff7d9a':'#B0103A'):(dark?'#e4c9d2':'#6b2a3c'); x.fillText(fv(se),cx-3,ym);
             x.textAlign='left'; x.fillStyle=ib?(dark?'#3dffb4':'#047a50'):(dark?'#c9e8dc':'#22533f'); x.fillText(fv(bu),cx+3,ym); } }
-        if(top&&sp>=26){ const yl=series.priceToCoordinate((g0*m)*st); if(yl!=null){ x.font=`800 ${sp>=46?10:9}px Inter,Arial,sans-serif`; x.textAlign='center'; x.textBaseline='top'; x.fillStyle=F.d>=0?(dark?'#3dffb4':'#0F7A55'):(dark?'#ff7d9a':'#B0103A'); x.fillText((F.d>=0?'Δ+':'Δ−')+fv(F.d),cx,yl+3); } } } }
+        if(top&&sp>=34){ const yl=series.priceToCoordinate((g0*m)*st); if(yl!=null){ x.font=`800 ${sp>=46?10:9}px Inter,Arial,sans-serif`; x.textAlign='center'; x.textBaseline='top'; x.fillStyle=F.d>=0?(dark?'#3dffb4':'#0F7A55'):(dark?'#ff7d9a':'#B0103A'); x.fillText((F.d>=0?'Δ+':'Δ−')+fv(F.d),cx,yl+3); } } } }
     const P={paneViews:()=>[view(false),view(true)],updateAllViews(){},attached(p){ req=p.requestUpdate; },detached(){ req=null; }};
     try{ series.attachPrimitive(P); }catch(e){ console.warn('footprint: chart library too old',e); }
     /* hover read-out: buy / sell / delta / POC of the bar under the cursor */
