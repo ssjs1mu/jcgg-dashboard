@@ -63,7 +63,7 @@
       const xa=ts().logicalToCoordinate(i0), xb=ts().logicalToCoordinate(Math.min(i0+1,D.rows.length-1)), sp=i0+1<=i1&&xa!=null&&xb!=null?Math.abs(xb-xa):(ts().options().barSpacing||6);
       if(sp<4) return;   /* too dense to read - nothing drawn (zoom in) */
       const st=D.step, y0=series.priceToCoordinate(1000*st), y1=series.priceToCoordinate(1001*st); if(y0==null||y1==null) return;
-      const rowPx=Math.abs(y0-y1), m=Math.max(1,Math.ceil(3/Math.max(rowPx,1e-6))), mPx=rowPx*m, half=sp*0.46, text=sp>=46&&mPx>=10, dark=!!opt.dark;
+      const rowPx=Math.abs(y0-y1), wide=sp>=46, m=Math.max(1,Math.ceil((wide?13:3)/Math.max(rowPx,1e-6))), mPx=rowPx*m, half=sp*0.46, text=wide&&mPx>=10, dark=!!opt.dark;   /* wide bars: rows merged to >= 13 px so every row carries its numbers */
       if(top&&!text&&!(sp>=26)) return;
       const fs=Math.min(11,Math.max(8,Math.floor(mPx-2)));
       for(let i=i0;i<=i1;i++){ const F=D.rows[i]; if(!F) continue; const cx=ts().logicalToCoordinate(i); if(cx==null||cx<-sp||cx>M.width+sp) continue;
@@ -87,12 +87,12 @@
     let tip=null; const host=o.host||(chart.chartElement&&chart.chartElement().parentElement);
     if(host){ tip=document.createElement('div'); tip.className='jcx-tip'; tip.style.cssText='position:absolute;right:62px;top:6px;z-index:7;pointer-events:none;font:700 10.5px Inter,Arial,sans-serif;padding:2px 7px;border-radius:6px;display:none;white-space:nowrap;'+(o.dark?'background:rgba(14,22,33,.88);color:#dbe6f5;border:1px solid #2a3b52':'background:rgba(255,255,255,.94);color:#2E2C14;border:1px solid #CFC9A3');
       if(getComputedStyle(host).position==='static') host.style.position='relative'; host.appendChild(tip);
-      chart.subscribeCrosshairMove(pm=>{ if(!S.fp||!pm||pm.logical==null&&!pm.time){ tip.style.display='none'; return; } let i=pm.logical!=null?Math.round(pm.logical):-1; const F=D.rows[i]; if(!F){ tip.style.display='none'; return; }
+      chart.subscribeCrosshairMove(pm=>{ if(S.fp&&D.none){ tip.textContent='Footprint: no volume in this data feed (index) - nothing to split'; tip.style.display=''; return; } if(!S.fp||!pm||pm.logical==null&&!pm.time){ tip.style.display='none'; return; } let i=pm.logical!=null?Math.round(pm.logical):-1; const F=D.rows[i]; if(!F){ tip.style.display='none'; return; }
         const bu=F.buy.reduce((a,x)=>a+x,0), pl=(F.k0+F.poc+0.5)*D.step; tip.innerHTML=`Footprint (est.) · Buy <b style="color:${o.dark?'#3dffb4':'#0F7A55'}">${fv(bu)}</b> · Sell <b style="color:${o.dark?'#ff7d9a':'#B0103A'}">${fv(F.v-bu)}</b> · Δ <b>${F.d>=0?'+':'−'}${fv(F.d)}</b> · POC ${pl.toFixed(D.step<1?2:0)}`; tip.style.display=''; }); }
     function hollowSet(){ if(!opt.up) return; const want=!!S.fp; if(hollow===want) return; hollow=want;
       try{ series.applyOptions(want?{upColor:'rgba(0,0,0,0)',downColor:'rgba(0,0,0,0)',borderVisible:true,borderUpColor:opt.up,borderDownColor:opt.down}:{upColor:opt.up,downColor:opt.down,borderVisible:opt.border!=null?opt.border:false,borderUpColor:opt.up,borderDownColor:opt.down}); }catch(e){} }
     const off=on(()=>{ hollowSet(); if(!S.fp&&tip) tip.style.display='none'; req&&req(); });
-    return {setData(b,o2){ if(o2) opt=Object.assign({},opt,o2); D=fpBuild(b||[]); hollow=null; hollowSet(); req&&req(); }, remove(){ off(); try{ series.detachPrimitive(P); }catch(e){} tip&&tip.remove(); FP.delete(series); }, data:()=>D}; }
+    return {setData(b,o2){ if(o2) opt=Object.assign({},opt,o2); D=fpBuild(b||[]); D.none=!D.rows.some(Boolean)&&D.rows.length>0; if(tip){ if(S.fp&&D.none){ tip.textContent='Footprint: no volume in this data feed (index) - nothing to split'; tip.style.display=''; } else tip.style.display='none'; } hollow=null; hollowSet(); req&&req(); }, remove(){ off(); try{ series.detachPrimitive(P); }catch(e){} tip&&tip.remove(); FP.delete(series); }, data:()=>D}; }
 
   /* ---------- ATR band: close +/- mult x ATR (stepped lines) ---------- */
   const BND=new WeakMap();

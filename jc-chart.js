@@ -7,7 +7,7 @@
   const LWC='https://cdn.jsdelivr.net/npm/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js';
   const js=(src,ok0)=>ok0?Promise.resolve():new Promise((ok,no)=>{ const e=document.createElement('script'); e.src=src; e.onload=ok; e.onerror=()=>no(new Error('chart library blocked')); document.head.appendChild(e); });
   /* jc-fp.js = Volume Footprint + Manual ATR (shared by every chart); a page that has not loaded it gets it here */
-  const lib=()=>Promise.all([js(LWC,g.LightweightCharts),js('jc-fp.js?v=1',g.JCX).catch(()=>0)]);
+  const lib=()=>Promise.all([js(LWC,g.LightweightCharts),js('jc-fp.js?v=2',g.JCX).catch(()=>0)]);
   const IND=[['e9','EMA 9','#f2a900'],['e21','EMA 21','#2f6fd0'],['e50','EMA 50','#8e44ad'],['bb','Bollinger','#7d8ea8'],['st','Supertrend','#0F9A72'],['vw','VWAP','#e84393'],['pv','Pivots','#6d7f99'],['vol','Volume','#9aa9c0'],['rsi','RSI 14','#d98a00'],['macd','MACD + histogram','#2f6fd0'],['sg','Buy / sell signals','#0F9A72'],['call','Call levels','#12233f']];
   const KEY='jc_chart_ind2', on=()=>{ try{ return Object.assign({e9:1,e21:1,e50:0,bb:0,st:1,vw:1,pv:0,vol:1,rsi:1,macd:1,sg:1,call:1},JSON.parse(localStorage.getItem(KEY)||'{}')); }catch(e){ return {e9:1,e21:1,st:1,vw:1,vol:1,rsi:1,call:1}; } };
   function ema(a,n){ const k=2/(n+1), o=[]; let e=null; a.forEach(x=>{ e=x==null?e:e==null?x:x*k+e*(1-k); o.push(e); }); return o; }
