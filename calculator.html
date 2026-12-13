@@ -167,7 +167,7 @@ table.x tr.blR td b,table.x tr.blS td b{color:inherit}
 #jcZ{position:fixed;right:56px;bottom:10px;z-index:99999;display:flex;gap:4px}
 #jcZ button{width:38px;height:38px;border-radius:50%;border:1px solid #c9a24c;background:var(--navy);color:#e0c27a;font:700 15px/1 Inter,Arial,sans-serif!important;cursor:pointer;box-shadow:0 2px 8px rgba(18,35,63,.3)}
 </style>
-<script src="idle.js?v=2"></script><script>(function(){ var z=1; try{ z=parseFloat(localStorage.getItem('jc_zoom'))||1; }catch(e){}
+<script src="jc-fp.js?v=1"></script><script src="idle.js?v=2"></script><script>(function(){ var z=1; try{ z=parseFloat(localStorage.getItem('jc_zoom'))||1; }catch(e){}
  function ap(){ if(document.body) document.body.style.zoom=z; }
  document.addEventListener('DOMContentLoaded',function(){ ap(); var d=document.createElement('div'); d.id='jcZ';
   d.innerHTML='<button type="button" title="Smaller text" id="jcZm">A−</button><button type="button" title="Larger text" id="jcZp">A+</button>'; document.body.appendChild(d);
@@ -546,7 +546,7 @@ const IXD={}; async function ixLoad(sym){ const D=IXD[sym]=IXD[sym]||{}; if(D.t&
 function ixHTML(X){ const D=IXD[S.sym]||{}, {cmp,pc,o,h,l,v,W52,MJ,P,e20,e50,e200}=X, B=S.bars, cl=B.map(b=>b.c), ch=pc?cmp-pc:null, chp=pc?pct(cmp,pc):0;
   const stamp=new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}), live=mktOpen();
   const td=todayS(), wk=wkKey(td), mo=td.slice(0,7), hl=A=>A.length?[Math.max(...A.map(b=>b.h),h||0),Math.min(...A.map(b=>b.l),l||Infinity)]:[h,l], WK=hl(B.filter(b=>wkKey(b.d)===wk)), MO=hl(B.filter(b=>b.d.slice(0,7)===mo));
-  const tr=[]; for(let i=Math.max(1,B.length-14);i<B.length;i++) tr.push(Math.max(B[i].h-B[i].l,Math.abs(B[i].h-B[i-1].c),Math.abs(B[i].l-B[i-1].c))); const atr=tr.reduce((a,b)=>a+b,0)/tr.length;
+  const tr=[]; for(let i=Math.max(1,B.length-14);i<B.length;i++) tr.push(Math.max(B[i].h-B[i].l,Math.abs(B[i].h-B[i-1].c),Math.abs(B[i].l-B[i-1].c))); const atr=window.JCX?JCX.atrFix(S.sym,tr.reduce((a,b)=>a+b,0)/tr.length,B.length?B[B.length-1].c:0):tr.reduce((a,b)=>a+b,0)/tr.length;   /* Manual ATR (chart settings) when set */
   const Q=D.q||{}, qc=k=>{ const x=Q[k]; return x&&x[0]>0&&x[1]>0?(x[0]/x[1]-1)*100:null; }, vix=Q['^INDIAVIX']&&Q['^INDIAVIX'][0];
   /* breadth + movers from the 5-minute heat feed and free-float weights */
   const rows=(D.heat&&D.heat.rows)||[], R={}; rows.forEach(r=>{ if(r[2]>0&&r[3]>0) R[r[0]]=(r[2]/r[3]-1)*100; });
@@ -640,7 +640,7 @@ function rrHTML(X){ if(INDICES[S.sym]||/^\^/.test(S.sym)) return ixHTML(Object.a
   const callRows=C.map(c=>`<tr><td><b>${c.k}</b></td><td class="c"><span class="rrS ${c.side}">${c.side}</span></td><td class="n"><b>${c.en?fx(c.en):'–'}</b></td><td class="n dn">${c.sl?fx(c.sl):'–'}</td>${[0,1,2].map(i=>`<td class="n up">${c.t[i]?fx(c.t[i])+'<br><small>'+sg(pct(c.t[i],c.en))+'</small>':'–'}</td>`).join('')}<td class="n">${rr(c)}</td><td>${esc(c.dur||'–')}</td><td class="w">${esc(c.trig||'')}</td></tr>`).join('');
   /* technicals */
   const rsi=rsiOf(cl.slice(-120)), m12=emaArr(cl,12), m26=emaArr(cl,26), mac=m12.map((x,i)=>x-m26[i]), sig=emaArr(mac.slice(-60),9), md=mac[mac.length-1], ms=sig[sig.length-1];
-  const tr=[]; for(let i=Math.max(1,B.length-14);i<B.length;i++) tr.push(Math.max(B[i].h-B[i].l,Math.abs(B[i].h-B[i-1].c),Math.abs(B[i].l-B[i-1].c))); const atr=tr.reduce((a,b)=>a+b,0)/tr.length;
+  const tr=[]; for(let i=Math.max(1,B.length-14);i<B.length;i++) tr.push(Math.max(B[i].h-B[i].l,Math.abs(B[i].h-B[i-1].c),Math.abs(B[i].l-B[i-1].c))); const atr=window.JCX?JCX.atrFix(S.sym,tr.reduce((a,b)=>a+b,0)/tr.length,B.length?B[B.length-1].c:0):tr.reduce((a,b)=>a+b,0)/tr.length;   /* Manual ATR (chart settings) when set */
   const vol20=B.slice(-21,-1).reduce((a,b)=>a+(b.v||0),0)/20, vr=v&&vol20?v/vol20:null;
   const tv=(k,val,read,cls)=>`<tr><td class="w">${k}</td><td class="n vw"><b>${val}</b></td><td class="w ${cls||''}">${read}</td></tr>`;
   const zS=MJ.sup[0], zR=MJ.res[0];
@@ -648,7 +648,7 @@ function rrHTML(X){ if(INDICES[S.sym]||/^\^/.test(S.sym)) return ixHTML(Object.a
     tv('Moving averages',fx(e20)+' / '+fx(e50)+' / '+fx(e200),cmp>e20&&e20>e50?'▲ price > 20 > 50-DMA':cmp<e20&&e20<e50?'▼ price < 20 < 50-DMA':'◆ mixed'+(e200?(cmp>e200?' · above 200-DMA':' · below 200-DMA'):''),cmp>e20&&e20>e50?'up':cmp<e20&&e20<e50?'dn':''),
     tv('RSI (14)',rsi!=null?rsi.toFixed(1):'–',rsi==null?'–':rsi>70?'overbought':rsi<30?'oversold':rsi>=55?'bullish momentum':rsi<=45?'weak momentum':'neutral',rsi>=55?'up':rsi<=45?'dn':''),
     tv('MACD (12, 26, 9)',fx(md)+' / '+fx(ms),md>ms?(md>0?'▲ above signal, above zero':'▲ above signal, below zero'):(md<0?'▼ below signal, below zero':'▼ below signal, above zero'),md>ms?'up':'dn'),
-    tv('ATR (14)',fx(atr)+' ('+(atr/cmp*100).toFixed(1)+'%)','average daily range'),
+    tv(window.JCX&&JCX.get().atr.mode==='manual'?'ATR (Manual)':'ATR (14)',fx(atr)+' ('+(atr/cmp*100).toFixed(1)+'%)','average daily range'),
     tv('Volume vs 20-day avg',vr?vr.toFixed(2)+'x':'–',vr==null?'–':vr>=1.5?'heavy participation':vr<0.7?'thin':'normal',vr>=1.5?'up':''),
     tv('Delivery %',ss&&ss.dp!=null?ss.dp+'%':'–',ss&&ss.dp!=null?(ss.dp>=50?'strong holding interest':ss.dp<25?'mostly trading volume':'average'):'–',ss&&ss.dp>=50?'up':''),
     tv('F&amp;O build-up',ss&&ss.bu?esc(ss.bu):'–',ss&&ss.pcr!=null?'PCR '+ss.pcr+(ss.cwall?' · call wall '+fx(ss.cwall)+' · put wall '+fx(ss.pwall):''):'not in F&amp;O / no data'),
@@ -797,7 +797,7 @@ function cwOpen(){
     ${TF.map(([k,l])=>`<button type="button" data-ctf="${k}" class="${CW.tf===k?'on':''}">${l}</button>`).join('')}
     ${SH.map(([k,l])=>`<label><input type="checkbox" data-csh="${k}" ${CW.show[k]?'checked':''}>${l}</label>`).join('')}
     <button type="button" class="x" id="cwX" title="Close (Esc)">✕</button></div><div class="cb" id="cwBox"></div><div class="cf" id="cwF">loading…</div></div>`;
-  P.classList.add('on'); CW.on=true; CW.sym=S.sym; cwBuild(); clearInterval(CW.timer); CW.timer=setInterval(()=>{ if(!document.hidden&&mktOpen()&&CW.tf!=='1d') cwData(); },20000); }
+  P.classList.add('on'); CW.on=true; CW.sym=S.sym; if(window.JCX){ JCX.button(P.querySelector('.ch'),{sym:S.sym,bars:()=>S.bars}); if(!JCX.__cw){ JCX.__cw=1; let xs=JSON.stringify([JCX.get().band,JCX.get().atr]); JCX.on(()=>{ const k=JSON.stringify([JCX.get().band,JCX.get().atr]); if(k!==xs){ xs=k; if(CW.on) cwData(); if(S.sym) try{ paint(); }catch(e){} } }); } } cwBuild(); clearInterval(CW.timer); CW.timer=setInterval(()=>{ if(!document.hidden&&mktOpen()&&CW.tf!=='1d') cwData(); },20000); }
 function cwClose(){ CW.on=false; clearInterval(CW.timer); try{ CW.chart&&CW.chart.remove(); }catch(e){} CW.chart=null; CW.lines=[]; const P=$('cpop'); if(P){ P.classList.remove('on'); P.innerHTML=''; } }
 async function cwBuild(){
   try{ await cwLib(); }catch(e){ $('cwF').textContent='Chart library could not load: '+e.message; return; }
@@ -823,6 +823,7 @@ async function cwData(){
     let pO=null,pC=null; const bars=rows.map(r=>{ if(!CW.show.ha) return {time:r.time,open:r.open,high:r.high,low:r.low,close:r.close};
       const c=(r.open+r.high+r.low+r.close)/4, o=pO==null?(r.open+r.close)/2:(pO+pC)/2; pO=o; pC=c; return {time:r.time,open:o,high:Math.max(r.high,o,c),low:Math.min(r.low,o,c),close:c}; });
     CW.cs.setData(bars);
+    if(window.JCX){ try{ JCX.attach(CW.chart,CW.cs,rows,{sym,up:'#1f8a5b',down:'#c0392b',host:$('cwBox')}); JCX.band(CW.chart,rows,rows.map(r=>r.time),sym); }catch(e){ console.warn('footprint',e); } }   /* Volume Footprint (real bars, also under Heikin Ashi) + Manual ATR */
     /* the real last price stays visible (an HA close is an average, not a traded price) */
     try{ CW.ltp&&CW.cs.removePriceLine(CW.ltp); }catch(e){} CW.ltp=CW.cs.createPriceLine({price:last.close,color:'#b8892b',lineWidth:2,lineStyle:0,axisLabelVisible:true,title:'CMP'});
     CW.vs.setData(rows.map(r=>({time:r.time,value:r.v,color:r.close>=r.open?'rgba(31,138,91,.35)':'rgba(192,57,43,.35)'})));

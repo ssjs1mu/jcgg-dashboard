@@ -184,7 +184,7 @@ html.jc-light img,html.jc-light video,html.jc-light iframe{filter:invert(1) hue-
 #jcThemeB{position:fixed;right:10px;bottom:10px;z-index:99999;width:38px;height:38px;border-radius:50%;border:1px solid #2fd0ff;background:#0d5a73;color:#fff;font:700 18px/1 "Segoe UI",sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4)}
 html.jc-light #jcThemeB{filter:none}
 </style>
-<script src="idle.js?v=2"></script><script>(function(){ try{ if(localStorage.getItem('jc_theme')==='light') document.documentElement.classList.add('jc-light'); }catch(e){}
+<script src="jc-fp.js?v=1"></script><script src="idle.js?v=2"></script><script>(function(){ try{ if(localStorage.getItem('jc_theme')==='light') document.documentElement.classList.add('jc-light'); }catch(e){}
  document.addEventListener('DOMContentLoaded',function(){ var b=document.createElement('button'); b.id='jcThemeB'; b.type='button'; var r=document.documentElement;
   function set(){ var l=r.classList.contains('jc-light'); b.textContent=l?'🌙':'☀'; b.title=l?'Switch to the dark theme':'Switch to the light theme'; }
   b.onclick=function(){ r.classList.toggle('jc-light'); try{ localStorage.setItem('jc_theme',r.classList.contains('jc-light')?'light':'dark'); }catch(e){} set(); };
@@ -656,6 +656,8 @@ async function chartPaint(A){
     LSR=[LCH.addLineSeries({color:'#2fd0ff',lineWidth:1,priceLineVisible:false,lastValueVisible:false}),LCH.addLineSeries({color:'#ff8fe0',lineWidth:1,priceLineVisible:false,lastValueVisible:false}),LCH.addLineSeries({color:'#ffd24a',lineWidth:2,priceLineVisible:false,lastValueVisible:false})];
     new ResizeObserver(()=>{ if(LCH&&box.clientWidth) LCH.applyOptions({width:box.clientWidth}); }).observe(box); }
   const C=cAgg(TQ.bars,+$('mTf').value), sh=19800, cd=C.map(x=>({time:x.t+sh,open:x.o,high:x.h,low:x.l,close:x.c})); LCS.setData(cd);
+  if(window.JCX){ try{ JCX.attach(LCH,LCS,C,{sym:TQ.sym,up:'#22c88a',down:'#ff5d73',border:true,dark:1,host:box}); JCX.band(LCH,C,cd.map(x=>x.time),TQ.sym,{dark:1}); }catch(e){ console.warn('footprint',e); }   /* Volume Footprint + Manual ATR (jc-fp.js) */
+    if(!JCX.__tl){ JCX.__tl=1; JCX.button($('mCh').querySelector('.chh'),{sym:()=>TQ.sym,bars:()=>TQ.bars?cAgg(TQ.bars,+$('mTf').value):[],dark:1}); let xs=JSON.stringify([JCX.get().band,JCX.get().atr]); JCX.on(()=>{ const k=JSON.stringify([JCX.get().band,JCX.get().atr]); if(k!==xs&&TQ.bars){ xs=k; chartPaint(analyse(TQ.bars,+$('mTf').value)); } }); } }
   const e9=ema(C.map(x=>x.c),9), e21=ema(C.map(x=>x.c),21); LSR[0].setData(C.map((x,i)=>({time:x.t+sh,value:e9[i]})).filter(x=>x.value!=null)); LSR[1].setData(C.map((x,i)=>({time:x.t+sh,value:e21[i]})).filter(x=>x.value!=null));
   let pv=0,vv=0,pd=''; LSR[2].setData(C.map(x=>{ const dd=dayOf(x.t); if(dd!==pd){ pv=0; vv=0; pd=dd; } pv+=(x.h+x.l+x.c)/3*x.v; vv+=x.v; return {time:x.t+sh,value:vv?pv/vv:x.c}; }).filter(x=>x.value));
   LLN.forEach(l=>{ try{ LCS.removePriceLine(l); }catch(e){} }); LLN=[]; const c=A.cmp, d=TQ.dp, cl=CALLS[TQ.sym]; LV=chLevels(A,cl,c,d); LKEY=LV.filter(x=>x.g==='t'||x.g==='o'||x.g==='k').map(x=>x.p);

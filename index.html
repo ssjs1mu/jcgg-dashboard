@@ -114,7 +114,7 @@ html.jc-light img,html.jc-light video,html.jc-light iframe{filter:invert(1) hue-
 #jcThemeB{position:fixed;right:10px;bottom:10px;z-index:99999;width:38px;height:38px;border-radius:50%;border:1px solid #2fd0ff;background:#0d5a73;color:#fff;font:700 18px/1 "Segoe UI",sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4)}
 html.jc-light #jcThemeB{filter:none}
 </style>
-<script src="idle.js?v=2"></script><script>(function(){ try{ if(localStorage.getItem('jc_theme')==='light') document.documentElement.classList.add('jc-light'); }catch(e){}
+<script src="jc-fp.js?v=1"></script><script src="idle.js?v=2"></script><script>(function(){ try{ if(localStorage.getItem('jc_theme')==='light') document.documentElement.classList.add('jc-light'); }catch(e){}
  document.addEventListener('DOMContentLoaded',function(){ var b=document.createElement('button'); b.id='jcThemeB'; b.type='button'; var r=document.documentElement;
   function set(){ var l=r.classList.contains('jc-light'); b.textContent=l?'🌙':'☀'; b.title=l?'Switch to the dark theme':'Switch to the light theme'; }
   b.onclick=function(){ r.classList.toggle('jc-light'); try{ localStorage.setItem('jc_theme',r.classList.contains('jc-light')?'light':'dark'); }catch(e){} set(); };
@@ -241,6 +241,8 @@ async function drawCandles(){ if(!CUR) return; const box=document.getElementById
   document.getElementById('lcr').style.display=IND.rsi?'':'none'; document.getElementById('lcm').style.display=IND.macd?'':'none';
   const dg=(CUR.k==='USDINR=X'||/yield|10Y/i.test(CUR.n))?3:2;
   const p=LW.createChart(box,th), cs=p.addCandlestickSeries({upColor:'#2ecc9a',downColor:'#ff6fae',borderUpColor:'#2ecc9a',borderDownColor:'#ff6fae',wickUpColor:'#2ecc9a',wickDownColor:'#ff6fae',priceFormat:{type:'price',precision:dg,minMove:Math.pow(10,-dg)}}); cs.setData(B.map(b=>({time:b.time,open:b.open,high:b.high,low:b.low,close:b.close}))); LCH.push(p);
+  if(window.JCX){ try{ JCX.attach(p,cs,B,{sym:CUR.k,up:'#2ecc9a',down:'#ff6fae',border:true,dark:1,host:box}); JCX.band(p,B,B.map(b=>b.time),CUR.k,{dark:1}); }catch(e){ console.warn('footprint',e); }   /* Volume Footprint + Manual ATR (jc-fp.js) */
+    if(!document.querySelector('#cwtb > .jcx-b')){ JCX.button(document.getElementById('cwtb'),{sym:()=>CUR&&CUR.k,bars:()=>CUR?bars(CUR.k,TF):[],dark:1}); let xs=JSON.stringify([JCX.get().band,JCX.get().atr]); JCX.on(()=>{ const k=JSON.stringify([JCX.get().band,JCX.get().atr]); if(k!==xs){ xs=k; drawCandles(); } }); } }
   if(IND.vol&&B.some(b=>b.v>0)){ const v=p.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'',color:'#3a5a7a'}); v.priceScale().applyOptions({scaleMargins:{top:.82,bottom:0}}); v.setData(B.map(b=>({time:b.time,value:b.v,color:b.close>=b.open?'rgba(46,204,154,.35)':'rgba(255,111,174,.35)'}))); }
   const line=(arr,color,w)=>{ const s=p.addLineSeries({color,lineWidth:w||1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false}); s.setData(arr.map((v,i)=>v==null?null:({time:B[i].time,value:v})).filter(Boolean)); return s; };
   if(IND.ema){ line(ema(C,9),'#f4c542',1.4); line(ema(C,21),'#6ff0ff',1.4); }
