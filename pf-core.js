@@ -19,7 +19,7 @@ function lsGetRaw(k){ const v=localStorage.getItem(k); if(v==null||v.slice(0,3)!
 function freeSpace(lv){ let n=0; const today=todayS(), K=[]; try{ for(let i=0;i<localStorage.length;i++) K.push(localStorage.key(i)); }catch(e){ return 0; }
   K.forEach(k=>{ if(/^jc_pf_|^jc_admin|^jcgg[_-](?!news)/.test(k)) return;      /* never: portfolio, passcode, JCGG Suite books */
     const dm=k.match(/(\d{4}-\d{2}-\d{2})/), old=dm&&dm[1]<today&&/^jc/.test(k);
-    if(/^jcfc:/.test(k)||old||(lv>0&&/^(jc_calls_v1|jc_sigbase_v1|jc_alog_v1|jc_sigfirst_v1|jc_radar_v1|jcgg-news)$/.test(k))){ try{ localStorage.removeItem(k); n++; }catch(e){} } });
+    if(/^jcfc:/.test(k)||old||(lv>0&&/^(jc_calls_v1|jc_sigbase_v1|jc_alog_v1|jc_sigfirst_v1|jc_radar_v1|jcgg-news|jc_cr_cache_v1)$/.test(k))){ try{ localStorage.removeItem(k); n++; }catch(e){} } });
   return n; }
 let STORE_FULL=false;
 function storeBar(on,k){ STORE_FULL=!!on; if(typeof document==='undefined') return; let b=document.getElementById('jcStoreFull');
@@ -27,7 +27,9 @@ function storeBar(on,k){ STORE_FULL=!!on; if(typeof document==='undefined') retu
   b.innerHTML='⚠ Browser storage is full - '+(k||'portfolio data')+' could not be saved on this device. Nothing is being saved to Drive until this is fixed (your Drive copy is safe). Close other Joshi\'s Corner tabs and reload this page; if it stays red, tell Claude.'; }
 function lsSetRaw(k,v){ const s=(/^jc_pf_/.test(k)&&v.length>4000)?ZP+LZString.compressToUTF16(v):v;
   for(let a=0;a<3;a++){ try{ localStorage.setItem(k,s); if(s.slice(0,3)===ZP) ZC[k]={z:s,d:v}; else delete ZC[k]; return true; }catch(e){ if(!freeSpace(a)&&a>0) break; } }
-  try{ localStorage.removeItem(k); }catch(e){} delete ZC[k]; storeBar(true,k); return false; }
+  /* 2026-12-13: a write that does not fit leaves the OLD value in place - it used to remove the key, which turned 'one new trade not saved'
+     into 'whole trade book gone' (the page then showed 'No trades yet') */
+  storeBar(true,k); return false; }
 /* MEMO: while a page draws (PF.memo(fn)) each stored item is parsed once and shared - drawing only reads. Outside it every get() is a fresh copy. */
 let MEMO=null;
 const LS={get(k,d){ if(MEMO&&k in MEMO) return MEMO[k]===undefined?d:MEMO[k]; try{ const v=lsGetRaw(k), o=v?JSON.parse(v):undefined; if(MEMO) MEMO[k]=o; return o===undefined?d:o; }catch(e){ return d; } },
@@ -110,18 +112,34 @@ function tb(){ let t=LS.get('jc_pf_tb',null);
       t.trades=t.trades.filter(x=>x.d<=td); undoAs('Set aside: '+fut.length+' trade(s) dated after today',()=>LS.set('jc_pf_tb',t)); try{ setTimeout(()=>toast('⚠ '+fut.length+' trade(s) dated after today were set aside (not in the book): '+esc2(fut.slice(0,3).map(x=>x.c+' '+x.sym+' '+dmy(x.d)).join(', ')),true),0); }catch(e){} } }
   return t; }
 const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-/* an upload replaces a client's trades only inside the dates the file covers (first to last trade date in it) - files of other
-   periods (last year, earlier months) stay, so several files build one date-wise history. Trades entered by hand are kept. */
+/* uploads MERGE into the book (2026-12-13): an upload never deletes a trade it does not contain. Each incoming fill is matched with the
+   client's existing fills (client, symbol, date, side, qty, rate - counted, so two equal fills in one file stay two):
+   - already in the book (from any file or entered by hand) -> skipped as a duplicate, so the same file uploaded twice changes nothing;
+   - a back-office net-position row (one per client, symbol, day, side, exchange) whose qty / rate differ from the book's net-position row
+     for that same day -> the book row is corrected (the only replacement an upload makes);
+   - a net-position row equal to the sum of the book's file fills of that day (same total qty, avg rate) -> duplicate;
+   - anything else -> added. Hand entries are never removed by an upload. Wrong trades are deleted with 🗑 in the Trade Book. */
 function addTrades(name,at,rows){ { const td=todayS(), bad=rows.filter(x=>x.d>td); if(bad.length){ rows=rows.filter(x=>x.d<=td); try{ toast('⚠ '+bad.length+' fill(s) dated after today were left out of '+esc2(name)+': '+esc2(bad.slice(0,3).map(x=>x.c+' '+x.sym+' '+dmy(x.d)).join(', ')),true); }catch(e){} } }
   const t=tb(), cs=[...new Set(rows.map(x=>x.c))]; rows.forEach(x=>{ if(!x.id) x.id=nid(); });
+  const r2=v=>Math.round((+v||0)*100)/100, exN=x=>{ const e=String(x.ex||'').toUpperCase(); return /BSE|BOM/.test(e)?'BSE':e?'NSE':''; };
+  const key=x=>[x.c,x.sym,x.d,x.side,+x.q,r2(x.r)].join('|'), grpK=x=>[x.c,x.sym,x.d,x.side].join('|');
+  const have=new Map(); t.trades.forEach(x=>have.set(key(x),(have.get(key(x))||0)+1));
+  const add=[], dup=[], fix=[];
+  rows.forEach(x=>{ const k=key(x), h=have.get(k)||0; if(h>0){ have.set(k,h-1); dup.push(x); return; }
+    if(x.src==='netpos'&&!x.man){ const g=grpK(x), same=t.trades.filter(y=>grpK(y)===g&&!y.man&&!y.tag&&(!exN(x)||!exN(y)||exN(x)===exN(y)));
+      const np=same.filter(y=>y.src==='netpos');
+      if(np.length===1&&!add.some(z=>grpK(z)===g&&z.src==='netpos')){ const o=np[0]; fix.push({from:o,to:x}); have.set(key(o),Math.max(0,(have.get(key(o))||0)-1)); const i=t.trades.indexOf(o); x.id=o.id; t.trades[i]=x; return; }
+      const fq=same.filter(y=>y.src!=='netpos'), sq=fq.reduce((a,y)=>a+(+y.q),0);
+      if(fq.length&&Math.abs(sq-x.q)<1e-6&&Math.abs(fq.reduce((a,y)=>a+y.q*y.r,0)/sq-x.r)<=Math.max(0.05,x.r*0.001)){ dup.push(x); return; } }
+    add.push(x); });
+  t.trades=t.trades.concat(add).sort((a,b)=>a.c.localeCompare(b.c)||a.d.localeCompare(b.d));
   const rg={}; rows.forEach(x=>{ const g=rg[x.c]=rg[x.c]||[x.d,x.d]; if(x.d<g[0]) g[0]=x.d; if(x.d>g[1]) g[1]=x.d; });
-  const snap={}; rows.forEach(x=>{ if(x.man) snap[x.c]=1; });
-  /* a file replaces that client's earlier fills in its own date range - but only on the exchange(s) it covers: an NSE report and a BSE report
-     for the same period both stay (a combined NSE+BSE report, a file without exchange or a full re-load still replaces everything in range) */
-  const exOf=x=>String(x.ex||'').toUpperCase(), ex={}; rows.forEach(x=>{ (ex[x.c]=ex[x.c]||new Set()).add(exOf(x)); });
-  const sameEx=x=>{ const E=ex[x.c]; return !E||E.has('')||!exOf(x)||E.has(exOf(x)); };
-  t.trades=t.trades.filter(x=>!(rg[x.c]&&(!x.man||snap[x.c])&&x.d>=rg[x.c][0]&&x.d<=rg[x.c][1]&&sameEx(x))).concat(rows).sort((a,b)=>a.c.localeCompare(b.c)||a.d.localeCompare(b.d));
-  t.files=t.files.filter(f=>!(f.name===name&&f.clients.join()===cs.join())).concat([{name,at,clients:cs,n:rows.length,from:Object.values(rg).map(g=>g[0]).sort()[0],to:Object.values(rg).map(g=>g[1]).sort().slice(-1)[0]}]); LS.set('jc_pf_tb',t); return cs; }
+  t.files=t.files.filter(f=>!(f.name===name&&f.clients.join()===cs.join()&&f.at===at)).concat([{name,at,clients:cs,n:rows.length,added:add.length,dup:dup.length,fixed:fix.length,from:Object.values(rg).map(g=>g[0]).sort()[0],to:Object.values(rg).map(g=>g[1]).sort().slice(-1)[0]}]);
+  if(!LS.set('jc_pf_tb',t)) throw new Error('browser storage is full - nothing was changed in the trade book. Close other Joshi\'s Corner tabs and reload, then upload again.');
+  LAST_MERGE={name,clients:cs,n:rows.length,added:add.length,dup:dup.length,fixed:fix.length,fixList:fix.map(f=>f.to.c+' '+f.to.sym+' '+dmy(f.to.d)+' '+(f.to.side==='S'?'SELL':'BUY')+' '+f.from.q+'@'+f.from.r+' → '+f.to.q+'@'+f.to.r)};
+  return cs; }
+let LAST_MERGE=null;
+const mergeNote=()=>{ const m=LAST_MERGE; if(!m) return ''; return ' · merged: '+m.added+' new, '+m.dup+' already in the book (skipped)'+(m.fixed?', '+m.fixed+' net-position row'+(m.fixed>1?'s':'')+' corrected ('+m.fixList.slice(0,3).join('; ')+(m.fixed>3?' …':'')+')':'')+' · nothing else removed'; };
 function removeTrades(c){ const t=tb(); syncMark('trade',c==null?[...new Set(t.trades.map(x=>x.c))]:[c]); if(c==null){ t.trades=[]; t.files=[]; } else { t.trades=t.trades.filter(x=>x.c!==c); t.files=t.files.map(f=>Object.assign({},f,{clients:f.clients.filter(x=>x!==c)})).filter(f=>f.clients.length); } LS.set('jc_pf_tb',t); }
 /* ---------- symbol renames: the company changed its name / ticker - trades keep the old symbol, DP / prices / corporate actions use the new.
    RENAMES = BSE-only or missing from NSE's list (add new ones here); NSE's own symbol-change list (isin.json chg) is used when the old symbol
@@ -183,7 +201,7 @@ function saveTrade(x){ const t=tb(), o=clean(x);
   if(x.id){ const i=t.trades.findIndex(y=>y.id===x.id); if(i<0) throw new Error('trade not found'); o.id=x.id; const nt=Object.assign({},t.trades[i],o,{edited:true}); if(!o.tag) delete nt.tag; if(!o.by) delete nt.by; t.trades[i]=nt; }
   else { o.id=nid(); o.man=true; t.trades.push(o); }
   if(!t.files.some(f=>f.clients.includes(o.c))) t.files.push({name:'entered',at:dmy(todayS()),clients:[o.c],n:1});
-  LS.set('jc_pf_tb',t); return o; }
+  if(!LS.set('jc_pf_tb',t)) throw new Error('browser storage is full - this trade was NOT saved (the trade book is unchanged). Close other Joshi\'s Corner tabs and reload.'); return o; }
 /* a client's whole trade list (uploads + hand entries) saved to Drive as one snapshot file - Source column marks hand entries */
 let BKT={};
 function backupClient(c,why){ if(!c) return; clearTimeout(BKT[c]); BKT[c]=setTimeout(()=>{ const rows=tb().trades.filter(t=>t.c===c); if(!rows.length) return;
@@ -908,7 +926,7 @@ async function driveSave(type,name,files,again,P){ if(!files.length) return null
 /* ---------- Drive -> this device: newest upload of every client and type, so an upload on the phone app shows on the laptop too.
    A Drive file loads when it is newer than this device's own upload / removal of that client (jc_pf_sync). ---------- */
 /* ---------- upload progress: every upload shows 3 steps - read the file · saved in the app · backed up to Google Drive ---------- */
-const BUILD='2026-12-13a';
+const BUILD='2026-12-13b';
 let PROG=null;
 function progCss(){ if(document.getElementById('pfProgCss')) return; const s=document.createElement('style'); s.id='pfProgCss';
   s.textContent=`#pfProg{position:fixed;inset:0;background:rgba(30,28,10,.45);z-index:10000;display:flex;align-items:center;justify-content:center;font:14px Inter,system-ui,sans-serif}
@@ -935,8 +953,16 @@ const KB=n=>(n/1024).toFixed(1)+' KB';
 async function upload(kind,file){ const L={trade:'Trade file',ledger:'Ledger',dp:'DP holdings'}[kind];
   const P=progOpen('Uploading '+L,file,[['read','Reading the file'],['app','Saving in the app'],['drive','Backing up to Google Drive']]);
   P.set('read','run',/\.pdf$/i.test(file.name)?'reading the PDF statement - only client code and holdings / entries are kept':'reading rows - personal columns are skipped');
-  let msg; try{ msg=await (kind==='trade'?importTrades:kind==='ledger'?importLedger:importDP)(file); }
+  /* same file again? (SHA-256 of its bytes, remembered per kind in jc_pf_fh - synced with the Portfolio Drive copy) */
+  let fh=''; try{ const b=await file.arrayBuffer(); fh=[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].map(x=>x.toString(16).padStart(2,'0')).join(''); }catch(e){}
+  const FH=LS.get('jc_pf_fh',{})||{}, seen=fh&&FH[kind+':'+fh];
+  if(seen){ P.set('read','run','this exact file was already uploaded on '+esc2(seen.at)+(seen.clients&&seen.clients.length?' for '+esc2(seen.clients.join(', ')):'')+' - waiting for your answer');
+    if(!confirm('Duplicate upload\n\n"'+file.name+'" (same content) was already uploaded on '+seen.at+(seen.clients&&seen.clients.length?' for '+seen.clients.join(', '):'')+'.\n\nOK = read it again (only trades not already in the book are added - nothing is removed)\nCancel = skip this file')){
+      P.set('read','skip','duplicate file - skipped'); P.set('app','skip','nothing changed'); P.set('drive','skip','nothing sent'); return 'duplicate file - skipped (already uploaded on '+seen.at+')'; } }
+  LAST_MERGE=null; let msg; try{ msg=await (kind==='trade'?importTrades:kind==='ledger'?importLedger:importDP)(file); }
   catch(e){ P.set('read','err',esc2(e.message)); P.set('app','skip','nothing saved'); P.set('drive','skip','nothing sent'); throw e; }
+  if(kind==='trade'&&LAST_MERGE){ msg+=mergeNote(); if(!LAST_MERGE.added&&!LAST_MERGE.fixed) msg='⚠ nothing new - every trade in this file is already in the book. '+msg; }
+  if(fh){ FH[kind+':'+fh]={name:file.name,at:dmy(todayS())+' '+ist().toISOString().slice(11,16),clients:(LAST_MERGE&&LAST_MERGE.clients)||[]}; const K=Object.keys(FH); if(K.length>400) K.slice(0,K.length-400).forEach(k=>delete FH[k]); LS.set('jc_pf_fh',FH); }
   P.set('read','ok','file read'); P.set('app','ok',esc2(msg));
   return msg; }
 /* ---------- corporate actions (NSE, data/corpact.json - refreshed by the corpact workflow) ----------
