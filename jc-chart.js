@@ -7,7 +7,7 @@
   const LWC='https://cdn.jsdelivr.net/npm/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js';
   const js=(src,ok0)=>ok0?Promise.resolve():new Promise((ok,no)=>{ const e=document.createElement('script'); e.src=src; e.onload=ok; e.onerror=()=>no(new Error('chart library blocked')); document.head.appendChild(e); });
   /* jc-fp.js = Volume Footprint + Manual ATR (shared by every chart); a page that has not loaded it gets it here */
-  const lib=()=>Promise.all([js(LWC,g.LightweightCharts),js('jc-fp.js?v=3',g.JCX).catch(()=>0)]);
+  const lib=()=>Promise.all([js(LWC,g.LightweightCharts),js('jc-fp.js?v=4',g.JCX).catch(()=>0)]);
   const IND=[['e9','EMA 9','#f2a900'],['e21','EMA 21','#2f6fd0'],['e50','EMA 50','#8e44ad'],['bb','Bollinger','#7d8ea8'],['st','Supertrend','#0F9A72'],['vw','VWAP','#e84393'],['pv','Pivots','#6d7f99'],['vol','Volume','#9aa9c0'],['rsi','RSI 14','#d98a00'],['macd','MACD + histogram','#2f6fd0'],['sg','Buy / sell signals','#0F9A72'],['call','Call levels','#12233f']];
   const KEY='jc_chart_ind2', on=()=>{ try{ return Object.assign({e9:1,e21:1,e50:0,bb:0,st:1,vw:1,pv:0,vol:1,rsi:1,macd:1,sg:1,call:1},JSON.parse(localStorage.getItem(KEY)||'{}')); }catch(e){ return {e9:1,e21:1,st:1,vw:1,vol:1,rsi:1,call:1}; } };
   function ema(a,n){ const k=2/(n+1), o=[]; let e=null; a.forEach(x=>{ e=x==null?e:e==null?x:x*k+e*(1-k); o.push(e); }); return o; }
@@ -27,6 +27,7 @@
     async function load(){ ft.textContent='loading '+(ST.tf==='D'?'daily':ST.tf+'-minute')+' bars…'; try{ await lib(); xinit(); ST.bars=await o.load(ST.tf); draw(); }catch(e){ ft.textContent='Chart could not load: '+(e.message||e); } }
     function draw(){ const L=g.LightweightCharts, B=(ST.bars||[]).filter(b=>b&&b.c!=null); if(!L||B.length<3){ ft.textContent='No bars for this timeframe right now.'; return; }
       const daily=ST.tf==='D', T=B.map(b=>daily?(b.d||new Date((b.t+19800)*1000).toISOString().slice(0,10)):b.t+19800), n=B.length, c=B.map(b=>b.c), on=ST.on;
+      let keep=null; try{ if(ST.chart&&ST.n===B.length&&ST.ktf===ST.tf) keep=ST.chart.timeScale().getVisibleLogicalRange(); }catch(e){} ST.n=B.length; ST.ktf=ST.tf;   /* a settings change keeps the zoom / pan */
       try{ ST.fp&&ST.fp.remove(); }catch(e){} ST.fp=null; try{ ST.chart&&ST.chart.remove(); }catch(e){}
       const X=g.JCX, AX=X?X.atrSeries(B,o.sym):null, MU=X?(+X.get().atr.mult||1.5):1.5, ST10=X?X.atrSeries(B,o.sym,10):null;   /* Manual ATR (jc-fp.js) or auto */
       const C=ST.chart=L.createChart(box,{autoSize:true,layout:{background:{color:'#ffffff'},textColor:'#2E2C14',fontFamily:'Inter,Arial,sans-serif',fontSize:11,panes:{separatorColor:'#E5DFC0'}},grid:{vertLines:{color:'#F1EEDF'},horzLines:{color:'#F1EEDF'}},
@@ -71,7 +72,7 @@
         if(sigs.length){ const q=sigs[sigs.length-1]; ft.dataset.sig='Last signal: '+(q.d>0?'BUY':'SELL')+' '+q.en.toFixed(2)+(q.trend?' (with the trend)':' (against the trend - size down)')+' · SL '+q.sl.toFixed(2)+' ('+f(q.slp)+') · T1 '+q.t1.toFixed(2)+' ('+f(q.t1p)+') · T2 '+q.t2.toFixed(2)+' ('+f(q.t2p)+')'; }
       }catch(e){ console.warn('signals',e); } }
       try{ const P=C.panes(); P.forEach((p,i)=>{ if(i) p.setHeight(90); }); }catch(e){}
-      C.timeScale().fitContent(); const last=B[n-1]; ft.innerHTML=`${daily?'Daily':ST.tf+'-minute'} · ${n} bars · last ${daily?(last.d||''):new Date((last.t+19800)*1000).toISOString().slice(0,16).replace('T',' ')} · O ${last.o.toFixed(2)} H ${last.h.toFixed(2)} L ${last.l.toFixed(2)} C ${last.c.toFixed(2)} · ${X?X.atrLabel(o.sym)+' × '+MU+' · ':''}drag to pan, scroll to zoom${ft.dataset.sig?' · '+ft.dataset.sig:''}`; }
-    await load(); return {reload:load,destroy:()=>{ try{ xoff&&xoff(); ST.fp&&ST.fp.remove(); ST.chart&&ST.chart.remove(); }catch(e){} }}; }
+      if(keep) C.timeScale().setVisibleLogicalRange(keep); else C.timeScale().fitContent(); const last=B[n-1]; ft.innerHTML=`${daily?'Daily':ST.tf+'-minute'} · ${n} bars · last ${daily?(last.d||''):new Date((last.t+19800)*1000).toISOString().slice(0,16).replace('T',' ')} · O ${last.o.toFixed(2)} H ${last.h.toFixed(2)} L ${last.l.toFixed(2)} C ${last.c.toFixed(2)} · ${X?X.atrLabel(o.sym)+' × '+MU+' · ':''}drag to pan, scroll to zoom${ft.dataset.sig?' · '+ft.dataset.sig:''}`; }
+    await load(); return {reload:load,chart:()=>ST.chart,destroy:()=>{ try{ xoff&&xoff(); ST.fp&&ST.fp.remove(); ST.chart&&ST.chart.remove(); }catch(e){} }}; }
   g.JCChart={mount};
 })(window);
