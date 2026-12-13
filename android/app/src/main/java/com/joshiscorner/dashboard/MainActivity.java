@@ -416,6 +416,20 @@ public class MainActivity extends Activity {
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
         if (fullView != null) { exitFull(); return; }
+        /* an open page menu (☰ dropdown) closes first - Back never navigates away underneath an open menu */
+        if (backBusy) return;                     // one Back at a time while the page answers
+        backBusy = true;
+        final boolean[] done = {false};
+        web.evaluateJavascript("(function(){try{return !!(window.JCBACK&&window.JCBACK());}catch(e){return false;}})()", r -> {
+            if (done[0]) return; done[0] = true; backBusy = false;
+            if (!"true".equals(r)) backNav();
+        });
+        ui.postDelayed(() -> { if (done[0]) return; done[0] = true; backBusy = false; backNav(); }, 600);   // a page that does not answer never blocks Back
+    }
+
+    boolean backBusy = false;
+
+    void backNav() {
         if (web.canGoBack()) { web.goBack(); return; }
         if (tvOn) { hideTv(); return; }
         long now = System.currentTimeMillis();
