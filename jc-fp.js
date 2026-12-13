@@ -111,7 +111,8 @@
     s.textContent='.jcx-b{border:1px solid #CFC9A3;background:#fff;color:#3f3c00;border-radius:6px;padding:2px 8px;font:800 11px Inter,Arial,sans-serif;cursor:pointer;white-space:nowrap}.jcx-b.dk{background:#16212f;color:#ffd35c;border-color:#2a3b52}'+
      '.jcx-p{position:fixed;z-index:2147483000;width:min(300px,92vw);background:#FFFDF4;color:#2E2C14;border:2px solid #A7A15D;border-radius:12px;box-shadow:0 12px 36px rgba(0,0,0,.3);padding:10px 12px;font:600 12px Inter,Arial,sans-serif}'+
      '.jcx-p h5{margin:0 0 6px;font:900 13px Inter;color:#3f3c00;display:flex;justify-content:space-between}.jcx-p h5 button{border:0;background:none;font:900 14px Inter;cursor:pointer}'+
-     '.jcx-p table{width:100%;border-collapse:collapse}.jcx-p td{padding:4px 3px;border-top:1px solid #EEEAD5;vertical-align:middle}.jcx-p td:first-child{font-weight:800;white-space:nowrap}'+
+     '.jcx-p .r{display:grid;grid-template-columns:104px 1fr;gap:6px;align-items:center;padding:5px 2px;border-top:1px solid #EEEAD5;text-align:left}.jcx-p .r>span:first-child{font-weight:800;white-space:nowrap}.jcx-p .r>span:last-child{display:flex;flex-wrap:wrap;gap:5px;align-items:center;min-width:0}'+
+     '.jcx-p,.jcx-p *{box-sizing:border-box;font-family:Inter,Arial,sans-serif;letter-spacing:normal;text-transform:none}.jcx-p label{display:inline-flex;gap:4px;align-items:center;cursor:pointer;margin:0}.jcx-p input[type=checkbox]{width:auto;margin:0}'+
      '.jcx-p input[type=number]{width:74px;padding:3px 5px;border:1px solid #CFC9A3;border-radius:6px;font:700 12px Inter}.jcx-p select{padding:3px;border:1px solid #CFC9A3;border-radius:6px;font:700 12px Inter}'+
      '.jcx-p .sg button{border:1px solid #CFC9A3;background:#fff;padding:2px 10px;font:800 11px Inter;cursor:pointer}.jcx-p .sg button:first-child{border-radius:6px 0 0 6px}.jcx-p .sg button:last-child{border-radius:0 6px 6px 0;border-left:0}.jcx-p .sg button.on{background:#3f3c00;color:#fff;border-color:#3f3c00}'+
      '.jcx-p .nt{font:600 10.5px Inter;color:#6E6A45;margin-top:6px;line-height:1.35}.jcx-p .now{font:800 11.5px Inter;color:#3f3c00}';
@@ -119,15 +120,15 @@
   let PANEL=null;
   function openPanel(btn,o){ css(); if(PANEL){ PANEL.remove(); PANEL=null; } const p=PANEL=document.createElement('div'); p.className='jcx-p';
     const draw=()=>{ const A=S.atr, sk=symK(o.sym()), man=A.mode==='manual', bars=o.bars&&o.bars(), now=bars&&bars.length?atrNow(bars,o.sym()):null;
-      p.innerHTML=`<h5>Chart Settings <button type="button" data-x title="Close">✕</button></h5><table>
-        <tr><td>Volume Footprint</td><td><label><input type="checkbox" data-k="fp" ${S.fp?'checked':''}> Show</label></td></tr>
-        <tr><td>ATR Band</td><td><label><input type="checkbox" data-k="band" ${S.band?'checked':''}> Close ± Mult × ATR</label></td></tr>
-        <tr><td>ATR</td><td><span class="sg"><button type="button" data-m="auto" class="${man?'':'on'}">Auto</button><button type="button" data-m="manual" class="${man?'on':''}">Manual</button></span></td></tr>
-        ${man?`<tr><td>Manual ATR</td><td><select data-k="unit"><option value="rs" ${A.unit==='rs'?'selected':''}>₹ (${sk||'symbol'})</option><option value="pct" ${A.unit==='pct'?'selected':''}>% of price</option></select>
-          ${A.unit==='pct'?`<input type="number" step="0.05" min="0" data-k="pct" value="${A.pct||''}">`:`<input type="number" step="0.05" min="0" data-k="val" value="${A.val[sk]||''}" placeholder="₹">`}</td></tr>`:''}
-        <tr><td>Auto Period</td><td><input type="number" min="2" max="100" step="1" data-k="period" value="${A.period}"> bars</td></tr>
-        <tr><td>Multiplier</td><td><input type="number" min="0.1" max="10" step="0.1" data-k="mult" value="${A.mult}"> × ATR</td></tr>
-        <tr><td>ATR Now</td><td class="now">${now!=null?'₹'+now.toFixed(2)+(bars&&bars.length?' ('+(now/N(bars[bars.length-1]).c*100).toFixed(2)+'%)':''):'–'} · ${atrLabel(o.sym())}</td></tr></table>
+      p.innerHTML=`<h5>Chart Settings <button type="button" data-x title="Close">✕</button></h5><div>
+        <div class="r"><span>Volume Footprint</span><span><label><input type="checkbox" data-k="fp" ${S.fp?'checked':''}> Show</label></span></div>
+        <div class="r"><span>ATR Band</span><span><label><input type="checkbox" data-k="band" ${S.band?'checked':''}> Close ± Mult × ATR</label></span></div>
+        <div class="r"><span>ATR</span><span><span class="sg"><button type="button" data-m="auto" class="${man?'':'on'}">Auto</button><button type="button" data-m="manual" class="${man?'on':''}">Manual</button></span></span></div>
+        ${man?`<div class="r"><span>Manual ATR</span><span><select data-k="unit"><option value="rs" ${A.unit==='rs'?'selected':''}>₹ (${sk||'symbol'})</option><option value="pct" ${A.unit==='pct'?'selected':''}>% of price</option></select>
+          ${A.unit==='pct'?`<input type="number" step="0.05" min="0" data-k="pct" value="${A.pct||''}">`:`<input type="number" step="0.05" min="0" data-k="val" value="${A.val[sk]||''}" placeholder="₹">`}</span></div>`:''}
+        <div class="r"><span>Auto Period</span><span><input type="number" min="2" max="100" step="1" data-k="period" value="${A.period}"> bars</span></div>
+        <div class="r"><span>Multiplier</span><span><input type="number" min="0.1" max="10" step="0.1" data-k="mult" value="${A.mult}"> × ATR</span></div>
+        <div class="r"><span>ATR Now</span><span class="now">${now!=null?'₹'+now.toFixed(2)+(bars&&bars.length?' ('+(now/N(bars[bars.length-1]).c*100).toFixed(2)+'%)':''):'–'} · ${atrLabel(o.sym())}</span></div></div>
         <div class="nt">Footprint is estimated from each bar's OHLC and volume (no bid / ask tick feed): rows crossed while price rose = buy, while it fell = sell. Δ = buy − sell, gold box = POC, bold = 3× diagonal imbalance. Zoom in for the numbers. Manual ₹ is kept per symbol, % applies to all; every ATR line (Supertrend, signal stops, ATR band) uses it.</div>`;
       const pos=()=>{ const r=btn.getBoundingClientRect(), w=p.offsetWidth||300; p.style.left=Math.max(6,Math.min(innerWidth-w-6,r.right-w))+'px'; p.style.top=Math.min(innerHeight-p.offsetHeight-6,r.bottom+4)+'px'; }; pos();
       p.querySelector('[data-x]').onclick=()=>{ p.remove(); PANEL=null; };
