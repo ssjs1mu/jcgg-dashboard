@@ -27,6 +27,10 @@ Before / after pictures: Claude artifact "Two Market Apps Merge: Before And Afte
 - Deep links: buzzer.html#calls, #recs, #rpnl. buzzer.html with no hash = Live Calls, so the NextCalls post and old links are unchanged.
 - The Analyst keeps its own Calls sub-tabs for now; take them out of the Analyst Dashboard group once Joshi has used the Buzzer tabs (menu.js: an id left out of GROUPS reappears as its own View entry, so hide it rather than just dropping it).
 
+## Choice 2 — done 2026-12-14: Live TV only in the Dashboard header
+- jc-stock-analyst commit b3e56a9: `dashboard.js` (v41) `SHOW_TV = false` hides the 4-channel Live TV tile on the Analyst board; its market-session lines stay. Set it back to true to restore.
+- The Dashboard header player (appbar.js) and tv.html are unchanged, so TV still plays on every Dashboard page.
+
 ## Next
-- Choices 2-3 (TV only in the Dashboard header; market tiles split) after 1.
+- Choice 3 (market tiles split): asked Joshi first, since it takes tables off the Macro Dashboard.
 - Waiting for Joshi's own yes: retire trading-lab / calls / market-lab; old booklets to Drive; one shared top menu.
