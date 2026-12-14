@@ -16,8 +16,12 @@ Before / after pictures: Claude artifact "Two Market Apps Merge: Before And Afte
 - Only `appbar.js` changed (GR groups, `#jcSub` tab strip beside ☰ for the pages of the group on screen). Groups open on mouse hover or tap; on phones they open below the group name.
 - No page file moved or changed; `PG` (the list of pages that share the header / frame) is the same.
 
+## Step 2 — done 2026-12-14: Today's Schedule on Dashboard Reports
+- `reports.html` shows a read-only "🗓 Today's Schedule" card above the booklets: time, report, today's state (Published / Due / Generating / Missed / weekend), latest booklet with Open and PDF.
+- Read from the Stock Analyst `schedules.json` and `reports/<id>/index.json` (same files the Analyst board reads). Nothing writes to a schedule.
+- The Analyst's own Schedule Board stays for now; remove it from the Analyst menu once Joshi has used the Dashboard card.
+
 ## Next
-- Step 2: Stock Analyst Schedule Board as a "Today's Schedule" tab on Dashboard Reports.
 - Choice 1: Today's Calls / Our Recommendations / Radar P&L as Buzzer tabs.
 - Choices 2-3 (TV only in the Dashboard header; market tiles split) after 1.
 - Waiting for Joshi's own yes: retire trading-lab / calls / market-lab; old booklets to Drive; one shared top menu.
