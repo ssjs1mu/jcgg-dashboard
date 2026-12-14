@@ -28,6 +28,16 @@
   if(document.getElementById('wlNav')) return;   /* the Watchlist builds this header itself */
   var old=document.querySelector('body > .top, body > header, .top, header'); if(!old||!old.querySelector('h1')) return;
   var PG=[['./','MACRO DASHBOARD'],['indices.html','INDEX MOVERS'],['buzzer.html','🔔 BUZZER'],['calculator.html','PIVOT CALCULATOR'],['review.html','PORTFOLIO AUDIT'],['portfolio.html','PORTFOLIO'],['reports.html','REPORTS'],['compliance.html','AP COMPLIANCE'],['schedules.html','SCHEDULES']];
+  /* 2026-12-14 merge step 1: the ☰ menu shows 6 entries; pages that belong together sit in a group (hover / tap opens its pages) and a small
+     tab strip beside the menu switches between the pages of the group on screen. Every page keeps its own file and address (links in Telegram,
+     mails, the Android app keep working); Portfolio data and the schedules are not touched. */
+  var GR=[['MARKETS',['./','indices.html']],['buzzer.html'],['calculator.html'],['PORTFOLIO',['portfolio.html','review.html']],['reports.html'],['DESK',['compliance.html','schedules.html']]];
+  var NC=[['#2F5D8C','#1F3F63','#12263d'],['#1F7A7A','#145656','#0a3333'],['#3E5C76','#2B4257','#1a2836'],['#7A2E3A','#5A1F29','#341118'],['#4B5563','#343B46','#1f242b'],['#2E6B4F','#1F4D38','#112b1f']];
+  var pgOf=function(k){ return PG.find(function(g){ return g[0]===k; }); }, nv=function(i){ var c=NC[i%NC.length]; return '--n1:'+c[0]+';--n2:'+c[1]+';--n3:'+c[2]; };
+  var lnk=function(k,i){ return '<a href="'+k+'" style="'+nv(i)+'"'+(k===here?' class="on"':'')+'>'+pgOf(k)[1]+'</a>'; };
+  var grpOf=function(k){ return GR.find(function(g){ return g[1]&&g[1].indexOf(k)>=0; }); };
+  var navHTML=GR.map(function(g,i){ if(!g[1]) return lnk(g[0],i); return '<div class="jcG'+(g[1].indexOf(here)>=0?' on':'')+'" style="'+nv(i)+'"><span class="gh" tabindex="0">'+g[0]+' ▸</span><div class="gs">'+g[1].map(function(k){ return lnk(k,i); }).join('')+'</div></div>'; }).join('');
+  var subHTML=function(k){ var g=grpOf(k); if(!g) return ''; return g[1].map(function(x){ return '<a href="'+x+'"'+(x===k?' class="on"':'')+'>'+pgOf(x)[1]+'</a>'; }).join(''); };
   var here=(location.pathname.split('/').pop()||'index.html'); if(here==='index.html') here='./';
   if(!PG.some(function(g){ return g[0]===here; })) return;   /* Watchlist / Tomorrow's Calls: hidden from the menu (trial of Buzzer) but still open by direct link */   /* only the 8 main pages; trading screens and TV keep their own */
   var MO=[['💎','Extreme fear','Fear is on sale - quality gets cheap, buy in small steps 🙏'],['🌥','Fearful','Clouds pass - protect capital, pick your spots calmly'],['⚖️','Balanced','Calm market - let the stocks tell their own story'],['🌤','Cheerful','Markets are smiling - ride the trend, trail your stops 🌿'],['☀️','Euphoric','Sunshine everywhere - book some profits, stay humble ✨']];
@@ -57,13 +67,18 @@
    '#jcNav a:hover{transform:translateY(-1px);filter:brightness(1.15);box-shadow:0 4px 0 var(--n3),0 5px 9px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.25)}#jcNav a:active{transform:translateY(3px);box-shadow:0 0 0 var(--n3),0 1px 3px rgba(0,0,0,.4)}'+
    '#jcNav a.on{background:linear-gradient(180deg,#F3DC9A,#C9A24A);color:#2B2200!important;text-shadow:none;border-color:#FFF1C4;box-shadow:0 3px 0 #7A5C12,0 3px 8px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.6);transform:translateY(1px);pointer-events:none}'+
    '#jcNav a:nth-child(1){--n1:#2F5D8C;--n2:#1F3F63;--n3:#12263d}#jcNav a:nth-child(2){--n1:#1F7A7A;--n2:#145656;--n3:#0a3333}#jcNav a:nth-child(3){--n1:#3E5C76;--n2:#2B4257;--n3:#1a2836}#jcNav a:nth-child(4){--n1:#7A2E3A;--n2:#5A1F29;--n3:#341118}#jcNav a:nth-child(5){--n1:#4B5563;--n2:#343B46;--n3:#1f242b}#jcNav a:nth-child(6){--n1:#2E6B4F;--n2:#1F4D38;--n3:#112b1f}#jcNav a:nth-child(7){--n1:#5B3F72;--n2:#412C53;--n3:#251831}#jcNav a:nth-child(8){--n1:#8A5A2B;--n2:#66411D;--n3:#3b250f}#jcNav a:nth-child(9){--n1:#5A6B2E;--n2:#41501F;--n3:#252e10}#jcNav a:nth-child(10){--n1:#C0345F;--n2:#8e2346;--n3:#5a1530}'+
+   '#jcNav .jcG{position:relative;display:flex;flex-direction:column}#jcNav .gh{display:block;border-radius:5px;padding:4px 11px;font:700 10.5px/1.2 "Segoe UI",Inter,sans-serif;letter-spacing:.4px;color:#fff;white-space:nowrap;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:linear-gradient(180deg,var(--n1),var(--n2));box-shadow:0 3px 0 var(--n3),0 3px 6px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.22);text-shadow:0 1px 1px rgba(0,0,0,.35)}'+
+   '#jcNav .jcG.on>.gh{outline:2px solid #F3DC9A;outline-offset:1px}#jcNav .gs{display:none;position:absolute;left:calc(100% + 8px);top:-8px;flex-direction:column;gap:6px;padding:8px;border-radius:10px;background:#2E2C14;border:1px solid rgba(255,241,168,.4);box-shadow:0 12px 30px rgba(0,0,0,.45);min-width:180px}'+
+   '#jcNav .jcG.op>.gs{display:flex}@media (hover:hover) and (pointer:fine){#jcNav .jcG:hover>.gs{display:flex}}@media(max-width:700px){#jcNav .gs{position:static;margin:6px 0 0 12px;padding:4px;box-shadow:none}}'+
+   '#jcSub{flex:0 0 auto;display:flex;gap:4px}#jcSub:empty{display:none}#jcSub a{border-radius:7px;padding:3px 10px;font:800 10.5px Inter,sans-serif;letter-spacing:.3px;white-space:nowrap;text-decoration:none!important;color:#F3EFD6!important;background:rgba(0,0,0,.28);border:1px solid rgba(255,241,168,.35)}#jcSub a.on{background:linear-gradient(180deg,#F3DC9A,#C9A24A);color:#2B2200!important;border-color:#FFF1C4;pointer-events:none}'+
+   '@media(max-width:700px){#jcSub a{padding:3px 7px;font-size:9.5px}}'+
    '@media(max-width:920px){#jcTV{--tvw:200px!important}#jcH #jcMood{display:none}#jcH #tk,#jcH #jcTk{grid-template-columns:repeat(2,auto)!important}#jcH .hl{overflow:hidden}#jcH .hbr{grid-row:1}}'+'@media(max-width:1100px){#jcH{gap:4px 8px}#jcH h1{font-size:32px!important}#jcH #jcMood{font-size:10.5px;padding:2px 9px;white-space:normal;text-align:center;max-width:260px}#jcH .hl{padding:4px 7px}}'+
    '@media(max-width:700px){#jcH{grid-template-columns:1fr}#jcH .hbr,#jcH .hl,#jcH .hr,#jcR2{grid-column:1/2;grid-row:auto}#jcH .hr{align-items:flex-start}#jcH h1{font-size:34px!important}#jcH #jcMood{white-space:normal;text-align:center}}'+
    '@media(prefers-reduced-motion:reduce){#jcMood,#jcMood::after,#jcMood.mdIn{animation:none!important}}';
   document.head.appendChild(css);
   var H=document.createElement('div'); H.id='jcH'; H.className='jch';
   H.innerHTML='<div class="hl"></div><div class="hbr"><h1>Joshi\'s Corner</h1><span id="jcMood">🌤 reading the market mood…</span></div><div class="hr"><div id="jcTVs"></div><div class="bmw" id="jcBm" style="display:none"></div></div>'+
-    '<div id="jcR2"><div id="jcMenu"><button type="button" title="All pages">☰ '+((PG.find(function(g){ return g[0]===here; })||['',''])[1])+' ▾</button><nav id="jcNav">'+PG.map(function(g){ return '<a href="'+g[0]+'"'+(g[0]===here?' class="on"':'')+'>'+g[1]+'</a>'; }).join('')+'</nav></div><div id="jcBelt"></div></div>';
+    '<div id="jcR2"><div id="jcMenu"><button type="button" title="All pages">☰ '+((PG.find(function(g){ return g[0]===here; })||['',''])[1])+' ▾</button><nav id="jcNav">'+navHTML+'</nav></div><div id="jcSub">'+subHTML(here)+'</div><div id="jcBelt"></div></div>';
   var hl=H.querySelector('.hl'), hr=H.querySelector('.hr');
   (function(){ var Q=document.createElement('div'); Q.id='jcQ'; Q.style.cssText='font:800 10.5px Inter,Arial,sans-serif;border-radius:999px;padding:2px 10px;white-space:nowrap;cursor:help;border:1px solid rgba(255,255,255,.25)'; hr.insertBefore(Q,hr.firstChild);
     function paintQ(){ var o={}; try{ o=JSON.parse(localStorage.getItem('jc_q')||'{}'); }catch(e){}
@@ -87,12 +102,12 @@
      the frame never reached this page's 'tap outside' check. Now: hover opens it only with a real mouse; picking a page, tapping anywhere
      else (also inside the page frame), Esc or the Android Back button closes it; after a pick it stays shut until the mouse leaves. */
   var mn=H.querySelector('#jcMenu'), mb=mn.querySelector('button');
-  function mClose(){ mn.classList.remove('open'); mn.classList.add('shut'); try{ var a=document.activeElement; if(a&&mn.contains(a)) a.blur(); }catch(e){} }
+  function mClose(){ mn.classList.remove('open'); mn.classList.add('shut'); mn.querySelectorAll('.jcG').forEach(function(x){ x.classList.remove('op'); }); try{ var a=document.activeElement; if(a&&mn.contains(a)) a.blur(); }catch(e){} }
   window.JCMENU={close:mClose,open:function(){ return mn.classList.contains('open'); }};
   window.JCBACK=function(){ if(mn.classList.contains('open')){ mClose(); return true; } return false; };   /* Android Back: closes the menu first */
   mb.onclick=function(e){ e.preventDefault(); e.stopPropagation(); var o=!mn.classList.contains('open'); mn.classList.toggle('open',o); mn.classList.toggle('shut',!o); };
   mn.addEventListener('mouseleave',function(){ if(!mn.classList.contains('open')) mn.classList.remove('shut'); });
-  mn.querySelector('#jcNav').addEventListener('click',function(){ mClose(); },true);
+  mn.querySelector('#jcNav').addEventListener('click',function(e){ var gh=e.target.closest&&e.target.closest('.gh'); if(gh){ e.preventDefault(); e.stopPropagation(); var g=gh.parentNode, o=!g.classList.contains('op'); mn.querySelectorAll('.jcG').forEach(function(x){ x.classList.remove('op'); }); g.classList.toggle('op',o); return; } mClose(); },true);
   document.addEventListener('pointerdown',function(e){ if(!mn.contains(e.target)) mClose(); },true);
   document.addEventListener('click',function(e){ if(!mn.contains(e.target)) mClose(); });
   document.addEventListener('keydown',function(e){ if(e.key==='Escape') mClose(); });
@@ -127,7 +142,7 @@
     document.head.appendChild(cs);
     function place(){ var t=Math.max(0,H.getBoundingClientRect().bottom+4); Object.keys(FR).forEach(function(k){ FR[k].style.top=t+'px'; FR[k].style.height='calc(100vh - '+t+'px)'; }); }
     function frame(k){ var f=FR[k]; if(f) return f; f=document.createElement('iframe'); f.className='jcFr off'; var bq='&b='+(typeof BUILD!=='undefined'?BUILD:''); f.src=k==='./'?'./?fr=1'+bq:k+'?fr=1'+bq; f.addEventListener('load',function(){ try{ f.contentDocument.addEventListener('pointerdown',mClose,true); f.contentDocument.addEventListener('touchstart',mClose,{capture:true,passive:true}); }catch(e){} });  /* build in the frame URL: a new release is never served from a cached copy */ f.title=k; document.body.appendChild(f); FR[k]=f; place(); return f; }
-    function mark(k){ var g=PG.find(function(x){ return x[0]===k; }); H.querySelectorAll('#jcNav a').forEach(function(a){ a.classList.toggle('on',key(a.href)===k); }); var b=mn.querySelector('button'); if(g) b.textContent='☰ '+g[1]+' ▾'; mClose(); }
+    function mark(k){ var g=PG.find(function(x){ return x[0]===k; }); H.querySelectorAll('#jcNav a').forEach(function(a){ a.classList.toggle('on',key(a.href)===k); }); H.querySelectorAll('#jcNav .jcG').forEach(function(g){ g.classList.toggle('on',!!g.querySelector('a.on')); }); var sb=H.querySelector('#jcSub'); if(sb) sb.innerHTML=subHTML(k); var b=mn.querySelector('button'); if(g) b.textContent='☰ '+g[1]+' ▾'; mClose(); }
     function show(k,push){ if(!k||k===cur) return; scrollTo(0,0);
       Object.keys(FR).forEach(function(x){ if(x!==k&&x!=='buzzer.html'&&x!=='portfolio.html'&&x!==home){ FR[x].remove(); delete FR[x]; } });   /* only Buzzer + the page on screen stay loaded */
       if(k===home){ document.body.classList.remove('jcSh'); Object.keys(FR).forEach(function(x){ FR[x].classList.add('off'); }); document.title=window.JCT0||document.title; try{ dispatchEvent(new Event('resize')); }catch(e){} }
