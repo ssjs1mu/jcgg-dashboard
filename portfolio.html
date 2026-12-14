@@ -86,7 +86,7 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
 /* ① live tickers beside the worth boxes */
 .tkx{flex:1 1 380px;min-width:300px;display:flex;flex-direction:column;gap:4px;justify-content:center;border:1px solid var(--line);border-radius:10px;padding:5px 7px;background:#FBFAF3}
 .tkx.full{margin:0 0 8px}
-.byg{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:8px;margin-bottom:8px}.byb{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}.byt{font:900 11.5px Inter,sans-serif;color:#3f3c00;background:#F3EDD3;padding:4px 8px}.byb table.x{width:100%}.byb table.x th{padding:4px 6px;font-size:9.5px}.byb table.x td{padding:3px 6px;font-size:11.5px}.byb .mu{display:block;font-size:10px;line-height:1.1}
+.byx{width:100%}.byx th.byh{background:#5a5600!important;border-left:2px solid #fff}.byx th.byT{background:#3E5A2A!important}.byx td{padding:4px 7px}.byx td .mu{font-weight:600;font-size:10px;margin-left:4px}.byx tbody td:nth-child(2),.byx tbody td:nth-child(5),.byx tbody td:nth-child(8),.byx tbody td:nth-child(11){border-left:2px solid var(--line)}
 .nws .tkrow{display:flex;gap:8px;align-items:stretch;margin:0 0 8px}.nws .kside{display:flex;flex-direction:column;gap:6px;flex:0 0 210px}.nws .kside:empty{display:none}.nws .kside .k{margin:0;flex:1}#tkSlot{flex:1 1 auto;display:flex;min-width:0}#tkSlot .tkx{flex:1 1 auto;min-width:0}
 .nwg{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;align-items:start}.nwg .sx{max-height:252px}
 .nwg table.x th{white-space:normal;line-height:1.15;vertical-align:bottom;font-size:9.5px;padding:4px 5px;letter-spacing:.02em}.nwg table.x td{padding:3px 6px;font-size:11.5px}
@@ -602,13 +602,15 @@ function byTable(H,RL,IN,XO){ const K=['S1MY','Self'], z=()=>({n:0,cost:0,pl:0,w
   const row=(lab,o,note)=>o&&o.n?`<tr><td class="l"><b>${lab}</b>${note?' <span class="mu">'+note+'</span>':''}</td><td>${o.n}</td><td>${fx(o.cost,0)}</td><td class="${cls(o.pl)}"><b>${sgn(o.pl,0)}</b></td><td class="${cls(o.pl)}">${o.cost?pc(o.pl/o.cost*100):'–'}</td><td>${Math.round(o.win/o.n*100)}%</td></tr>`:'';
   const tot=L=>L.reduce((a,o)=>o?{n:a.n+o.n,cost:a.cost+o.cost,pl:a.pl+o.pl,win:a.win+o.win}:a,z());
   const ix=XO.length?`<div class="note">Transferred out to another DP (left at cost, no P&amp;L): ${XO.map(x=>esc(x.c)+' '+esc(x.sym)+' '+fx(x.q,0)+' on '+dmy(x.d)).join(' · ')}</div>`:'';
-  /* four small Excel-type blocks side by side (wrap on narrow screens) instead of one tall table with an empty right side */
-  const blk=(t,rows)=>{ const b=rows.join(''); return b?`<div class="byb"><div class="byt">${t}</div><table class="x"><thead><tr><th class="l">Placed By</th><th>Trades</th><th>Cost</th><th>P&amp;L</th><th>%</th><th>Win</th></tr></thead><tbody>${b}</tbody></table></div>`:''; };
-  return `<h3 class="sec">P&amp;L By Who Placed The Trade <small>S1MY = placed by you · Self = placed by the client · mark trades in the Trade Book below (unmarked = S1MY) · Win = share of trades in profit</small></h3><div class="byg">`+
-    blk('Booked Delivery (Buy → Sell)',[row('S1MY → S1MY',bk['S1MY→S1MY']),row('Self → Self',bk['Self→Self']),row('S1MY → Self',bk['S1MY→Self'],'you bought, client sold'),row('Self → S1MY',bk['Self→S1MY'],'client bought, you sold')])+
-    blk('Intraday',[row('S1MY',it.S1MY),row('Self',it.Self),row('Mixed',it.Mixed,'both, same day')])+
-    blk('Open Holdings (By Who Bought) · Live',[row('S1MY',op.S1MY),row('Self',op.Self)])+
-    blk('Total By Who Decided',K.map(k=>row(k,tot([bk[k+'→'+k],it[k],op[k]]))))+`</div>`+ix; }
+  /* one wide, short table: a row per who-placed, the column groups side by side (Booked · Intraday · Open · Total) - fills the width, 2-5 rows high */
+  const R=[['S1MY',bk['S1MY→S1MY'],it.S1MY,op.S1MY,tot([bk['S1MY→S1MY'],it.S1MY,op.S1MY])],['Self',bk['Self→Self'],it.Self,op.Self,tot([bk['Self→Self'],it.Self,op.Self])],
+    ['S1MY → Self <span class="mu">you bought, client sold</span>',bk['S1MY→Self'],null,null,null],['Self → S1MY <span class="mu">client bought, you sold</span>',bk['Self→S1MY'],null,null,null],['Mixed <span class="mu">both, same day</span>',null,it.Mixed,null,null]]
+    .filter(r=>r.slice(1).some(o=>o&&o.n));
+  const g3=o=>o&&o.n?`<td title="Cost ${fx(o.cost,0)} · in profit ${Math.round(o.win/o.n*100)}%">${o.n}</td><td class="${cls(o.pl)}"><b>${sgn(o.pl,0)}</b></td><td class="${cls(o.pl)}">${o.cost?pc(o.pl/o.cost*100):'–'}</td>`:'<td class="mu">–</td><td class="mu">–</td><td class="mu">–</td>';
+  const gT=o=>o&&o.n?`<td>${o.n}</td><td>${fx(o.cost,0)}</td><td class="${cls(o.pl)}"><b>${sgn(o.pl,0)}</b></td><td class="${cls(o.pl)}">${o.cost?pc(o.pl/o.cost*100):'–'}</td><td>${Math.round(o.win/o.n*100)}%</td>`:'<td class="mu" colspan="5">–</td>';
+  const H3=['Trades','P&amp;L','%'], gh=(t,n,c)=>`<th colspan="${n}" class="byh ${c||''}" style="text-align:center">${t}</th>`;
+  return `<h3 class="sec">P&amp;L By Who Placed The Trade <small>S1MY = placed by you · Self = placed by the client · mark trades in the Trade Book below (unmarked = S1MY) · hover a trade count for cost and win rate</small></h3><div class="sx"><table class="x byx"><thead><tr><th rowspan="2" class="l">Placed By</th>${gh('Booked Delivery (Buy → Sell)',3)}${gh('Intraday',3)}${gh('Open Holdings · Live',3)}${gh('Total By Who Decided',5,'byT')}</tr><tr>${[0,1,2].map(()=>H3.map(h=>`<th>${h}</th>`).join('')).join('')}<th>Trades</th><th>Cost</th><th>P&amp;L</th><th>%</th><th>Win</th></tr></thead><tbody>`+
+    R.map(r=>`<tr><td class="l"><b>${r[0]}</b></td>${g3(r[1])}${g3(r[2])}${g3(r[3])}${gT(r[4])}</tr>`).join('')+`</tbody></table></div>`+ix; }
 function dpRows(E,clients){ const D=PF.dp(), rows=[];
   clients.filter(c=>CL==='ALL'||c===CL).forEach(c=>{ const dh=D.H[c]; if(!dh) return; const bk={}, m=(D.M||{})[c]||{};
     const bc={}; E.hold.filter(h=>h.c===c&&h.tag!=='DPO').forEach(h=>{ bk[h.sym]=(bk[h.sym]||0)+h.q; bc[h.sym]=(bc[h.sym]||0)+h.q*h.cost; });   /* cost incl. buy charges, after corporate actions */
