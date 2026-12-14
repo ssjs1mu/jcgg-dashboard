@@ -31,6 +31,11 @@ Before / after pictures: Claude artifact "Two Market Apps Merge: Before And Afte
 - jc-stock-analyst commit b3e56a9: `dashboard.js` (v41) `SHOW_TV = false` hides the 4-channel Live TV tile on the Analyst board; its market-session lines stay. Set it back to true to restore.
 - The Dashboard header player (appbar.js) and tv.html are unchanged, so TV still plays on every Dashboard page.
 
+## Choice 5 — 2026-12-14: old booklets to the archive (Joshi: older than 15 days, by default)
+- The Stock Analyst already has the Drive archive (ReportsArchive.standalone.gs + archive.yml / archive_prune.py, 15-day rule) but it was never switched on: data/archive.json has no web-app URL. Sector Digest added (jc-stock-analyst ce2121d). See jc-stock-analyst docs/tasks/archive.md.
+- reports.html: 📅 Booklet Calendar with direct downloads (site or Drive).
+- Waiting on Joshi: one-time Apps Script setup and the /exec URL.
+
 ## Next
 - Choice 3 (market tiles split): asked Joshi first, since it takes tables off the Macro Dashboard.
 - Waiting for Joshi's own yes: retire trading-lab / calls / market-lab; old booklets to Drive; one shared top menu.

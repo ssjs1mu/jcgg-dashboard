@@ -50,6 +50,18 @@ h3.sec:after{content:"";flex:1;height:2px;background:linear-gradient(90deg,var(-
 .sched table{width:100%;border-collapse:collapse;font:600 12px Inter,system-ui,sans-serif}.sched th{text-align:left;color:var(--mu);font-weight:800;font-size:11px;padding:3px 6px;border-bottom:1px solid var(--line)}
 .sched td{padding:3px 6px;border-bottom:1px solid #eef1f6;white-space:nowrap}.sched td.n{white-space:normal}
 .ss{display:inline-block;padding:1px 8px;border-radius:999px;font-weight:800;font-size:11px}.ss.ok{background:#e3f4ea;color:#1f8a5b}.ss.bad{background:#fbe5e2;color:#c0392b}.ss.wait{background:#eef2f8;color:#2a6f97}.ss.run{background:#fff4d6;color:#8a6200}.ss.mute{background:#f1f2f4;color:#677489}
+.cal{display:grid;grid-template-columns:minmax(260px,330px) 1fr;gap:12px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;padding:8px 12px;margin:0 0 12px;box-shadow:0 2px 10px rgba(18,35,63,.06)}
+.cal h4{font:900 13px Inter,system-ui,sans-serif;color:var(--navy);margin:0 0 6px;display:flex;gap:6px;align-items:center}.cal h4 small{color:var(--mu);font-weight:700}
+.cal h4 button{border:1px solid #c5cedb;background:#fff;border-radius:6px;font:800 12px Inter,sans-serif;padding:1px 8px;cursor:pointer}.cal h4 .mn{flex:1;text-align:center}
+.cg{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}.cg .wd{font:800 10px Inter,sans-serif;color:var(--mu);text-align:center}
+.cg .d{min-height:34px;border:1px solid #eef1f6;border-radius:6px;padding:2px 3px;font:700 11px Inter,sans-serif;color:#9aa4b4;background:#fafbfd;text-align:left;cursor:default}
+.cg .d.has{color:var(--navy);background:#fff;border-color:#c5cedb;cursor:pointer}.cg .d.has:hover{border-color:var(--gold)}
+.cg .d.on{background:var(--navy);color:#e0c27a;border-color:var(--navy)}.cg .d.td{outline:2px solid #1f8a5b}
+.cg .d i{display:block;font-style:normal;font-size:10px;line-height:1.1;letter-spacing:-1px}.cg .d.arc:not(.on){background:#fff8e6}
+.cday table{width:100%;border-collapse:collapse;font:600 12px Inter,system-ui,sans-serif}.cday th{text-align:left;color:var(--mu);font-weight:800;font-size:11px;padding:3px 6px;border-bottom:1px solid var(--line)}
+.cday td{padding:4px 6px;border-bottom:1px solid #eef1f6;vertical-align:top}.cday td .btn{margin:1px 2px 1px 0}
+.cday .lg{color:var(--mu);font-size:11px;margin-top:6px}
+@media (max-width:700px){.cal{grid-template-columns:1fr}}
 .appq code{font-size:10.5px;opacity:.85;word-break:break-all}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0e1621"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" type="image/png" href="icons/icon-192.png"><link rel="stylesheet" href="mobile.css?v=7"><script src="idle.js?v=2"></script><script src="mobile.js?v=3"></script>
@@ -61,6 +73,10 @@ h3.sec:after{content:"";flex:1;height:2px;background:linear-gradient(90deg,var(-
   <select class="sel" id="span"><option value="14">Last 2 weeks</option><option value="31" selected>Last month</option><option value="92">Last 3 months</option><option value="9999">All</option></select></div>
  <div class="appq" id="appq" style="display:none"></div>
  <div class="sched" id="sched" title="Read only: moved here from the Stock Analyst Schedule Board on 14 Dec 2026. Times are IST. Nothing on this card changes a schedule."><h4>🗓 Today's Schedule <small id="schedDay"></small></h4><div id="schedBody"><small>Loading…</small></div></div>
+ <div class="cal" id="cal" title="Every day that has a booklet. Pick a day to open or download it; booklets older than 15 days download from the archive on Google Drive.">
+  <div><h4><button id="cPrev" aria-label="Previous month">‹</button><span class="mn" id="cMon"></span><button id="cNext" aria-label="Next month">›</button></h4><div class="cg" id="cGrid"></div></div>
+  <div class="cday" id="cDay"><h4>📅 Booklet Calendar <small>pick a day</small></h4><small>Loading…</small></div>
+ </div>
  <h3 class="sec">Latest editions</h3>
  <div class="latest" id="latest"><div class="empty">Loading the latest booklets…</div></div>
  <h3 class="sec">All editions</h3>
@@ -88,6 +104,7 @@ const BOOKS=[
  {id:'sector-digest',kind:'digest',name:'Sector Digest',icon:'🧭',time:'20:15'},
  {id:'muhurat-special',kind:'muhurat',name:'Special Edition',icon:'🪔',time:''}];
 const $=id=>document.getElementById(id);
+const abs=p=>!p?'':/^https?:/.test(p)?p:BASE+p;
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const todayS=()=>new Date(Date.now()+19800000).toISOString().slice(0,10);
 const fmtD=(d,o)=>new Date(d+'T00:00:00Z').toLocaleDateString('en-IN',Object.assign({timeZone:'UTC'},o||{weekday:'short',day:'2-digit',month:'short',year:'numeric'}));
@@ -105,7 +122,7 @@ async function load(){
         const f=r.files||[];
         const page1=(f.find(x=>/_Mobile_\d{4}-\d\d-\d\d_1\.png$/.test(x.name))||f.find(x=>/\.png$/.test(x.name))||{}).path;
         const pdf=(f.find(x=>x.type==='pdf')||{}).path;
-        out.push({b, date:r.date, at:r.generated_at, cap:r.caption||'', page1:page1?BASE+page1:'', pdf:pdf?BASE+pdf:'',
+        out.push({b, date:r.date, at:r.generated_at, cap:r.caption||'', page1:abs(page1), pdf:abs(pdf), files:f,
                   book:BASE+b.kind+'/'+r.date+'/', og:BASE+b.kind+'/'+r.date+'/og.jpg'});
       });
     }catch(e){ console.warn(b.id,e); }
@@ -113,7 +130,7 @@ async function load(){
   // keep one run per booklet per date (the newest)
   const seen={}; RUNS=out.sort((a,b)=>(b.date+b.at).localeCompare(a.date+a.at)).filter(r=>{const k=r.b.id+r.date; if(seen[k])return false; seen[k]=1; return true;});
   $('st').innerHTML='<b>● live</b> '+RUNS.length+' editions · '+fmtT(new Date().toISOString());
-  render(); sched();
+  render(); sched(); cal();
 }
 // thumbnail: the flip-book's cover card; editions published before flip-books existed fall back to their first page (and open it)
 window.thErr=function(img){ const a=img.closest('a'); const p=img.dataset.p; if(p&&img.src!==p){ img.src=p; if(a&&a.dataset.k==='1'){a.href=p;} const o=a&&a.querySelector('.ob'); if(o)o.textContent='Open page'; } else { img.style.display='none'; } };
@@ -160,11 +177,44 @@ async function sched(){
     else if(nm<slot+45){c='run';t='Generating now…';}
     else {c='bad';t='Missed · no report today';}
     const last=runs.find(x=>x.status==='ok'&&x.files&&x.files.length), b=BOOKS.find(x=>x.id===s.id);
-    const open=last?(b?'<a class="btn p" target="_blank" rel="noopener" href="'+esc(BASE+b.kind+'/'+last.date+'/')+'">Open</a>':'')+((last.files.find(f=>f.type==='pdf'))?' <a class="btn" target="_blank" rel="noopener" href="'+esc(BASE+last.files.find(f=>f.type==='pdf').path)+'">PDF</a>':''):'<small>none yet</small>';
+    const open=last?(b?'<a class="btn p" target="_blank" rel="noopener" href="'+esc(BASE+b.kind+'/'+last.date+'/')+'">Open</a>':'')+((last.files.find(f=>f.type==='pdf'))?' <a class="btn" target="_blank" rel="noopener" href="'+esc(abs(last.files.find(f=>f.type==='pdf').path))+'">PDF</a>':''):'<small>none yet</small>';
     return '<tr><td>'+fmt12(s.time)+'</td><td class="n">'+esc((s.icon||'')+' '+s.name)+'</td><td><span class="ss '+c+'">'+esc(t)+'</span></td><td>'+(last?esc(fmtD(last.date,{day:'2-digit',month:'short'}))+' ':'')+open+'</td></tr>';
   }).join('');
   $('schedBody').innerHTML='<table><thead><tr><th>Time</th><th>Report</th><th>Today</th><th>Latest</th></tr></thead><tbody>'+rows+'</tbody></table>';
 }
+/* 📅 Booklet Calendar (14 Dec 2026): every day with a booklet; pick a day to open it or download its files.
+   Files older than 15 days live in the Google Drive archive (pipeline/archive_prune.py re-points index.json), so they download from Drive. */
+let CM=null, CD=null;
+const LANG=n=>/_BN[_.]/.test(n)?'বাংলা':/_HI[_.]/.test(n)?'हिन्दी':'English';
+function dl(f){ const id=f.drive_id; if(id) return 'https://drive.google.com/uc?export=download&id='+encodeURIComponent(id); return abs(f.path); }
+function cal(){
+  if(!RUNS.length){ $('cDay').innerHTML='<h4>📅 Booklet Calendar</h4><small>No booklets found yet.</small>'; return; }
+  const by={}; RUNS.forEach(r=>(by[r.date]=by[r.date]||[]).push(r));
+  if(!CM) CM=todayS().slice(0,7);
+  if(!CD) CD=Object.keys(by).sort().pop();
+  const [y,m]=CM.split('-').map(Number), first=new Date(Date.UTC(y,m-1,1)), n=new Date(Date.UTC(y,m,0)).getUTCDate(), lead=(first.getUTCDay()+6)%7;
+  const cut=new Date(Date.now()+19800000-15*864e5).toISOString().slice(0,10), td=todayS();
+  $('cMon').textContent=first.toLocaleDateString('en-IN',{timeZone:'UTC',month:'long',year:'numeric'});
+  let g=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(w=>'<div class="wd">'+w+'</div>').join('')+'<div></div>'.repeat(lead);
+  for(let d=1;d<=n;d++){ const k=CM+'-'+String(d).padStart(2,'0'), rs=by[k]||[];
+    g+='<div class="d'+(rs.length?' has':'')+(k===CD?' on':'')+(k===td?' td':'')+(rs.length&&k<cut?' arc':'')+'" data-d="'+k+'" title="'+(rs.length?esc(rs.map(r=>r.b.name).join(', ')):'No booklet')+'">'+d+'<i>'+rs.map(r=>r.b.icon).join('')+'</i></div>'; }
+  $('cGrid').innerHTML=g;
+  document.querySelectorAll('#cGrid .d.has').forEach(c=>c.onclick=()=>{CD=c.dataset.d; cal();});
+  const rs=(by[CD]||[]).sort((a,b)=>BOOKS.indexOf(a.b)-BOOKS.indexOf(b.b)), arc=CD<cut;
+  $('cDay').innerHTML='<h4>📅 '+esc(fmtD(CD))+' <small>'+rs.length+' booklet'+(rs.length===1?'':'s')+(arc?' · in the Drive archive (older than 15 days)':'')+'</small></h4>'+
+   (rs.length?'<table><thead><tr><th>Booklet</th><th>Open</th><th>Direct Download</th></tr></thead><tbody>'+rs.map(r=>{
+     const fs=(r.files||[]).filter(f=>f.type==='pdf'||f.type==='png');
+     const pdf=fs.filter(f=>f.type==='pdf'), pg=fs.filter(f=>f.type==='png'&&/_Mobile_/.test(f.name));
+     const lg={}; pg.forEach(f=>(lg[LANG(f.name)]=lg[LANG(f.name)]||[]).push(f));
+     const d=pdf.map(f=>'<a class="btn p" href="'+esc(dl(f))+'" download="'+esc(f.name)+'" target="_blank" rel="noopener">⬇ PDF</a>').join('')+
+       Object.keys(lg).map(l=>'<a class="btn" href="#" data-dl="'+esc(JSON.stringify(lg[l].map(f=>[dl(f),f.name])))+'">⬇ '+l+' pages ('+lg[l].length+')</a>').join('');
+     return '<tr><td>'+r.b.icon+' '+esc(r.b.name)+(r.at?'<br><small>'+esc(fmtT(r.at))+'</small>':'')+'</td><td><a class="btn p" target="_blank" rel="noopener" href="'+esc(r.book)+'">Open booklet</a></td><td>'+(d||'<small>no files listed</small>')+'</td></tr>';
+   }).join('')+'</tbody></table>':'<small>No booklet on this day.</small>')+
+   '<div class="lg">Days with icons have booklets · gold days are in the Drive archive · green outline is today.</div>';
+  document.querySelectorAll('#cDay [data-dl]').forEach(a=>a.onclick=e=>{ e.preventDefault(); JSON.parse(a.dataset.dl).forEach(([u,nm],i)=>setTimeout(()=>{ const x=document.createElement('a'); x.href=u; x.download=nm; x.target='_blank'; x.rel='noopener'; document.body.appendChild(x); x.click(); x.remove(); },i*600)); });
+}
+$('cPrev').onclick=()=>{ const [y,m]=CM.split('-').map(Number), d=new Date(Date.UTC(y,m-2,1)); CM=d.toISOString().slice(0,7); cal(); };
+$('cNext').onclick=()=>{ const [y,m]=CM.split('-').map(Number), d=new Date(Date.UTC(y,m,1)); CM=d.toISOString().slice(0,7); cal(); };
 setInterval(()=>{ if(!document.hidden&&SCH) sched(); },60000);
 $('span').onchange=()=>{ try{localStorage.setItem('jc_rep_span',$('span').value);}catch(e){} render(); };
 load(); setInterval(load,300000);
