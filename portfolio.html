@@ -86,6 +86,11 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
 /* ① live tickers beside the worth boxes */
 .tkx{flex:1 1 380px;min-width:300px;display:flex;flex-direction:column;gap:4px;justify-content:center;border:1px solid var(--line);border-radius:10px;padding:5px 7px;background:#FBFAF3}
 .tkx.full{margin:0 0 8px}
+.nws .tkrow{display:flex;gap:8px;align-items:stretch;margin:0 0 8px}.nws .kside{display:flex;flex-direction:column;gap:6px;flex:0 0 210px}.nws .kside:empty{display:none}.nws .kside .k{margin:0;flex:1}#tkSlot{flex:1 1 auto;display:flex;min-width:0}#tkSlot .tkx{flex:1 1 auto;min-width:0}
+.nwg{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;align-items:start}.nwg .sx{max-height:252px}
+.nwg table.x th{white-space:normal;line-height:1.15;vertical-align:bottom;font-size:9.5px;padding:4px 5px;letter-spacing:.02em}.nwg table.x td{padding:3px 6px;font-size:11.5px}
+.nwg tr.tot td{position:sticky;bottom:0;z-index:1;background:#F3EDD3!important}.nwg .lqm input[type=checkbox]{margin:0}
+@media (max-width:900px){.nwg{grid-template-columns:1fr}.nws .tkrow{flex-direction:column}.nws .kside{flex-direction:row;flex:0 0 auto}}
 .tkr{display:flex;align-items:center;gap:6px;min-width:0;height:24px;border-radius:6px;padding:0 0 0 0;overflow:hidden}
 .tkr .tkl{flex:0 0 auto;font:800 10.5px Inter,sans-serif;color:#fff;padding:3px 8px;border-radius:5px;white-space:nowrap;min-width:84px;text-align:center;cursor:help}
 .tkr.b .tkl{background:#1E5631}.tkr.w .tkl{background:#7A2E3A}.tkr.a .tkl{background:#1F3F63}
@@ -249,7 +254,7 @@ function tkPaint(force){ const D=tkData(); if(!D) return; const L=[['b','🏆 Be
     return `<div class="tkr ${k}"><span class="tkl" title="${k==='b'?'Holdings up most today':k==='w'?'Holdings down most today':'Within 3% of average cost (lifting off / slipping below) and holdings on a Watchlist trigger or live call'} - tap a stock for its live calls">${lab}</span>${k==='a'?alfSel():''}<div class="tkv"><div class="tkm" data-k="${k}">${arr.length?it+'<span class="sep">•</span>'+it+'<span class="sep">•</span>':'<span class="mu">'+none+'</span>'}</div></div></div>`; }).join('');
   if(!TKEL){ TKEL=document.createElement('div'); TKEL.id='pfTk'; TKEL.className='tkx'; }
   if(force||html!==TKSIG){ TKSIG=html; TKEL.innerHTML=html; } }
-function tkMount(){ tkPaint(); const rw=document.querySelector('.nws .rw'); if(rw){ if(TKEL.parentNode!==rw) rw.appendChild(TKEL); TKEL.classList.remove('full'); return; }
+function tkMount(){ tkPaint(); const sl=document.getElementById('tkSlot'); if(sl){ if(TKEL.parentNode!==sl) sl.appendChild(TKEL); TKEL.classList.remove('full'); return; } const rw=document.querySelector('.nws .rw'); if(rw){ if(TKEL.parentNode!==rw) rw.appendChild(TKEL); TKEL.classList.remove('full'); return; }
   const k=document.querySelector('.kpis'); if(k&&TKEL.parentNode!==k.parentNode){ k.parentNode.insertBefore(TKEL,k); TKEL.classList.add('full'); } }
 /* smooth scrolling that carries on across redraws (the offset is kept per row) */
 (function loop(){ const t0=performance.now(); let last=t0; function f(t){ const dt=Math.min(64,t-last); last=t;
@@ -370,7 +375,7 @@ function render0(){
     K('P&amp;L After Cost',`<span class="${cls(S.after)}">${sgn(S.after,0)}</span>`,S.inv?pc((S.unr-S.hcOpen)/(S.inv+S.hcOpen)*100)+' on open holdings incl. interest':'')+
     K('Charges Paid',fx(S.chg,0),'brokerage + taxes + DP','chg')+
     K('Loss To Recover',`<span class="${S.bal>0?'dn':''}">${fx(S.bal?-S.bal:0,0)}</span>`,'booked losses '+fx(S.lossB,0)+' · recovered '+fx(S.recd,0),'loss');
-  { const nw=SYF?null:nwStmt(E,clients,oldK); $('kpis').innerHTML=nw||oldK; if(nw){ $('kpis').querySelectorAll('[data-nw]').forEach(b=>b.onclick=()=>nwPop(b.dataset.nw)); sortables($('kpis')); colFilters($('kpis')); } }
+  { const nw=SYF?null:nwStmt(E,clients,oldK); $('kpis').innerHTML=nw||oldK; if(nw){ $('kpis').querySelectorAll('[data-nw]').forEach(b=>b.onclick=()=>nwPop(b.dataset.nw)); sortables($('kpis')); colFilters($('kpis')); if($('lqDayM')){ $('lqDayM').onclick=lqDay; lqDayBtn(); } } }
   const SWH=HV==='script'?swHtml(E,inC):'';   /* holdings go on top (right after the liquidation alerts) - placed at <!--HOLD--> below */
   let h=liqHtml(E,clients)+'<!--HOLD-->'+acctHtml(E,clients,inC)+dpNote(E,clients);
   if(CL==='ALL'){ const cs=[...new Set(TR.concat(OPEN).map(t=>t.c))].sort();
@@ -389,9 +394,9 @@ function render0(){
       return {g,q,val,pl,dp,plp,mk,vr,vm,hd,own,al,aft,aftp:aft!=null?aft/cih*100:null,cih,bal,arv,rp:(cih+bal)/g.q,blink:Math.max(0,...al.map(x=>x.b))}; })
     .filter(r=>MF==='all'||(MF==='trig'?r.al.some(x=>x.c!=='ls'):r.mk===MF));
   { const ow=rows.filter(r=>r.own&&r.plp!=null), up=ow.filter(r=>r.plp>=r.hd).length;
-    if(ow.length) $('kpis').insertAdjacentHTML('beforeend',`<div class="k"><span>Own Funds vs ${STAT.hurdle}%</span><b><span class="up">${up} ✓</span> · <span class="${ow.length-up?'dn':'mu'}">${ow.length-up} ⚠</span></b><small>holdings bought with the client's own money (ledger in credit) - no holding interest, judged on return</small></div>`); }
+    if(ow.length) ($('kSide')||$('kpis')).insertAdjacentHTML('beforeend',`<div class="k"><span>Own Funds vs ${STAT.hurdle}%</span><b><span class="up">${up} ✓</span> · <span class="${ow.length-up?'dn':'mu'}">${ow.length-up} ⚠</span></b><small>holdings bought with the client's own money (ledger in credit) - no holding interest, judged on return</small></div>`); }
   { const wv=rows.filter(r=>r.vm!=null), tm=wv.reduce((a,r)=>a+r.vm,0), tv=rows.reduce((a,r)=>a+r0val(r.g),0);
-    $('kpis').insertAdjacentHTML('beforeend',`<div class="k"><span>VAR Margin</span><b>${wv.length?fx(tm,0):'–'}</b><small>${wv.length?pc(tv?tm/tv*100:0).replace('+','')+' of value · VAR % on '+wv.length+' of '+rows.length+' holdings':'upload a trade file with VAR % for margin'}</small></div>`); }
+    ($('kSide')||$('kpis')).insertAdjacentHTML('beforeend',`<div class="k"><span>VAR Margin</span><b>${wv.length?fx(tm,0):'–'}</b><small>${wv.length?pc(tv?tm/tv*100:0).replace('+','')+' of value · VAR % on '+wv.length+' of '+rows.length+' holdings':'upload a trade file with VAR % for margin'}</small></div>`); }
   if(window.LIQTILES) $('kpis').insertAdjacentHTML('beforeend',window.LIQTILES);   /* liquidation / due clients right after VAR Margin */
   const rank=r=>r.mk==='T'&&r.plp>0?0:r.blink?1:2;
   if(SRT.pf==='def') rows.sort((a,b)=>rank(a)-rank(b)||(rank(a)===0?b.plp-a.plp:rank(a)===1?b.blink-a.blink:0)||a.g.c.localeCompare(b.g.c)||a.g.sym.localeCompare(b.g.sym));
@@ -960,10 +965,10 @@ function nwStmt(E,clients,oldK){ const cs=clients.filter(c=>CL==='ALL'||c===CL),
   T.nw=T.val-T.bal; T.exp=T.netF+T.rel+T.unr+T.div-T.int; T.gap=T.nw-T.exp; NWA.T=T;
   const bx=(k,lab,val,sub,c)=>`<button class="bx ${c||''}" data-nw="${k}" title="Click: client-wise figures and what this means"><span>${lab}</span><b>${val}</b><small>${sub}</small></button>`, op=x=>`<span class="op">${x}</span>`;
   const noF=L.filter(a=>!a.fio).length, miss=A.length-L.length, ok=Math.abs(T.gap)<=Math.max(500,Math.abs(T.nw)*0.01);
-  return `<div class="nws"><div class="t">① What The Client Is Worth Today &amp; ② How It Got There <small>① Holdings Value − Ledger Balance = Net Worth · ② Net Funds Put In + Booked + Unrealised + Dividends − Interest ± Other = Net Worth · ${L.length} client${L.length>1?'s':''} with a ledger${miss?' · '+miss+' without a ledger left out':''} · hover a column heading for what it means · click a total for its breakdown</small></div>
+  return `<div class="nws"><div class="tkrow"><div class="kside" id="kSide"></div><div id="tkSlot"></div></div><div class="nwg"><div class="nwl"><div class="t">① What The Client Is Worth Today &amp; ② How It Got There <small>${L.length} client${L.length>1?'s':''} with a ledger${miss?' · '+miss+' without one left out':''} · hover a heading for its meaning · click a total for its breakdown</small></div>
    ${nwTable(L,T)}
    <div class="chk ${ok?'up':'mu'}">${ok?'✔ The trail matches the net worth within '+fx(Math.max(500,Math.abs(T.nw)*0.01),0)+'.':'The trail leaves '+sgn(T.gap,0)+' under Other / Unmatched - click it to see which client carries it.'}${noF?' '+noF+' client'+(noF>1?'s have':' has')+' no receipt / payment vouchers in the ledger, so their funds put in is not known and falls under Other.':''}</div>
-   <details><summary>Other Numbers (Total P&amp;L, After Holding Cost, Charges, Loss To Recover)</summary><div class="kpis" style="margin:5px 0 0">${oldK}</div></details></div>`; }
+   <details><summary>Other Numbers (Total P&amp;L, After Holding Cost, Charges, Loss To Recover)</summary><div class="kpis" style="margin:5px 0 0">${oldK}</div></details></div><div class="nwr">${lqMini(E,clients)}</div></div></div>`; }
 function nwPop(k){ if(!NWA) return; const {A,L,T}=NWA, tr=(a)=>a.nw-(a.netF+a.rel+a.unr+a.div-a.int);
   const D={val:['Holdings Value','The shares each client holds in the demat, valued at today\'s price. Taken from the DP statement when one is uploaded, otherwise from the trade book.',[['Holdings Value',a=>fx(a.val,0)],['Source',a=>a.vsrc==='DP'?'DP statement':'Trade book']]],
     bal:['Ledger Balance','What the broker\'s ledger shows. Dr (debit) = the client owes money; Cr (credit) = the client has money with the broker. It is subtracted, so a Dr balance lowers net worth.',[['Ledger Balance',a=>drcr(a.bal)]]],
@@ -982,11 +987,12 @@ function nwPop(k){ if(!NWA) return; const {A,L,T}=NWA, tr=(a)=>a.nw-(a.netF+a.re
 /* ---------- ⚠ Liquidation: every client's ledger balance split by age of the unpaid debit - T+4 to T+15 day by day, then above T+15
    (with the days); every amount opens a sell suggestion for that amount + 2 %, newest purchase first, then the biggest profit ---------- */
 let LQ=null;
-function lqTab(E,clients){ const cs=[...new Set(clients)].filter(c=>CL==='ALL'||c===CL), D=[];
+function lqData(E,clients){ const cs=[...new Set(clients)].filter(c=>CL==='ALL'||c===CL), D=[];
   cs.forEach(c=>{ const a=PF.ageing(c); if(!a) return; const bal=PF.ledBal(c), b={nd:0,o:0,ab:0,abMax:0,abMin:0}; for(let t=4;t<=15;t++) b[t]=0;
     b.all=0; a.unpaid.forEach(u=>{ b.all+=u.amt; if(u.t<=3) b.nd+=u.amt; else if(u.t<=15) b[u.t]+=u.amt; else { b.ab+=u.amt; b.abMax=Math.max(b.abMax,u.t); b.abMin=b.abMin?Math.min(b.abMin,u.t):u.t; } if(u.t>=4) b.o+=u.amt; });
     D.push({c,a,bal,b}); });
-  LQ={E,D}; const T=D.filter(x=>x.a.debit>0.5);
+  LQ={E,D}; return D; }
+function lqTab(E,clients){ const D=lqData(E,clients), T=D.filter(x=>x.a.debit>0.5);
   const tot=k=>T.reduce((s,x)=>s+(x.b[k]||0),0), cell=(x,k,v,extra)=>v>0.5?`<td class="lqa${k==='nd'?' mu':''}" data-lqc="${esc(x.c)}|${k}" title="Click: what to sell to raise ${fx(v*1.02,0)} (this amount + 2%)"><b>${fx(v,0)}</b>${extra||''}</td>`:'<td class="mu">–</td>';
   T.sort((x,y)=>x.c.localeCompare(y.c));   /* by client code */ const LDo=LD();
   $('kpis').innerHTML=K2('Clients In Debit',T.length,'unpaid debit in the ledger')+K2('Overdue (T+4 And Older)',`<span class="${tot('o')>0?'dn':'up'}">${fx(tot('o'),0)}</span>`,T.filter(x=>x.b.o>0.5).length+' clients - liquidation due')+K2('To Raise (+2%)',fx(tot('o')*1.02,0),'overdue + 2% for price movement and charges')+K2('Above T+15',`<span class="${tot('ab')>0?'dn':''}">${fx(tot('ab'),0)}</span>`,T.filter(x=>x.b.ab>0.5).length+' clients')+K2('Not Yet Due (Up To T+3)',fx(tot('nd'),0),'');
@@ -1040,12 +1046,20 @@ const NWTIP={val:'Shares in the demat × today\'s price. From the DP statement w
   int:'Interest the broker charged on the debit balance (ledger).',
   gap:'Net Worth − (Net Funds + Booked + Unrealised + Dividends − Interest). Opening balances, transfers outside the books, price timing; clients without receipt vouchers land here.',
   chk:'✔ when the trail explains the net worth within ₹500 or 1%; otherwise the gap sits in Other / Unmatched.'};
+/* ⚠ liquidation client list beside the worth table (1/3): Excel-type, by client code; click a code for its LIFO sell list */
+function lqMini(E,clients){ const T=lqData(E,clients).filter(x=>x.a.debit>0.5).sort((x,y)=>x.c.localeCompare(y.c)), o=LD();
+  const head=`<div class="t" style="display:flex;justify-content:space-between;gap:6px;align-items:center">⚠ Liquidation - Clients <button class="btn" id="lqDayM" type="button" style="padding:2px 8px;font-size:11px"></button></div>`;
+  if(!T.length) return head+'<div class="note">No client has an unpaid debit in the ledger.</div>';
+  const tot=k=>T.reduce((a,x)=>a+(x.b[k]||0),0);
+  return head+`<div class="sx"><table class="x cf lqm" data-cfk="lqm"><thead><tr>${TH('✔','Tick the clients to liquidate today (slate until 16:00).','l')}${TH('Client Code','Click: the LIFO sell list (newest purchase first) to raise the overdue amount + 2%.','l')}${TH('Ledger Balance','Dr = client owes the broker.')}${TH('Overdue T+4+','Unpaid debit 4 or more trading days old - liquidation due.')}${TH('To Raise +2%','Overdue + 2% for price movement and charges (whole unpaid debit + 2% when nothing is overdue yet).')}</tr></thead><tbody>`+
+    T.map(x=>`<tr><td class="l"><input type="checkbox" data-lqday="${esc(x.c)}"${o.cs.includes(x.c)?' checked':''}></td><td class="l lqcl" data-lqcl="${esc(x.c)}"><b>${esc(x.c)}</b>${x.b.o>0.5?' <span class="lqbad r">T+'+x.a.maxT+'</span>':''}</td><td>${x.bal!=null?drcr(x.bal):'–'}</td><td class="${x.b.o>0.5?'dn':'mu'}">${x.b.o>0.5?fx(x.b.o,0):'–'}</td><td>${fx(lqNeed(x).amt*1.02,0)}</td></tr>`).join('')+
+    `<tr class="tot"><td></td><td class="l">Total (${T.length})</td><td>${drcr(T.reduce((a,x)=>a+(x.bal||0),0))}</td><td>${fx(tot('o'),0)}</td><td>${fx(T.reduce((a,x)=>a+lqNeed(x).amt*1.02,0),0)}</td></tr></tbody></table></div>`; }
 function nwTable(L,T){ const tr=a=>a.nw-(a.netF+a.rel+a.unr+a.div-a.int), okA=a=>Math.abs(tr(a))<=Math.max(500,Math.abs(a.nw)*0.01);
   const R=L.slice().sort((a,b)=>a.c.localeCompare(b.c)), cl=v=>`<span class="${cls(v)}">${sgn(v,0)}</span>`;
   const head=`<tr>${TH('Client Code','Back-office client code. Click a total below for the client-wise breakdown of that column.','l')}${TH('① Holdings Value',NWTIP.val,'g1')}${TH('① Ledger Balance',NWTIP.bal,'g1')}${TH('① Net Worth',NWTIP.nw,'g1')}${TH('② Net Funds Put In',NWTIP.netF,'g2')}${TH('② Booked P&amp;L',NWTIP.rel,'g2')}${TH('② Unrealised P&amp;L',NWTIP.unr,'g2')}${TH('② Dividends',NWTIP.div,'g2')}${TH('② Interest Charged',NWTIP.int,'g2')}${TH('② Other / Unmatched',NWTIP.gap,'g2')}${TH('Trail Check',NWTIP.chk,'')}</tr>`;
   const body=R.map(a=>`<tr><td class="l"><b>${esc(a.c)}</b></td><td>${fx(a.val,0)}</td><td>${drcr(a.bal)}</td><td class="g1b"><b class="${cls(a.nw)}">${fx(a.nw,0)}</b></td><td>${a.fio?fx(a.netF,0):'<span class="mu">no vouchers</span>'}</td><td>${cl(a.rel)}</td><td>${cl(a.unr)}</td><td>${a.div?fx(a.div,0):'–'}</td><td>${fx(a.int,0)}</td><td class="${okA(a)?'':'dn'}">${sgn(tr(a),0)}</td><td class="${okA(a)?'up':'mu'}">${okA(a)?'✔':'gap'}</td></tr>`).join('');
   const tot=R.length>1?`<tr class="tot"><td class="l">Total (${R.length})</td><td data-nw="val">${fx(T.val,0)}</td><td data-nw="bal">${drcr(T.bal)}</td><td data-nw="nw"><b>${fx(T.nw,0)}</b></td><td data-nw="netF">${fx(T.netF,0)}</td><td data-nw="rel">${sgn(T.rel,0)}</td><td data-nw="unr">${sgn(T.unr,0)}</td><td data-nw="div">${fx(T.div,0)}</td><td data-nw="int">${fx(T.int,0)}</td><td data-nw="gap">${sgn(T.gap,0)}</td><td></td></tr>`:'';
-  return `<div class="sx" style="max-height:340px"><table class="x cf nwt" data-cfk="nw"><thead>${head}</thead><tbody>${body}${tot}</tbody></table></div>`; }
+  return `<div class="sx"><table class="x cf nwt" data-cfk="nw"><thead>${head}</thead><tbody>${body}${tot}</tbody></table></div>`; }
 
 /* ---------- ⚠ Liquidation drill-downs: a client -> its LIFO sell list; a stock -> every client holding it (liquidation badge) ---------- */
 function lqNeed(x){ const o=x.b.o>0.5; return {amt:o?x.b.o:x.b.all,k:o?'o':'all',lab:o?'Total Overdue (T+4 And Older)':'Whole Unpaid Debit (nothing overdue yet)'}; }
@@ -1057,31 +1071,35 @@ function lqStock(sym){ if(!LQ) return; const H={}; LQ.E.hold.filter(h=>h.sym===s
     R.map(r=>{ const v=p?r.q*p:null, pl=v!=null?v-r.cost:null; return `<tr><td class="l"><b>${esc(r.c)}</b></td><td>${fx(r.q,0)}</td><td>${fx(r.cost/r.q)}</td><td>${p?fx(p):'–'}</td><td>${v!=null?fx(v,0):'–'}</td><td>${pl!=null?`<span class="${cls(pl)}">${sgn(pl,0)}</span>`:'–'}</td><td class="l">${st(r.c)}</td></tr>`; }).join('')+'</tbody></table></div>'); }
 document.addEventListener('click',e=>{ const a=e.target.closest('[data-lqs]'); if(a){ e.preventDefault(); lqStock(a.dataset.lqs); return; } const c=e.target.closest('[data-lqcl]'); if(c&&!e.target.closest('input')){ const x=LQ&&LQ.D.find(y=>y.c===c.dataset.lqcl); if(x) lqPop(x.c,lqNeed(x).k); } });
 
-/* ---------- 📋 Today's Liquidation List: clients picked for today, valid until 16:00 IST, then it resets for the next day ----------
-   jc_pf_lqday = {exp, cs:[client], v:{'client|sym':{qs,r}}} (synced with the Portfolio Drive copy); finished days go to jc_pf_lqlog */
+/* ---------- 📋 Today's Liquidation List = a SLATE: live positioning to see whether a client's liquidation is cleared or what more to sell.
+   Nothing here touches the trade book, the ledger or the Drive copy: kept only in this browser (localStorage 'jc_lq_slate', not a jc_pf_ key,
+   so the Drive sync never carries it) and erased automatically at 16:00 IST - not logged anywhere. */
 const lqExp=()=>{ const n=Date.now()+19800000, d=new Date(n); let t=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),16,0)-19800000;   /* today 16:00 IST */
   if(Date.now()>=t) t+=864e5; let w=new Date(t+19800000).getUTCDay(); while(w===0||w===6){ t+=864e5; w=new Date(t+19800000).getUTCDay(); } return t; };
-function LD(){ let o=LS.get('jc_pf_lqday',null);
-  if(!o||!o.exp||Date.now()>=o.exp){ if(o&&o.v&&Object.keys(o.v).some(k=>+o.v[k].qs>0)){ const lg=LS.get('jc_pf_lqlog',[]); lg.push({d:new Date((o.exp||Date.now())+19800000).toISOString().slice(0,10),cs:o.cs,v:o.v}); LS.set('jc_pf_lqlog',lg.slice(-60)); }
-    o={exp:lqExp(),cs:[],v:{}}; LS.set('jc_pf_lqday',o); }
+try{ ['jc_pf_lqday','jc_pf_lqlog'].forEach(k=>localStorage.removeItem(k)); }catch(e){}   /* the earlier version kept a copy + log - gone */
+const SLK='jc_lq_slate';
+function LD(){ let o=null; try{ o=JSON.parse(localStorage.getItem(SLK)||'null'); }catch(e){}
+  if(!o||!o.exp||Date.now()>=o.exp){ o={exp:lqExp(),cs:[],v:{}}; try{ localStorage.setItem(SLK,JSON.stringify(o)); }catch(e){} }
   return o; }
-const LDsave=o=>LS.set('jc_pf_lqday',o);
+const LDsave=o=>{ try{ localStorage.setItem(SLK,JSON.stringify(o)); }catch(e){} };
+/* the 16:00 wipe also happens with the page left open */
+setInterval(()=>{ let o=null; try{ o=JSON.parse(localStorage.getItem(SLK)||'null'); }catch(e){} if(o&&Date.now()>=o.exp){ try{ localStorage.removeItem(SLK); }catch(e){} LD(); lqDayBtn(); document.querySelectorAll('input[data-lqday]').forEach(i=>i.checked=false); if(document.getElementById('lqd')){ const pp=document.getElementById('pfPop'); pp&&pp.remove(); alertBox('16:00 - today\'s liquidation slate was erased.'); } } },30000);
 const lqUntil=o=>{ const d=new Date(o.exp+19800000); return '16:00 '+String(d.getUTCDate()).padStart(2,'0')+'-'+String(d.getUTCMonth()+1).padStart(2,'0'); };
-document.addEventListener('change',e=>{ const c=e.target.closest&&e.target.closest('input[data-lqday]'); if(!c) return; const o=LD(), k=c.dataset.lqday; o.cs=o.cs.filter(x=>x!==k); if(c.checked) o.cs.push(k); o.cs.sort(); LDsave(o); lqDayBtn(); });
-function lqDayBtn(){ const b=$('lqDayB'); if(!b) return; const o=LD(); b.innerHTML=`📋 Today's Liquidation List <b>(${o.cs.length} client${o.cs.length===1?'':'s'})</b> <span class="mu" style="font-weight:600">valid until ${lqUntil(o)}</span>`; }
+document.addEventListener('change',e=>{ const c=e.target.closest&&e.target.closest('input[data-lqday]'); if(!c) return; const o=LD(), k=c.dataset.lqday; o.cs=o.cs.filter(x=>x!==k); if(c.checked) o.cs.push(k); o.cs.sort(); LDsave(o); document.querySelectorAll('input[data-lqday]').forEach(i=>{ if(i.dataset.lqday===k) i.checked=c.checked; }); lqDayBtn(); });
+function lqDayBtn(){ const o=LD(); const m=$('lqDayM'); if(m) m.innerHTML=`📋 Today's List <b>(${o.cs.length})</b> · till ${lqUntil(o).slice(0,5)}`; document.querySelectorAll('#lqDayB').forEach(b=>{ b.innerHTML=`📋 Today's Liquidation List <b>(${o.cs.length} client${o.cs.length===1?'':'s'})</b> <span class="mu" style="font-weight:600">valid until ${lqUntil(o)}</span>`; }); }
 let LQF={c:'',s:''};
 function lqDay(){ if(!LQ) return; const o=LD(); if(!o.cs.length){ alertBox('Tick the clients to liquidate today in the Today column first.'); return; }
   const m=popBox('📋 Today\'s Liquidation List · valid until '+lqUntil(o),'<div id="lqd"></div>'); lqDraw(); }
 function lqDraw(){ const box=document.getElementById('lqd'); if(!box||!LQ) return; const o=LD(), V=o.v, rows=[], subs={};
   o.cs.forEach(c=>{ const x=LQ.D.find(y=>y.c===c); if(!x) return; const N=lqNeed(x), need=N.amt*1.02, L=PF.liquidateNew(c,LQ.E.hold,Q,MARK,need,STAT,rateOf);
-    const pk=L.pick.map(p=>({c,sym:p.sym,held:p.of,off:p.q,p:p.p,mk:p.mk})), sold={}; let val=0, net=0;
+    const pk=L.pick.map(p=>({c,sym:p.sym,held:p.of,off:p.q,p:p.p,mk:p.mk,avg:p.avg})), sold={}; let val=0, net=0;
     Object.keys(V).filter(k=>k.startsWith(c+'|')).forEach(k=>{ const v=V[k], qs=+v.qs||0, r=+v.r||(Q[k.split('|')[1]]||{}).p||0; if(qs>0){ sold[k.split('|')[1]]=qs; val+=qs*r; net+=PF.sellNet(c,r,qs,STAT,rateOf); } });
     const bal=need-net;
     /* next planning: the same LIFO plan on what is left after today's sales, for the balance still to raise */
     let nx=null; if(Object.keys(sold).length&&bal>0.5){ const h2=[]; const left=Object.assign({},sold); LQ.E.hold.filter(h=>h.c===c).slice().sort((a,b)=>(b.d||'').localeCompare(a.d||'')).forEach(h=>{ let q=h.q; if(left[h.sym]>0){ const t=Math.min(q,left[h.sym]); q-=t; left[h.sym]-=t; } if(q>0) h2.push(Object.assign({},h,{q})); });
       nx=PF.liquidateNew(c,h2,Q,MARK,bal,STAT,rateOf); }
     const NX={}; if(nx) nx.pick.forEach(p=>NX[p.sym]=p);
-    const all=pk.slice(); if(nx) nx.pick.forEach(p=>{ if(!all.some(r=>r.sym===p.sym)) all.push({c,sym:p.sym,held:p.of,off:0,p:p.p,mk:p.mk,nxOnly:1}); });
+    const all=pk.slice(); if(nx) nx.pick.forEach(p=>{ if(!all.some(r=>r.sym===p.sym)) all.push({c,sym:p.sym,held:p.of,off:0,p:p.p,mk:p.mk,avg:p.avg,nxOnly:1}); });
     all.forEach(r=>{ r.nx=NX[r.sym]?NX[r.sym].q:0; rows.push(r); });
     subs[c]={need,val,net,bal,lab:N.lab,got:L.got,short:L.short,nx}; });
   const CS=[...new Set(rows.map(r=>r.c))], SS=[...new Set(rows.map(r=>r.sym))].sort(), okR=r=>(!LQF.c||r.c===LQF.c)&&(!LQF.s||r.sym===LQF.s);
@@ -1090,15 +1108,16 @@ function lqDraw(){ const box=document.getElementById('lqd'); if(!box||!LQ) retur
   box.innerHTML=`<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><label><b>Client</b> <select id="lqfC"><option value="">All Clients (${CS.length})</option>${CS.map(c=>`<option${LQF.c===c?' selected':''}>${esc(c)}</option>`).join('')}</select></label>
      <label><b>Share</b> <select id="lqfS"><option value="">All Shares (${SS.length})</option>${SS.map(s=>`<option${LQF.s===s?' selected':''}>${esc(s)}</option>`).join('')}</select></label>
      <span class="chip pf">To Raise ${fx(tot.need,0)}</span><span class="chip pf">Sold ${fx(tot.val,0)} (net ${fx(tot.net,0)})</span><span class="chip ${tot.bal>0.5?'bk':'pf'}">Balance ${fx(tot.bal,0)}</span><span class="mu">Resets at ${lqUntil(LD())}</span></div>
-   <div class="sx" style="max-height:62vh"><table class="x"><thead><tr>${TH('Client Code','Client picked for today\'s liquidation.','l')}${TH('Share','Stock to sell - LIFO: newest purchase first, then the biggest profit; Investment-marked last; suspended never. Click for every client holding it.','l')}${TH('Total Qty Held','All shares of this stock the client holds now.')}${TH('Qty Offered To Sell','Quantity the LIFO plan offers to sell to raise the client\'s amount + 2%.')}${TH('Qty Sold','Enter the quantity actually sold today.')}${TH('Rate','Enter the sale rate (blank = live price).')}${TH('Valuation','Qty Sold × Rate (gross, before charges).')}${TH('Next Plan Qty','After today\'s sales: what the same LIFO plan offers next to cover the balance still to raise (shown once a sale is entered).')}</tr></thead><tbody>`+
+   <div class="sx" style="max-height:62vh"><table class="x"><thead><tr>${TH('Client Code','Client picked for today\'s liquidation.','l')}${TH('Share','Stock to sell - LIFO: newest purchase first, then the biggest profit; Investment-marked last; suspended never. Click for every client holding it.','l')}${TH('Total Qty Held','All shares of this stock the client holds now.')}${TH('Purchase Price','Average buy cost of the shares held (FIFO lots left in the book).')}${TH('CMP','Live price.')}${TH('Qty Offered To Sell','Quantity the LIFO plan offers to sell to raise the client\'s amount + 2%.')}${TH('Live P&amp;L','(CMP − Purchase Price) × Qty Offered: profit / loss if the offered quantity is sold at the live price.')}${TH('Qty Sold','Enter the quantity sold (slate only - not a trade-book entry).')}${TH('@ Sold Rate','Enter the rate it sold at (blank = live price).')}${TH('Sold Value','Qty Sold × @ Sold Rate (gross, before charges).')}${TH('P&amp;L On Sold','(@ Sold Rate − Purchase Price) × Qty Sold.')}${TH('Next Plan Qty','After today\'s sales: what the same LIFO plan offers next to cover the balance still to raise (shown once a sale is entered).')}</tr></thead><tbody>`+
    CS.filter(c=>!LQF.c||c===LQF.c).map(c=>{ const s=subs[c], R=rows.filter(r=>r.c===c&&okR(r)); if(!R.length&&LQF.s) return '';
-     return R.map(r=>{ const k=c+'|'+r.sym, v=V[k]||{}, qs=+v.qs||0, rt=+v.r||r.p||0; return `<tr class="${r.nxOnly?'nxp':''}"><td class="l"><b>${esc(c)}</b></td><td class="l"><a href="#" class="lqs" data-lqs="${esc(r.sym)}">${esc(r.sym)}</a>${r.mk==='I'?' <span class="mu">(Investment)</span>':''}${r.nxOnly?' <span class="lqbad y">Next</span>':''}</td><td>${fx(r.held,0)}</td><td>${r.off?'<b>'+fx(r.off,0)+'</b>':'–'}</td><td>${inp(k,'qs','–')}</td><td>${inp(k,'r',r.p?r.p.toFixed(2):'')}</td><td data-val="${esc(k)}">${qs>0?fx(qs*rt,0):'–'}</td><td>${r.nx?'<b class="dn">'+fx(r.nx,0)+'</b>':'–'}</td></tr>`; }).join('')+
-       `<tr class="sub"><td class="l">${esc(c)} · Summary</td><td class="l" colspan="2">${esc(s.lab)}: to raise ${fx(s.need,0)}</td><td>${s.short>0?'<span class="dn">plan short '+fx(s.short,0)+'</span>':''}</td><td colspan="2">Sold (net of charges) ${fx(s.net,0)}</td><td>${fx(s.val,0)}</td><td>${s.bal>0.5?'<span class="dn">Balance '+fx(s.bal,0)+'</span>':'<span class="up">✓ Covered'+(s.bal<-0.5?' (+'+fx(-s.bal,0)+')':'')+'</span>'}</td></tr>`; }).join('')+
-   `</tbody></table></div><div class="note">Enter Qty Sold and Rate as the orders fill: Valuation = Qty Sold × Rate; the balance uses the sale value net of brokerage and charges, and Next Plan Qty re-runs the LIFO plan on the shares left for that balance. Entries are kept on this device and in the Drive copy until ${lqUntil(LD())}, then the list resets for the next day (the day's sales are kept in the liquidation log).</div>`;
+     return R.map(r=>{ const k=c+'|'+r.sym, v=V[k]||{}, qs=+v.qs||0, rt=+v.r||r.p||0; return `<tr class="${r.nxOnly?'nxp':''}"><td class="l"><b>${esc(c)}</b></td><td class="l"><a href="#" class="lqs" data-lqs="${esc(r.sym)}">${esc(r.sym)}</a>${r.mk==='I'?' <span class="mu">(Investment)</span>':''}${r.nxOnly?' <span class="lqbad y">Next</span>':''}</td><td>${fx(r.held,0)}</td><td>${r.avg?fx(r.avg):'–'}</td><td>${r.p?fx(r.p):'–'}</td><td>${r.off?'<b>'+fx(r.off,0)+'</b>':'–'}</td><td>${r.off&&r.avg&&r.p?`<span class="${cls(r.p-r.avg)}">${sgn((r.p-r.avg)*r.off,0)}</span>`:'–'}</td><td>${inp(k,'qs','–')}</td><td>${inp(k,'r',r.p?r.p.toFixed(2):'')}</td><td data-val="${esc(k)}">${qs>0?fx(qs*rt,0):'–'}</td><td data-plv="${esc(k)}" data-avg="${r.avg||0}">${qs>0&&r.avg?`<span class="${cls(rt-r.avg)}">${sgn((rt-r.avg)*qs,0)}</span>`:'–'}</td><td>${r.nx?'<b class="dn">'+fx(r.nx,0)+'</b>':'–'}</td></tr>`; }).join('')+
+       `<tr class="sub"><td class="l">${esc(c)} · Summary</td><td class="l" colspan="4">${esc(s.lab)}: to raise ${fx(s.need,0)}${s.short>0?' · <span class="dn">plan short '+fx(s.short,0)+'</span>':''}</td><td></td><td colspan="3">Sold (net of charges) ${fx(s.net,0)}</td><td>${fx(s.val,0)}</td><td></td><td>${s.bal>0.5?'<span class="dn">Balance '+fx(s.bal,0)+'</span>':'<span class="up">✓ Covered'+(s.bal<-0.5?' (+'+fx(-s.bal,0)+')':'')+'</span>'}</td></tr>`; }).join('')+
+   `</tbody></table></div><div class="note">Enter Qty Sold and Rate as the orders fill: Valuation = Qty Sold × Rate; the balance uses the sale value net of brokerage and charges, and Next Plan Qty re-runs the LIFO plan on the shares left for that balance. <b>This is a slate only</b>: the sales entered here are not trade-book entries and are not saved anywhere else - kept in this browser until ${lqUntil(LD())}, then erased automatically.</div>`;
   { const w=box.querySelector('thead th').offsetWidth; box.querySelectorAll('tr:not(.sub)>td:nth-child(2),th:nth-child(2)').forEach(e=>e.style.left=w+'px'); }   /* client + share stay frozen while the row scrolls */
   box.querySelector('#lqfC').onchange=e=>{ LQF.c=e.target.value; lqDraw(); }; box.querySelector('#lqfS').onchange=e=>{ LQF.s=e.target.value; lqDraw(); };
   box.querySelectorAll('input[data-lqk]').forEach(i=>{ i.oninput=()=>{ const o=LD(), k=i.dataset.lqk, v=o.v[k]=o.v[k]||{}; v[i.dataset.lqf]=i.value===''?null:+i.value; LDsave(o);
-      const sym=k.split('|')[1], qs=+v.qs||0, r=+v.r||(Q[sym]||{}).p||0, td=box.querySelector(`td[data-val="${CSS.escape(k)}"]`); if(td) td.textContent=qs>0?fx(qs*r,0):'–'; };   /* valuation live while typing */
+      const sym=k.split('|')[1], qs=+v.qs||0, r=+v.r||(Q[sym]||{}).p||0, td=box.querySelector(`td[data-val="${CSS.escape(k)}"]`); if(td) td.textContent=qs>0?fx(qs*r,0):'–';
+      const tp=box.querySelector(`td[data-plv="${CSS.escape(k)}"]`); if(tp){ const av=+tp.dataset.avg; tp.innerHTML=qs>0&&av?`<span class="${cls(r-av)}">${sgn((r-av)*qs,0)}</span>`:'–'; } };   /* valuation live while typing */
     i.onchange=()=>{ const ae=i.dataset.lqk+'|'+i.dataset.lqf; lqDraw(); const n=box.querySelector(`input[data-lqk="${CSS.escape(ae.split('|').slice(0,2).join('|'))}"][data-lqf="${ae.split('|')[2]}"]`); if(n){ const all=[...box.querySelectorAll('input[data-lqk]')], ix=all.indexOf(n); (all[ix+1]||n).focus(); } }; }); }
 
 /* ---------- 👥 Clients: every client with brokerage scheme, DP scheme and the last update of trades, ledger and DP holdings ---------- */
