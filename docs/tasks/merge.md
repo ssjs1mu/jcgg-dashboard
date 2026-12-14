@@ -21,7 +21,12 @@ Before / after pictures: Claude artifact "Two Market Apps Merge: Before And Afte
 - Read from the Stock Analyst `schedules.json` and `reports/<id>/index.json` (same files the Analyst board reads). Nothing writes to a schedule.
 - The Analyst's own Schedule Board stays for now; remove it from the Analyst menu once Joshi has used the Dashboard card.
 
+## Step 3 — done 2026-12-14: call pages as Buzzer tabs (choice 1)
+- `buzzer-tabs.js` (v1, loaded by buzzer.html) adds a tab strip: 🔔 Live Calls (default, the Buzzer itself) · 🎯 Today's Calls · 📒 Our Recommendations · 📊 Radar P&L.
+- The call tabs load `../jc-stock-analyst/?embed=1` once in a frame and open its pCalls / pRecs / pRpnl panel (`showTab`); the Analyst's own cross-links inside the frame move the Buzzer tab too.
+- Deep links: buzzer.html#calls, #recs, #rpnl. buzzer.html with no hash = Live Calls, so the NextCalls post and old links are unchanged.
+- The Analyst keeps its own Calls sub-tabs for now; take them out of the Analyst Dashboard group once Joshi has used the Buzzer tabs (menu.js: an id left out of GROUPS reappears as its own View entry, so hide it rather than just dropping it).
+
 ## Next
-- Choice 1: Today's Calls / Our Recommendations / Radar P&L as Buzzer tabs.
 - Choices 2-3 (TV only in the Dashboard header; market tiles split) after 1.
 - Waiting for Joshi's own yes: retire trading-lab / calls / market-lab; old booklets to Drive; one shared top menu.
