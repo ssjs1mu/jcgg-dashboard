@@ -106,30 +106,31 @@
     en:{name:'English',k:{day:'Day trader · today',swing:'Swing trader · 1–4 weeks',pos:'Short-term investor · 1–3 months',long:'Long-term investor · 1–3 years'},
       v:{buy:'Buy',dip:'Buy on dip',brk:'Buy on breakout',chase:"Don't chase · buy on dip",wait:'Wait for trigger',sell:'Sell / short',exit:'Avoid · exit longs',avoid:'Avoid fresh buying',acc3:'Accumulate in 3 parts',hold:'Hold · add on dips',data:'Data loading · no call yet'},
       z:{at:'Buy at',zone:'Buy zone',above:'Buy above',below:'Sell below',parts:'Buy in parts at',reenter:'Re-enter above',none:'—'},
-      stop:'Stop',tg:'Targets',time:'Time',conf:'Confidence',chg:'View changes if',cl:{m5:'5-min close',d:'daily close',w:'weekly close'},cf:{H:'High',M:'Medium',L:'Low'},
+      stop:'Stop',ex:'Exit below',fl:'Floor',tg:'Targets',time:'Time',conf:'Confidence',chg:'View changes if',cl:{m5:'5-min close',d:'daily close',w:'weekly close'},cf:{H:'High',M:'Medium',L:'Low'},
       u:{d:'exit by 15:15',w:'weeks',m:'months',y:'year'},cw:(d,x)=>'a close '+(d>0?'above ':'below ')+x,disc:'Rule-based research for information; not a personal recommendation. Markets carry risk.',hd:'Kya lagta hai?'},
     hi:{name:'हिंदी',k:{day:'इंट्राडे ट्रेडर · आज',swing:'स्विंग ट्रेडर · 1–4 हफ्ते',pos:'शॉर्ट-टर्म निवेशक · 1–3 महीने',long:'लॉन्ग-टर्म निवेशक · 1–3 साल'},
       v:{buy:'खरीदें',dip:'गिरावट पर खरीदें',brk:'ब्रेकआउट पर खरीदें',chase:'ऊपर पीछा न करें · गिरावट पर खरीदें',wait:'ट्रिगर का इंतज़ार करें',sell:'बेचें / शॉर्ट',exit:'बचें · लॉन्ग से निकलें',avoid:'नई खरीद से बचें',acc3:'3 हिस्सों में जमा करें',hold:'होल्ड करें · गिरावट पर जोड़ें',data:'डेटा आ रहा है · अभी कॉल नहीं'},
       z:{at:'खरीद भाव',zone:'खरीद ज़ोन',above:'इसके ऊपर खरीदें',below:'इसके नीचे बेचें',parts:'हिस्सों में खरीदें',reenter:'फिर से खरीदें ऊपर',none:'—'},
-      stop:'स्टॉप लॉस',tg:'टारगेट',time:'समय',conf:'भरोसा',chg:'राय बदलेगी अगर',cl:{m5:'5-मिनट क्लोज़',d:'दैनिक क्लोज़',w:'साप्ताहिक क्लोज़'},cf:{H:'ऊँचा',M:'मध्यम',L:'कम'},
+      stop:'स्टॉप लॉस',ex:'इसके नीचे निकलें',fl:'फ्लोर',tg:'टारगेट',time:'समय',conf:'भरोसा',chg:'राय बदलेगी अगर',cl:{m5:'5-मिनट क्लोज़',d:'दैनिक क्लोज़',w:'साप्ताहिक क्लोज़'},cf:{H:'ऊँचा',M:'मध्यम',L:'कम'},
       u:{d:'15:15 तक निकलें',w:'हफ्ते',m:'महीने',y:'साल'},cw:(d,x)=>x+(d>0?' के ऊपर':' के नीचे')+' बंद हो',disc:'नियम-आधारित रिसर्च, केवल जानकारी हेतु; व्यक्तिगत सलाह नहीं। बाज़ार जोखिम के अधीन है।',hd:'क्या लगता है?'},
     bn:{name:'বাংলা',k:{day:'ইন্ট্রাডে ট্রেডার · আজ',swing:'সুইং ট্রেডার · ১–৪ সপ্তাহ',pos:'স্বল্পমেয়াদি বিনিয়োগকারী · ১–৩ মাস',long:'দীর্ঘমেয়াদি বিনিয়োগকারী · ১–৩ বছর'},
       v:{buy:'কিনুন',dip:'পতনে কিনুন',brk:'ব্রেকআউটে কিনুন',chase:'পিছু ধাওয়া নয় · পতনে কিনুন',wait:'ট্রিগারের অপেক্ষা করুন',sell:'বিক্রি / শর্ট',exit:'এড়িয়ে চলুন · লং থেকে বেরোন',avoid:'নতুন কেনা এড়িয়ে চলুন',acc3:'৩ ভাগে জমান',hold:'ধরে রাখুন · পতনে যোগ করুন',data:'ডেটা আসছে · এখনই কল নয়'},
       z:{at:'কেনার দাম',zone:'কেনার জোন',above:'এর উপরে কিনুন',below:'এর নিচে বিক্রি',parts:'ভাগে কিনুন',reenter:'আবার কিনুন উপরে',none:'—'},
-      stop:'স্টপ লস',tg:'টার্গেট',time:'সময়',conf:'আস্থা',chg:'মত বদলাবে যদি',cl:{m5:'৫-মিনিট ক্লোজ',d:'দৈনিক ক্লোজ',w:'সাপ্তাহিক ক্লোজ'},cf:{H:'উচ্চ',M:'মাঝারি',L:'কম'},
+      stop:'স্টপ লস',ex:'এর নিচে বেরোন',fl:'ফ্লোর',tg:'টার্গেট',time:'সময়',conf:'আস্থা',chg:'মত বদলাবে যদি',cl:{m5:'৫-মিনিট ক্লোজ',d:'দৈনিক ক্লোজ',w:'সাপ্তাহিক ক্লোজ'},cf:{H:'উচ্চ',M:'মাঝারি',L:'কম'},
       u:{d:'১৫:১৫-এর মধ্যে বেরোন',w:'সপ্তাহ',m:'মাস',y:'বছর'},cw:(d,x)=>x+(d>0?'-এর উপরে':'-এর নিচে')+' বন্ধ হলে',disc:'নিয়মভিত্তিক গবেষণা, শুধু তথ্যের জন্য; ব্যক্তিগত পরামর্শ নয়। বাজারে ঝুঁকি আছে।',hd:'কী মনে হয়?'}};
   const AUD={day:'t',swing:'t',pos:'i',long:'i'}, ICO={day:'⚡',swing:'🌊',pos:'📈',long:'🏛'};
   const vCls=c=>/^(buy|dip|brk|chase|acc3)$/.test(c)?'B':/^(sell|exit|avoid)$/.test(c)?'S':'W';
+  const sLab=(c,L)=>/^(exit|avoid)$/.test(c.code)?L.ex:c.k==='long'?L.fl:L.stop;
   const tTxt=(t,L)=>t?(t.u==='d'?L.u.d:t.n+' '+L.u[t.u]):'';
   function cardHtml(c){ const L=TX.en; return `<div class="jKc ${vCls(c.code)}" data-aud="${AUD[c.k]}"><div class="jKt"><span>${ICO[c.k]} ${L.k[c.k]}</span><em>${L.conf} ${L.cf[c.conf]||'–'}</em></div>
     <b class="jKv">${L.v[c.code]||c.code}</b>
-    <table class="jKg"><tr><td>${L.z[c.zl]||''}</td><td>${esc(c.zone||'–')}${c.zc?' <small>'+L.cl[c.zc]+'</small>':''}</td></tr><tr><td>${L.stop}</td><td>${num(c.stop)?fx(c.stop)+' <small>'+L.cl[c.sn]+' · '+pctS(pct(c.stop,c.ref||S.cmp))+'</small>':'–'}</td></tr>
+    <table class="jKg"><tr><td>${L.z[c.zl]||''}</td><td>${esc(c.zone||'–')}${c.zc?' <small>'+L.cl[c.zc]+'</small>':''}</td></tr><tr><td>${sLab(c,L)}</td><td>${num(c.stop)?fx(c.stop)+' <small>'+L.cl[c.sn]+' · '+pctS(pct(c.stop,c.ref||S.cmp))+'</small>':'–'}</td></tr>
      <tr><td>${L.tg}</td><td>${(c.t||[]).filter(num).map(x=>fx(x)+' <small>'+pctS(pct(x,c.ref||S.cmp))+'</small>').join(' · ')||'–'}</td></tr><tr><td>${L.time}</td><td>${tTxt(c.time,L)||'–'}</td></tr></table>
     <div class="jKw">${L.chg}: ${c.chgL!=null?L.cw(c.chgDir,fx(c.chgL)):'–'}</div></div>`; }
   function shareText(aud,lang){ const J=g.JRR.last; if(!J) return ''; const L=TX[lang]||TX.en, C=J.cards.filter(c=>aud==='a'||AUD[c.k]===aud);
     const ln=['*Joshi\'s Corner · '+J.sym+'*  ('+J.name+')','CMP ₹'+fx(J.cmp)+(num(J.chg)?' ('+pctS(J.chg)+')':'')+' · '+J.stamp+' IST','*'+L.hd+'*',''];
     C.forEach(c=>{ ln.push(ICO[c.k]+' *'+L.k[c.k]+'* — '+(L.v[c.code]||c.code)); if(c.zone&&c.zone!=='–') ln.push('   '+(L.z[c.zl]||'')+': '+c.zone+(c.zc?' ('+L.cl[c.zc]+')':''));
-      if(num(c.stop)) ln.push('   '+L.stop+': '+fx(c.stop)+' ('+L.cl[c.sn]+')'); const tt=(c.t||[]).filter(num); if(tt.length) ln.push('   '+L.tg+': '+tt.map(x=>fx(x)+' ('+pctS(pct(x,c.ref||J.cmp))+')').join(' · '));
+      if(num(c.stop)) ln.push('   '+sLab(c,L)+': '+fx(c.stop)+' ('+L.cl[c.sn]+')'); const tt=(c.t||[]).filter(num); if(tt.length) ln.push('   '+L.tg+': '+tt.map(x=>fx(x)+' ('+pctS(pct(x,c.ref||J.cmp))+')').join(' · '));
       if(c.time) ln.push('   '+L.time+': '+tTxt(c.time,L)+' · '+L.conf+': '+(L.cf[c.conf]||'–')); if(c.chgL!=null) ln.push('   '+L.chg+': '+L.cw(c.chgDir,fx(c.chgL))); ln.push(''); });
     ln.push('_'+L.disc+'_'); return ln.join('\n'); }
   g.JRR.share=shareText;
