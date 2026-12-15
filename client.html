@@ -105,7 +105,7 @@ tr.det td{background:#fbfcfe;white-space:normal}tr.det>td{text-align:left}
  <form class="srch" id="srch" autocomplete="off"><input id="q" list="syms" placeholder="🔍 Any script for its pivot report — e.g. RELIANCE" spellcheck="false"><datalist id="syms"></datalist><button type="submit">📊 Pivot</button></form>
  <div class="hdr-r"><div id="hol" class="hol" hidden></div><div id="clk" class="clk"></div><div id="who"></div></div></div>
 <div class="wrap"><div class="lay solo" id="lay"><main id="app"><div class="card pin"><div class="mu">Loading…</div></div></main><aside id="mkt" hidden></aside></div></div>
-<script src="tree.js?v=5"></script><script src="jc-chart.js?v=10"></script><script src="client-mkt.js?v=2"></script>
+<script src="tree.js?v=5"></script><script src="jc-chart.js?v=11"></script><script src="client-mkt.js?v=2"></script>
 <script>
 const BE='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec';
 const $=id=>document.getElementById(id), esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -129,7 +129,7 @@ async function cvOpen(pin){ if(!/^\d{4}$/.test(pin)){ const e=$('err'); if(e) e.
 /* prices: the free GitHub price file every 30 s; the backend live quote only for scrips missing there, or when that file is older than 3 minutes in market hours (at most once a minute) */
 async function quotes(force){ const H=SNAP.hold||[]; let M={};
   try{ const j=await fetch('https://raw.githubusercontent.com/ssjs1mu/jcgg-dashboard/heat/heat.json?x='+Math.floor(Date.now()/30000),{cache:'no-store'}).then(r=>r.json()); (j.rows||[]).forEach(r=>{ if(r[2]&&r[3]) M[r[0]]={p:r[2],pc:r[3]}; }); HEATTS=Date.parse(j.ts)||0; }catch(e){}
-  const stale=mktOpen()&&Date.now()-HEATTS>180000; H.forEach(h=>{ if(M[h.s]&&!(stale&&Q[h.s]&&Q[h.s].live)) Q[h.s]=M[h.s]; });
+  const t0=ist(), aft=t0.getUTCHours()*60+t0.getUTCMinutes()>=945, hd=new Date(HEATTS+19800000), stale=mktOpen()?Date.now()-HEATTS>180000:(aft&&(hd.toISOString().slice(0,10)!==t0.toISOString().slice(0,10)||hd.getUTCHours()*60+hd.getUTCMinutes()<945)&&!Object.values(Q).some(q=>q.live));   /* after 15:45 a price file from before the close is replaced once by the backend close */ H.forEach(h=>{ const lq=Q[h.s]&&Q[h.s].live; if(M[h.s]&&!(lq&&(stale||!mktOpen()))) Q[h.s]=M[h.s]; });
   const need=H.filter(h=>!M[h.s]||stale).map(h=>h.s+'.NS'); if(!need.length||(!force&&Date.now()-LQAT<60000)) return; LQAT=Date.now();
   for(let i=0;i<need.length;i+=20){ const ys=need.slice(i,i+20);
     try{ const j=await fetch(BE+'?action=liveq&symbols='+encodeURIComponent(ys.join(','))).then(r=>r.json()); ys.forEach(y=>{ const q=j&&j.q&&j.q[y]; if(q&&q[0]) Q[y.slice(0,-3)]={p:q[0],pc:q[1],live:1}; }); }catch(e){} } }
@@ -202,7 +202,7 @@ async function drawDetail(sym){ const box=document.getElementById('det_'+sym); i
   box.innerHTML=`<div id="mem_${esc(sym)}">${members(h,p)}</div><div id="nw_${esc(sym)}" class="nw"><h4 class="sec">📰 Latest News</h4><div class="mu">Loading news…</div></div>
    <h4 class="sec">📊 Live Chart <small class="mu" style="text-transform:none">drag to pan · scroll to zoom · tick the indicators</small></h4><div class="jcw" id="ch_${esc(sym)}"></div><div id="pv_${esc(sym)}"></div>`;
   const chEl=document.getElementById('ch_'+sym);
-  if(window.JCChart) JCChart.mount(chEl,{sym,tf:'D',load:async tf=>tf==='D'?(await bars(sym)).slice(-250):tf==='60'?await intraday(sym,'1mo','60m'):await intraday(sym,'5d','15m')}).then(c=>{ if(DRAWN===sym) CH=c; else { try{ c.destroy(); }catch(e){} } }).catch(()=>{ chEl.innerHTML='<div class="mu">Chart not available right now.</div>'; });
+  if(window.JCChart) JCChart.mount(chEl,{sym,tf:'D',noSignals:true,load:async tf=>tf==='D'?(await bars(sym)).slice(-250):tf==='60'?await intraday(sym,'1mo','60m'):await intraday(sym,'5d','15m')}).then(c=>{ if(DRAWN===sym) CH=c; else { try{ c.destroy(); }catch(e){} } }).catch(()=>{ chEl.innerHTML='<div class="mu">Chart not available right now.</div>'; });
   let B=null; try{ B=await bars(sym); }catch(e){}
   if(DRAWN!==sym) return; if(B&&B.length>=30) pivPart(sym,B,curP(sym)); else { const pv=document.getElementById('pv_'+sym); if(pv) pv.innerHTML=detail(h,SNAP.lv[sym],p); }
   try{ const L=await news(sym,(B&&B.name)||sym), nb=document.getElementById('nw_'+sym); if(nb) nb.innerHTML='<h4 class="sec">📰 Latest News <small class="mu" style="text-transform:none">last 7 days</small></h4>'+(L.length?'<ul class="nl">'+L.map(n=>`<li><a href="${esc(n.link)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a><small>${esc(n.src)} · ${ago(n.t)}</small></li>`).join('')+'</ul>':'<div class="mu">No news in the last 7 days.</div>'); }
