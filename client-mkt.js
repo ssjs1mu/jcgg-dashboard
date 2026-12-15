@@ -13,11 +13,18 @@
   const ist=()=>new Date(Date.now()+19800000), open=()=>{ const n=ist(), d=n.getUTCDay(), m=n.getUTCHours()*60+n.getUTCMinutes(); return d>0&&d<6&&m>=555&&m<=940; };
   let IDX=null, SN={}, SNts='', PX={}, TMR=null, OPENS=new Set(['mood','heat']), PICK=null;
   const J=u=>fetch(u+(u.includes('?')?'&':'?')+'x='+Math.floor(Date.now()/60000),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
-  async function load(){ const [s,h,i]=await Promise.all([J(RAW+'snapshot/snapshot.json'),J(RAW+'heat/heat.json'),IDX?Promise.resolve(IDX):J(RAW+'idx/idx.json')]);
-    if(i) IDX=i; if(s&&s.rows){ SN={}; s.rows.forEach(r=>{ if(r.p&&r.pc) SN[r.s]={p:r.p,pc:r.pc,t:r.t||0,hi:r.hi,lo:r.lo}; }); SNts=s.ts||''; }
+  async function load(){ const fp=fnoLoad(); const [s,h,i]=await Promise.all([J(RAW+'snapshot/snapshot.json'),J(RAW+'heat/heat.json'),IDX?Promise.resolve(IDX):J(RAW+'idx/idx.json')]);
+    await fp; if(i) IDX=i; if(s&&s.rows){ SN={}; s.rows.forEach(r=>{ if(r.p&&r.pc) SN[r.s]={p:r.p,pc:r.pc,t:r.t||0,hi:r.hi,lo:r.lo}; }); SNts=s.ts||''; }
     if(h&&h.rows){ PX={}; h.rows.forEach(r=>{ if(r[2]&&r[3]) PX[r[0]]={p:r[2],pc:r[3]}; }); } }
   const sp=s=>{ const q=SN[s]; return q?(q.p/q.pc-1)*100:null; };
   /* free-float weighted move of an index from its constituents: %, and each stock's share of it (percentage points) */
+  let FNO=null, FNOAT=0;
+  async function fnoLoad(){ if(Date.now()-FNOAT<1800000) return; FNOAT=Date.now(); const f=await J(RAW+'nextcalls/fno.json'); if(f&&f.idx) FNO=f; }
+  const PCRN={NIFTY:'NIFTY 50',BANKNIFTY:'BANK NIFTY',FINNIFTY:'FIN NIFTY',MIDCPNIFTY:'MIDCAP NIFTY',NIFTYNXT50:'NIFTY NEXT 50'};
+  const pcrM=v=>v==null?'':v>=1.3?'Heavy put writing - support strong (can turn overbought)':v>=1?'Put writers ahead - bullish tilt':v>=0.8?'Balanced':v>=0.6?'Call writers ahead - bearish tilt':'Heavy call writing - resistance strong (can turn oversold)';
+  function pcrT(){ if(!FNO||!FNO.idx) return ''; const I=FNO.idx, K=Object.keys(PCRN).filter(k=>I[k]&&I[k].pcr!=null); if(!K.length) return '';
+    const dd=String(FNO.date||'').split('-').reverse().join('-');
+    return `<table class="mk pcr"><thead><tr><th class="l">PCR (${esc(dd)} close)</th><th>PCR</th><th title="biggest Put OI strike">Support</th><th title="biggest Call OI strike">Resist.</th></tr></thead><tbody>${K.map(k=>{ const v=I[k]; return `<tr title="${esc(pcrM(v.pcr))} · expiry ${esc(v.expiry||'')}"><td class="l">${PCRN[k]}<small class="mu">${esc(pcrM(v.pcr))}</small></td><td class="${v.pcr>=1?'up':v.pcr<0.8?'dn':'mu'}"><b>${v.pcr.toFixed(2)}</b></td><td>${fx(v.pe_wall,0)}</td><td>${fx(v.ce_wall,0)}</td></tr>`; }).join('')}</tbody></table>`; }
   function calc(name){ const L=(IDX&&IDX.indices[name]&&IDX.indices[name].rows)||[], F=(IDX&&IDX.floats)||{}; let W=0; const M=[];
     L.forEach(([s,n])=>{ const q=PX[s], f=F[s]; if(!q||!f) return; const w=f*q.pc; W+=w; M.push({s,n,w,r:(q.p/q.pc-1)*100,p:q.p}); });
     if(!W||M.length<Math.max(3,L.length*0.6)) return null; M.forEach(m=>m.c=m.w/W*m.r); return {r:M.reduce((a,m)=>a+m.c,0),M,cov:M.length,n:L.length}; }
@@ -53,21 +60,30 @@
   const row=(n,p,c,d,s)=>`<tr><td class="l">${s?`<i class="mdot ${isOpen(s)?'on':''}" title="${isOpen(s)?'market open':'market closed'}"></i>`:''}${esc(n)}</td><td>${p==null?'–':fx(p,d)}${s&&tAt(s)?`<small class="mu">${tAt(s)}${DLY(s)?' · '+DLY(s):''}</small>`:''}</td><td class="${cl(c)}">${pc(c)}</td></tr>`;
   const tbl=(rows,h)=>`<table class="mk"><thead><tr><th class="l">${h||'Name'}</th><th>Last</th><th>Chg</th></tr></thead><tbody>${rows}</tbody></table>`;
   const _x=0, sq=(s,n,d)=>{ const q=SN[s]; return row(n,q?q.p:null,sp(s),d,s); };
-  const sec=(id,title,sum,body)=>`<details data-k="${id}"${OPENS.has(id)?' open':''}><summary><b>${title}</b><span class="sm">${sum}</span></summary><div class="bd">${body}</div></details>`;
+  const sec=(id,title,sum,body)=>{ SECS.push([id,title,sum,body]); return ''; };   /* collected, then put() fills the tabs that already exist */
   const mv=m=>`<li><b>${esc(m.s)}</b> <span class="${cl(m.r)}">${pc(m.r)}</span><em class="${cl(m.c)}" title="share of the sector / index move, in percentage points">${(m.c>=0?'+':'')+m.c.toFixed(2)} pp</em></li>`;
-  /* ⚡ Live Stream: TradingView's free market-quotes widget - real-time CFD / FX prices (like investing.com), not exchange-delayed.
-     Kept outside the part that re-renders, so it streams without reloading. Loaded only when the tab is opened. */
-  const TVCFG={width:'100%',height:470,isTransparent:false,colorTheme:'light',locale:'en',showSymbolLogo:true,symbolsGroups:[
-    {name:'Indices',symbols:[{name:'FOREXCOM:DJI',displayName:'Dow Jones'},{name:'FOREXCOM:SPXUSD',displayName:'S&P 500'},{name:'FOREXCOM:NSXUSD',displayName:'Nasdaq 100'},{name:'INDEX:NKY',displayName:'Nikkei 225'},{name:'CAPITALCOM:HK50',displayName:'Hang Seng'},{name:'INDEX:DEU40',displayName:'DAX'},{name:'FOREXCOM:UKXGBP',displayName:'FTSE 100'}]},
-    {name:'Commodities',symbols:[{name:'TVC:UKOIL',displayName:'Brent Crude'},{name:'TVC:USOIL',displayName:'WTI Crude'},{name:'TVC:GOLD',displayName:'Gold'},{name:'TVC:SILVER',displayName:'Silver'},{name:'CAPITALCOM:COPPER',displayName:'Copper'},{name:'CAPITALCOM:NATURALGAS',displayName:'Natural Gas'}]},
-    {name:'Currency',symbols:[{name:'FX_IDC:USDINR',displayName:'USD / INR'},{name:'CAPITALCOM:DXY',displayName:'Dollar Index'},{name:'FX:EURUSD',displayName:'EUR / USD'},{name:'FX:USDJPY',displayName:'USD / JPY'}]},
-    {name:'Bonds',symbols:[{name:'OANDA:USB10YUSD',displayName:'US 10Y T-Note (price)'},{name:'OANDA:USB02YUSD',displayName:'US 2Y T-Note (price)'}]}]};   /* codes checked live in the free widget (15 Dec 2026); GIFT Nifty / India 10Y are not offered in it */
-  function tvBox(){ const box=$('mkt'); if(!box) return null; let tv=$('mktTv'); if(!tv){ tv=document.createElement('details'); tv.id='mktTv'; tv.className='tvw';
-      tv.innerHTML='<summary><b>⚡ Live Stream</b><span class="sm">real-time · world · commodities · FX · bonds</span></summary><div class="bd" id="mktTvB"><div class="mu nt">Opens the live price stream…</div></div>';
-      box.prepend(tv); tv.addEventListener('toggle',()=>{ if(tv.open&&!tv.dataset.on){ tv.dataset.on='1'; const b=$('mktTvB'); b.innerHTML='<div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div><div class="mu nt">Live CFD / FX prices streamed by TradingView (free widget) - the same kind of price investing.com shows. Futures and index tables below are exchange-delayed.</div>';
-        const sc=document.createElement('script'); sc.src='https://s3.tradingview.com/external-embedding/embed-widget-market-quotes.js'; sc.async=true; sc.textContent=JSON.stringify(TVCFG); b.querySelector('.tradingview-widget-container').appendChild(sc); } }); }
-    let body=$('mktBody'); if(!body){ body=document.createElement('div'); body.id='mktBody'; box.appendChild(body); } return body; }
-  function paint(){ const box0=$('mkt'); if(!box0) return; const box=tvBox(); if(!IDX||!Object.keys(SN).length){ box.innerHTML='<div class="mkc"><div class="mu">Loading market data…</div></div>'; return; }
+  /* ⚡ Live prices inside the Global / Commodities / Currency / Bonds tabs: TradingView's free market-quotes widget (real-time CFD / FX,
+     like investing.com). Codes checked live in the widget on 15 Dec 2026. The widget has no NSE / GIFT Nifty / India VIX / India bond feed
+     (blank or error for every code tried; BSE only end-of-day), so India stays on the NSE feed. The tabs are built once and only their
+     tables re-render, so a widget keeps streaming without reloading. A widget loads the first time its tab is opened. */
+  const TS=(n,d)=>({name:n,displayName:d});
+  const TVG={gl:[TS('FOREXCOM:DJI','Dow Jones'),TS('FOREXCOM:SPXUSD','S&P 500'),TS('FOREXCOM:NSXUSD','Nasdaq 100'),TS('INDEX:NKY','Nikkei 225'),TS('CAPITALCOM:HK50','Hang Seng'),TS('INDEX:DEU40','DAX'),TS('FOREXCOM:UKXGBP','FTSE 100')],
+    cmd:[TS('TVC:UKOIL','Brent Crude'),TS('TVC:USOIL','WTI Crude'),TS('TVC:GOLD','Gold'),TS('TVC:SILVER','Silver'),TS('CAPITALCOM:COPPER','Copper'),TS('CAPITALCOM:NATURALGAS','Natural Gas')],
+    fx:[TS('FX_IDC:USDINR','USD / INR'),TS('CAPITALCOM:DXY','Dollar Index'),TS('FX:EURUSD','EUR / USD'),TS('FX:USDJPY','USD / JPY')],
+    bd:[TS('OANDA:USB10YUSD','US 10Y T-Note'),TS('OANDA:USB02YUSD','US 2Y T-Note')]};
+  function tvMount(el,syms){ el.innerHTML='<div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div>';
+    const sc=document.createElement('script'); sc.src='https://s3.tradingview.com/external-embedding/embed-widget-market-quotes.js'; sc.async=true;
+    sc.textContent=JSON.stringify({width:'100%',height:78+40*syms.length,isTransparent:true,colorTheme:'light',locale:'en',showSymbolLogo:true,symbolsGroups:[{name:'⚡ Live · real-time',symbols:syms}]});
+    el.querySelector('.tradingview-widget-container').appendChild(sc); }
+  let SECS=[];
+  function put(){ const box=$('mktBody'); SECS.forEach(([id,title,sum,body],i)=>{ let d=box.querySelector(`details[data-k="${id}"]`);
+      if(!d){ d=document.createElement('details'); d.dataset.k=id; d.innerHTML=`<summary><b></b><span class="sm"></span></summary><div class="bd">${TVG[id]?'<div class="tvl"></div>':''}<div class="dyn"></div></div>`;
+        const live=()=>{ const t=d.querySelector('.tvl'); if(d.open&&t&&!t.dataset.on){ t.dataset.on='1'; tvMount(t,TVG[id]); } };
+        d.addEventListener('toggle',()=>{ d.open?OPENS.add(id):OPENS.delete(id); live(); }); if(OPENS.has(id)){ d.open=true; live(); } }
+      if(box.children[i]!==d) box.insertBefore(d,box.children[i]||null);
+      d.querySelector('summary b').innerHTML=title; d.querySelector('summary .sm').innerHTML=sum; d.querySelector('.dyn').innerHTML=body; }); }
+  function shell(){ const box=$('mkt'); if(!box) return null; if(!$('mktBody')){ box.innerHTML='<div class="mkh" id="mktH"></div><div id="mktBody"></div><div class="mu nt" id="mktF"></div>'; } return box; }
+  function paint(){ const box=shell(); if(!box) return; if(!IDX||!Object.keys(SN).length){ $('mktH').innerHTML='<b>📡 Market Pulse</b><small>Loading market data…</small>'; return; } SECS=[];
     const IX=indices(), md=mood(IX), H=IX.slice().sort((a,b)=>b.r-a.r), mx=Math.max(1.5,...H.map(i=>Math.abs(i.r)));
     const SEC=H.filter(i=>!BROAD.test(i.n)&&i.c), top=SEC.slice(0,5), bot=SEC.slice(-5).reverse();
     const adv=H.filter(i=>i.r>0.03).length, dec=H.filter(i=>i.r<-0.03).length;
@@ -84,7 +100,7 @@
       +`<div class="mu nt">Sector moves weighted by free float from their stocks · pp = a stock's share of the move · tap a tile for its movers</div>`);
     /* Indian indices */
     const nf=sp('^NSEI');
-    h+=sec('ind','🇮🇳 Indian Indices',`NIFTY <i class="${cl(nf)}">${pc(nf)}</i>`,tbl(sq('^NSEI','NIFTY 50')+sq('^NSEBANK','BANK NIFTY')+sq('^BSESN','SENSEX')+sq('^CNXIT','NIFTY IT')+sq('^NSMIDCP','NIFTY NEXT 50')+sq('^INDIAVIX','INDIA VIX')+IX.filter(i=>!REAL[i.n]&&BROAD.test(i.n)).map(i=>row(i.n,null,i.r)).join(''),'Index'));
+    h+=sec('ind','🇮🇳 Indian Indices',`NIFTY <i class="${cl(nf)}">${pc(nf)}</i>`,tbl(sq('^NSEI','NIFTY 50')+sq('^NSEBANK','BANK NIFTY')+sq('^BSESN','SENSEX')+sq('^CNXIT','NIFTY IT')+sq('^NSMIDCP','NIFTY NEXT 50')+sq('^INDIAVIX','INDIA VIX')+IX.filter(i=>!REAL[i.n]&&BROAD.test(i.n)).map(i=>row(i.n,null,i.r)).join(''),'Index')+pcrT()+'<div class="mu nt">NSE feed - live in market hours. GIFT Nifty, India VIX and India bonds have no free real-time feed.</div>');
     /* sectors */
     const secB=L=>L.map(i=>{ const M=i.c.M.slice().sort((a,b)=>b.c-a.c), S=i.r>=0?M.filter(m=>m.c>0).slice(0,3):M.filter(m=>m.c<0).slice(-3).reverse(); return `<div class="sx"><div class="sh"><b>${esc(short(i.n))}</b><span class="${cl(i.r)}">${pc(i.r)}</span></div><ul class="mv">${S.map(mv).join('')}</ul></div>`; }).join('');
     h+=sec('up5','🚀 Top 5 Sectors',top[0]?`${esc(short(top[0].n))} <i class="${cl(top[0].r)}">${pc(top[0].r)}</i>`:'',`<div class="mu nt">Stocks pulling each sector up</div>${secB(top)}`);
@@ -97,15 +113,15 @@
     /* world */
     const gl=['^DJI','^GSPC','^IXIC','^N225','^HSI','^GDAXI','^FTSE'].map(sp).filter(x=>x!=null), ga=gl.length?gl.reduce((a,b)=>a+b,0)/gl.length:null;
     h+=sec('gl','🌍 Global Markets',ga==null?'':`${ga>0.3?'Risk-on':ga<-0.3?'Risk-off':'Mixed'} <i class="${cl(ga)}">${pc(ga)}</i>`,
-      tbl(sq('YM=F','Dow Jones fut')+sq('ES=F','S&P 500 fut')+sq('NQ=F','Nasdaq 100 fut')+(SN['NIY=F']?sq('NIY=F','Nikkei 225 fut',0):sq('^N225','Nikkei 225'))+sq('^HSI','Hang Seng')+sq('^TWII','Taiwan')+sq('XIN9.FGI','China A50')+sq('^GDAXI','DAX')+sq('^FTSE','FTSE 100')+sq('^STOXX50E','Euro Stoxx 50'),'Market')+'<div class="mu nt">Futures where a free feed exists (US, Japan); other markets show their index</div>');
+      '<div class="xh">Exchange feed · delayed</div>'+tbl(sq('YM=F','Dow Jones fut')+sq('ES=F','S&P 500 fut')+sq('NQ=F','Nasdaq 100 fut')+(SN['NIY=F']?sq('NIY=F','Nikkei 225 fut',0):sq('^N225','Nikkei 225'))+sq('^HSI','Hang Seng')+sq('^TWII','Taiwan')+sq('XIN9.FGI','China A50')+sq('^GDAXI','DAX')+sq('^FTSE','FTSE 100')+sq('^STOXX50E','Euro Stoxx 50'),'Market')+'<div class="mu nt">Futures where a free feed exists (US, Japan); other markets show their index</div>');
     const br=sp('BZ=F'), g=sp('GC=F');
-    h+=sec('cmd','🛢 Commodities',`Brent <i class="${cl(br)}">${pc(br)}</i> · Gold <i class="${cl(g)}">${pc(g)}</i>`,tbl(sq('BZ=F','Brent crude')+sq('CL=F','WTI crude')+sq('GC=F','Gold')+sq('SI=F','Silver',3)+sq('HG=F','Copper',3)+sq('NG=F','Natural gas',3),'Commodity (US$)'));
+    h+=sec('cmd','🛢 Commodities',`Brent <i class="${cl(br)}">${pc(br)}</i> · Gold <i class="${cl(g)}">${pc(g)}</i>`,'<div class="xh">Exchange feed · delayed</div>'+tbl(sq('BZ=F','Brent crude')+sq('CL=F','WTI crude')+sq('GC=F','Gold')+sq('SI=F','Silver',3)+sq('HG=F','Copper',3)+sq('NG=F','Natural gas',3),'Commodity (US$)'));
     const u=SN['USDINR=X'];
-    h+=sec('fx','💱 Currency',u?`USD/INR <i>${fx(u.p,2)}</i> <i class="${cl(-sp('USDINR=X'))}">${pc(sp('USDINR=X'))}</i>`:'',tbl(sq('USDINR=X','USD / INR',4)+(SN['DX=F']?sq('DX=F','Dollar Index fut',3):sq('DX-Y.NYB','Dollar Index',3)),'Pair'));
+    h+=sec('fx','💱 Currency',u?`USD/INR <i>${fx(u.p,2)}</i> <i class="${cl(-sp('USDINR=X'))}">${pc(sp('USDINR=X'))}</i>`:'','<div class="xh">Exchange feed · delayed</div>'+tbl(sq('USDINR=X','USD / INR',4)+(SN['DX=F']?sq('DX=F','Dollar Index fut',3):sq('DX-Y.NYB','Dollar Index',3)),'Pair'));
     const t=SN['^TNX'];
-    h+=sec('bd','📉 Bond Market',t?`US 10Y <i>${fx(t.p,3)}%</i> <i class="${cl(-(t.p-t.pc))}">${((t.p-t.pc)*100>=0?'+':'')+((t.p-t.pc)*100).toFixed(1)} bp</i>`:'',tbl(sq('ZN=F','US 10Y T-Note fut',3)+sq('^TNX','US 10Y yield %',3),'Bond'));
-    box.innerHTML=`<div class="mkh"><b>📡 Market Pulse</b><small><i class="mdot ${open()?'on':''}"></i>${open()?'India open':'India closed'}${tm?' · data '+tm:''}</small></div>`+h+`<div class="mu nt">Public market data, delayed a few minutes. For information only.</div>`;
-    box.querySelectorAll('details').forEach(d=>d.addEventListener('toggle',()=>{ d.open?OPENS.add(d.dataset.k):OPENS.delete(d.dataset.k); }));
+    h+=sec('bd','📉 Bond Market',t?`US 10Y <i>${fx(t.p,3)}%</i> <i class="${cl(-(t.p-t.pc))}">${((t.p-t.pc)*100>=0?'+':'')+((t.p-t.pc)*100).toFixed(1)} bp</i>`:'','<div class="xh">Exchange feed · delayed</div>'+tbl(sq('ZN=F','US 10Y T-Note fut',3)+sq('^TNX','US 10Y yield %',3),'Bond'));
+    $('mktH').innerHTML=`<b>📡 Market Pulse</b><small><i class="mdot ${open()?'on':''}"></i>${open()?'India open':'India closed'}${tm?' · data '+tm:''}</small>`; put();
+    $('mktF').textContent='⚡ Live rows stream real-time CFD / FX prices (TradingView). Exchange feeds are delayed as marked. For information only.';
     box.querySelectorAll('[data-ix]').forEach(t=>t.onclick=()=>{ PICK=PICK===t.dataset.ix?null:t.dataset.ix; paint(); }); }
   let LAST=0; async function tick(){ LAST=Date.now(); await load(); paint(); try{ window.dispatchEvent(new Event('jcmkt')); }catch(e){} }
   window.jcMkt={ start(){ const b=$('mkt'); if(!b) return; b.hidden=false; paint(); tick(); clearInterval(TMR); TMR=setInterval(()=>{ if(document.hidden) return; if(open()||Date.now()-LAST>300000) tick(); },120000); },

@@ -158,7 +158,14 @@ def main():
         print('no F&O bhavcopy found'); sys.exit(1)
     print('file for', d, '-', len(rows), 'rows; columns:', ','.join(list(rows[0].keys())[:30]))
     S = build(rows)
-    res = {'date': d.isoformat(), 'made': now.isoformat(timespec='seconds'), 'src': 'NSE F&O bhavcopy (end of day)', 'stocks': S}
+    # index options / futures read the same way (PCR of the nearest expiry, call / put walls, futures build-up) - for the client page
+    k = rows[0].keys(); TPc = 'FinInstrmTp' if 'FinInstrmTp' in k else 'INSTRUMENT'; SYc = 'TckrSymb' if 'TckrSymb' in k else 'SYMBOL'
+    MAPI = {'IDO': 'STO', 'OPTIDX': 'STO', 'IDF': 'STF', 'FUTIDX': 'STF'}
+    IR = [dict(r, **{TPc: MAPI[r[TPc].strip()]}) for r in rows if r[TPc].strip() in MAPI and r[SYc].strip() in ('NIFTY', 'BANKNIFTY', 'FINNIFTY', 'MIDCPNIFTY', 'NIFTYNXT50')]
+    I = build(IR) if IR else {}
+    res = {'date': d.isoformat(), 'made': now.isoformat(timespec='seconds'), 'src': 'NSE F&O bhavcopy (end of day)', 'stocks': S,
+           'idx': {n: {x: v.get(x) for x in ('pcr', 'expiry', 'ce_wall', 'pe_wall', 'fut', 'label', 'u')} for n, v in I.items()}}
+    print('index PCR:', {n: v.get('pcr') for n, v in I.items()})
     json.dump(res, open(os.environ.get('OUT', '/tmp/fno.json'), 'w'), separators=(',', ':'))
     from collections import Counter
     print('stocks:', len(S), dict(Counter(v['fut'] for v in S.values())))

@@ -26,3 +26,4 @@ Decided: holdings + levels only (no calls / actions, safer for compliance) · se
 | 2026-12-15 | Trading / Investment / Non-Trading folding tables, Live Alerts ticker, futures + open/closed dots + price times, snapshot every 15 min off-hours | Done (build 2026-12-15x) |
 
 Open: none (create the first link from Portfolio → Clients → 🔗 Client Link).
+- [x] Live rows inside each market tab; index PCR (EOD) in Indian Indices; GIFT Nifty / India VIX / India bonds: no free real-time source (tested 15 Dec 2026).

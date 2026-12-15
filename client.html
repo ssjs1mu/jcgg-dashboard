@@ -124,7 +124,8 @@ tr.det td{background:#fbfcfe;white-space:normal}tr.det>td{text-align:left}
 .mdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#e11d48;margin-right:5px;vertical-align:middle;box-shadow:0 0 4px rgba(225,29,72,.7)}.mdot.on{background:#22c55e;box-shadow:0 0 0 0 rgba(34,197,94,.7);animation:pulse 1.6s infinite}
 .mk td small{display:block;font-size:9.5px}
 .rf{border:1px solid rgba(94,234,212,.6);background:linear-gradient(135deg,rgba(20,184,166,.35),rgba(124,58,237,.35));color:#fff;border-radius:10px;padding:6px 12px;font:900 12px Inter,Arial,sans-serif;cursor:pointer;box-shadow:0 0 12px rgba(94,234,212,.3)}.rf:hover{filter:brightness(1.2)}.rf.spin{opacity:.7}.rf:disabled{cursor:wait}
-#mktTv{background:rgba(255,255,255,.96);border-bottom:1px solid var(--line)}#mktTv>summary{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;cursor:pointer;list-style:none;font:800 13px Inter,Arial,sans-serif;color:var(--navy);border-left:5px solid #f43f5e;background:linear-gradient(90deg,#ffe4e6,#fff 80%)}#mktTv>summary::-webkit-details-marker{display:none}#mktTv:not([open])>summary{animation:breathe 3.2s ease-in-out infinite}#mktTv .bd{padding:6px}
+#mkt .tvl{margin:-2px -6px 4px;border-radius:10px;overflow:hidden;background:linear-gradient(135deg,#fff1f2,#eef2ff 60%,#ecfeff);border:1px solid #fecdd3}#mkt .tvl:empty{display:none}
+#mkt .xh{font:800 10.5px Inter,Arial,sans-serif;color:var(--mu);text-transform:uppercase;letter-spacing:.04em;margin:6px 2px 3px}#mkt table.pcr{margin-top:8px}#mkt table.pcr td small{display:block;font-size:10px;font-weight:600;white-space:normal}
 .tag{display:inline-block;border-radius:5px;padding:0 6px;font:800 9.5px Inter,Arial,sans-serif;background:#e8eefc;color:#1d3f8a;margin-left:4px}
 .jcw{margin:4px 0 6px}.jcw .jch .box{height:440px}
 @media (max-width:760px){.jcw .jch .box{height:340px}.greet .gw{font-size:17px}.hdr-r{width:100%;justify-content:space-between}}
@@ -136,7 +137,7 @@ tr.det td{background:#fbfcfe;white-space:normal}tr.det>td{text-align:left}
  <div class="hdr-r"><div id="hol" class="hol" hidden></div><button type="button" id="rf" class="rf" title="Fetch the latest prices now (holdings, market panel, alerts)">⟳ Live Refresh</button><div id="clk" class="clk"></div><div id="who"></div></div></div>
 <div id="tkr" class="tkw" hidden></div>
 <div class="wrap"><div class="lay solo" id="lay"><main id="app"><div class="card pin"><div class="mu">Loading…</div></div></main><aside id="mkt" hidden></aside></div></div>
-<script src="tree.js?v=5"></script><script src="jc-chart.js?v=11"></script><script src="client-mkt.js?v=5"></script><script src="client-alerts.js?v=1"></script>
+<script src="tree.js?v=5"></script><script src="jc-chart.js?v=11"></script><script src="client-mkt.js?v=6"></script><script src="client-alerts.js?v=1"></script>
 <script>
 const BE='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec';
 const $=id=>document.getElementById(id), esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
