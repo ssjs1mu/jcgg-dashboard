@@ -1155,7 +1155,7 @@ const cvFamOn=()=>LS.get('jc_pf_cvfam',{})||{};
 function cvFamName(c){ return ((PF.LS.get('jc_pf_grp',{})||{})[c]||{}).fam||''; }
 function cvFamOf(c){ if(!cvFamOn()[c]) return null; const n=cvFamName(c); if(!n) return null; const G=PF.LS.get('jc_pf_grp',{})||{}; const M=Object.keys(G).filter(k=>(G[k]||{}).fam===n).sort(); if(!M.includes(c)) M.unshift(c); return {name:n,members:M}; }
 /* ledger balance confirmation per member: balance (positive = Dr, client owes), as-on date, unpaid debit by age: up to T+3, T+4, T+5, T+6, above T+6 */
-function cvLed(c){ const a=PF.ageing(c), bal=ledgerBal(c), cv=PF.ledCover(c), o={c,bal:bal==null?null:Math.round(bal*100)/100,asOf:cv.length?cv[cv.length-1][1]:'',nd:0,t4:0,t5:0,t6:0,ab:0,mx:0};
+function cvLed(c){ const a=PF.ageing(c), bal=ledgerBal(c), le=((PF.led().E||{})[c]||[]).map(e=>e.d).sort().pop()||'', o={c,bal:bal==null?null:Math.round(bal*100)/100,asOf:le?le.slice(8,10)+'-'+le.slice(5,7)+'-'+le.slice(0,4):'',nd:0,t4:0,t5:0,t6:0,ab:0,mx:0};
   if(a) a.unpaid.forEach(u=>{ const v=u.amt; if(u.t<=3) o.nd+=v; else if(u.t===4) o.t4+=v; else if(u.t===5) o.t5+=v; else if(u.t===6) o.t6+=v; else { o.ab+=v; o.mx=Math.max(o.mx,u.t); } });
   ['nd','t4','t5','t6','ab'].forEach(k=>o[k]=Math.round(o[k]*100)/100); return o; }
 let CVLT=0;
