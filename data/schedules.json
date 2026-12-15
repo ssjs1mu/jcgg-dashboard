@@ -1,5 +1,5 @@
 {
- "asOf": "2026-12-14T21:55:00+05:30",
+ "asOf": "2026-12-15T21:55:00+05:30",
  "note": "Seven old Claude report tasks were deleted on 8 Dec 2026. The JCGG-Sync robot and its client push run on the office PC and Apps Script; their logs are not visible here. Telegram chat ids are kept private.",
  "tasks": [
   {
@@ -10,7 +10,7 @@
    "days": "Mon-Fri",
    "enabled": true,
    "last": null,
-   "lastBuild": "2026-12-14",
+   "lastBuild": "2026-12-15",
    "next": null,
    "delivery": "Telegram channel 08:45; clients from 08:20",
    "note": "Built by GitHub; last build is from the report log",
@@ -81,11 +81,11 @@
    "enabled": true,
    "last": {
     "status": "sent",
-    "fired": "2026-12-14T04:15:21Z",
-    "finished": "2026-12-14T04:15:42Z"
+    "fired": "2026-12-15T04:15:19Z",
+    "finished": "2026-12-15T04:15:33Z"
    },
-   "next": "2026-12-15T04:15:00Z",
-   "note": "Reminder mail sent 14 Dec 09:45 IST to Durgesh (Cc Joshi); no reply from Durgesh in last 2 days",
+   "next": "2026-12-16T04:15:00Z",
+   "note": "Reminder mail sent 15 Dec 09:45 IST to Durgesh (Cc Joshi); no reply from Durgesh in last 2 days",
    "source": "Claude Task",
    "delivery": "Mail to RM (Durgesh Yadav)"
   },
@@ -138,7 +138,7 @@
    "days": "Mon-Fri",
    "enabled": true,
    "last": null,
-   "lastBuild": "2026-12-14",
+   "lastBuild": "2026-12-15",
    "next": null,
    "delivery": "Telegram channel; clients 16:30-18:30 (Closing Bell)",
    "note": "Built by GitHub by 16:30; last build is from the report log",
@@ -152,7 +152,7 @@
    "days": "Mon-Fri",
    "enabled": true,
    "last": null,
-   "lastBuild": "2026-12-14",
+   "lastBuild": "2026-12-15",
    "next": null,
    "delivery": "Telegram channel only",
    "note": "Built from NSE end-of-day files; not sent to clients"
