@@ -141,7 +141,7 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
  <details class="pan" id="rates"><summary>⚙ Brokerage, Charges &amp; Interest (Per Client)</summary><div class="in" id="ratesIn"></div></details>
  <div class="note">Uploads are kept in this browser and a copy (client codes only, no personal details) is saved to Google Drive by type and client code. Intraday = the part of a client's buys and sells in the same symbol on the same day that offsets; the rest is delivery. Net rate includes brokerage and all charges (buy: rate + charges, sell: rate − charges). Holding cost = interest on the net cost of each delivery lot from T+1 to today (open) or to the sale date (closed). Prices: live during market hours, last close otherwise.</div>
 </div>
-<script src="pf-core.js?v=2026-12-15w"></script>
+<script src="pf-core.js?v=2026-12-15x"></script>
 <script>
 'use strict';
 /* header index strip: shared appbar.js (fills #tk) */
@@ -1214,7 +1214,7 @@ async function cvPush(force){ if(CVBUSY) return; const L=cvL().filter(x=>x.on); 
       /* holdings of every member merged: one row per scrip (common scrips once), with each member's qty / avg cost */
       E.hold.filter(h=>M.includes(h.c)&&h.q>0).forEach(h=>{ const g=G[h.sym]=G[h.sym]||{s:h.sym,q:0,cq:0,cost:0,by:{}}; g.q+=h.q; if(h.cost!=null){ g.cq+=h.q; g.cost+=h.q*h.cost; }
         const b=g.by[h.c]=g.by[h.c]||{q:0,cq:0,cost:0,hc:0}; b.q+=h.q; b.hc+=h.hc||0; if(h.cost!=null){ b.cq+=h.q; b.cost+=h.q*h.cost; } });
-      const r2=v=>Math.round(v*100)/100, hold=Object.values(G).map(g=>{ const o={s:g.s,q:g.q,a:g.cq?r2(g.cost/g.cq):null}; o.by=Object.keys(g.by).sort().map(c=>({c,q:g.by[c].q,a:g.by[c].cq?r2(g.by[c].cost/g.by[c].cq):null,hc:r2(g.by[c].hc)}));   /* per member: qty, avg cost, holding cost (interest on the funds since purchase) */ return o; }).sort((a,b)=>a.s.localeCompare(b.s)), lv={};
+      const r2=v=>Math.round(v*100)/100, hold=Object.values(G).map(g=>{ const mks=M.map(c=>PF.markOf(MARK,c,g.s)), o={s:g.s,q:g.q,a:g.cq?r2(g.cost/g.cq):null,mk:mks.includes('T')?'T':mks.includes('I')?'I':'N'};   /* T trading · I investment · N non-trading (suspended / not marked) */ o.by=Object.keys(g.by).sort().map(c=>({c,q:g.by[c].q,a:g.by[c].cq?r2(g.by[c].cost/g.by[c].cq):null,hc:r2(g.by[c].hc)}));   /* per member: qty, avg cost, holding cost (interest on the funds since purchase) */ return o; }).sort((a,b)=>a.s.localeCompare(b.s)), lv={};
       hold.forEach(g=>{ const v=cvLevels(g.s); if(v) lv[g.s]=v; });
       snaps[x.code]={c:x.code,asOf:todayS(),hold,lv,led:M.map(cvLed),fam:F?{name:F.name,members:M}:null}; const sl=(LS.get('jc_cv_sal',{})||{})[x.code]; if(sl) snaps[x.code].sal=sl; });
     const h=String(JSON.stringify(snaps).length)+'|'+JSON.stringify(snaps).split('').reduce((a,ch)=>(a*31+ch.charCodeAt(0))|0,0);

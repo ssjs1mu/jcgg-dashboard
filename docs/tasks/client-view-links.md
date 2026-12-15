@@ -9,6 +9,7 @@ Decided: holdings + levels only (no calls / actions, safer for compliance) · se
 | Manage links + auto push | `portfolio.html` → `cvCell` / `cvLoad` / `cvPush` / `cvLevels` (Clients tab column) |
 | Market panel | `client-mkt.js` (mood, heat map, sectors, draggers, world tables) |
 | Events | `pipeline/events.py` + `.github/workflows/events.yml` (hourly → branch events) + hand-kept `data/events.json` |
+| Alerts ticker | `client-alerts.js` |
 | Client page | `client.html` (no data in the repo; cv_get with key + PIN) |
 
 | Date | Change | Status |
@@ -22,5 +23,6 @@ Decided: holdings + levels only (no calls / actions, safer for compliance) · se
 | 2026-12-15 | Link window: link client = family head, tick members (any clients), PIN in the same window; Family (n) button to edit | Done (build 2026-12-15v) |
 | 2026-12-15 | Greeting (Greet As), festival wish, holiday blink 3 trading days ahead, live clock, ledger fold, Family tag, Buzzer chart (jc-chart.js), 30 s prices | Done (build 2026-12-15w) |
 | 2026-12-15 | 5 m chart, after-close price updates 15:35 / 15:50, Upcoming Market Events table (IST) | Done |
+| 2026-12-15 | Trading / Investment / Non-Trading folding tables, Live Alerts ticker, futures + open/closed dots + price times, snapshot every 15 min off-hours | Done (build 2026-12-15x) |
 
 Open: none (create the first link from Portfolio → Clients → 🔗 Client Link).

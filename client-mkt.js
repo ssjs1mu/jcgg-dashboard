@@ -14,7 +14,7 @@
   let IDX=null, SN={}, SNts='', PX={}, TMR=null, OPENS=new Set(['mood','heat']), PICK=null;
   const J=u=>fetch(u+(u.includes('?')?'&':'?')+'x='+Math.floor(Date.now()/60000),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
   async function load(){ const [s,h,i]=await Promise.all([J(RAW+'snapshot/snapshot.json'),J(RAW+'heat/heat.json'),IDX?Promise.resolve(IDX):J(RAW+'idx/idx.json')]);
-    if(i) IDX=i; if(s&&s.rows){ SN={}; s.rows.forEach(r=>{ if(r.p&&r.pc) SN[r.s]={p:r.p,pc:r.pc}; }); SNts=s.ts||''; }
+    if(i) IDX=i; if(s&&s.rows){ SN={}; s.rows.forEach(r=>{ if(r.p&&r.pc) SN[r.s]={p:r.p,pc:r.pc,t:r.t||0,hi:r.hi,lo:r.lo}; }); SNts=s.ts||''; }
     if(h&&h.rows){ PX={}; h.rows.forEach(r=>{ if(r[2]&&r[3]) PX[r[0]]={p:r[2],pc:r[3]}; }); } }
   const sp=s=>{ const q=SN[s]; return q?(q.p/q.pc-1)*100:null; };
   /* free-float weighted move of an index from its constituents: %, and each stock's share of it (percentage points) */
@@ -39,9 +39,19 @@
   const LAB=s=>s>=80?['VERY BULLISH','#0b7a3f']:s>=60?['BULLISH','#2ea05f']:s>=40?['NEUTRAL','#c79a1b']:s>=20?['BEARISH','#e0643a']:['VERY BEARISH','#b3162f'];
   function heatCol(p,mx){ if(p==null) return ['#e9edf5','#7b88a6']; if(Math.abs(p)<0.03) return ['#eef1f7','#4a5878']; const t=Math.pow(Math.min(1,Math.abs(p)/mx),.7);
     return p>0?[`rgb(${Math.round(226-t*196)},${Math.round(244-t*90)},${Math.round(234-t*150)})`,t>.55?'#fff':'#0b5a31']:[`rgb(${Math.round(253-t*60)},${Math.round(228-t*190)},${Math.round(232-t*180)})`,t>.55?'#fff':'#8f1228']; }
-  const row=(n,p,c,d)=>`<tr><td class="l">${esc(n)}</td><td>${p==null?'–':fx(p,d)}</td><td class="${cl(c)}">${pc(c)}</td></tr>`;
+  /* is that market trading now? (exchange hours in its own time zone; exchange holidays not known here) */
+  const zt=(tz)=>{ const p=new Intl.DateTimeFormat('en-US',{timeZone:tz,weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date()), g=k=>(p.find(x=>x.type===k)||{}).value; return {d:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(g('weekday')),m:(+g('hour')%24)*60+(+g('minute'))}; };
+  const inW=(tz,W)=>{ const t=zt(tz); return t.d>0&&t.d<6&&W.some(([a,b])=>t.m>=a&&t.m<b); };
+  const cme=()=>{ const t=zt('America/Chicago'); if(t.d===6) return false; if(t.d===0) return t.m>=1020; if(t.d===5) return t.m<960; return !(t.m>=960&&t.m<1020); };   /* Globex: Sun 17:00 - Fri 16:00 CT, 1-hour break daily */
+  const fxo=()=>{ const n=new Date(), d=n.getUTCDay(), m=n.getUTCHours()*60+n.getUTCMinutes(); return !(d===6||(d===5&&m>=1320)||(d===0&&m<1320)); };   /* forex: Sun 22:00 - Fri 22:00 UTC */
+  const SESS={'^NSEI':'IN','^NSEBANK':'IN','^BSESN':'IN','^CNXIT':'IN','^NSMIDCP':'IN','^INDIAVIX':'IN','^N225':'JP','^HSI':'HK','^TWII':'TW','XIN9.FGI':'CN','^GDAXI':'DE','^STOXX50E':'DE','^FTSE':'UK','^DJI':'US','^GSPC':'US','^IXIC':'US','USDINR=X':'FX','^TNX':'CME','DX-Y.NYB':'CME'};
+  const OPEN_={IN:()=>inW('Asia/Kolkata',[[555,930]]),JP:()=>inW('Asia/Tokyo',[[540,690],[750,930]]),HK:()=>inW('Asia/Hong_Kong',[[570,720],[780,960]]),TW:()=>inW('Asia/Taipei',[[540,810]]),CN:()=>inW('Asia/Shanghai',[[570,690],[780,900]]),
+    DE:()=>inW('Europe/Berlin',[[540,1050]]),UK:()=>inW('Europe/London',[[480,990]]),US:()=>inW('America/New_York',[[570,960]]),FX:fxo,CME:cme};
+  const isOpen=s=>(OPEN_[SESS[s]||(/=F$/.test(s)?'CME':'FX')]||cme)();
+  const tAt=s=>{ const q=SN[s]; if(!q||!q.t) return ''; const d=new Date(q.t*1000+19800000), td=new Date(Date.now()+19800000).toISOString().slice(0,10), ds=d.toISOString(); return (ds.slice(0,10)===td?'':ds.slice(8,10)+'-'+ds.slice(5,7)+' ')+ds.slice(11,16); };
+  const row=(n,p,c,d,s)=>`<tr><td class="l">${s?`<i class="mdot ${isOpen(s)?'on':''}" title="${isOpen(s)?'market open':'market closed'}"></i>`:''}${esc(n)}</td><td>${p==null?'–':fx(p,d)}${s&&tAt(s)?`<small class="mu">${tAt(s)}</small>`:''}</td><td class="${cl(c)}">${pc(c)}</td></tr>`;
   const tbl=(rows,h)=>`<table class="mk"><thead><tr><th class="l">${h||'Name'}</th><th>Last</th><th>Chg</th></tr></thead><tbody>${rows}</tbody></table>`;
-  const sq=(s,n,d)=>{ const q=SN[s]; return row(n,q?q.p:null,sp(s),d); };
+  const _x=0, sq=(s,n,d)=>{ const q=SN[s]; return row(n,q?q.p:null,sp(s),d,s); };
   const sec=(id,title,sum,body)=>`<details data-k="${id}"${OPENS.has(id)?' open':''}><summary><b>${title}</b><span class="sm">${sum}</span></summary><div class="bd">${body}</div></details>`;
   const mv=m=>`<li><b>${esc(m.s)}</b> <span class="${cl(m.r)}">${pc(m.r)}</span><em class="${cl(m.c)}" title="share of the sector / index move, in percentage points">${(m.c>=0?'+':'')+m.c.toFixed(2)} pp</em></li>`;
   function paint(){ const box=$('mkt'); if(!box) return; if(!IDX||!Object.keys(SN).length){ box.innerHTML='<div class="mkc"><div class="mu">Loading market data…</div></div>'; return; }
@@ -74,17 +84,18 @@
     /* world */
     const gl=['^DJI','^GSPC','^IXIC','^N225','^HSI','^GDAXI','^FTSE'].map(sp).filter(x=>x!=null), ga=gl.length?gl.reduce((a,b)=>a+b,0)/gl.length:null;
     h+=sec('gl','🌍 Global Markets',ga==null?'':`${ga>0.3?'Risk-on':ga<-0.3?'Risk-off':'Mixed'} <i class="${cl(ga)}">${pc(ga)}</i>`,
-      tbl(sq('^DJI','Dow Jones')+sq('^GSPC','S&P 500')+sq('^IXIC','Nasdaq')+sq('YM=F','Dow futures')+sq('ES=F','S&P futures')+sq('NQ=F','Nasdaq 100 fut')+sq('^N225','Nikkei 225')+sq('^HSI','Hang Seng')+sq('^TWII','Taiwan')+sq('XIN9.FGI','China A50')+sq('^GDAXI','DAX')+sq('^FTSE','FTSE 100')+sq('^STOXX50E','Euro Stoxx 50'),'Market'));
+      tbl(sq('YM=F','Dow Jones fut')+sq('ES=F','S&P 500 fut')+sq('NQ=F','Nasdaq 100 fut')+(SN['NIY=F']?sq('NIY=F','Nikkei 225 fut',0):sq('^N225','Nikkei 225'))+sq('^HSI','Hang Seng')+sq('^TWII','Taiwan')+sq('XIN9.FGI','China A50')+sq('^GDAXI','DAX')+sq('^FTSE','FTSE 100')+sq('^STOXX50E','Euro Stoxx 50'),'Market')+'<div class="mu nt">Futures where a free feed exists (US, Japan); other markets show their index</div>');
     const br=sp('BZ=F'), g=sp('GC=F');
     h+=sec('cmd','🛢 Commodities',`Brent <i class="${cl(br)}">${pc(br)}</i> · Gold <i class="${cl(g)}">${pc(g)}</i>`,tbl(sq('BZ=F','Brent crude')+sq('CL=F','WTI crude')+sq('GC=F','Gold')+sq('SI=F','Silver',3)+sq('HG=F','Copper',3)+sq('NG=F','Natural gas',3),'Commodity (US$)'));
     const u=SN['USDINR=X'];
-    h+=sec('fx','💱 Currency',u?`USD/INR <i>${fx(u.p,2)}</i> <i class="${cl(-sp('USDINR=X'))}">${pc(sp('USDINR=X'))}</i>`:'',tbl(sq('USDINR=X','USD / INR',4)+sq('DX-Y.NYB','Dollar Index',3),'Pair'));
+    h+=sec('fx','💱 Currency',u?`USD/INR <i>${fx(u.p,2)}</i> <i class="${cl(-sp('USDINR=X'))}">${pc(sp('USDINR=X'))}</i>`:'',tbl(sq('USDINR=X','USD / INR',4)+(SN['DX=F']?sq('DX=F','Dollar Index fut',3):sq('DX-Y.NYB','Dollar Index',3)),'Pair'));
     const t=SN['^TNX'];
-    h+=sec('bd','📉 Bond Market',t?`US 10Y <i>${fx(t.p,3)}%</i> <i class="${cl(-(t.p-t.pc))}">${((t.p-t.pc)*100>=0?'+':'')+((t.p-t.pc)*100).toFixed(1)} bp</i>`:'',tbl(sq('^TNX','US 10Y yield %',3)+sq('ZN=F','10Y T-Note futures',3),'Bond'));
-    box.innerHTML=`<div class="mkh"><b>📡 Market Pulse</b><small>${tm?'data '+tm:''}${open()?' · live':' · market closed'}</small></div>`+h+`<div class="mu nt">Public market data, delayed a few minutes. For information only.</div>`;
+    h+=sec('bd','📉 Bond Market',t?`US 10Y <i>${fx(t.p,3)}%</i> <i class="${cl(-(t.p-t.pc))}">${((t.p-t.pc)*100>=0?'+':'')+((t.p-t.pc)*100).toFixed(1)} bp</i>`:'',tbl(sq('ZN=F','US 10Y T-Note fut',3)+sq('^TNX','US 10Y yield %',3),'Bond'));
+    box.innerHTML=`<div class="mkh"><b>📡 Market Pulse</b><small><i class="mdot ${open()?'on':''}"></i>${open()?'India open':'India closed'}${tm?' · data '+tm:''}</small></div>`+h+`<div class="mu nt">Public market data, delayed a few minutes. For information only.</div>`;
     box.querySelectorAll('details').forEach(d=>d.addEventListener('toggle',()=>{ d.open?OPENS.add(d.dataset.k):OPENS.delete(d.dataset.k); }));
     box.querySelectorAll('[data-ix]').forEach(t=>t.onclick=()=>{ PICK=PICK===t.dataset.ix?null:t.dataset.ix; paint(); }); }
-  async function tick(){ await load(); paint(); }
-  window.jcMkt={ start(){ const b=$('mkt'); if(!b) return; b.hidden=false; paint(); tick(); clearInterval(TMR); TMR=setInterval(()=>{ if(!document.hidden&&open()) tick(); },120000); },
+  let LAST=0; async function tick(){ LAST=Date.now(); await load(); paint(); try{ window.dispatchEvent(new Event('jcmkt')); }catch(e){} }
+  window.jcMkt={ start(){ const b=$('mkt'); if(!b) return; b.hidden=false; paint(); tick(); clearInterval(TMR); TMR=setInterval(()=>{ if(document.hidden) return; if(open()||Date.now()-LAST>300000) tick(); },120000); },
+    sn:()=>SN,
     stop(){ clearInterval(TMR); const b=$('mkt'); if(b){ b.hidden=true; b.innerHTML=''; } } };
 })();

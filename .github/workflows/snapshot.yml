@@ -4,7 +4,7 @@ name: Trading screen quote snapshot (real Yahoo data, free, no Apps Script quota
 on:
   schedule:
     - cron: '*/5 3-10 * * 1-5'          # 08:30-16:30 IST
-    - cron: '7,37 0-2,11-23 * * 1-5'    # rest of the weekday (world markets)
+    - cron: '7,22,37,52 0-2,11-23 * * 1-5'    # rest of the weekday (world markets), every 15 min so futures stay fresh
   workflow_dispatch:
 permissions:
   contents: write

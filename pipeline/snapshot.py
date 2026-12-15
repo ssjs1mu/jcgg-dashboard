@@ -4,7 +4,7 @@ import os, json, sys, time, urllib.request, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 SYMS = ['^NSEI','^NSEBANK','^BSESN','^INDIAVIX','^CNXIT','^NSMIDCP','BZ=F','CL=F','USDINR=X','DX-Y.NYB','^TNX','GC=F','^DJI','^GSPC','^IXIC','^N225',
-        'YM=F','ES=F','NQ=F','ZN=F','^HSI','^TWII','XIN9.FGI','^GDAXI','^FTSE','^STOXX50E','SI=F','HG=F','NG=F']
+        'YM=F','ES=F','NQ=F','ZN=F','^HSI','^TWII','XIN9.FGI','^GDAXI','^FTSE','^STOXX50E','SI=F','HG=F','NG=F','NIY=F','DX=F']   # + Nikkei 225 (yen) futures, US Dollar Index futures - client page futures tables
 UA = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36', 'Accept': '*/*'}
 def pivots(s):
     """classic pivots from the previous completed session (daily bars): P, S1, S2, R1, R2"""
