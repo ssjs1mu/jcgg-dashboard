@@ -5,3 +5,4 @@ One file per piece of work, so any login or session can carry on. Update the fil
 | Task | File | Status | Updated |
 | --- | --- | --- | --- |
 | Merge the two market apps (Dashboard + Stock Analyst) | [merge.md](merge.md) | Step 5 done (Pivot Calculator = single report place) | 2026-12-15 |
+| Portfolio - Today's Liquidation List | [portfolio-liquidation.md](portfolio-liquidation.md) | Add / swap shares + live re-plan done | 2026-12-15 |
