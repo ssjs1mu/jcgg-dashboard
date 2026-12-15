@@ -64,16 +64,16 @@
   const mv=m=>`<li><b>${esc(m.s)}</b> <span class="${cl(m.r)}">${pc(m.r)}</span><em class="${cl(m.c)}" title="share of the sector / index move, in percentage points">${(m.c>=0?'+':'')+m.c.toFixed(2)} pp</em></li>`;
   /* ⚡ Live prices inside the Global / Commodities / Currency / Bonds tabs: TradingView's free market-quotes widget (real-time CFD / FX,
      like investing.com). Codes checked live in the widget on 15 Dec 2026. The widget has no NSE / GIFT Nifty / India VIX / India bond feed
-     (blank or error for every code tried; BSE only end-of-day), so India stays on the NSE feed. The tabs are built once and only their
+     (blank or error for every code tried; BSE only end-of-day). Nikkei / DAX use CFDs: the index codes are end-of-day in the widget, so India stays on the NSE feed. The tabs are built once and only their
      tables re-render, so a widget keeps streaming without reloading. A widget loads the first time its tab is opened. */
-  const TS=(n,d)=>({name:n,displayName:d});
-  const TVG={gl:[TS('FOREXCOM:DJI','Dow Jones'),TS('FOREXCOM:SPXUSD','S&P 500'),TS('FOREXCOM:NSXUSD','Nasdaq 100'),TS('INDEX:NKY','Nikkei 225'),TS('CAPITALCOM:HK50','Hang Seng'),TS('INDEX:DEU40','DAX'),TS('FOREXCOM:UKXGBP','FTSE 100')],
+  const TS=(n,d)=>({s:n,d});
+  const TVG={gl:[TS('FOREXCOM:DJI','Dow Jones'),TS('FOREXCOM:SPXUSD','S&P 500'),TS('FOREXCOM:NSXUSD','Nasdaq 100'),TS('CAPITALCOM:J225','Nikkei 225'),TS('CAPITALCOM:HK50','Hang Seng'),TS('CAPITALCOM:DE40','DAX'),TS('FOREXCOM:UKXGBP','FTSE 100')],
     cmd:[TS('TVC:UKOIL','Brent Crude'),TS('TVC:USOIL','WTI Crude'),TS('TVC:GOLD','Gold'),TS('TVC:SILVER','Silver'),TS('CAPITALCOM:COPPER','Copper'),TS('CAPITALCOM:NATURALGAS','Natural Gas')],
     fx:[TS('FX_IDC:USDINR','USD / INR'),TS('CAPITALCOM:DXY','Dollar Index'),TS('FX:EURUSD','EUR / USD'),TS('FX:USDJPY','USD / JPY')],
     bd:[TS('OANDA:USB10YUSD','US 10Y T-Note'),TS('OANDA:USB02YUSD','US 2Y T-Note')]};
   function tvMount(el,syms){ el.innerHTML='<div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div>';
-    const sc=document.createElement('script'); sc.src='https://s3.tradingview.com/external-embedding/embed-widget-market-quotes.js'; sc.async=true;
-    sc.textContent=JSON.stringify({width:'100%',height:78+40*syms.length,isTransparent:true,colorTheme:'light',locale:'en',showSymbolLogo:true,symbolsGroups:[{name:'⚡ Live · real-time',symbols:syms}]});
+    const sc=document.createElement('script'); sc.src='https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js'; sc.async=true;   /* compact list: price, change, % in one row - fits the narrow panel */
+    sc.textContent=JSON.stringify({colorTheme:'light',dateRange:'1D',showChart:false,locale:'en',isTransparent:true,showSymbolLogo:true,showFloatingTooltip:false,width:'100%',height:70+56*syms.length,tabs:[{title:'⚡ Live · real-time',symbols:syms}]});
     el.querySelector('.tradingview-widget-container').appendChild(sc); }
   let SECS=[];
   function put(){ const box=$('mktBody'); SECS.forEach(([id,title,sum,body],i)=>{ let d=box.querySelector(`details[data-k="${id}"]`);
