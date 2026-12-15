@@ -712,7 +712,13 @@ html,body{margin:0;padding:0;background:#fff!important;min-height:0}body{-webkit
 .jr .jNw{grid-template-columns:repeat(3,minmax(0,1fr))}.jr .jNw a{color:#1d4ed8;text-decoration:underline}
 .pvH{margin:10px 0 6px;padding:6px 12px;border-radius:12px;background:linear-gradient(90deg,#12233f,#1d3557 60%,#b8892b);color:#fff;font:900 15px Inter,Arial,sans-serif;display:flex;justify-content:space-between;align-items:center;break-after:avoid;page-break-after:avoid}
 .pvH small{font:700 11px Inter,Arial,sans-serif;color:#f6ecd2}
-.grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px}.card{box-shadow:none}.card .hd{padding:6px 9px}.card td{padding:4px 6px!important;font-size:11.5px}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}
+/* the print page is narrower than the screen breakpoints: keep the desktop layout (the screen's phone rules would stretch the tiles) */
+.jr .jHead{grid-template-columns:minmax(0,1.6fr) auto minmax(0,1fr)!important;padding:10px 14px}.jr .jSt{text-align:right!important}.jr .jPx{min-width:0!important;width:auto;justify-self:center;padding:6px 22px}
+.jr .jSum{grid-template-columns:repeat(4,minmax(0,1fr))!important}.jr .jSm{padding:6px 10px}
+.jr .j3{grid-template-columns:minmax(280px,.95fr) minmax(0,1.6fr)!important}.jr .j2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+.jr .jKs{grid-template-columns:repeat(5,minmax(0,1fr))!important}.jr .jKs.f{grid-template-columns:repeat(4,minmax(0,1fr))!important}.jr .jFg{grid-template-columns:repeat(4,minmax(0,1fr))!important}.jr .jCg{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+.jr .jNw{grid-template-columns:repeat(3,minmax(0,1fr))!important}.jr .rrTags{display:flex;flex-wrap:wrap;gap:4px}.jr .rrTags i{margin:0}.card{box-shadow:none}.card .hd{padding:6px 9px}.card td{padding:4px 6px!important;font-size:11.5px}
 .pvF{margin-top:8px;padding-top:5px;border-top:2px solid #b8892b;font:600 10.5px Inter,Arial,sans-serif;color:#475569;display:flex;justify-content:space-between;gap:10px}
 th{text-align:center!important}`;
 function rrPrintA4(src){
