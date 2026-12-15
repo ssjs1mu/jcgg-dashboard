@@ -8,5 +8,6 @@ Asked (Joshi, 15 Dec 2026): two searches on the Pivot Calculator - client (dropd
 | --- | --- | --- |
 | 2026-12-15 | 👥 Client dropdown, live Holdings Quick Report (tiles, best / weakest, per-stock trend / S1 / R1 / RSI / trading call / investment view / action), 1-min refresh, WhatsApp / Telegram / PDF, row → full report with ◀ Back | Done (build 2026-12-15q) |
 | 2026-12-15 | 8-column two-line table (fits A4 portrait), Investment View with 50 / 200-DMA levels, Action with price to act at; scan 8 stocks at a time | Done (client-scan.js v3) |
+| 2026-12-15 | Rows in alphabetical order | Done (client-scan.js v5) |
 
 Open: none.
