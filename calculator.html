@@ -497,7 +497,7 @@ async function rrShared(){ if(RRSHARED) return RRSHARED; const g=u=>fetch(u+'?x=
   const [hd,ss,res]=await Promise.all([g(SA_RAW+'holdings.json'),g(SA_RAW+'stock_stats.json'),g(SA_RAW+'results.json')]); return RRSHARED={hd,ss,res}; }
 async function rrLoad(sym,ys){ if(INDICES[sym]||/^\^/.test(sym)) return ixLoad(sym); const k=sym+'|'+ys; if(RRC[k]&&Date.now()-RRC[k].t<900000) return;
   const R=RRC[k]={t:Date.now(),sym}; const SH=rrShared();
-  const qs=be('action=fetch&url='+encodeURIComponent('https://query2.finance.yahoo.com/v10/finance/quoteSummary/'+ys+'?modules=assetProfile,defaultKeyStatistics,financialData,summaryDetail,majorHoldersBreakdown,price,calendarEvents')).then(j=>j&&j.quoteSummary&&j.quoteSummary.result&&j.quoteSummary.result[0]).catch(()=>null);
+  const qs=be('action=fetch&url='+encodeURIComponent('https://query2.finance.yahoo.com/v10/finance/quoteSummary/'+ys+'?modules=assetProfile,defaultKeyStatistics,financialData,summaryDetail,majorHoldersBreakdown,price,calendarEvents,earnings')).then(j=>j&&j.quoteSummary&&j.quoteSummary.result&&j.quoteSummary.result[0]).catch(()=>null);
   const nm=((S.meta&&(S.meta.longName||S.meta.shortName))||sym).replace(/\b(Limited|Ltd\.?)$/i,'').trim();
   const nw=fetch(BACKEND+'?action=fetch&url='+encodeURIComponent('https://news.google.com/rss/search?q='+encodeURIComponent('"'+nm+'" when:30d')+'&hl=en-IN&gl=IN&ceid=IN:en')).then(r=>r.text()).then(t=>{ const d=new DOMParser().parseFromString(t,'text/xml'); return [...d.querySelectorAll('item')].slice(0,8).map(i=>({title:(i.querySelector('title')||{}).textContent||'',link:(i.querySelector('link')||{}).textContent||'',src:(i.querySelector('source')||{}).textContent||'',t:Date.parse((i.querySelector('pubDate')||{}).textContent||'')||0})).sort((a,b)=>b.t-a.t); }).catch(()=>null);
   const [q,n,sh,fc]=await Promise.all([qs,nw,SH,fcLoad()]); R.qs=q; R.news=n; R.sh=sh; R.fc=fc; if(S.sym===sym) paint(); }
@@ -629,7 +629,7 @@ function ixHTML(X){ const D=IXD[S.sym]||{}, {cmp,pc,o,h,l,v,W52,MJ,P,e20,e50,e20
    <h4>📰 News Driving The Market <small>last 24 h · ${tags.length?tags.map(t=>t[0]+' '+t[1]).join(' · '):'themes appear as news loads'} · click a headline or 🔗 to read (works in the PDF too)</small></h4><ul class="rrN">${news}</ul>
    <div class="rrNote">Levels from today's classic, Camarilla and CPR pivots, weekly pivots, averages and major zones around the live price; outlook is a rule-based vote, not advice.</div></div>
    <h3 class="sec" style="margin-top:18px">🧮 Pivot Calculator Workings <small>pivot tables and zones behind the report</small></h3>`; }
-function rrHTML(X){ if(INDICES[S.sym]||/^\^/.test(S.sym)) return ixHTML(Object.assign(X,{ys:S.ys})); const R=RRC[S.sym+'|'+S.ys]||{}, q=R.qs||{}, ap=q.assetProfile||{}, ks=q.defaultKeyStatistics||{}, fd=q.financialData||{}, sd=q.summaryDetail||{}, mh=q.majorHoldersBreakdown||{}, pr=q.price||{};
+function rrHTML(X){ if(INDICES[S.sym]||/^\^/.test(S.sym)) return ixHTML(Object.assign(X,{ys:S.ys})); if(window.JRR) return JRR.html(X);   /* merged research report (research.js): intraday · company · short term · long term */ const R=RRC[S.sym+'|'+S.ys]||{}, q=R.qs||{}, ap=q.assetProfile||{}, ks=q.defaultKeyStatistics||{}, fd=q.financialData||{}, sd=q.summaryDetail||{}, mh=q.majorHoldersBreakdown||{}, pr=q.price||{};
   const {cmp,pc,o,h,l,v,av,W52,MJ,e20,e50,e200}=X; X.wT=X.wT||'N'; const B=S.bars, cl=B.map(b=>b.c), stamp=new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
   const name=pr.longName||(S.meta&&(S.meta.longName||S.meta.shortName))||S.sym, ss=R.sh&&R.sh.ss&&R.sh.ss.stocks&&R.sh.ss.stocks[S.sym];
   /* market: this week / this month from the bars + today's live high / low */
@@ -720,7 +720,7 @@ td{padding:2px 3px;border:1px solid #d5dae3;vertical-align:top;font-size:8.2px}t
 function rrPrint(){ const src=document.getElementById('rr'); if(!src) return;
   const name=S.sym.replace(/ /g,'_')+(INDICES[S.sym]?'_Market_Report_':'_Research_Report_')+new Date(Date.now()+19800000).toISOString().slice(0,16).replace('T','_').replace(':','');
   let f=document.getElementById('rrPF'); if(f) f.remove(); f=document.createElement('iframe'); f.id='rrPF'; f.setAttribute('aria-hidden','true'); f.style.cssText='position:fixed;right:0;bottom:0;width:210mm;height:297mm;border:0;visibility:hidden;pointer-events:none';
-  document.body.appendChild(f); const d=f.contentDocument; d.open(); d.write('<!doctype html><html><head><meta charset="utf-8"><title>'+esc(name)+'</title><style>'+RR_PCSS+'</style></head><body'+(INDICES[S.sym]?' class="ixR"':'')+'>'+src.innerHTML+'</body></html>'); d.close();
+  document.body.appendChild(f); const d=f.contentDocument; d.open(); d.write('<!doctype html><html><head><meta charset="utf-8"><title>'+esc(name)+'</title><style>'+RR_PCSS+'</style></head><body'+(INDICES[S.sym]?' class="ixR"':'')+'><div class="'+src.className+'">'+src.innerHTML+'</div></body></html>'); d.close();
   d.querySelectorAll('a[href]').forEach(a=>a.target='_blank'); const t=document.title; document.title=name;
   setTimeout(()=>{ try{ f.contentWindow.focus(); f.contentWindow.print(); }catch(e){ window.print(); } setTimeout(()=>{ document.title=t; },1500); },300); }
 document.addEventListener('click',e=>{ if(e.target&&e.target.id==='rrPrint') rrPrint(); });
@@ -854,6 +854,6 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&CW.on) cwClose(); 
   try{ S.tf=localStorage.getItem('jc_pv_tf')||'D'; }catch(e){}
   if(h){ const [s,ex]=h.split(':'); $('sym').value=s; $('ex').value=ex==='BO'?'BO':'NS'; go(); } })();
 </script>
-<script src="call-std.js?v=1"></script><script src="genuine.js?v=1"></script><script src="signals.js?v=21"></script>
+<script src="call-std.js?v=1"></script><script src="research.js?v=1"></script><script src="genuine.js?v=1"></script><script src="signals.js?v=21"></script>
 <script src="appbar.js?v=36"></script>
 </body></html>

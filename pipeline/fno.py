@@ -103,7 +103,8 @@ def build(rows):
     ST = col('StrkPric', 'STRIKE_PR'); OT = col('OptnTp', 'OPTION_TYP'); CL = col('ClsPric', 'CLOSE')
     PC = col('PrvsClsgPric', 'PREV_CLOSE') if ('PrvsClsgPric' in h or 'PREV_CLOSE' in h) else None
     OI = col('OpnIntrst', 'OPEN_INT'); CH = col('ChngInOpnIntrst', 'CHG_IN_OI'); UP = 'UndrlygPric' if 'UndrlygPric' in h else None
-    F = {}; O = {}
+    LOT = 'NewBrdLotQty' if 'NewBrdLotQty' in h else None
+    F = {}; O = {}; FX = {}    # FX: futures per expiry {sym: {expiry: [close, prev close, oi, oi change, underlying, lot]}}
     for r in rows:
         tp = r[TP].strip(); s = r[SY].strip()
         if tp in ('STF', 'FUTSTK'):
@@ -112,6 +113,7 @@ def build(rows):
             x = r[XP].strip()
             if f['near'] is None or x < f['near'][0]:
                 f['near'] = (x, num(r[CL]), num(r[PC]) if PC else 0)
+            FX.setdefault(s, {})[x] = [num(r[CL]), num(r[PC]) if PC else 0, num(r[OI]), num(r[CH]), num(r[UP]) if UP else 0, num(r[LOT]) if LOT else 0]
         elif tp in ('STO', 'OPTSTK'):
             x = r[XP].strip(); o = O.setdefault(s, {})
             e = o.setdefault(x, {'ce_oi': 0.0, 'pe_oi': 0.0, 'ce_chg': 0.0, 'pe_chg': 0.0, 'ce_max': (0, None), 'pe_max': (0, None), 'u': 0})
@@ -133,6 +135,13 @@ def build(rows):
         out[s] = classify(fut, opt)
         if opt: out[s]['expiry'] = opt['expiry']
         if fut: out[s]['fut_oi'] = int(fut['oi'])
+        if s in FX:   # current and next month futures: price, OI, premium / discount to the cash close of the same day, rollover
+            xs = sorted(FX[s]); u = next((FX[s][x][4] for x in xs if FX[s][x][4]), 0); tot = sum(FX[s][x][2] for x in xs) or 0
+            out[s]['futs'] = [[x, FX[s][x][0], FX[s][x][1], int(FX[s][x][2]), int(FX[s][x][3])] for x in xs[:3]]
+            if u: out[s]['u'] = u
+            lot = next((FX[s][x][5] for x in xs if FX[s][x][5]), 0)
+            if lot: out[s]['lot'] = int(lot)
+            if tot and len(xs) > 1: out[s]['roll'] = round(sum(FX[s][x][2] for x in xs[1:]) / tot * 100, 1)
     return out
 
 

@@ -36,6 +36,17 @@ Before / after pictures: Claude artifact "Two Market Apps Merge: Before And Afte
 - reports.html: 📅 Booklet Calendar with direct downloads (site or Drive).
 - Waiting on Joshi: one-time Apps Script setup and the /exec URL.
 
+## Step 4 — done 2026-12-15: one Stock Research Report (Pivot Calculator + Stock Analyst)
+Joshi, 15 Dec 2026: merge the Pivot Calculator and the Analyst's intraday / short-term / long-term reports; F&O (OI, PCR, current and next month futures, premium / discount to cash); table order intraday → company → short term → long term; keep the best strategies, filter noise; multicoloured 3D infographic look.
+- New `research.js` (v1, loaded by calculator.html after call-std.js). `rrHTML()` hands every stock (not indices) to `JRR.html()`; the index market report is unchanged. Pivot Calculator workings stay below the report.
+- ① Intraday: 11 strategies vote (pivot/CPR, VWAP, 15-min opening range, O=L / O=H, 5-min EMA 9/21, 5-min RSI, volume pace, prev-day H/L, NIFTY, Buzzer first call, F&O). Call with entry / stop (capped near ½ ATR) / T1-T3 with %, exit by 15:15. F&O block: in F&O or not, lot, build-up, options reading, PCR, call / put walls, current + next month futures, premium / discount, OI and change, rollover.
+- ② Company: business, management (Yahoo officers), key fundamentals, last 4 quarters revenue / profit bars, shareholding donut with QoQ, pledge, peers (most specific Nifty sector index by size, else Yahoo similar names; P/E and mcap from one cached `qstat` call).
+- ③ Short term / ④ Long term: 11 strategies each; calls from the Trading Call Standard (daily / weekly); a call stands only when the weighted consensus and the price structure agree, and F&O does not stand against it; otherwise WAIT with the trigger. Long term leans on the last quarters' results (Joshi's earlier ask).
+- Noise filter: agreeing strategies listed (heaviest first), strong dissent flagged ⚠, weak / silent ones counted as noise. Accumulation signals count only when accum.json shows a measured edge.
+- `pipeline/fno.py` now also writes `futs` (per expiry: close, prev close, OI, OI change), `u` (cash close), `lot`, `roll` into fno.json (branch nextcalls). The futures rows appear after the next evening `final` run (19:35 IST); until then the table says so. If the office-PC robot's `fno_live` carries the same keys, the live reading is used.
+- Apps Script use per stock opened: 5-min bars every 3 min while the market is open, peers' quote every 10 min, one `qstat` per stock, one recommendations call.
+- Still open: Analyst's own report page stays as is; retire it from the Analyst menu once Joshi has used this one.
+
 ## Next
 - Choice 3 (market tiles split): asked Joshi first, since it takes tables off the Macro Dashboard.
 - Waiting for Joshi's own yes: retire trading-lab / calls / market-lab; old booklets to Drive; one shared top menu.
