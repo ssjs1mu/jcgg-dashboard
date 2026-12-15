@@ -20,11 +20,11 @@
   /* free-float weighted move of an index from its constituents: %, and each stock's share of it (percentage points) */
   let FNO=null, FNOAT=0;
   async function fnoLoad(){ if(Date.now()-FNOAT<1800000) return; FNOAT=Date.now(); const f=await J(RAW+'nextcalls/fno.json'); if(f&&f.idx) FNO=f; }
-  const PCRN={NIFTY:'NIFTY 50',BANKNIFTY:'BANK NIFTY',FINNIFTY:'FIN NIFTY',MIDCPNIFTY:'MIDCAP NIFTY',NIFTYNXT50:'NIFTY NEXT 50'};
+  const PCRN={NIFTY:'NIFTY 50',BANKNIFTY:'BANK NIFTY',FINNIFTY:'FIN NIFTY',MIDCPNIFTY:'MIDCAP NIFTY'};
   const pcrM=v=>v==null?'':v>=1.3?'Heavy put writing - support strong (can turn overbought)':v>=1?'Put writers ahead - bullish tilt':v>=0.8?'Balanced':v>=0.6?'Call writers ahead - bearish tilt':'Heavy call writing - resistance strong (can turn oversold)';
   function pcrT(){ if(!FNO||!FNO.idx) return ''; const I=FNO.idx, K=Object.keys(PCRN).filter(k=>I[k]&&I[k].pcr!=null); if(!K.length) return '';
     const dd=String(FNO.date||'').split('-').reverse().join('-');
-    return `<table class="mk pcr"><thead><tr><th class="l">PCR (${esc(dd)} close)</th><th>PCR</th><th title="biggest Put OI strike">Support</th><th title="biggest Call OI strike">Resist.</th></tr></thead><tbody>${K.map(k=>{ const v=I[k]; return `<tr title="${esc(pcrM(v.pcr))} · expiry ${esc(v.expiry||'')}"><td class="l">${PCRN[k]}<small class="mu">${esc(pcrM(v.pcr))}</small></td><td class="${v.pcr>=1?'up':v.pcr<0.8?'dn':'mu'}"><b>${v.pcr.toFixed(2)}</b></td><td>${fx(v.pe_wall,0)}</td><td>${fx(v.ce_wall,0)}</td></tr>`; }).join('')}</tbody></table>`; }
+    return `<table class="mk pcr"><thead><tr><th class="l">PCR (${esc(dd)} close)</th><th>PCR</th><th title="biggest Put OI strike / biggest Call OI strike">Supp / Res</th></tr></thead><tbody>${K.map(k=>{ const v=I[k]; return `<tr title="${esc(pcrM(v.pcr))} · expiry ${esc(v.expiry||'')}"><td class="l">${PCRN[k]}<small class="mu">${esc(pcrM(v.pcr))}</small></td><td class="${v.pcr>=1?'up':v.pcr<0.8?'dn':'mu'}"><b>${v.pcr.toFixed(2)}</b></td><td>${fx(v.pe_wall,0)}<small class="mu">${fx(v.ce_wall,0)}</small></td></tr>`; }).join('')}</tbody></table>`; }
   function calc(name){ const L=(IDX&&IDX.indices[name]&&IDX.indices[name].rows)||[], F=(IDX&&IDX.floats)||{}; let W=0; const M=[];
     L.forEach(([s,n])=>{ const q=PX[s], f=F[s]; if(!q||!f) return; const w=f*q.pc; W+=w; M.push({s,n,w,r:(q.p/q.pc-1)*100,p:q.p}); });
     if(!W||M.length<Math.max(3,L.length*0.6)) return null; M.forEach(m=>m.c=m.w/W*m.r); return {r:M.reduce((a,m)=>a+m.c,0),M,cov:M.length,n:L.length}; }
@@ -100,7 +100,7 @@
       +`<div class="mu nt">Sector moves weighted by free float from their stocks · pp = a stock's share of the move · tap a tile for its movers</div>`);
     /* Indian indices */
     const nf=sp('^NSEI');
-    h+=sec('ind','🇮🇳 Indian Indices',`NIFTY <i class="${cl(nf)}">${pc(nf)}</i>`,tbl(sq('^NSEI','NIFTY 50')+sq('^NSEBANK','BANK NIFTY')+sq('^BSESN','SENSEX')+sq('^CNXIT','NIFTY IT')+sq('^NSMIDCP','NIFTY NEXT 50')+sq('^INDIAVIX','INDIA VIX')+IX.filter(i=>!REAL[i.n]&&BROAD.test(i.n)).map(i=>row(i.n,null,i.r)).join(''),'Index')+pcrT()+'<div class="mu nt">NSE feed - live in market hours. GIFT Nifty, India VIX and India bonds have no free real-time feed.</div>');
+    h+=sec('ind','🇮🇳 Indian Indices',`NIFTY <i class="${cl(nf)}">${pc(nf)}</i>`,tbl(sq('^NSEI','NIFTY 50')+sq('^NSEBANK','BANK NIFTY')+sq('^BSESN','SENSEX')+sq('^CNXIT','NIFTY IT')+sq('^NSMIDCP','NIFTY NEXT 50')+sq('^INDIAVIX','INDIA VIX')+IX.filter(i=>!REAL[i.n]&&BROAD.test(i.n)&&i.n!=='NIFTY NEXT 50').map(i=>row(i.n,null,i.r)).join(''),'Index')+pcrT()+'<div class="mu nt">NSE feed - live in market hours. GIFT Nifty, India VIX and India bonds have no free real-time feed.</div>');
     /* sectors */
     const secB=L=>L.map(i=>{ const M=i.c.M.slice().sort((a,b)=>b.c-a.c), S=i.r>=0?M.filter(m=>m.c>0).slice(0,3):M.filter(m=>m.c<0).slice(-3).reverse(); return `<div class="sx"><div class="sh"><b>${esc(short(i.n))}</b><span class="${cl(i.r)}">${pc(i.r)}</span></div><ul class="mv">${S.map(mv).join('')}</ul></div>`; }).join('');
     h+=sec('up5','🚀 Top 5 Sectors',top[0]?`${esc(short(top[0].n))} <i class="${cl(top[0].r)}">${pc(top[0].r)}</i>`:'',`<div class="mu nt">Stocks pulling each sector up</div>${secB(top)}`);
