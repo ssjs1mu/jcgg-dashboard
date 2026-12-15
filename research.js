@@ -295,6 +295,26 @@
     const RT=[['1 week',5],['1 month',21],['3 months',63],['6 months',126],['1 year',Math.min(245,B.length-1)]].map(([k,n])=>{ const a=retOf(B.slice(0,-1).concat([{c:cmp}]),n), b=NB?retOf(NB,n):null; return {k,a,b,x:num(a)&&num(b)?a-b:null}; });
     const rs3=RT[2].x;
 
+    /* ===== one plan builder for every horizon, with a sanity check (15 Dec 2026, APOLLO: a "buy above" card carried a sell plan's stop above entry and targets below) =====
+       d = +1 buy / -1 sell · stop = nearest real level beyond the entry, at least 0.6 and at most rMul daily ATRs away · targets = the next two real levels at
+       least 1R away, else 1.5R / 2.5R · valid only if stop < entry < T1 < T2 for a buy (mirrored for a sell) and the price has not already gone through the stop */
+    const lvU=[...MJ.res.map(z=>z.v),H20,W52.h,...MJ.sup.map(z=>z.v),L20,W52.l].filter(num);
+    const mkPlan=(d,en0,rMul,label)=>{ const en=tick(en0), lo=0.6*atrD, hi=rMul*atrD;
+      const st=lvU.filter(x=>d>0?(en-x>=lo&&en-x<=hi):(x-en>=lo&&x-en<=hi)).sort((a,b)=>d>0?b-a:a-b)[0];
+      const sl=tick(st!=null?st-d*Math.max(0.05,en*0.002):en-d*Math.min(hi,Math.max(lo,1.2*atrD))), Rk=Math.abs(en-sl);
+      const tg=lvU.filter(x=>d>0?x>=en+Rk:x<=en-Rk).sort((a,b)=>d>0?a-b:b-a), t1=tick(tg[0]!=null?tg[0]:en+d*1.5*Rk), t2=tick(tg.find(x=>d*(x-t1)>=0.5*Rk)!=null?tg.find(x=>d*(x-t1)>=0.5*Rk):t1+d*Rk);
+      return {side:label||(d>0?'BUY':'SELL'),en,sl,t:[t1,t2,tick(t2+d*Rk)],d}; };
+    const okPlan=(P0,d)=>P0&&num(P0.en)&&num(P0.sl)&&P0.t&&num(P0.t[0])&&(d>0?(P0.sl<P0.en&&P0.en<P0.t[0]&&(!num(P0.t[1])||P0.t[0]<P0.t[1])&&cmp>P0.sl):(P0.sl>P0.en&&P0.en>P0.t[0]&&(!num(P0.t[1])||P0.t[0]>P0.t[1])&&cmp<P0.sl));
+
+    /* ===== SWING (1-4 weeks): firm call only if its plan passes the check; otherwise a trigger plan in the consensus direction ===== */
+    const swDir=sC.side&&sC.side.startsWith('SELL')?-1:1, swFirm=(sC.side==='BUY'||sC.side==='SELL')&&okPlan(sC,swDir), lean=SC.c>=0?1:-1;
+    let swP;
+    if(swFirm) swP=Object.assign({},sC,{d:swDir});
+    else if(lean>0||fr){ const trg=lean>0?Math.max(cmp*1.004,jS&&num(jS.R1)?jS.R1:h||cmp):Math.min(cmp*0.996,jS&&num(jS.S1)?jS.S1:l||cmp); swP=mkPlan(lean,trg,2,lean>0?'BUY ON TRIGGER':'SELL ON TRIGGER');
+      swP.trig=(sC.side!=='WAIT'&&!swFirm&&/^(BUY|SELL)$/.test(sC.side)?'The earlier '+sC.side+' plan no longer fits the price ('+fx(cmp)+') — replaced. ':'')+(lean>0?'Buy':'Sell')+' only on a daily close '+(lean>0?'above ':'below ')+fx(swP.en)+' · stop on a daily close beyond '+fx(swP.sl)+' · targets '+fx(swP.t[0])+' / '+fx(swP.t[1]); }
+    else { const ex=tick(Math.min(cmp*0.995,jS&&num(jS.S1)?jS.S1:L20)), re=tick(Math.max(cmp*1.01,jS&&num(jS.R1)?jS.R1:H20)); swP={side:'AVOID',en:null,t:[],ex,re,d:-1,trig:'Cash-only stock leaning down: no fresh swing buy. Holders exit on a daily close below '+fx(ex)+' · re-enter on a daily close above '+fx(re)+'.'}; }
+    if(swFirm) swP.trig=sC.trig;
+
     /* ===== SHORT-TERM INVESTOR (1-3 months) ===== */
     const PV=[
       V('Trading Call Standard (weekly)',ptW==null?0:ptW>=15?1:ptW<=-15?-1:0,2,ptW==null?'–':'score '+ptW,ptW==null?'':Math.abs(ptW)>=15?'firm weekly structure':'weekly trend unconfirmed'),
@@ -315,13 +335,18 @@
       const ups=[W52.h,hi60,wL&&wL.R1,wL&&wL.R2,ext].filter(x=>num(x)&&x>en+0.8*Rk).sort((a,b)=>a-b), t1=tick(ups[0]||en+1.5*Rk), t2=tick(ups.find(x=>x>t1*1.025)||Math.max(t1+Rk,en+3*Rk));
       pPlan={side:'BUY',en,sl,t:[t1,t2,tick(Math.max(t2+Rk,ext>t2?ext:t2+Rk))],zone:fx(zL)+' – '+fx(zH),time:wkT(t1,en),trig:'Buy in the zone '+fx(zL)+' – '+fx(zH)+' (20 / 50-DMA area) · exit on a daily close below '+fx(sl)+' · review after each result'}; }
     else if(pSide==='SELL'){ const ex=tick(Math.min(e50,swL)), re=tick(Math.max(e20,wL?wL.P:e20,cmp*1.03)); pPlan={side:'SELL',en:null,sl:null,t:[],exit:ex,re,trig:'No fresh buying. Holders: exit on a daily close below '+fx(ex)+' · re-enter only on a weekly close above '+fx(re)}; }
-    else { const trg=tick(cmp>Math.max(e20,wL?wL.P:0)?Math.max(H20,cmp*1.01):Math.max(e20,wL?wL.P:e20)); pPlan={side:'WAIT',en:null,t:[],trig:'Strategies split — buy only on a daily close above '+fx(trg)+'; until then hold existing positions with a daily-close stop at '+fx(tick(Math.min(e50,swL)))+'.',trg}; }
+    else { const trg=tick(cmp>Math.max(e20,wL?wL.P:0)?Math.max(H20,cmp*1.01):Math.max(e20,wL?wL.P:e20)), wp=mkPlan(1,trg,3,'BUY ON TRIGGER');
+      pPlan=Object.assign(wp,{trg,time:wkT(wp.t[0],trg),trig:'Strategies split — buy only on a daily close above '+fx(trg)+' · stop '+fx(wp.sl)+' · targets '+fx(wp.t[0])+' / '+fx(wp.t[1])+'. Until then hold existing positions; no averaging down.'}); }
+    if(pPlan.side==='BUY'&&!okPlan(pPlan,1)){ const wp=mkPlan(1,pPlan.en,3,'BUY'); pPlan=Object.assign(pPlan,{sl:wp.sl,t:wp.t}); }
 
     /* ===== LONG-TERM INVESTOR: three-part accumulation, weekly-close floor, 1-year scenarios ===== */
-    const lSide=sideOf(LC.c,0.2), fY=k=>W52.h-k*(W52.h-W52.l), cand=[e50,fY(0.382),fY(0.5),e200,fY(0.618)].filter(x=>num(x)&&x<cmp*0.985).sort((a,b)=>b-a);
-    const tr=[tick(lSide==='BUY'?cmp:Math.min(cmp*0.97,cand[0]||cmp*0.95))]; cand.forEach(x=>{ if(tr.length<3&&x<=tr[tr.length-1]*0.96) tr.push(tick(x)); }); while(tr.length<3) tr.push(tick(tr[tr.length-1]*0.93));
-    let floor=Math.min(num(e200)?e200:Infinity,fY(0.618))*0.97; if(!isFinite(floor)||floor>=tr[2]*0.97) floor=tr[2]*0.93; floor=tick(Math.max(floor,tr[2]*0.88));
-    const gg=Math.max(0.06,Math.min(0.25,num(eg)?eg:num(rg)?rg:0.12)), avgC=(tr[0]+tr[1]+tr[2])/3, base1=tick(cmp*(1+gg)), bull1=tick(Math.max(num(tgt)?tgt:0,cmp*(1+gg*1.6)));
+    const lSide=LC.c>=0.25?'BUY':LC.c<=-0.25?'SELL':'WAIT', fY=k=>W52.h-k*(W52.h-W52.l), wA=atrD*Math.sqrt(5);
+    const snapL=x=>{ const c=[e50,e200,fY(0.382),fY(0.5),fY(0.618),...MJ.sup.map(z=>z.v)].filter(v=>num(v)&&v<cmp&&Math.abs(v-x)<=x*0.025).sort((a,b)=>Math.abs(a-x)-Math.abs(b-x)); return c[0]!=null?c[0]:x; };
+    const deep=lSide==='BUY'?0.85:0.88, tr=[tick(lSide==='BUY'?cmp:Math.min(cmp*0.985,snapL(cmp-0.6*wA)))];
+    [1,2].forEach(()=>{ const prev=tr[tr.length-1]; let x=snapL(prev-Math.max(1.0*wA,prev*0.035)); if(x>prev*0.97) x=prev*0.965; tr.push(tick(Math.max(x,cmp*deep))); });
+    if(tr[2]>=tr[1]) tr[2]=tick(tr[1]*0.97);
+    const floor=tick(Math.max(tr[2]-0.8*wA,cmp*(deep-0.07)));
+    const gg=Math.max(0.06,Math.min(0.18,num(eg)?eg:num(rg)?rg:0.10)), avgC=(tr[0]+tr[1]+tr[2])/3, base1=tick(cmp*(1+gg)), bull1=tick(Math.max(num(tgt)&&tgt>cmp?Math.min(tgt,cmp*1.4):0,cmp*(1+gg*1.5)));
 
     /* ===== the four cards (house view) ===== */
     const cf=c=>Math.abs(c)>=0.5?'H':Math.abs(c)>=0.25?'M':'L';
@@ -331,13 +356,11 @@
       if(iCall.side==='WAIT') return {k:'day',code:'wait',zl:'above',zone:fx(Math.max(...[Lc.R1,orbH,vw].filter(num)))+' · sell below '+fx(Math.min(...[Lc.S1,orbL,vw].filter(num))),t:[],time:{u:'d'},conf:'L'};
       const d=iCall.side==='BUY'?1:-1, code=iCall.mode?(iCall.mode==='brk'?'brk':'chase'):(d>0?'buy':'sell');
       return {k:'day',code:d<0&&iCall.mode?'sell':code,zl:d>0?(iCall.mode?(iCall.mode==='brk'?'above':'zone'):'at'):'below',zone:iCall.zone||fx(iCall.en),stop:iCall.sl,sn:'m5',t:iCall.t.slice(0,2),ref:iCall.en,time:{u:'d'},conf:cf(IC.c),chgL:iCall.sl,chgDir:-d}; })();
-    const cSwing=(()=>{ const c0s=RC[1]||{}, d=sC.side&&sC.side.startsWith('SELL')?-1:1;
-      if(sC.side==='BUY'||sC.side==='SELL'){ if(d<0&&!fr) return {k:'swing',code:'exit',zl:'reenter',zone:fx(c0s.sl||cmp),stop:null,t:[],time:{n:'1–4',u:'w'},conf:cf(SC.c),chgL:c0s.sl,chgDir:1};
-        return {k:'swing',code:d>0?'buy':'sell',zl:d>0?'zone':'below',zone:fx(sC.en),stop:sC.sl,sn:'d',t:sC.t.slice(0,2),ref:sC.en,time:sesW(sC.dur),conf:cf(SC.c),chgL:sC.sl,chgDir:-d}; }
-      const trg=num(c0s.en)?c0s.en:H20; return {k:'swing',code:'wait',zl:d>0?'above':'below',zone:fx(trg),zc:'d',stop:c0s.sl,sn:'d',t:(c0s.t||[]).slice(0,2),ref:trg,time:{n:'1–4',u:'w'},conf:cf(SC.c),chgL:trg,chgDir:d}; })();
+    const cSwing=swP.side==='AVOID'?{k:'swing',code:'exit',zl:'reenter',zone:fx(swP.re),zc:'d',stop:swP.ex,sn:'d',t:[],time:{n:'1–4',u:'w'},conf:cf(SC.c),chgL:swP.re,chgDir:1}
+      :{k:'swing',code:swFirm?(swP.d>0?'buy':'sell'):'wait',zl:swP.d>0?(swFirm?'zone':'above'):'below',zone:fx(swP.en),zc:swFirm?null:'d',stop:swP.sl,sn:'d',t:swP.t.slice(0,2),ref:swP.en,time:swFirm?sesW(sC.dur):{n:'1–4',u:'w'},conf:cf(SC.c),chgL:swP.sl,chgDir:-swP.d};
     const cPos=pPlan.side==='BUY'?{k:'pos',code:cmp>pPlan.en*1.01?'dip':'buy',zl:'zone',zone:pPlan.zone,stop:pPlan.sl,sn:'d',t:pPlan.t.slice(0,2),ref:pPlan.en,time:pPlan.time,conf:cf(PC.c),chgL:pPlan.sl,chgDir:-1}
       :pPlan.side==='SELL'?{k:'pos',code:'avoid',zl:'reenter',zone:fx(pPlan.re),zc:'w',stop:pPlan.exit,sn:'d',t:[],time:{n:'1–3',u:'m'},conf:cf(PC.c),chgL:pPlan.re,chgDir:1}
-      :{k:'pos',code:'wait',zl:'above',zone:fx(pPlan.trg),zc:'d',stop:tick(Math.min(e50,swL)),sn:'d',t:[],time:{n:'1–3',u:'m'},conf:'L',chgL:pPlan.trg,chgDir:1};
+      :{k:'pos',code:'wait',zl:'above',zone:fx(pPlan.trg),zc:'d',stop:pPlan.sl,sn:'d',t:pPlan.t.slice(0,2),ref:pPlan.trg,time:pPlan.time||{n:'1–3',u:'m'},conf:'L',chgL:pPlan.sl,chgDir:-1};
     const cLong=lSide==='SELL'?{k:'long',code:'avoid',zl:'reenter',zone:fx(tick(Math.max(e200||cmp,cmp*1.05))),zc:'w',stop:floor,sn:'w',t:[],time:{n:'1',u:'y'},conf:cf(LC.c),chgL:tick(Math.max(e200||cmp,cmp*1.05)),chgDir:1}
       :{k:'long',code:lSide==='BUY'?'acc3':'hold',zl:'parts',zone:(lSide==='BUY'?tr:tr.slice(1)).map(x=>fx(x)).join(' · '),stop:floor,sn:'w',t:[base1,bull1],ref:cmp,time:{n:'1',u:'y'},conf:cf(LC.c),chgL:floor,chgDir:-1};
     const CARDS=[cDay,cSwing,cPos,cLong];
@@ -386,7 +409,7 @@
       <table class="jT jTr"><thead><tr><th>Part</th><th>Buy at</th><th>From CMP</th><th>Size</th></tr></thead><tbody>${tr.map((x,i)=>`<tr class="${lSide!=='BUY'&&i===0?'mu':''}"><td>${['1st','2nd','3rd'][i]}${lSide!=='BUY'&&i===0?' <small>(skip until trend turns)</small>':''}</td><td class="n"><b>${fx(x)}</b></td><td class="n">${pctS(pct(x,cmp))}</td><td class="n">⅓</td></tr>`).join('')}
        <tr class="bad"><td>Floor</td><td class="n"><b>${fx(floor)}</b></td><td class="n dn">${pctS(pct(floor,cmp))}</td><td>weekly close</td></tr>
        <tr><td>1-yr base</td><td class="n up"><b>${fx(base1)}</b></td><td class="n up">${pctS(pct(base1,cmp))}</td><td><small>growth ${(gg*100).toFixed(0)}%</small></td></tr>
-       <tr><td>1-yr bull</td><td class="n up"><b>${fx(bull1)}</b></td><td class="n up">${pctS(pct(bull1,cmp))}</td><td><small>${num(tgt)&&bull1===tick(tgt)?'analyst mean':'growth ×1.6'}</small></td></tr></tbody></table>
+       <tr><td>1-yr bull</td><td class="n up"><b>${fx(bull1)}</b></td><td class="n up">${pctS(pct(bull1,cmp))}</td><td><small>${num(tgt)&&bull1===tick(tgt)?'analyst mean':'growth ×1.5'}</small></td></tr></tbody></table>
       <div class="jCt">${lSide==='SELL'?'Fundamentals and the long-term chart point down — no fresh buying; holders exit on a weekly close below '+fx(floor)+'.':'Average cost if all three parts fill ≈ '+fx(avgC)+'. Exit only on a weekly close below the floor, or on two straight quarters of falling revenue and profit. Scenarios, not forecasts.'}</div></div>`;
     const szT=`<table class="jT"><thead><tr><th>Client profile</th><th>Size (% of equity)</th><th>How to deploy</th><th>Risk control</th><th>Horizon</th></tr></thead><tbody>${SZ.map(r=>`<tr><td><b>${r[0]}</b></td><td class="c"><b>${r[1]}</b></td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td class="c">${r[4]}</td></tr>`).join('')}</tbody></table><div class="jNt">Caps, not targets${cut?' · reduced '+cut+' pts for '+(lSide!=='BUY'?'a weak long-term view':'')+(atrP>4?(lSide!=='BUY'?' and ':'')+'high volatility':''):''}.</div>`;
     const rkT=RK.length?`<ul class="jRk">${RK.slice(0,4).map(r=>`<li class="r${r[0]}"><b>${r[1]}</b> ${esc(r[2])}</li>`).join('')}</ul>`:'<div class="jNo">No major risk flag from the data.</div>';
@@ -404,8 +427,8 @@
       <div class="j3"><div>${callCard(iCall,cmp,live?'same day · exit by 15:15':'plan for the next session')}</div><div>${stratTable(IC)}</div></div>
       <h5>📊 Futures &amp; Options</h5>${FO.html}
       ${news?`<h5>📰 What is moving it <small>last 3 days</small></h5><ul class="jNw">${news}</ul>`:''}`,iCall.side)}
-     ${sec('②','🌊','Swing Trader · 1–4 Weeks','s3','t',`<div class="j3"><div>${callCard(sC,cmp,sC.dur||'',sNote)}</div><div>${stratTable(SC)}</div></div>
-      <div class="jLv"><span><b class="dn">Resistance</b> ${MJ.res.slice(0,3).map(z=>fx(z.v)+' <small>'+pctS(pct(z.v,cmp))+'</small>').join(' · ')||'–'}</span><span><b class="up">Support</b> ${MJ.sup.slice(0,3).map(z=>fx(z.v)+' <small>'+pctS(pct(z.v,cmp))+'</small>').join(' · ')||'–'}</span></div>`,sC.side)}
+     ${sec('②','🌊','Swing Trader · 1–4 Weeks','s3','t',`<div class="j3"><div>${callCard(swP,cmp,swFirm?(sC.dur||''):'act on the trigger · 1–4 weeks',sNote)}</div><div>${stratTable(SC)}</div></div>
+      <div class="jLv"><span><b class="dn">Resistance</b> ${MJ.res.slice(0,3).map(z=>fx(z.v)+' <small>'+pctS(pct(z.v,cmp))+'</small>').join(' · ')||'–'}</span><span><b class="up">Support</b> ${MJ.sup.slice(0,3).map(z=>fx(z.v)+' <small>'+pctS(pct(z.v,cmp))+'</small>').join(' · ')||'–'}</span></div>`,swP.side)}
      ${sec('③','🏛','Company · Management · Holdings · Peers','s2','i',`<div class="j2"><div><h5>🏭 Business &amp; Products</h5><div class="jBz">${bz?esc(bz):'<span class="mu">Loading company profile…</span>'}${ap.website?' <a href="'+esc(ap.website)+'" target="_blank" rel="noopener">'+esc(ap.website.replace(/^https?:\/\//,''))+'</a>':''}${ap.fullTimeEmployees?' · '+fx(ap.fullTimeEmployees,0)+' employees':''}</div>
         <h5>👔 Management</h5>${off?`<table class="jT"><thead><tr><th>Name</th><th>Role</th></tr></thead><tbody>${off}</tbody></table>`:'<div class="jNo">Management list not in the free feed.</div>'}</div>
        <div><h5>💎 Key Fundamentals</h5><div class="jKs f">${fT}</div><h5>🧾 Quarterly Results <small>₹ Cr</small></h5>${bars(qRows,[['rev','Revenue','#6366f1'],['pat','Net profit','#10b981']])}${qTbl}</div></div>

@@ -1,4 +1,4 @@
-/* Copied from jc-stock-analyst/treegrow.js (15 Dec 2026) for the Pivot Calculator, plus a heart-beat glow behind the tree.
+/* Copied from jc-stock-analyst/treegrow.js (15 Dec 2026) for the Pivot Calculator, plus a heart-beat glow behind the tree and two moving chart lines beside it (rising, falling).
    Tree-growth progress: the Joshi's Corner tree logo grows from its roots to the full canopy as a report is built, with the % on top.
    The logo itself is never altered - the real image is revealed bottom-up over a faint outline of the full tree.
    window.jcTree.set(pct, label)  real progress (auto-opens the overlay; 100 closes it)
@@ -11,11 +11,9 @@
   const CSS = `.jtg-ov{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,rgba(20,48,110,.92),rgba(5,12,32,.96));backdrop-filter:blur(2px)}
 .jtg-ov.on{display:flex}.jtg-ov{overflow:hidden;background:radial-gradient(circle at 50% 40%,#0d2a66,#040b22 70%)}
 .jtg-ov::before{content:"";position:absolute;left:50%;top:42%;width:120vmax;height:120vmax;margin:-60vmax 0 0 -60vmax;border-radius:50%;background:radial-gradient(circle,rgba(246,231,184,.55) 0,rgba(212,175,55,.38) 9%,rgba(220,38,90,.22) 20%,rgba(40,80,170,.16) 32%,rgba(4,11,34,0) 48%);animation:jtgBeat 1.1s ease-in-out infinite;pointer-events:none}
-.jtg-ov::after{content:"";position:absolute;left:0;right:0;bottom:9%;height:46px;background:no-repeat center/100% 100% url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 46'%3E%3Cpath d='M0 23h150l10-14 10 30 12-36 12 40 10-20h196' fill='none' stroke='%23D4AF37' stroke-width='2.4' stroke-linejoin='round' opacity='.85'/%3E%3C/svg%3E");animation:jtgEcg 1.1s ease-in-out infinite;opacity:.8;pointer-events:none}
-@keyframes jtgBeat{0%,60%,100%{transform:scale(.9);opacity:.45}12%{transform:scale(1.06);opacity:1}22%{transform:scale(.96);opacity:.62}34%{transform:scale(1.12);opacity:1}}
-@keyframes jtgEcg{0%,60%,100%{opacity:.35}12%,34%{opacity:1}}
+.jtg-gr{position:absolute;top:-6%;bottom:-6%;width:62%;background-repeat:repeat-y;background-size:100% 25%;opacity:.85;-webkit-mask-image:linear-gradient(180deg,transparent,#000 18%,#000 82%,transparent);mask-image:linear-gradient(180deg,transparent,#000 18%,#000 82%,transparent);pointer-events:none}.jtg-gr.up{right:100%;margin-right:18px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120' preserveAspectRatio='none'%3E%3Cpolyline points='0,120 18,96 30,104 52,66 66,76 90,34 102,42 120,0' fill='none' stroke='%2334f0a0' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E");animation:jtgUp 2.2s linear infinite}.jtg-gr.dn{left:100%;margin-left:18px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120' preserveAspectRatio='none'%3E%3Cpolyline points='0,0 18,24 30,16 52,54 66,44 90,86 102,78 120,120' fill='none' stroke='%23ff6b8a' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E");animation:jtgDn 2.2s linear infinite}@keyframes jtgUp{from{background-position:0 0}to{background-position:0 -133.33%}}@keyframes jtgDn{from{background-position:0 0}to{background-position:0 133.33%}}.jtg-in .jtg-gr{display:none}
 .jtg-c{position:relative;z-index:1}.jtg-t{animation:jtgTree 1.1s ease-in-out infinite}@keyframes jtgTree{0%,60%,100%{transform:scale(1)}12%{transform:scale(1.035)}34%{transform:scale(1.05)}}
-@media(prefers-reduced-motion:reduce){.jtg-ov::before,.jtg-ov::after,.jtg-t{animation:none}}.jtg-c{display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px;max-width:92vw;text-align:center;color:#f6e7b8;font:600 14px system-ui,-apple-system,Segoe UI,sans-serif}
+@media(prefers-reduced-motion:reduce){.jtg-ov::before,.jtg-gr,.jtg-t{animation:none}}.jtg-c{display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px;max-width:92vw;text-align:center;color:#f6e7b8;font:600 14px system-ui,-apple-system,Segoe UI,sans-serif}
 .jtg-t{position:relative;width:min(220px,46vw);aspect-ratio:450/680}.jtg-t img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none}
 .jtg-g{opacity:.13;filter:grayscale(1) brightness(1.6)}.jtg-r{clip-path:inset(100% 0 0 0);transition:clip-path .45s ease-out;filter:drop-shadow(0 0 10px rgba(212,175,55,.55))}
 .jtg-p{font:800 34px/1 system-ui,sans-serif;color:#D4AF37;font-variant-numeric:tabular-nums;text-shadow:0 2px 12px rgba(212,175,55,.35)}
@@ -25,7 +23,7 @@
   let st = false;
   const style = () => { if (st) return; st = true; const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); };
   const E = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const body = (label, sub) => `<div class="jtg-c"><div class="jtg-t"><img class="jtg-g" src="${LOGO}" alt=""><img class="jtg-r" src="${LOGO}" alt="Joshi's Corner"></div>
+  const body = (label, sub) => `<div class="jtg-c"><div class="jtg-t"><i class="jtg-gr up"></i><i class="jtg-gr dn"></i><img class="jtg-g" src="${LOGO}" alt=""><img class="jtg-r" src="${LOGO}" alt="Joshi's Corner"></div>
     <div class="jtg-p">0%</div><div class="jtg-b"><i></i></div><div class="jtg-l">${E(label || 'Preparing the report')}</div><div class="jtg-s">${E(sub || 'Growing your report from the roots up - please stay on this screen.')}</div></div>`;
 
   /* one meter = one drawn tree; real % from the caller, creep in between */
