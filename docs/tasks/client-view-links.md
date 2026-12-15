@@ -8,6 +8,7 @@ Decided: holdings + levels only (no calls / actions, safer for compliance) · se
 | Backend (keys, PIN hashes, snapshots in Drive file JC_ClientView.json) | `tools/backend-client-view.gs` - paste into the JC_STOCK_URL Apps Script project, 2 hook lines in postRoute_, deploy new version |
 | Manage links + auto push | `portfolio.html` → `cvCell` / `cvLoad` / `cvPush` / `cvLevels` (Clients tab column) |
 | Market panel | `client-mkt.js` (mood, heat map, sectors, draggers, world tables) |
+| Events | `pipeline/events.py` + `.github/workflows/events.yml` (hourly → branch events) + hand-kept `data/events.json` |
 | Client page | `client.html` (no data in the repo; cv_get with key + PIN) |
 
 | Date | Change | Status |
@@ -20,5 +21,6 @@ Decided: holdings + levels only (no calls / actions, safer for compliance) · se
 | 2026-12-15 | Full width + phone friendly; right 1/4 Market Pulse panel (mood, India heat map, indices, top / bottom 5 sectors with movers, index draggers, global, commodities, currency, bonds) as folding tabs | Done |
 | 2026-12-15 | Link window: link client = family head, tick members (any clients), PIN in the same window; Family (n) button to edit | Done (build 2026-12-15v) |
 | 2026-12-15 | Greeting (Greet As), festival wish, holiday blink 3 trading days ahead, live clock, ledger fold, Family tag, Buzzer chart (jc-chart.js), 30 s prices | Done (build 2026-12-15w) |
+| 2026-12-15 | 5 m chart, after-close price updates 15:35 / 15:50, Upcoming Market Events table (IST) | Done |
 
 Open: none (create the first link from Portfolio → Clients → 🔗 Client Link).

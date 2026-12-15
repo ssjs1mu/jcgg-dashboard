@@ -1,0 +1,14 @@
+{
+  "note": "Major scheduled events shown on the client page (and any page) with IST times. Edit freely: date YYYY-MM-DD, t = IST HH:MM, ccy, title, hi = high impact, src. The hourly 'events' Action merges this list with the ForexFactory weekly calendar (US / Europe / UK / Japan / China data) and publishes branch events/events.json.",
+  "events": [
+    {"date": "2027-01-28", "t": "00:30", "ccy": "USD", "title": "US Fed (FOMC) policy decision - 27 Jan, 2 PM US time", "hi": true, "src": "federalreserve.gov (revised 2027 schedule, 12 Nov 2026)"},
+    {"date": "2027-02-01", "t": "11:00", "ccy": "INR", "title": "Union Budget 2027-28 (expected on 1 Feb)", "hi": true, "src": "customary date - confirm with the Finance Ministry"},
+    {"date": "2027-02-05", "t": "10:00", "ccy": "INR", "title": "RBI MPC policy decision (meeting 3-5 Feb)", "hi": true, "src": "rbi.org.in MPC schedule 2026-27"},
+    {"date": "2027-03-17", "t": "23:30", "ccy": "USD", "title": "US Fed (FOMC) policy decision", "hi": true, "src": "federalreserve.gov"},
+    {"date": "2027-04-28", "t": "23:30", "ccy": "USD", "title": "US Fed (FOMC) policy decision", "hi": true, "src": "federalreserve.gov"},
+    {"date": "2027-06-09", "t": "23:30", "ccy": "USD", "title": "US Fed (FOMC) policy decision", "hi": true, "src": "federalreserve.gov"},
+    {"date": "2027-07-28", "t": "23:30", "ccy": "USD", "title": "US Fed (FOMC) policy decision", "hi": true, "src": "federalreserve.gov"},
+    {"date": "2027-09-15", "t": "23:30", "ccy": "USD", "title": "US Fed (FOMC) policy decision", "hi": true, "src": "federalreserve.gov"},
+    {"date": "2027-11-18", "t": "00:30", "ccy": "USD", "title": "US Fed (FOMC) policy decision - 17 Nov, 2 PM US time", "hi": true, "src": "federalreserve.gov"}
+  ]
+}

@@ -1,0 +1,31 @@
+name: Upcoming market events (economic calendar + RBI / Budget / Fed)
+# Hourly: force-pushes ONE commit to branch `events` (events.json) - read by the client page's "Upcoming Events" table (IST times).
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['data/events.json', 'pipeline/events.py']
+permissions:
+  contents: write
+concurrency:
+  group: events
+  cancel-in-progress: false
+jobs:
+  events:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Build and publish
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          OUT=/tmp/events.json python pipeline/events.py
+          b=$(git hash-object -w /tmp/events.json)
+          tree=$(printf '100644 blob %s\tevents.json\n' "$b" | git mktree)
+          commit=$(git commit-tree "$tree" -m "events $(date -u +%FT%TZ)")
+          git push -q -f origin "$commit":refs/heads/events
