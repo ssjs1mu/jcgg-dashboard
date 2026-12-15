@@ -48,6 +48,17 @@ Joshi, 15 Dec 2026: merge the Pivot Calculator and the Analyst's intraday / shor
 - 2026-12-15 follow-up: pivot tables four in a row, centred table headings, 🖨 Print / PDF on the top bar with an A4 layout (`rrPrintA4`, `A4_CSS` in calculator.html).
 - Still open: Analyst's own report page stays as is; retire it from the Analyst menu once Joshi has used this one.
 
+## Step 5 — done 2026-12-15: Pivot Calculator = the single place for stock reports (items 1–9)
+Joshi, 15 Dec 2026: "single place for reporting… pivot calculator should be the single point"; build items 1–9; print / WhatsApp share as a trader or investor report; tree-logo progress page with a heart-beat background.
+- `research.js` v3: **🗣 Kya Lagta Hai?** house view on top — four cards (Day Trader · Swing Trader 1–4 wk · Short-Term Investor 1–3 m · Long-Term Investor 1–3 yr): view, buy zone / trigger, stop with close type, two targets with %, time, confidence, "view changes if".
+- Sections: ① Day Trader (+F&O, news) · ② Swing Trader · ③ Company · ④ Short-Term Investor (new: 50-DMA / weekly-pivot plan, RS vs NIFTY) · ⑤ Long-Term Investor (3-part accumulation, weekly-close floor, 1-yr base / bull scenario, position size by client type, key risks, returns vs NIFTY).
+- Rules: no chasing (≥2.5% move with price in the top / bottom 15% of the day range → dip zone or breakout trigger); no intraday call while 5-min data is missing (retry 30 s); intraday targets ≤ 0.5 / 0.85 / 1.2 ATR; cash-only stock with a swing SELL → "avoid / exit longs", not a short.
+- Data: NSE-filed quarterly results first (backend `action=nse`, once per stock), Yahoo only if its quarters are recent; next results from the NSE board-meeting list; promoter only from the NSE filing; peer median P/E from the cached `qstat` call; NIFTY history once an hour.
+- Share: 🖨 Print / PDF ▾ (top bar and report) → Trader / Investor / Full A4; the PDF waits until all data has loaded. WhatsApp · Trader / Investor and Copy text in English / हिंदी / বাংলা.
+- `tree.js` (copy of the Analyst's treegrow.js, logo in icons/jc-logo-3d.png) with a heart-beat glow and ECG line; shown while a stock loads, closes when the report is complete (30 s cap).
+- Stock Analyst (ceee516): Generate → Stock Research Report and board clicks open calculator.html#SYM; Master (still built by client-page flows) fixed: no option structures outside F&O, risk line below the lowest zone, no unconfirmed peers.
+- Not checked live: Chrome tools were unavailable this session; tested with Playwright against mocked feeds (page, trader / investor PDFs, Hindi message).
+
 ## Next
 - Choice 3 (market tiles split): asked Joshi first, since it takes tables off the Macro Dashboard.
 - Waiting for Joshi's own yes: retire trading-lab / calls / market-lab; old booklets to Drive; one shared top menu.
