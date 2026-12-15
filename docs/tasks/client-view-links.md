@@ -12,5 +12,6 @@ Decided: holdings + levels only (no calls / actions, safer for compliance) · se
 | Date | Change | Status |
 | --- | --- | --- |
 | 2026-12-15 | Built: backend add-on, Clients-tab link column, snapshot push, client page | Done (build 2026-12-15r) |
+| 2026-12-15 | Backend installed in Apps Script "Claude · JC_STOCK_URL": new file ClientView.server.gs; hooks in Code.gs postRoute_(b) - `cv_get` public line after `var a`, `/^cv_/` block (admLocked_ + admOk_ check) before the `/^(cl_\|tg_)/` block; deployed Version 40. Live check: cv_get → "link not active", cv_list without passcode → "not authorised" | Done |
 
-Open: Joshi to install the backend add-on (one time) - until then Create Link shows an error.
+Open: none (create the first link from Portfolio → Clients → 🔗 Client Link).
