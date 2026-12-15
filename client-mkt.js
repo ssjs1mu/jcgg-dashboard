@@ -43,7 +43,7 @@
   const tbl=(rows,h)=>`<table class="mk"><thead><tr><th class="l">${h||'Name'}</th><th>Last</th><th>Chg</th></tr></thead><tbody>${rows}</tbody></table>`;
   const sq=(s,n,d)=>{ const q=SN[s]; return row(n,q?q.p:null,sp(s),d); };
   const sec=(id,title,sum,body)=>`<details data-k="${id}"${OPENS.has(id)?' open':''}><summary><b>${title}</b><span class="sm">${sum}</span></summary><div class="bd">${body}</div></details>`;
-  const mv=m=>`<li><b>${esc(m.s)}</b> <span class="${cl(m.r)}">${pc(m.r)}</span><em class="${cl(m.c)}">${(m.c>=0?'+':'')+m.c.toFixed(2)} pts</em></li>`;
+  const mv=m=>`<li><b>${esc(m.s)}</b> <span class="${cl(m.r)}">${pc(m.r)}</span><em class="${cl(m.c)}" title="share of the sector / index move, in percentage points">${(m.c>=0?'+':'')+m.c.toFixed(2)} pp</em></li>`;
   function paint(){ const box=$('mkt'); if(!box) return; if(!IDX||!Object.keys(SN).length){ box.innerHTML='<div class="mkc"><div class="mu">Loading market data…</div></div>'; return; }
     const IX=indices(), md=mood(IX), H=IX.slice().sort((a,b)=>b.r-a.r), mx=Math.max(1.5,...H.map(i=>Math.abs(i.r)));
     const SEC=H.filter(i=>!BROAD.test(i.n)&&i.c), top=SEC.slice(0,5), bot=SEC.slice(-5).reverse();
@@ -58,7 +58,7 @@
     h+=sec('heat','🗺 India Heat Map',`<i class="up">${adv} ▲</i> · <i class="dn">${dec} ▼</i>`,
       `<div class="hm">${H.map(i=>{ const c=heatCol(i.r,mx); return `<div class="hmt${REAL[i.n]?' big':''}${PICK===i.n?' on':''}" data-ix="${esc(i.n)}" style="background:${c[0]};color:${c[1]}" title="${esc(i.n)} - click for the stocks moving it"><b>${esc(short(i.n))}</b><span>${pc(i.r)}</span></div>`; }).join('')}</div>`
       +(PICK?(()=>{ const i=IX.find(x=>x.n===PICK), c=i&&i.c; if(!c) return ''; const M=c.M.slice().sort((a,b)=>b.c-a.c); return `<div class="pk"><b>${esc(PICK)}</b> ${pc(i.r)}<div class="two"><div><h5 class="up">▲ Pulling up</h5><ul class="mv">${M.filter(m=>m.c>0).slice(0,5).map(mv).join('')||'<li class="mu">none</li>'}</ul></div><div><h5 class="dn">▼ Dragging down</h5><ul class="mv">${M.filter(m=>m.c<0).slice(-5).reverse().map(mv).join('')||'<li class="mu">none</li>'}</ul></div></div></div>`; })():'')
-      +`<div class="mu nt">Sector moves weighted by free float from their stocks · tap a tile for its movers</div>`);
+      +`<div class="mu nt">Sector moves weighted by free float from their stocks · pp = a stock's share of the move · tap a tile for its movers</div>`);
     /* Indian indices */
     const nf=sp('^NSEI');
     h+=sec('ind','🇮🇳 Indian Indices',`NIFTY <i class="${cl(nf)}">${pc(nf)}</i>`,tbl(sq('^NSEI','NIFTY 50')+sq('^NSEBANK','BANK NIFTY')+sq('^BSESN','SENSEX')+sq('^CNXIT','NIFTY IT')+sq('^NSMIDCP','NIFTY NEXT 50')+sq('^INDIAVIX','INDIA VIX')+IX.filter(i=>!REAL[i.n]&&BROAD.test(i.n)).map(i=>row(i.n,null,i.r)).join(''),'Index'));
