@@ -86,14 +86,26 @@ tr.r{cursor:pointer;transition:background .15s}tr.r:hover td{background:#fff3d6!
 .mt th,.mt td{font-size:12px}.mt tr.tot td{background:#f6ecd2;font-weight:900}.nl{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:10px;background:#fff}.nl li{padding:6px 10px;border-bottom:1px solid var(--line);white-space:normal}.nl li:last-child{border-bottom:0}.nl a{color:#1a4fa0;font-weight:700;text-decoration:none}.nl a:hover{text-decoration:underline}.nl small{display:block;color:var(--mu);font-size:11px}
 .chart{width:100%;max-width:900px;background:#fff;border:1px solid var(--line);border-radius:10px;margin:6px 0}.tfs{display:flex;gap:6px;margin:6px 0}.tfs button{border:1px solid #c5cedb;background:#fff;border-radius:8px;padding:3px 10px;font:800 12px Inter,Arial,sans-serif;cursor:pointer}.tfs button.on{background:var(--navy);color:var(--gold2);border-color:var(--navy)}
 tr.det td{background:#fbfcfe;white-space:normal}tr.det>td{text-align:left}
+/* greeting, festival wish, holiday banner, live clock */
+.hdr-r{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.clk{font:800 12px Inter,Arial,sans-serif;color:#e2e8f0;display:flex;align-items:center;gap:6px;white-space:nowrap}.clk .dot{width:8px;height:8px;border-radius:50%;background:#94a3b8}.clk .dot.on{background:#22c55e;box-shadow:0 0 0 0 rgba(34,197,94,.7);animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.7)}70%{box-shadow:0 0 0 8px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+.hol{font:900 12px Inter,Arial,sans-serif;color:#1f1300;background:linear-gradient(90deg,#fde68a,#fbbf24);border-radius:999px;padding:5px 12px;box-shadow:0 0 16px rgba(251,191,36,.55);animation:slowblink 2.8s ease-in-out infinite}
+@keyframes slowblink{0%,100%{opacity:1}50%{opacity:.35}}
+.greet{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 10px;color:#fff}.greet .gw{font:900 20px Inter,Arial,sans-serif;text-shadow:0 2px 12px rgba(0,0,0,.4)}.greet .gw b{background:linear-gradient(90deg,#f1d58a,#fff3c4);-webkit-background-clip:text;background-clip:text;color:transparent}
+.fest{font:800 13px Inter,Arial,sans-serif;border-radius:12px;padding:6px 12px;background:linear-gradient(90deg,rgba(251,191,36,.25),rgba(225,29,72,.25),rgba(124,58,237,.25));border:1px solid rgba(255,255,255,.3);color:#fff}
+.led summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.led summary::-webkit-details-marker{display:none}.led summary h3{margin:0}.led summary .ls{font:800 12px Inter,Arial,sans-serif;color:#e2e8f0}.led summary::after{content:'▾ show';color:#c9d3e3;font:700 11px Inter}.led details[open] summary::after{content:'▴ hide'}.led details[open] summary{margin-bottom:6px}
+.tag{display:inline-block;border-radius:5px;padding:0 6px;font:800 9.5px Inter,Arial,sans-serif;background:#e8eefc;color:#1d3f8a;margin-left:4px}
+.jcw{margin:4px 0 6px}.jcw .jch .box{height:440px}
+@media (max-width:760px){.jcw .jch .box{height:340px}.greet .gw{font-size:17px}.hdr-r{width:100%;justify-content:space-between}}
 @media (max-width:760px){.wrap{padding:10px 8px}.top{padding:10px 12px}.top h1{font-size:20px}.hd .c{font-size:18px}.t i{font-size:17px}.pvm{padding:0}.pvm>div{width:100vw;height:100vh;border-radius:0}.two{grid-template-columns:1fr}.mt th,.mt td{font-size:11px;padding:4px}.tiles{grid-template-columns:repeat(2,1fr)}.lv{grid-template-columns:repeat(2,minmax(0,1fr))}.hide-s{display:none}td,th{padding:5px 5px}.srch{order:3;flex-basis:100%}}
 </style></head><body>
 <div class="smoke" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
 <div class="top"><div><h1>Joshi's Corner</h1><small>My Holdings · view only</small></div>
  <form class="srch" id="srch" autocomplete="off"><input id="q" list="syms" placeholder="🔍 Any script for its pivot report — e.g. RELIANCE" spellcheck="false"><datalist id="syms"></datalist><button type="submit">📊 Pivot</button></form>
- <div id="who"></div></div>
+ <div class="hdr-r"><div id="hol" class="hol" hidden></div><div id="clk" class="clk"></div><div id="who"></div></div></div>
 <div class="wrap"><div class="lay solo" id="lay"><main id="app"><div class="card pin"><div class="mu">Loading…</div></div></main><aside id="mkt" hidden></aside></div></div>
-<script src="tree.js?v=5"></script><script src="client-mkt.js?v=2"></script>
+<script src="tree.js?v=5"></script><script src="jc-chart.js?v=10"></script><script src="client-mkt.js?v=2"></script>
 <script>
 const BE='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec';
 const $=id=>document.getElementById(id), esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -102,7 +114,7 @@ const sg=(v,d)=>v==null||!isFinite(v)?'–':(v>=0?'+':'')+fx(v,d==null?0:d), pc=
 const ist=()=>new Date(Date.now()+19800000), mktOpen=()=>{ const n=ist(), d=n.getUTCDay(), m=n.getUTCHours()*60+n.getUTCMinutes(); return d>0&&d<6&&m>=555&&m<930; };
 const stamp=t=>{ const d=new Date((t||Date.now())+19800000); return String(d.getUTCDate()).padStart(2,'0')+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+d.getUTCFullYear()+' '+String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0'); };
 const K=(new URLSearchParams(location.search).get('k')||'').replace(/[^a-f0-9]/g,'');
-let SNAP=null, Q={}, OPEN=null, TMR=null, BARS={}, TF='D';
+let SNAP=null, Q={}, OPEN=null, TMR=null, BARS={}, TF='D', CH=null, DRAWN=null, LQAT=0, HEATTS=0, FEST=null;
 async function post(o){ const r=await fetch(BE,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)}); return r.json(); }
 function pinView(msg){ $('who').innerHTML=''; $('app').innerHTML=`<div class="card pin"><div style="font-size:34px">🔒</div><h2>Enter your PIN</h2><p>Your advisor gave you a 4-digit PIN with this link.</p>
   <input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" pattern="\\d*"><br><button class="btn" id="go">View My Holdings</button><div class="err" id="err">${esc(msg||'')}</div></div>`;
@@ -112,10 +124,28 @@ async function cvOpen(pin){ if(!/^\d{4}$/.test(pin)){ const e=$('err'); if(e) e.
   try{ const j=await post({action:'cv_get',k:K,pin}); if(j.error){ try{ T&&T.done(); }catch(_){} try{ sessionStorage.removeItem('cvp_'+K); }catch(_){} pinView(j.error+(j.left!=null?' ('+j.left+' tries left)':'')); return; }
     try{ sessionStorage.setItem('cvp_'+K,pin); }catch(_){}
     if(j.none){ try{ T&&T.done(); }catch(_){} $('app').innerHTML='<div class="card pin"><h2>'+esc(j.code)+'</h2><p>Your holdings are being prepared - please check again a little later.</p></div>'; return; }
-    try{ T&&T.set(60,'Fetching live prices'); }catch(_){} SNAP=j.snap; await quotes(); try{ T&&T.set(100,'Ready'); T&&T.done(); }catch(_){} paint(); $('lay').classList.remove('solo'); try{ jcMkt.start(); }catch(_){} clearInterval(TMR); TMR=setInterval(async()=>{ if(document.hidden||!mktOpen()) return; await quotes(); paint(); },60000); }
+    try{ T&&T.set(60,'Fetching live prices'); }catch(_){} SNAP=j.snap; await quotes(true); try{ T&&T.set(100,'Ready'); T&&T.done(); }catch(_){} paint(); $('lay').classList.remove('solo'); try{ jcMkt.start(); }catch(_){} clearInterval(TMR); TMR=setInterval(async()=>{ holiday(); if(document.hidden||!mktOpen()) return; await quotes(); paint(); },30000); }
   catch(err){ try{ T&&T.fail(); }catch(_){} pinView('Could not reach the server - check your internet and try again.'); } }
-async function quotes(){ const H=SNAP.hold||[]; for(let i=0;i<H.length;i+=20){ const ys=H.slice(i,i+20).map(h=>h.s+'.NS');
-    try{ const j=await fetch(BE+'?action=liveq&symbols='+encodeURIComponent(ys.join(','))).then(r=>r.json()); ys.forEach(y=>{ const q=j&&j.q&&j.q[y]; if(q&&q[0]) Q[y.slice(0,-3)]={p:q[0],pc:q[1]}; }); }catch(e){} } }
+/* prices: the free GitHub price file every 30 s; the backend live quote only for scrips missing there, or when that file is older than 3 minutes in market hours (at most once a minute) */
+async function quotes(force){ const H=SNAP.hold||[]; let M={};
+  try{ const j=await fetch('https://raw.githubusercontent.com/ssjs1mu/jcgg-dashboard/heat/heat.json?x='+Math.floor(Date.now()/30000),{cache:'no-store'}).then(r=>r.json()); (j.rows||[]).forEach(r=>{ if(r[2]&&r[3]) M[r[0]]={p:r[2],pc:r[3]}; }); HEATTS=Date.parse(j.ts)||0; }catch(e){}
+  const stale=mktOpen()&&Date.now()-HEATTS>180000; H.forEach(h=>{ if(M[h.s]&&!(stale&&Q[h.s]&&Q[h.s].live)) Q[h.s]=M[h.s]; });
+  const need=H.filter(h=>!M[h.s]||stale).map(h=>h.s+'.NS'); if(!need.length||(!force&&Date.now()-LQAT<60000)) return; LQAT=Date.now();
+  for(let i=0;i<need.length;i+=20){ const ys=need.slice(i,i+20);
+    try{ const j=await fetch(BE+'?action=liveq&symbols='+encodeURIComponent(ys.join(','))).then(r=>r.json()); ys.forEach(y=>{ const q=j&&j.q&&j.q[y]; if(q&&q[0]) Q[y.slice(0,-3)]={p:q[0],pc:q[1],live:1}; }); }catch(e){} } }
+/* greeting, festival wish (festival calendar shared with the morning booklets) and a slow-blinking market-holiday notice from 3 trading days before */
+fetch('https://raw.githubusercontent.com/ssjs1mu/jc-stock-analyst/main/data/festivals.json?x='+ist().toISOString().slice(0,10)).then(r=>r.json()).then(j=>{ FEST=j.days||[]; holiday(); if(SNAP) paint(); }).catch(()=>{});
+const dS=d=>d.toISOString().slice(0,10), HOLS=()=>new Set((FEST||[]).filter(x=>x.trading_holiday).map(x=>x.date));
+function holiday(){ const el=$('hol'); if(!el||!FEST) return; const H=HOLS(), t=ist(); let d=new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth(),t.getUTCDate())), td=0, hit=null;
+  for(let i=0;i<14&&td<=3;i++){ const k=dS(d), wd=d.getUTCDay(); if(wd>0&&wd<6){ if(H.has(k)){ hit=k; break; } if(i>0) td++; } d.setUTCDate(d.getUTCDate()+1); }
+  if(!hit){ el.hidden=true; return; } const x=FEST.find(f=>f.date===hit&&f.trading_holiday), dd=new Date(hit+'T00:00:00Z'), lab=dd.toUTCString().slice(0,11).replace(',','');
+  el.hidden=false; el.textContent=(hit===dS(new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth(),t.getUTCDate())))?'📅 Market closed today':'📅 Market holiday '+lab)+(x?' · '+x.name:'')+' · NSE / BSE'; }
+const EMO={diwali:'🪔',holi:'🎨',tricolor:'🇮🇳',xmas:'🎄',marigold:'🌼',lights:'✨',soft:'🕊'};
+function greetHTML(){ const t=ist(), h=t.getUTCHours(), g=h<12?'Good Morning':h<17?'Good Afternoon':'Good Evening', who=SNAP.sal||'Valued Investor', td=dS(t);
+  const f=(FEST||[]).filter(x=>x.date===td&&['hindu','national','other'].includes(x.kind));
+  return `<div class="greet"><span class="gw">🙏 ${g}, <b>${esc(who)}</b></span>${f.map(x=>`<span class="fest">${EMO[x.theme]||'🎉'} Happy ${esc(x.name)}! Wishing you and your family joy and prosperity.</span>`).join('')}</div>`; }
+function clock(){ const el=$('clk'); if(!el) return; const t=ist(), o=mktOpen(); el.innerHTML=`<i class="dot${o?' on':''}"></i>${o?'LIVE':'Market closed'} · ${String(t.getUTCHours()).padStart(2,'0')}:${String(t.getUTCMinutes()).padStart(2,'0')}:${String(t.getUTCSeconds()).padStart(2,'0')} IST`; }
+setInterval(clock,1000); clock();
 /* pivot levels from the previous completed session (daily) and week (weekly): classic, Camarilla, CPR */
 function piv(h,l,c){ const r=h-l, P=(h+l+c)/3; let BC=(h+l)/2, TC=2*P-BC; if(TC<BC){ const t=TC; TC=BC; BC=t; }
   return { cl:[['R3',h+2*(P-l)],['R2',P+r],['R1',2*P-l],['P',P],['S1',2*P-h],['S2',P-r],['S3',l-2*(h-P)]],
@@ -124,7 +154,7 @@ function piv(h,l,c){ const r=h-l, P=(h+l+c)/3; let BC=(h+l)/2, TC=2*P-BC; if(TC<
 /* ---------- chart + pivot calculator for a tapped scrip: 1-year daily history (fetched on tap), last 3 months candles, EMA 20, the chosen pivot lines ---------- */
 async function bars(sym){ if(BARS[sym]) return BARS[sym]; const u='https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(sym+'.NS')+'?range=1y&interval=1d&includePrePost=false';
   const j=await fetch(BE+'?action=fetch&url='+encodeURIComponent(u)).then(r=>r.json()), x=j&&j.chart&&j.chart.result&&j.chart.result[0]; if(!x) throw new Error('no price history');
-  const q=x.indicators.quote[0], B=[]; (x.timestamp||[]).forEach((t,i)=>{ if([q.open[i],q.high[i],q.low[i],q.close[i]].some(v=>v==null)) return; B.push({d:new Date((t+19800)*1000).toISOString().slice(0,10),o:q.open[i],h:q.high[i],l:q.low[i],c:q.close[i]}); });
+  const q=x.indicators.quote[0], B=[]; (x.timestamp||[]).forEach((t,i)=>{ if([q.open[i],q.high[i],q.low[i],q.close[i]].some(v=>v==null)) return; B.push({d:new Date((t+19800)*1000).toISOString().slice(0,10),o:q.open[i],h:q.high[i],l:q.low[i],c:q.close[i],v:(q.volume&&q.volume[i])||0}); });
   B.name=((x.meta&&(x.meta.longName||x.meta.shortName))||sym).replace(/\b(Limited|Ltd\.?)$/i,'').trim(); BARS[sym]=B; return B; }
 /* latest news (Google News, last 7 days) for the tapped scrip */
 const NEWS={};
@@ -157,19 +187,25 @@ function chartSVG(B,x,p){ const S=B.slice(-66); if(S.length<10) return ''; const
   L.forEach(([t,v,col])=>{ const y=Y(v); g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="${col}" stroke-dasharray="5 4"/><rect x="${W-pr+2}" y="${y-8}" width="${pr-4}" height="15" rx="3" fill="${col}"/><text x="${W-pr+6}" y="${y+3}" font-size="10" fill="#fff" font-weight="700">${t} ${fx(v)}</text>`; });
   if(p){ const y=Y(p); g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#E0A800" stroke-width="1.2"/><circle cx="${X(n-1)}" cy="${y}" r="4" fill="#E0A800" stroke="#12233f"/>`; }
   return `<svg class="chart" viewBox="0 0 ${W} ${H}">${g}</svg><div class="mu" style="font-size:11px">Last 3 months · candles · <span style="color:#D98A00;font-weight:800">━ EMA 20</span> · dashed lines = ${TF==='D'?'daily':TF==='W'?'weekly':'monthly'} pivot levels · gold line = live price</div>`; }
-async function drawDetail(sym){ const box=document.getElementById('det_'+sym); if(!box) return; const h=(SNAP.hold||[]).find(x=>x.s===sym), v=SNAP.lv[sym], q=Q[sym], p=q?q.p:(v?v.c:null);
+async function intraday(sym,range,iv){ const u='https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(sym+'.NS')+'?range='+range+'&interval='+iv+'&includePrePost=false';
+  const j=await fetch(BE+'?action=fetch&url='+encodeURIComponent(u)).then(r=>r.json()), x=j&&j.chart&&j.chart.result&&j.chart.result[0]; if(!x) return [];
+  const q=x.indicators.quote[0]; return (x.timestamp||[]).map((t,i)=>({t,o:q.open[i],h:q.high[i],l:q.low[i],c:q.close[i],v:q.volume[i]||0})).filter(b=>b.o!=null&&b.c!=null); }
+function pivPart(sym,B,p){ const el=document.getElementById('pv_'+sym); if(!el) return; const pp=prevPeriod(B,TF); if(!pp){ el.innerHTML=''; return; } const x=piv(pp.h,pp.l,pp.c), r=pp.h-pp.l;
+  const fib=[['R3',x.P+r],['R2',x.P+.618*r],['R1',x.P+.382*r],['P',x.P],['S1',x.P-.382*r],['S2',x.P-.618*r],['S3',x.P-r]], cc=B.map(b=>b.c), sm=n=>cc.length>=n?cc.slice(-n).reduce((a,y)=>a+y,0)/n:null;
+  el.innerHTML=`<h4 class="sec">🧮 Pivot Calculator</h4><div class="tfs">${[['D','Daily'],['W','Weekly'],['M','Monthly']].map(([k,l])=>`<button type="button" data-tf="${k}" class="${TF===k?'on':''}">${l}</button>`).join('')}<span class="mu" style="align-self:center;font-size:12px">from the previous ${esc(pp.lab)}: H ${fx(pp.h)} · L ${fx(pp.l)} · C ${fx(pp.c)}</span></div>
+   <div class="cmp">CMP ${fx(p)} · 20-DMA ${fx(sm(20))} · 50-DMA ${fx(sm(50))} · 200-DMA ${fx(sm(200))} · 52-week H ${fx(Math.max(...B.map(b=>b.h)))} · L ${fx(Math.min(...B.map(b=>b.l)))}</div>
+   <div class="lv">${lvTable('Classic',x.cl,p)}${lvTable('Camarilla',x.cam,p)}${lvTable('CPR',x.cpr,p)}${lvTable('Fibonacci',fib,p)}</div><div class="mu" style="font-size:11px;margin-top:5px">Levels above the live price are resistance (pink), below it support (green). Mechanical price levels for information - not a recommendation.</div>`;
+  el.querySelectorAll('[data-tf]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); TF=b.dataset.tf; pivPart(sym,B,curP(sym)); }); }
+const curP=sym=>{ const q=Q[sym], v=SNAP.lv[sym]; return q?q.p:(v?v.c:null); };
+async function drawDetail(sym){ const box=document.getElementById('det_'+sym); if(!box) return; const h=(SNAP.hold||[]).find(x=>x.s===sym), p=curP(sym);
+  try{ CH&&CH.destroy&&CH.destroy(); }catch(e){} CH=null; DRAWN=sym;
+  box.innerHTML=`<div id="mem_${esc(sym)}">${members(h,p)}</div><div id="nw_${esc(sym)}" class="nw"><h4 class="sec">📰 Latest News</h4><div class="mu">Loading news…</div></div>
+   <h4 class="sec">📊 Live Chart <small class="mu" style="text-transform:none">drag to pan · scroll to zoom · tick the indicators</small></h4><div class="jcw" id="ch_${esc(sym)}"></div><div id="pv_${esc(sym)}"></div>`;
+  const chEl=document.getElementById('ch_'+sym);
+  if(window.JCChart) JCChart.mount(chEl,{sym,tf:'D',load:async tf=>tf==='D'?(await bars(sym)).slice(-250):tf==='60'?await intraday(sym,'1mo','60m'):await intraday(sym,'5d','15m')}).then(c=>{ if(DRAWN===sym) CH=c; else { try{ c.destroy(); }catch(e){} } }).catch(()=>{ chEl.innerHTML='<div class="mu">Chart not available right now.</div>'; });
   let B=null; try{ B=await bars(sym); }catch(e){}
-  if(!document.getElementById('det_'+sym)) return;
-  if(!B||B.length<30){ box.innerHTML=members(h,p)+detail(h,v,p); return; }
-  const pp=prevPeriod(B,TF); if(!pp){ box.innerHTML=detail(h,v,p); return; } const x=piv(pp.h,pp.l,pp.c), r=pp.h-pp.l;
-  const fib=[['R3',x.P+r],['R2',x.P+.618*r],['R1',x.P+.382*r],['P',x.P],['S1',x.P-.382*r],['S2',x.P-.618*r],['S3',x.P-r]];
-  const cc=B.map(b=>b.c), sm=n=>cc.length>=n?cc.slice(-n).reduce((a,y)=>a+y,0)/n:null;
-  const nwBox='<div id="nw_'+esc(sym)+'" class="nw"><h4 class="sec">📰 Latest News</h4><div class="mu">Loading news…</div></div>';
-  box.innerHTML=members(h,p)+nwBox+`<h4 class="sec">📊 Chart &amp; Pivot Calculator</h4><div class="tfs">${[['D','Daily'],['W','Weekly'],['M','Monthly']].map(([k,l])=>`<button type="button" data-tf="${k}" class="${TF===k?'on':''}">${l}</button>`).join('')}<span class="mu" style="align-self:center;font-size:12px">pivots from the previous ${esc(pp.lab)}: H ${fx(pp.h)} · L ${fx(pp.l)} · C ${fx(pp.c)}</span></div>`
-   +chartSVG(B,x,p)+`<div class="cmp">CMP ${fx(p)} · 20-DMA ${fx(sm(20))} · 50-DMA ${fx(sm(50))} · 200-DMA ${fx(sm(200))} · 52-week H ${fx(Math.max(...B.map(b=>b.h)))} · L ${fx(Math.min(...B.map(b=>b.l)))}</div>`
-   +`<div class="lv">${lvTable('Classic',x.cl,p)}${lvTable('Camarilla',x.cam,p)}${lvTable('CPR',x.cpr,p)}${lvTable('Fibonacci',fib,p)}</div><div class="mu" style="font-size:11px;margin-top:5px">Levels above the live price are resistance (pink), below it support (green). Mechanical price levels for information - not a recommendation.</div>`;
-  box.querySelectorAll('[data-tf]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); TF=b.dataset.tf; drawDetail(sym); });
-  try{ const L=await news(sym,B.name||sym), nb=document.getElementById('nw_'+sym); if(nb) nb.innerHTML='<h4 class="sec">📰 Latest News <small class="mu" style="text-transform:none">last 7 days</small></h4>'+(L.length?'<ul class="nl">'+L.map(n=>`<li><a href="${esc(n.link)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a><small>${esc(n.src)} · ${ago(n.t)}</small></li>`).join('')+'</ul>':'<div class="mu">No news in the last 7 days.</div>'); }
+  if(DRAWN!==sym) return; if(B&&B.length>=30) pivPart(sym,B,curP(sym)); else { const pv=document.getElementById('pv_'+sym); if(pv) pv.innerHTML=detail(h,SNAP.lv[sym],p); }
+  try{ const L=await news(sym,(B&&B.name)||sym), nb=document.getElementById('nw_'+sym); if(nb) nb.innerHTML='<h4 class="sec">📰 Latest News <small class="mu" style="text-transform:none">last 7 days</small></h4>'+(L.length?'<ul class="nl">'+L.map(n=>`<li><a href="${esc(n.link)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a><small>${esc(n.src)} · ${ago(n.t)}</small></li>`).join('')+'</ul>':'<div class="mu">No news in the last 7 days.</div>'); }
   catch(e){ const nb=document.getElementById('nw_'+sym); if(nb) nb.innerHTML='<h4 class="sec">📰 Latest News</h4><div class="mu">News not available right now.</div>'; } }
 const TRW=['▼▼ Strong bearish','▼ Bearish','◆ Neutral','▲ Bullish','▲▲ Strong bullish'];
 function trend(p,v){ if(!v||!p) return null; const x=piv(v.h,v.l,v.c); return p>x.R1?2:p>x.P?1:p<x.S1?-2:p<x.P?-1:0; }
@@ -183,21 +219,26 @@ function paint(){ const S=SNAP, H=(S.hold||[]).slice().sort((a,b)=>a.s.localeCom
   const pl=tkv-tk;
   $('who').innerHTML='<button class="lo" id="lo">🔒 Lock</button>';
   const F=S.fam, LD=S.led||[], fd=v=>v==null?'–':Math.abs(v)<0.005?'0.00':fx(Math.abs(v))+' '+(v>0?'Dr':'Cr'), am=v=>v>0.004?fx(v):'–';
-  const ledT=LD.length?`<div class="led"><h3>📒 Ledger Balance Confirmation</h3><div class="card" style="padding:0;overflow-x:auto"><table><thead><tr><th class="l">Client Code</th><th>Ledger Balance<small>Dr = payable by you</small></th><th>Up To T+3<small>not yet due</small></th><th>T+4</th><th>T+5</th><th>T+6</th><th>Above T+6</th><th class="l">As On</th></tr></thead><tbody>`
+  const tot=k=>LD.reduce((a,l)=>a+(+l[k]||0),0), due=tot('t4')+tot('t5')+tot('t6')+tot('ab'), lo=(()=>{ try{ return localStorage.getItem('cv_led_open')!=='0'; }catch(e){ return true; } })();
+  const ledT=LD.length?`<div class="led"><details id="ledD"${lo?' open':''}><summary><h3>📒 Ledger Balance Confirmation</h3><span class="ls">Balance ${fd(tot('bal'))}${due>0.004?' · <span style="color:#fecaca">due T+4 &amp; older '+fx(due)+'</span>':''}</span></summary><div class="card" style="padding:0;overflow-x:auto"><table><thead><tr><th class="l">Client Code</th><th>Ledger Balance<small>Dr = payable by you</small></th><th>Up To T+3<small>not yet due</small></th><th>T+4</th><th>T+5</th><th>T+6</th><th>Above T+6</th><th class="l">As On</th></tr></thead><tbody>`
      +LD.map(l=>`<tr><td class="l"><b>${esc(l.c)}</b></td><td><b>${fd(l.bal)}</b></td><td>${am(l.nd)}</td><td class="${l.t4>0.004?'due':''}">${am(l.t4)}</td><td class="${l.t5>0.004?'due':''}">${am(l.t5)}</td><td class="${l.t6>0.004?'due':''}">${am(l.t6)}</td><td class="${l.ab>0.004?'due':''}">${am(l.ab)}${l.mx?'<small>up to T+'+l.mx+'</small>':''}</td><td class="l">${esc(l.asOf||'–')}</td></tr>`).join('')
      +(LD.length>1?(()=>{ const t=k=>LD.reduce((a,l)=>a+(+l[k]||0),0); return `<tr class="tot"><td class="l">Total (${LD.length})</td><td>${fd(t('bal'))}</td><td>${am(t('nd'))}</td><td>${am(t('t4'))}</td><td>${am(t('t5'))}</td><td>${am(t('t6'))}</td><td>${am(t('ab'))}</td><td></td></tr>`; })():'')
-     +`</tbody></table></div><div class="mu" style="font-size:11px;margin-top:4px">T+n = trading days since the unpaid debit; debit of T+4 and older is due and may be met by sale of shares. Please confirm the balance or contact your advisor if it differs.</div></div>`:'';
-  $('app').innerHTML=`<div class="hd"><div><span class="c">${F?'👨‍👩‍👧 Family '+esc(F.name):'👤 '+esc(S.c)}</span> <span class="s">· ${F?esc(F.members.join(', '))+' · ':''}${H.length} holdings</span></div><div class="s">Prices ${mktOpen()?'live (refresh 1 min)':'at last close'} · ${stamp()} IST · holdings as on ${esc(S.asOf||'')}</div></div>
+     +`</tbody></table></div><div class="mu" style="font-size:11px;margin-top:4px">T+n = trading days since the unpaid debit; debit of T+4 and older is due and may be met by sale of shares. Please confirm the balance or contact your advisor if it differs.</div></details></div>`:'';
+  const keepEl=OPEN&&DRAWN===OPEN?document.getElementById('det_'+OPEN):null; if(keepEl) keepEl.remove();
+  $('app').innerHTML=greetHTML()+`<div class="hd"><div><span class="c">${F?'👨‍👩‍👧 Family '+esc(F.name):'👤 '+esc(S.c)}</span> <span class="s">· ${F?esc(F.members.join(', '))+' · ':''}${H.length} holdings</span></div><div class="s">Prices ${mktOpen()?'live (refresh 30 s)':'at last close'} · ${stamp()} IST · holdings as on ${esc(S.asOf||'')}</div></div>
    <div class="tiles"><div class="t"><b>Holding Value</b><i>₹${fx(tv,0)}</i><small>cost ₹${fx(tk,0)}</small></div><div class="t ${pl>=0?'g':'r'}"><b>Unrealised P&amp;L</b><i class="${cl(pl)}">${sg(pl)}</i><small>${tk?pc(pl/tk*100):''}</small></div>
    <div class="t ${td>=0?'g':'r'}"><b>Today</b><i class="${cl(td)}">${sg(td)}</i><small>${tv?pc(td/(tv-td)*100):''}</small></div><div class="t"><b>Scrips</b><i>${H.length}</i><small>tap a scrip for its chart and pivot levels</small></div></div>${ledT}<h3 class="sec">📈 Holdings</h3>
    <div class="card" style="padding:0;overflow-x:auto"><table><thead><tr><th class="l">Scrip<small>Qty × Avg Cost</small></th><th>CMP<small>Day %</small></th><th>Value<small>P&amp;L · %</small></th><th class="l">Trend<small>vs daily pivot</small></th><th class="hide-s">S1 · R1<small>daily</small></th><th class="hide-s">50 · 200-DMA</th></tr></thead><tbody>`+
    H.map(h=>{ const q=Q[h.s], v=S.lv[h.s], p=q?q.p:(v?v.c:null), dy=q&&q.pc?(q.p/q.pc-1)*100:null, val=p?h.q*p:null, pl=p&&h.a?h.q*(p-h.a):null, plp=p&&h.a?(p/h.a-1)*100:null, t=trend(p,v), x=v?piv(v.h,v.l,v.c):null;
-     return `<tr class="r${OPEN===h.s?' open':''}" data-s="${esc(h.s)}"><td class="l"><b>${esc(h.s)}</b>${S.fam&&h.by&&h.by.length>1?'<span class="cm">common · '+h.by.length+'</span>':''} <span class="mu">${OPEN===h.s?'▴':'▾'}</span><small>${fx(h.q,0)} × ${h.a?fx(h.a):'–'}</small>${S.fam&&h.by?'<span class="by">'+h.by.map(b=>esc(b.c)+' '+fx(b.q,0)).join(' · ')+'</span>':''}</td><td><b>${p?fx(p):'–'}</b><small class="${cl(dy)}">${pc(dy)}</small></td><td>${val!=null?fx(val,0):'–'}<small class="${cl(pl)}">${sg(pl)} · ${pc(plp)}</small></td>
+     return `<tr class="r${OPEN===h.s?' open':''}" data-s="${esc(h.s)}"><td class="l"><b>${esc(h.s)}</b>${S.fam&&h.by&&h.by.length>1?'<span class="tag">👨‍👩‍👧 Family</span>':''} <span class="mu">${OPEN===h.s?'▴':'▾'}</span><small>${fx(h.q,0)} × ${h.a?fx(h.a):'–'}</small></td><td><b>${p?fx(p):'–'}</b><small class="${cl(dy)}">${pc(dy)}</small></td><td>${val!=null?fx(val,0):'–'}<small class="${cl(pl)}">${sg(pl)} · ${pc(plp)}</small></td>
        <td class="l ${t>0?'up':t<0?'dn':'mu'}">${t!=null?TRW[t+2]:'–'}</td><td class="hide-s">${x?fx(x.S1)+' · '+fx(x.R1):'–'}</td><td class="hide-s">${v?fx(v.d50)+' · '+fx(v.d200):'–'}</td></tr>`
        +(OPEN===h.s?`<tr class="det"><td colspan="6"><div id="det_${esc(h.s)}">${members(h,p)}<div class="mu">Loading chart and news…</div></div></td></tr>`:''); }).join('')+`</tbody></table></div>
    <div class="foot">Holdings and ledger as recorded by your advisor's back office (sales made today appear after the next update). Prices from public market data; pivot levels are calculated from the previous completed session / week and are mechanical price levels for information only - <b>not a recommendation to buy or sell</b>. Joshi's Corner · ${esc(S.c)} · ${stamp()} IST</div>`;
-  document.querySelectorAll('tr.r').forEach(tr=>tr.onclick=()=>{ OPEN=OPEN===tr.dataset.s?null:tr.dataset.s; paint(); });
-  if(OPEN) drawDetail(OPEN);
+  document.querySelectorAll('tr.r').forEach(tr=>tr.onclick=()=>{ OPEN=OPEN===tr.dataset.s?null:tr.dataset.s; if(!OPEN){ try{ CH&&CH.destroy&&CH.destroy(); }catch(e){} CH=null; DRAWN=null; } paint(); });
+  const ld=document.getElementById('ledD'); if(ld) ld.addEventListener('toggle',()=>{ try{ localStorage.setItem('cv_led_open',ld.open?'1':'0'); }catch(e){} });
+  if(OPEN){ const ph=document.getElementById('det_'+OPEN);
+    if(keepEl&&ph){ ph.replaceWith(keepEl); const h=(SNAP.hold||[]).find(x=>x.s===OPEN), m=document.getElementById('mem_'+OPEN); if(h&&m) m.innerHTML=members(h,curP(OPEN)); }
+    else drawDetail(OPEN); }
   $('lo').onclick=()=>{ try{ sessionStorage.removeItem('cvp_'+K); }catch(e){} clearInterval(TMR); SNAP=null; $('lay').classList.add('solo'); try{ jcMkt.stop(); }catch(_){} pinView(); }; }
 /* ---------- 📊 Pivot Calculator pop-up: the same stock report as the dashboard (calculator.html?embed=1 - no menus), for any script ---------- */
 function pivotPop(sym){ sym=String(sym||'').trim().toUpperCase().replace(/\.(NS|BO)$/,''); if(!sym) return; const o=document.getElementById('pvm'); if(o) o.remove();

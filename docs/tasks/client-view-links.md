@@ -19,5 +19,6 @@ Decided: holdings + levels only (no calls / actions, safer for compliance) · se
 | 2026-12-15 | Smoky multicolour restyle, tree-logo loader, script search → Pivot Calculator pop-up (calculator.html?embed=1), Full Pivot Report on a tapped holding | Done (build 2026-12-15u) |
 | 2026-12-15 | Full width + phone friendly; right 1/4 Market Pulse panel (mood, India heat map, indices, top / bottom 5 sectors with movers, index draggers, global, commodities, currency, bonds) as folding tabs | Done |
 | 2026-12-15 | Link window: link client = family head, tick members (any clients), PIN in the same window; Family (n) button to edit | Done (build 2026-12-15v) |
+| 2026-12-15 | Greeting (Greet As), festival wish, holiday blink 3 trading days ahead, live clock, ledger fold, Family tag, Buzzer chart (jc-chart.js), 30 s prices | Done (build 2026-12-15w) |
 
 Open: none (create the first link from Portfolio → Clients → 🔗 Client Link).
