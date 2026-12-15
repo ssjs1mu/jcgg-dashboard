@@ -42,7 +42,7 @@
     try{ window.jcTree&&jcTree.start('Scanning '+c+'\'s holdings'); }catch(e){}
     try{ await holdings(); const R=agg(c); if(!R.length) throw new Error('no holdings for this client');
       R.forEach(g=>g.ys=g.sym+'.NS'); let n=0;
-      for(let i=0;i<R.length;i+=4){ if(CQ.c!==c) return; await Promise.all(R.slice(i,i+4).map(async g=>{ try{ const d=await daily(g.ys); g.B=d.B; g.pc=d.meta&&d.meta.chartPreviousClose; if(d.B.length<30) throw 0; }catch(e){ try{ g.ys=g.sym+'.BO'; const d=await daily(g.ys); g.B=d.B; }catch(_){ g.B=null; } } n++; }));
+      for(let i=0;i<R.length;i+=8){ if(CQ.c!==c) return; await Promise.all(R.slice(i,i+8).map(async g=>{ try{ const d=await daily(g.ys); g.B=d.B; g.pc=d.meta&&d.meta.chartPreviousClose; if(d.B.length<30) throw 0; }catch(e){ try{ g.ys=g.sym+'.BO'; const d=await daily(g.ys); g.B=d.B; }catch(_){ g.B=null; } } n++; }));
         try{ window.jcTree&&jcTree.set(Math.min(90,Math.round(n/R.length*85)),'Scanned '+n+' of '+R.length+' stocks'); }catch(e){} }
       await quotes(R); R.forEach(g=>{ if(!g.p&&g.B&&g.B.length) g.p=g.B[g.B.length-1].c; if(!g.pc&&g.B&&g.B.length>1) g.pc=g.B[g.B.length-2].c; study(g); });
       if(CQ.c!==c) return; CQ.rows=R; CQ.at=Date.now(); paint(); try{ window.jcTree&&jcTree.done(); }catch(e){}
