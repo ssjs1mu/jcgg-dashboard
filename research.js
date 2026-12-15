@@ -216,7 +216,7 @@
     /* ===== ② COMPANY ===== */
     const biz=ap.longBusinessSummary||'', bz=biz.length>420?biz.slice(0,biz.lastIndexOf('.',420)+1||420):biz;
     const off=(ap.companyOfficers||[]).slice(0,5).map(x=>`<tr><td><b>${esc(x.name||'')}</b></td><td>${esc(x.title||'')}</td></tr>`).join('');
-    const mcap=rv(sd.marketCap)||rv(pr.marketCap), pe=rv(sd.trailingPE), pb=rv(ks.priceToBook);
+    const mcap=rv(sd.marketCap)||rv(pr.marketCap)||((P.qst&&P.qst[sym+'.NS']||[])[1])||null, pe=rv(sd.trailingPE), pb=rv(ks.priceToBook);
     const fT=[T('Market cap',crore(mcap),(()=>{ const m=(mcap||0)/1e7; return m>=100000?'Large cap':m>=30000?'Mid cap':m>0?'Small cap':''; })(),'xv'),T('P/E · P/B',(pe?pe.toFixed(1):'–')+' · '+(pb?pb.toFixed(1):'–'),pe>60?'expensive':pe&&pe<15?'cheap':'','xb'),T('ROE',pc1(roe),roe>=0.18?'high':roe<0.1?'low':'','xg'),T('Debt / equity',num(de)?(de/100).toFixed(2):'–',de>150?'high debt':de<30?'low debt':'','xo'),T('Op · net margin',pc1(rv(fd.operatingMargins))+' · '+pc1(rv(fd.profitMargins)),'','xv'),T('Dividend yield',pc1(rv(sd.dividendYield),2),'beta '+(num(rv(sd.beta))?rv(sd.beta).toFixed(2):'–'),'xb'),T('Next results',resUp?resUp.d:'–',resUp?(resUp.days>=0?'in '+resUp.days+' d':''):'','xo'),T('Analyst target',num(tgt)?fx(tgt):'–',num(tgt)?pctS(pct(tgt,cmp)):'','xg')].join('');
     const HP=c0?[['Promoter','pr','#7c3aed'],['FII / FPI','fii','#0ea5e9'],['DII','dii','#10b981'],['Retail','ret','#f59e0b'],['Others','oth','#94a3b8']]:[];
     const dl=k=>c0&&c1&&num(c0[k])&&num(c1[k])?((c0[k]-c1[k])>=0.005?'<span class="up">▲ '+(c0[k]-c1[k]).toFixed(2)+'</span>':(c0[k]-c1[k])<=-0.005?'<span class="dn">▼ '+(c1[k]-c0[k]).toFixed(2)+'</span>':'<span class="mu">–</span>'):'';
@@ -244,7 +244,7 @@
      ${sec('②','🏛','Company · Management · Holdings · Peers','s2',`<div class="j2"><div><h5>🏭 Business &amp; products</h5><div class="jBz">${bz?esc(bz):'<span class="mu">Loading company profile…</span>'}${ap.website?' <a href="'+esc(ap.website)+'" target="_blank" rel="noopener">'+esc(ap.website.replace(/^https?:\/\//,''))+'</a>':''}${ap.fullTimeEmployees?' · '+fx(ap.fullTimeEmployees,0)+' employees':''}</div>
         <h5>👔 Management</h5>${off?`<table class="jT"><thead><tr><th>Name</th><th>Role</th></tr></thead><tbody>${off}</tbody></table>`:'<div class="jNo">Management list not in the free feed.</div>'}</div>
        <div><h5>💎 Key fundamentals</h5><div class="jKs f">${fT}</div><h5>🧾 Last quarters <small>₹ Cr · hover a bar</small></h5>${bars(qRows,[['rev','Revenue','#6366f1'],['pat','Net profit','#10b981']])}</div></div>
-      <div class="j2"><div><h5>👥 Shareholding &amp; pledge</h5>${holdT}</div><div><h5>🤝 Peers</h5>${peers}</div></div>`)}
+      <div class="j2 hp"><div><h5>👥 Shareholding &amp; pledge</h5>${holdT}</div><div><h5>🤝 Peers</h5>${peers}</div></div>`)}
      ${sec('③','🌿','Short-Term View','s3',`<div class="j3"><div>${callCard(sC,cmp,sC.dur||'',sNote)}</div><div>${stratTable(SC)}</div></div>
       <div class="jLv"><span><b class="dn">Resistance</b> ${MJ.res.slice(0,3).map(z=>fx(z.v)+' <small>'+pctS(pct(z.v,cmp))+'</small>').join(' · ')||'–'}</span><span><b class="up">Support</b> ${MJ.sup.slice(0,3).map(z=>fx(z.v)+' <small>'+pctS(pct(z.v,cmp))+'</small>').join(' · ')||'–'}</span></div>`,sC.side)}
      ${sec('④','🏔','Long-Term View','s4',`<div class="j3"><div>${callCard(lC,cmp,lC.dur||'',lNote)}</div><div>${stratTable(LC)}</div></div>`,lC.side)}
