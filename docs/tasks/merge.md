@@ -45,6 +45,7 @@ Joshi, 15 Dec 2026: merge the Pivot Calculator and the Analyst's intraday / shor
 - Noise filter: agreeing strategies listed (heaviest first), strong dissent flagged ⚠, weak / silent ones counted as noise. Accumulation signals count only when accum.json shows a measured edge.
 - `pipeline/fno.py` now also writes `futs` (per expiry: close, prev close, OI, OI change), `u` (cash close), `lot`, `roll` into fno.json (branch nextcalls). The futures rows appear after the next evening `final` run (19:35 IST); until then the table says so. If the office-PC robot's `fno_live` carries the same keys, the live reading is used.
 - Apps Script use per stock opened: 5-min bars every 3 min while the market is open, peers' quote every 10 min, one `qstat` per stock, one recommendations call.
+- 2026-12-15 follow-up: pivot tables four in a row, centred table headings, 🖨 Print / PDF on the top bar with an A4 layout (`rrPrintA4`, `A4_CSS` in calculator.html).
 - Still open: Analyst's own report page stays as is; retire it from the Analyst menu once Joshi has used this one.
 
 ## Next
