@@ -7,6 +7,7 @@ Decided: holdings + levels only (no calls / actions, safer for compliance) · se
 | --- | --- |
 | Backend (keys, PIN hashes, snapshots in Drive file JC_ClientView.json) | `tools/backend-client-view.gs` - paste into the JC_STOCK_URL Apps Script project, 2 hook lines in postRoute_, deploy new version |
 | Manage links + auto push | `portfolio.html` → `cvCell` / `cvLoad` / `cvPush` / `cvLevels` (Clients tab column) |
+| Market panel | `client-mkt.js` (mood, heat map, sectors, draggers, world tables) |
 | Client page | `client.html` (no data in the repo; cv_get with key + PIN) |
 
 | Date | Change | Status |
@@ -16,5 +17,6 @@ Decided: holdings + levels only (no calls / actions, safer for compliance) · se
 | 2026-12-15 | Family links (merged holdings, common scrips once, member split), ledger balance confirmation with T+4 / T+5 / T+6, chart + Daily / Weekly / Monthly pivot calculator on tap | Done (build 2026-12-15s) |
 | 2026-12-15 | Tap a scrip: member-wise holding (qty, avg, cost, holding cost, CMP, value, P&L / % on cost and after holding cost) + latest news (7 days) | Done (build 2026-12-15t) |
 | 2026-12-15 | Smoky multicolour restyle, tree-logo loader, script search → Pivot Calculator pop-up (calculator.html?embed=1), Full Pivot Report on a tapped holding | Done (build 2026-12-15u) |
+| 2026-12-15 | Full width + phone friendly; right 1/4 Market Pulse panel (mood, India heat map, indices, top / bottom 5 sectors with movers, index draggers, global, commodities, currency, bonds) as folding tabs | Done |
 
 Open: none (create the first link from Portfolio → Clients → 🔗 Client Link).

@@ -1,0 +1,90 @@
+/* Joshi's Corner - client page market panel (right 1/4; below the holdings on a phone). Joshi, 15 Dec 2026.
+   Market Mood meter + India heat map (as on jc-stock-analyst), then folding tabs with a summary on each tab:
+   Indian Indices · Top 5 Sectors ▲ (stocks pulling them up) · Bottom 5 Sectors ▼ (stocks dragging them down) · Index Draggers
+   (NIFTY 50 / BANK NIFTY / SENSEX points) · Global · Commodities · Currency · Bonds.
+   Data: GitHub files only (no Apps Script quota) - snapshot.json (indices, world, commodities, currency, bonds), heat.json (live prices of the
+   ~500 stocks), idx.json (index constituents, sector, free float). Sector / index moves are free-float-weighted from the constituents
+   (NIFTY 50, BANK NIFTY and SENSEX use their actual index values). Refreshes every 2 minutes while the market is open. */
+(function(){
+  const RAW='https://raw.githubusercontent.com/ssjs1mu/jcgg-dashboard/';
+  const $=id=>document.getElementById(id), esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const fx=(v,d)=>v==null||!isFinite(v)?'–':Number(v).toLocaleString('en-IN',{minimumFractionDigits:d==null?2:d,maximumFractionDigits:d==null?2:d});
+  const pc=v=>v==null||!isFinite(v)?'–':(v>=0?'+':'')+v.toFixed(2)+'%', cl=v=>v==null?'mu':v>0.0001?'up':v<-0.0001?'dn':'mu';
+  const ist=()=>new Date(Date.now()+19800000), open=()=>{ const n=ist(), d=n.getUTCDay(), m=n.getUTCHours()*60+n.getUTCMinutes(); return d>0&&d<6&&m>=555&&m<=940; };
+  let IDX=null, SN={}, SNts='', PX={}, TMR=null, OPENS=new Set(['mood','heat']), PICK=null;
+  const J=u=>fetch(u+(u.includes('?')?'&':'?')+'x='+Math.floor(Date.now()/60000),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
+  async function load(){ const [s,h,i]=await Promise.all([J(RAW+'snapshot/snapshot.json'),J(RAW+'heat/heat.json'),IDX?Promise.resolve(IDX):J(RAW+'idx/idx.json')]);
+    if(i) IDX=i; if(s&&s.rows){ SN={}; s.rows.forEach(r=>{ if(r.p&&r.pc) SN[r.s]={p:r.p,pc:r.pc}; }); SNts=s.ts||''; }
+    if(h&&h.rows){ PX={}; h.rows.forEach(r=>{ if(r[2]&&r[3]) PX[r[0]]={p:r[2],pc:r[3]}; }); } }
+  const sp=s=>{ const q=SN[s]; return q?(q.p/q.pc-1)*100:null; };
+  /* free-float weighted move of an index from its constituents: %, and each stock's share of it (percentage points) */
+  function calc(name){ const L=(IDX&&IDX.indices[name]&&IDX.indices[name].rows)||[], F=(IDX&&IDX.floats)||{}; let W=0; const M=[];
+    L.forEach(([s,n])=>{ const q=PX[s], f=F[s]; if(!q||!f) return; const w=f*q.pc; W+=w; M.push({s,n,w,r:(q.p/q.pc-1)*100,p:q.p}); });
+    if(!W||M.length<Math.max(3,L.length*0.6)) return null; M.forEach(m=>m.c=m.w/W*m.r); return {r:M.reduce((a,m)=>a+m.c,0),M,cov:M.length,n:L.length}; }
+  const REAL={'NIFTY 50':'^NSEI','NIFTY BANK':'^NSEBANK','SENSEX':'^BSESN'};
+  const BROAD=/^(NIFTY (50|NEXT 50|100|200|500|MIDCAP|SMALLCAP)|SENSEX)/;
+  const short=n=>n.replace(/^NIFTY /,'').replace('CONSUMER DURABLES','CONS DURABLES').replace('FIN SERVICE','FIN SERVICES');
+  function indices(){ if(!IDX) return []; return Object.keys(IDX.indices).map(n=>{ const c=calc(n); const real=REAL[n]&&sp(REAL[n]); return c||real!=null?{n,r:real!=null?real:c.r,c,lvl:REAL[n]&&SN[REAL[n]]?SN[REAL[n]].p:null}:null; }).filter(Boolean); }
+  /* market mood 0-100, same parts and weights as the jc-stock-analyst dashboard */
+  function mood(IX){ const parts=[], add=(name,v,w,txt)=>{ if(v!=null&&isFinite(v)) parts.push({name,v:Math.max(-1,Math.min(1,v)),w,txt}); };
+    const nf=sp('^NSEI'); add('Nifty 50',nf==null?null:nf/1.2,3,pc(nf));
+    const st=Object.values(PX), up=st.filter(q=>q.p>q.pc).length; if(st.length>50) add('Breadth',2*up/st.length-1,2,up+' / '+st.length+' stocks up');
+    const vq=SN['^INDIAVIX']; if(vq){ const vp=(vq.p/vq.pc-1)*100; add('India VIX',-vp/8+(vq.p<13?.3:vq.p>20?-.5:0),1.8,fx(vq.p,1)+(vp>=0?' ▲':' ▼')); }
+    const gl=['^N225','^HSI','^FTSE','^GDAXI','^DJI','^GSPC','^IXIC'].map(sp).filter(x=>x!=null); if(gl.length>=3){ const a=gl.reduce((x,y)=>x+y,0)/gl.length; add('Global',a/0.9,2,pc(a)+' avg'); }
+    const r=sp('USDINR=X'); add('Rupee',r==null?null:-r/0.4,1,r==null?'':r>0?'weaker':'firmer');
+    const b=sp('BZ=F'); add('Crude',b==null?null:-b/2.5,.8,pc(b));
+    const t=SN['^TNX']; if(t) add('US yields',-((t.p-t.pc)*100)/8,.7,((t.p-t.pc)*100>=0?'+':'')+((t.p-t.pc)*100).toFixed(1)+' bp');
+    const W=parts.reduce((a,p)=>a+p.w,0); if(!W||parts.length<3) return null; const sum=parts.reduce((a,p)=>a+p.w*p.v,0)/W;
+    return {score:Math.round(50+50*sum),top:parts.slice().sort((a,b)=>Math.abs(b.w*b.v)-Math.abs(a.w*a.v)).slice(0,3)}; }
+  const LAB=s=>s>=80?['VERY BULLISH','#0b7a3f']:s>=60?['BULLISH','#2ea05f']:s>=40?['NEUTRAL','#c79a1b']:s>=20?['BEARISH','#e0643a']:['VERY BEARISH','#b3162f'];
+  function heatCol(p,mx){ if(p==null) return ['#e9edf5','#7b88a6']; if(Math.abs(p)<0.03) return ['#eef1f7','#4a5878']; const t=Math.pow(Math.min(1,Math.abs(p)/mx),.7);
+    return p>0?[`rgb(${Math.round(226-t*196)},${Math.round(244-t*90)},${Math.round(234-t*150)})`,t>.55?'#fff':'#0b5a31']:[`rgb(${Math.round(253-t*60)},${Math.round(228-t*190)},${Math.round(232-t*180)})`,t>.55?'#fff':'#8f1228']; }
+  const row=(n,p,c,d)=>`<tr><td class="l">${esc(n)}</td><td>${p==null?'–':fx(p,d)}</td><td class="${cl(c)}">${pc(c)}</td></tr>`;
+  const tbl=(rows,h)=>`<table class="mk"><thead><tr><th class="l">${h||'Name'}</th><th>Last</th><th>Chg</th></tr></thead><tbody>${rows}</tbody></table>`;
+  const sq=(s,n,d)=>{ const q=SN[s]; return row(n,q?q.p:null,sp(s),d); };
+  const sec=(id,title,sum,body)=>`<details data-k="${id}"${OPENS.has(id)?' open':''}><summary><b>${title}</b><span class="sm">${sum}</span></summary><div class="bd">${body}</div></details>`;
+  const mv=m=>`<li><b>${esc(m.s)}</b> <span class="${cl(m.r)}">${pc(m.r)}</span><em class="${cl(m.c)}">${(m.c>=0?'+':'')+m.c.toFixed(2)} pts</em></li>`;
+  function paint(){ const box=$('mkt'); if(!box) return; if(!IDX||!Object.keys(SN).length){ box.innerHTML='<div class="mkc"><div class="mu">Loading market data…</div></div>'; return; }
+    const IX=indices(), md=mood(IX), H=IX.slice().sort((a,b)=>b.r-a.r), mx=Math.max(1.5,...H.map(i=>Math.abs(i.r)));
+    const SEC=H.filter(i=>!BROAD.test(i.n)&&i.c), top=SEC.slice(0,5), bot=SEC.slice(-5).reverse();
+    const adv=H.filter(i=>i.r>0.03).length, dec=H.filter(i=>i.r<-0.03).length;
+    const tm=SNts?new Date(Date.parse(SNts)+19800000).toISOString().slice(11,16)+' IST':'';
+    /* mood */
+    let h='';
+    if(md){ const [lab,col]=LAB(md.score); h+=sec('mood','🧭 Market Mood',`<i style="color:${col}">${lab} ${md.score}</i>`,
+      `<div class="mood"><div class="ms" style="color:${col}">${md.score}<small>${lab}</small></div><div class="mbar"><div class="mtrack"></div><div class="mneedle" style="left:${md.score}%"></div></div><div class="mscale"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+       <div class="mdr">${md.top.map(p=>`<span class="${p.v>=0?'g':'r'}">${esc(p.name)} ${esc(p.txt)}</span>`).join('')}</div></div>`); }
+    /* India heat map */
+    h+=sec('heat','🗺 India Heat Map',`<i class="up">${adv} ▲</i> · <i class="dn">${dec} ▼</i>`,
+      `<div class="hm">${H.map(i=>{ const c=heatCol(i.r,mx); return `<div class="hmt${REAL[i.n]?' big':''}${PICK===i.n?' on':''}" data-ix="${esc(i.n)}" style="background:${c[0]};color:${c[1]}" title="${esc(i.n)} - click for the stocks moving it"><b>${esc(short(i.n))}</b><span>${pc(i.r)}</span></div>`; }).join('')}</div>`
+      +(PICK?(()=>{ const i=IX.find(x=>x.n===PICK), c=i&&i.c; if(!c) return ''; const M=c.M.slice().sort((a,b)=>b.c-a.c); return `<div class="pk"><b>${esc(PICK)}</b> ${pc(i.r)}<div class="two"><div><h5 class="up">▲ Pulling up</h5><ul class="mv">${M.filter(m=>m.c>0).slice(0,5).map(mv).join('')||'<li class="mu">none</li>'}</ul></div><div><h5 class="dn">▼ Dragging down</h5><ul class="mv">${M.filter(m=>m.c<0).slice(-5).reverse().map(mv).join('')||'<li class="mu">none</li>'}</ul></div></div></div>`; })():'')
+      +`<div class="mu nt">Sector moves weighted by free float from their stocks · tap a tile for its movers</div>`);
+    /* Indian indices */
+    const nf=sp('^NSEI');
+    h+=sec('ind','🇮🇳 Indian Indices',`NIFTY <i class="${cl(nf)}">${pc(nf)}</i>`,tbl(sq('^NSEI','NIFTY 50')+sq('^NSEBANK','BANK NIFTY')+sq('^BSESN','SENSEX')+sq('^CNXIT','NIFTY IT')+sq('^NSMIDCP','NIFTY NEXT 50')+sq('^INDIAVIX','INDIA VIX')+IX.filter(i=>!REAL[i.n]&&BROAD.test(i.n)).map(i=>row(i.n,null,i.r)).join(''),'Index'));
+    /* sectors */
+    const secB=L=>L.map(i=>{ const M=i.c.M.slice().sort((a,b)=>b.c-a.c), S=i.r>=0?M.filter(m=>m.c>0).slice(0,3):M.filter(m=>m.c<0).slice(-3).reverse(); return `<div class="sx"><div class="sh"><b>${esc(short(i.n))}</b><span class="${cl(i.r)}">${pc(i.r)}</span></div><ul class="mv">${S.map(mv).join('')}</ul></div>`; }).join('');
+    h+=sec('up5','🚀 Top 5 Sectors',top[0]?`${esc(short(top[0].n))} <i class="${cl(top[0].r)}">${pc(top[0].r)}</i>`:'',`<div class="mu nt">Stocks pulling each sector up</div>${secB(top)}`);
+    h+=sec('dn5','🧊 Bottom 5 Sectors',bot[0]?`${esc(short(bot[0].n))} <i class="${cl(bot[0].r)}">${pc(bot[0].r)}</i>`:'',`<div class="mu nt">Stocks dragging each sector down</div>${secB(bot)}`);
+    /* index draggers in points */
+    const pts=(n,y)=>{ const c=calc(n), lv=SN[y]&&SN[y].pc; if(!c||!lv) return ''; const M=c.M.map(m=>Object.assign({},m,{pt:lv*m.c/100})).sort((a,b)=>b.pt-a.pt), li=m=>`<li><b>${esc(m.s)}</b> <span class="${cl(m.r)}">${pc(m.r)}</span><em class="${cl(m.pt)}">${(m.pt>=0?'+':'')+m.pt.toFixed(1)} pts</em></li>`;
+      return `<div class="sx"><div class="sh"><b>${esc(n==='NIFTY BANK'?'BANK NIFTY':n)}</b><span class="${cl(sp(y))}">${pc(sp(y))} · ${SN[y]?((SN[y].p-SN[y].pc)>=0?'+':'')+(SN[y].p-SN[y].pc).toFixed(1)+' pts':''}</span></div><div class="two"><div><h5 class="up">▲ Up</h5><ul class="mv">${M.filter(m=>m.pt>0).slice(0,5).map(li).join('')}</ul></div><div><h5 class="dn">▼ Down</h5><ul class="mv">${M.filter(m=>m.pt<0).slice(-5).reverse().map(li).join('')}</ul></div></div></div>`; };
+    const nd=SN['^NSEI']?SN['^NSEI'].p-SN['^NSEI'].pc:null;
+    h+=sec('drg','⚖ Index Draggers',nd==null?'':`NIFTY <i class="${cl(nd)}">${(nd>=0?'+':'')+nd.toFixed(1)} pts</i>`,pts('NIFTY 50','^NSEI')+pts('NIFTY BANK','^NSEBANK')+pts('SENSEX','^BSESN')+'<div class="mu nt">Points ≈ index level × the stock\'s free-float weight × its move</div>');
+    /* world */
+    const gl=['^DJI','^GSPC','^IXIC','^N225','^HSI','^GDAXI','^FTSE'].map(sp).filter(x=>x!=null), ga=gl.length?gl.reduce((a,b)=>a+b,0)/gl.length:null;
+    h+=sec('gl','🌍 Global Markets',ga==null?'':`${ga>0.3?'Risk-on':ga<-0.3?'Risk-off':'Mixed'} <i class="${cl(ga)}">${pc(ga)}</i>`,
+      tbl(sq('^DJI','Dow Jones')+sq('^GSPC','S&P 500')+sq('^IXIC','Nasdaq')+sq('YM=F','Dow futures')+sq('ES=F','S&P futures')+sq('NQ=F','Nasdaq 100 fut')+sq('^N225','Nikkei 225')+sq('^HSI','Hang Seng')+sq('^TWII','Taiwan')+sq('XIN9.FGI','China A50')+sq('^GDAXI','DAX')+sq('^FTSE','FTSE 100')+sq('^STOXX50E','Euro Stoxx 50'),'Market'));
+    const br=sp('BZ=F'), g=sp('GC=F');
+    h+=sec('cmd','🛢 Commodities',`Brent <i class="${cl(br)}">${pc(br)}</i> · Gold <i class="${cl(g)}">${pc(g)}</i>`,tbl(sq('BZ=F','Brent crude')+sq('CL=F','WTI crude')+sq('GC=F','Gold')+sq('SI=F','Silver',3)+sq('HG=F','Copper',3)+sq('NG=F','Natural gas',3),'Commodity (US$)'));
+    const u=SN['USDINR=X'];
+    h+=sec('fx','💱 Currency',u?`USD/INR <i>${fx(u.p,2)}</i> <i class="${cl(-sp('USDINR=X'))}">${pc(sp('USDINR=X'))}</i>`:'',tbl(sq('USDINR=X','USD / INR',4)+sq('DX-Y.NYB','Dollar Index',3),'Pair'));
+    const t=SN['^TNX'];
+    h+=sec('bd','📉 Bond Market',t?`US 10Y <i>${fx(t.p,3)}%</i> <i class="${cl(-(t.p-t.pc))}">${((t.p-t.pc)*100>=0?'+':'')+((t.p-t.pc)*100).toFixed(1)} bp</i>`:'',tbl(sq('^TNX','US 10Y yield %',3)+sq('ZN=F','10Y T-Note futures',3),'Bond'));
+    box.innerHTML=`<div class="mkh"><b>📡 Market Pulse</b><small>${tm?'data '+tm:''}${open()?' · live':' · market closed'}</small></div>`+h+`<div class="mu nt">Public market data, delayed a few minutes. For information only.</div>`;
+    box.querySelectorAll('details').forEach(d=>d.addEventListener('toggle',()=>{ d.open?OPENS.add(d.dataset.k):OPENS.delete(d.dataset.k); }));
+    box.querySelectorAll('[data-ix]').forEach(t=>t.onclick=()=>{ PICK=PICK===t.dataset.ix?null:t.dataset.ix; paint(); }); }
+  async function tick(){ await load(); paint(); }
+  window.jcMkt={ start(){ const b=$('mkt'); if(!b) return; b.hidden=false; paint(); tick(); clearInterval(TMR); TMR=setInterval(()=>{ if(!document.hidden&&open()) tick(); },120000); },
+    stop(){ clearInterval(TMR); const b=$('mkt'); if(b){ b.hidden=true; b.innerHTML=''; } } };
+})();

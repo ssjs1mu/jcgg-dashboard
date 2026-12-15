@@ -26,7 +26,30 @@ body{margin:0;color:var(--tx);font:500 14px Inter,"Segoe UI",Arial,sans-serif;ba
 .srch input::placeholder{color:#c9d3e3}.srch input:focus{border-color:var(--gold2);background:rgba(255,255,255,.18)}
 .srch button,.pvb{padding:9px 14px;border-radius:12px;border:0;cursor:pointer;font:900 13px Inter,Arial,sans-serif;color:#0b1020;background:linear-gradient(135deg,#5eead4,#a78bfa 55%,#fbbf24);box-shadow:0 3px 0 rgba(0,0,0,.25),0 0 18px rgba(167,139,250,.35)}
 .pvb{padding:5px 11px;font-size:12px}
-.wrap{max-width:1120px;margin:0 auto;padding:14px}
+.wrap{max-width:none;margin:0;padding:14px 18px}
+/* full width: holdings 3/4 | market panel 1/4; one column on tablets and phones (panel below the holdings) */
+.lay{display:grid;grid-template-columns:minmax(0,3fr) minmax(290px,1fr);gap:16px;align-items:start}
+#app{min-width:0}#mkt{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto;border-radius:16px;scrollbar-width:thin}
+#mkt[hidden]{display:none}.lay.solo{grid-template-columns:1fr}
+.mkh{display:flex;justify-content:space-between;align-items:baseline;padding:10px 12px;border-radius:14px 14px 0 0;background:linear-gradient(90deg,#0b2447,#3b1a6e,#0f766e);color:var(--gold2)}.mkh b{font:900 14px Inter,Arial,sans-serif}.mkh small{color:#c9d3e3;font:600 11px Inter,Arial,sans-serif}
+#mkt details{background:rgba(255,255,255,.94);border-bottom:1px solid var(--line)}#mkt details:last-of-type{border-radius:0 0 14px 14px}
+#mkt summary{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;cursor:pointer;list-style:none;font:800 13px Inter,Arial,sans-serif;color:var(--navy)}#mkt summary::-webkit-details-marker{display:none}
+#mkt summary::after{content:'▾';color:var(--mu);margin-left:4px}#mkt details[open] summary::after{content:'▴'}#mkt details[open] summary{background:linear-gradient(90deg,#f3f0ff,#ecfeff)}
+#mkt .sm{font:700 11.5px Inter,Arial,sans-serif;color:var(--mu);text-align:right;margin-left:auto}#mkt .sm i{font-style:normal;font-weight:900}
+#mkt .bd{padding:6px 10px 10px}#mkt .nt{font-size:10.5px;margin-top:5px;color:var(--mu)}
+.mk th,.mk td{padding:4px 6px;font-size:12px}.mk thead tr{background:linear-gradient(90deg,#1e293b,#3b1a6e)}
+.mood{text-align:center}.ms{font:900 34px Inter,Arial,sans-serif;line-height:1}.ms small{display:block;font:900 12px Inter,Arial,sans-serif;letter-spacing:.08em}
+.mbar{position:relative;height:14px;margin:10px 6px 2px}.mtrack{height:100%;border-radius:999px;background:linear-gradient(90deg,#b3162f,#e0643a 25%,#c79a1b 50%,#2ea05f 75%,#0b7a3f);box-shadow:inset 0 1px 3px rgba(0,0,0,.3)}
+.mneedle{position:absolute;top:-5px;width:4px;height:24px;margin-left:-2px;border-radius:2px;background:#12233f;box-shadow:0 0 0 2px #fff,0 2px 6px rgba(0,0,0,.4);transition:left .8s}
+.mscale{display:flex;justify-content:space-between;font:700 10px Inter,Arial,sans-serif;color:var(--mu);margin:0 4px}
+.mdr{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-top:7px}.mdr span{border-radius:999px;padding:2px 8px;font:800 10.5px Inter,Arial,sans-serif}.mdr .g{background:#dcfce7;color:#14532d}.mdr .r{background:#fee2e2;color:#7f1d1d}
+.hm{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:4px}.hmt{border-radius:8px;padding:5px 6px;cursor:pointer;box-shadow:inset 0 -2px 0 rgba(0,0,0,.08);transition:transform .12s}.hmt:hover{transform:scale(1.04)}
+.hmt.big{grid-column:span 2}.hmt.on{outline:2px solid #12233f}.hmt b{display:block;font:800 9.5px Inter,Arial,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hmt span{font:900 12px Inter,Arial,sans-serif}
+.pk{margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two h5{margin:6px 0 2px;font:900 11px Inter,Arial,sans-serif}
+.mv{list-style:none;margin:0;padding:0}.mv li{display:flex;gap:5px;align-items:baseline;font-size:11.5px;padding:2px 0;border-bottom:1px dashed #edf0f5}.mv li b{min-width:0;overflow:hidden;text-overflow:ellipsis}.mv li em{margin-left:auto;font-style:normal;font-weight:800;font-size:10.5px;white-space:nowrap}
+.sx{border:1px solid var(--line);border-radius:10px;padding:6px 8px;margin-top:6px;background:#fff}.sh{display:flex;justify-content:space-between;font-size:12.5px}
+@media (max-width:1100px){.lay{grid-template-columns:1fr}#mkt{position:static;max-height:none;overflow:visible}}
 .card{background:rgba(255,255,255,.93);border:1px solid rgba(255,255,255,.6);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.28);padding:14px;backdrop-filter:blur(6px)}
 .pin{max-width:380px;margin:46px auto;text-align:center}.pin h2{margin:4px 0 2px;font:900 21px Inter,Arial,sans-serif}.pin p{color:var(--mu);margin:0 0 14px}
 .pin input{font:900 28px Inter,Arial,sans-serif;letter-spacing:.5em;text-align:center;width:190px;padding:8px 0 8px .5em;border:2px solid #c5cedb;border-radius:12px;outline:none}.pin input:focus{border-color:var(--violet);box-shadow:0 0 0 4px rgba(124,58,237,.15)}
@@ -63,14 +86,14 @@ tr.r{cursor:pointer;transition:background .15s}tr.r:hover td{background:#fff3d6!
 .mt th,.mt td{font-size:12px}.mt tr.tot td{background:#f6ecd2;font-weight:900}.nl{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:10px;background:#fff}.nl li{padding:6px 10px;border-bottom:1px solid var(--line);white-space:normal}.nl li:last-child{border-bottom:0}.nl a{color:#1a4fa0;font-weight:700;text-decoration:none}.nl a:hover{text-decoration:underline}.nl small{display:block;color:var(--mu);font-size:11px}
 .chart{width:100%;max-width:900px;background:#fff;border:1px solid var(--line);border-radius:10px;margin:6px 0}.tfs{display:flex;gap:6px;margin:6px 0}.tfs button{border:1px solid #c5cedb;background:#fff;border-radius:8px;padding:3px 10px;font:800 12px Inter,Arial,sans-serif;cursor:pointer}.tfs button.on{background:var(--navy);color:var(--gold2);border-color:var(--navy)}
 tr.det td{background:#fbfcfe;white-space:normal}tr.det>td{text-align:left}
-@media (max-width:760px){.tiles{grid-template-columns:repeat(2,1fr)}.lv{grid-template-columns:repeat(2,minmax(0,1fr))}.hide-s{display:none}td,th{padding:5px 5px}.srch{order:3;flex-basis:100%}}
+@media (max-width:760px){.wrap{padding:10px 8px}.top{padding:10px 12px}.top h1{font-size:20px}.hd .c{font-size:18px}.t i{font-size:17px}.pvm{padding:0}.pvm>div{width:100vw;height:100vh;border-radius:0}.two{grid-template-columns:1fr}.mt th,.mt td{font-size:11px;padding:4px}.tiles{grid-template-columns:repeat(2,1fr)}.lv{grid-template-columns:repeat(2,minmax(0,1fr))}.hide-s{display:none}td,th{padding:5px 5px}.srch{order:3;flex-basis:100%}}
 </style></head><body>
 <div class="smoke" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
 <div class="top"><div><h1>Joshi's Corner</h1><small>My Holdings · view only</small></div>
  <form class="srch" id="srch" autocomplete="off"><input id="q" list="syms" placeholder="🔍 Any script for its pivot report — e.g. RELIANCE" spellcheck="false"><datalist id="syms"></datalist><button type="submit">📊 Pivot</button></form>
  <div id="who"></div></div>
-<div class="wrap" id="app"><div class="card pin"><div class="mu">Loading…</div></div></div>
-<script src="tree.js?v=5"></script>
+<div class="wrap"><div class="lay solo" id="lay"><main id="app"><div class="card pin"><div class="mu">Loading…</div></div></main><aside id="mkt" hidden></aside></div></div>
+<script src="tree.js?v=5"></script><script src="client-mkt.js?v=1"></script>
 <script>
 const BE='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec';
 const $=id=>document.getElementById(id), esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -89,7 +112,7 @@ async function cvOpen(pin){ if(!/^\d{4}$/.test(pin)){ const e=$('err'); if(e) e.
   try{ const j=await post({action:'cv_get',k:K,pin}); if(j.error){ try{ T&&T.done(); }catch(_){} try{ sessionStorage.removeItem('cvp_'+K); }catch(_){} pinView(j.error+(j.left!=null?' ('+j.left+' tries left)':'')); return; }
     try{ sessionStorage.setItem('cvp_'+K,pin); }catch(_){}
     if(j.none){ try{ T&&T.done(); }catch(_){} $('app').innerHTML='<div class="card pin"><h2>'+esc(j.code)+'</h2><p>Your holdings are being prepared - please check again a little later.</p></div>'; return; }
-    try{ T&&T.set(60,'Fetching live prices'); }catch(_){} SNAP=j.snap; await quotes(); try{ T&&T.set(100,'Ready'); T&&T.done(); }catch(_){} paint(); clearInterval(TMR); TMR=setInterval(async()=>{ if(document.hidden||!mktOpen()) return; await quotes(); paint(); },60000); }
+    try{ T&&T.set(60,'Fetching live prices'); }catch(_){} SNAP=j.snap; await quotes(); try{ T&&T.set(100,'Ready'); T&&T.done(); }catch(_){} paint(); $('lay').classList.remove('solo'); try{ jcMkt.start(); }catch(_){} clearInterval(TMR); TMR=setInterval(async()=>{ if(document.hidden||!mktOpen()) return; await quotes(); paint(); },60000); }
   catch(err){ try{ T&&T.fail(); }catch(_){} pinView('Could not reach the server - check your internet and try again.'); } }
 async function quotes(){ const H=SNAP.hold||[]; for(let i=0;i<H.length;i+=20){ const ys=H.slice(i,i+20).map(h=>h.s+'.NS');
     try{ const j=await fetch(BE+'?action=liveq&symbols='+encodeURIComponent(ys.join(','))).then(r=>r.json()); ys.forEach(y=>{ const q=j&&j.q&&j.q[y]; if(q&&q[0]) Q[y.slice(0,-3)]={p:q[0],pc:q[1]}; }); }catch(e){} } }
@@ -175,7 +198,7 @@ function paint(){ const S=SNAP, H=(S.hold||[]).slice().sort((a,b)=>a.s.localeCom
    <div class="foot">Holdings and ledger as recorded by your advisor's back office (sales made today appear after the next update). Prices from public market data; pivot levels are calculated from the previous completed session / week and are mechanical price levels for information only - <b>not a recommendation to buy or sell</b>. Joshi's Corner · ${esc(S.c)} · ${stamp()} IST</div>`;
   document.querySelectorAll('tr.r').forEach(tr=>tr.onclick=()=>{ OPEN=OPEN===tr.dataset.s?null:tr.dataset.s; paint(); });
   if(OPEN) drawDetail(OPEN);
-  $('lo').onclick=()=>{ try{ sessionStorage.removeItem('cvp_'+K); }catch(e){} clearInterval(TMR); SNAP=null; pinView(); }; }
+  $('lo').onclick=()=>{ try{ sessionStorage.removeItem('cvp_'+K); }catch(e){} clearInterval(TMR); SNAP=null; $('lay').classList.add('solo'); try{ jcMkt.stop(); }catch(_){} pinView(); }; }
 /* ---------- 📊 Pivot Calculator pop-up: the same stock report as the dashboard (calculator.html?embed=1 - no menus), for any script ---------- */
 function pivotPop(sym){ sym=String(sym||'').trim().toUpperCase().replace(/\.(NS|BO)$/,''); if(!sym) return; const o=document.getElementById('pvm'); if(o) o.remove();
   const m=document.createElement('div'); m.className='pvm'; m.id='pvm'; m.innerHTML=`<div><h4><span>📊 ${esc(sym)} · Pivot Calculator</span><button type="button" id="pvx">✕ Close</button></h4><iframe src="calculator.html?embed=1#${encodeURIComponent(sym)}:NS" title="${esc(sym)} pivot report"></iframe></div>`;
