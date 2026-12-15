@@ -1,0 +1,16 @@
+# Client view links (client.html)
+
+Asked (Joshi, 15 Dec 2026): an interactive link from which a client can only view his holdings and the pivot report on his scrips, updated automatically whenever the portfolio is updated.
+Decided: holdings + levels only (no calls / actions, safer for compliance) · secret link + 4-digit PIN · managed in Portfolio → Clients tab.
+
+| Part | File |
+| --- | --- |
+| Backend (keys, PIN hashes, snapshots in Drive file JC_ClientView.json) | `tools/backend-client-view.gs` - paste into the JC_STOCK_URL Apps Script project, 2 hook lines in postRoute_, deploy new version |
+| Manage links + auto push | `portfolio.html` → `cvCell` / `cvLoad` / `cvPush` / `cvLevels` (Clients tab column) |
+| Client page | `client.html` (no data in the repo; cv_get with key + PIN) |
+
+| Date | Change | Status |
+| --- | --- | --- |
+| 2026-12-15 | Built: backend add-on, Clients-tab link column, snapshot push, client page | Done (build 2026-12-15r) |
+
+Open: Joshi to install the backend add-on (one time) - until then Create Link shows an error.

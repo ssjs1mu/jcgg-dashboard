@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>Joshi's Corner · My Holdings</title><meta name="theme-color" content="#0b2447"><link rel="icon" href="icons/apple-touch-icon.png">
+<!-- Client view (Joshi, 15 Dec 2026): client.html?k=<key> + 4-digit PIN shows ONLY that client's holdings and the pivot levels of his scrips.
+     Data comes from the Portfolio backend (cv_get, key + PIN checked there); this page holds no client data. View only - no calls, no advice. -->
+<style>
+:root{--navy:#0b2447;--gold:#b8892b;--gold2:#f1d58a;--tx:#12233f;--mu:#677489;--line:#e3e7ee;--up:#146c43;--dn:#b3261e}
+*{box-sizing:border-box}body{margin:0;background:#f3f5f9;color:var(--tx);font:500 14px Inter,"Segoe UI",Arial,sans-serif}
+.top{background:linear-gradient(160deg,#0b2447,#1d3557);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:3px solid var(--gold)}
+.top h1{margin:0;font:italic 800 22px Georgia,serif;color:var(--gold2)}.top small{display:block;font:600 11.5px Inter,Arial,sans-serif;color:#c9d3e3}
+.wrap{max-width:1100px;margin:0 auto;padding:12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 14px rgba(18,35,63,.07);padding:14px}
+.pin{max-width:360px;margin:40px auto;text-align:center}.pin h2{margin:4px 0 2px;font:900 20px Inter,Arial,sans-serif}.pin p{color:var(--mu);margin:0 0 14px}
+.pin input{font:900 28px Inter,Arial,sans-serif;letter-spacing:.5em;text-align:center;width:180px;padding:8px 0 8px .5em;border:2px solid #c5cedb;border-radius:12px;outline:none}.pin input:focus{border-color:var(--gold)}
+.btn{display:inline-block;margin-top:14px;padding:11px 22px;border-radius:12px;border:0;background:linear-gradient(180deg,#e0c27a,#b8892b);color:var(--navy);font:900 15px Inter,Arial,sans-serif;cursor:pointer;box-shadow:0 3px 0 #8a6a1f}
+.err{color:var(--dn);font-weight:700;min-height:20px;margin-top:10px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 10px}.t{border-radius:12px;padding:9px 12px;background:linear-gradient(160deg,#fff,#f3f6fb);border:1px solid #d7deea;box-shadow:0 4px 0 #c9d3e3}
+.t b{display:block;font:800 10.5px Inter,Arial,sans-serif;color:var(--mu);text-transform:uppercase;letter-spacing:.04em}.t i{display:block;font:900 18px Inter,Arial,sans-serif;font-style:normal;margin-top:2px}.t small{color:var(--mu);font-weight:600}
+.t.g{background:linear-gradient(160deg,#fff,#e6f6ec);box-shadow:0 4px 0 #9fd3b4}.t.r{background:linear-gradient(160deg,#fff,#fbe9e7);box-shadow:0 4px 0 #e5a9a2}
+.hd{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;flex-wrap:wrap;margin-bottom:8px}.hd .c{font:900 20px Inter,Arial,sans-serif;color:var(--navy)}.hd .s{color:var(--mu);font:600 12px Inter,Arial,sans-serif}
+table{width:100%;border-collapse:collapse}th{background:var(--navy);color:var(--gold2);font:800 10.5px Inter,Arial,sans-serif;text-transform:uppercase;padding:6px 7px;text-align:right;white-space:nowrap}th small{display:block;font:600 9px Inter,Arial,sans-serif;color:#c9d3e3;text-transform:none}
+td{padding:6px 7px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;vertical-align:top}th.l,td.l{text-align:left}td small{display:block;font:600 11px Inter,Arial,sans-serif;color:var(--mu)}
+tr.r{cursor:pointer}tr.r:hover td{background:#fff6dc}tr.open td{background:#fff6dc}tr.det td{background:#fbfcfe;white-space:normal}
+.up{color:var(--up)}.dn{color:var(--dn)}.mu{color:var(--mu)}
+.lv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.lv>div{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}.lv h4{margin:0;padding:5px 8px;background:#f6ecd2;color:#5b430c;font:800 11px Inter,Arial,sans-serif;text-transform:uppercase}
+.lv table td{padding:3px 8px;font-size:12.5px}.lv td.k{text-align:left;font-weight:800;color:var(--mu)}.lv tr.res td.k{color:#a1325a}.lv tr.sup td.k{color:#1f7a4a}.lv tr.piv td{background:#eef2f7;font-weight:900}
+.cmp{font:800 12px Inter,Arial,sans-serif;margin:6px 0}
+.foot{margin:12px 0 20px;color:var(--mu);font-size:11.5px;line-height:1.5}
+.lo{float:right;background:none;border:1px solid #c9d3e3;color:#fff;border-radius:8px;padding:4px 10px;font:700 12px Inter,Arial,sans-serif;cursor:pointer}
+@media (max-width:760px){.tiles{grid-template-columns:repeat(2,1fr)}.lv{grid-template-columns:repeat(2,minmax(0,1fr))}.hide-s{display:none}td,th{padding:5px 5px}}
+</style></head><body>
+<div class="top"><div><h1>Joshi's Corner</h1><small>My Holdings · view only</small></div><div id="who"></div></div>
+<div class="wrap" id="app"><div class="card pin"><div class="mu">Loading…</div></div></div>
+<script>
+const BE='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec';
+const $=id=>document.getElementById(id), esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fx=(v,d)=>v==null||!isFinite(v)?'–':Number(v).toLocaleString('en-IN',{minimumFractionDigits:d==null?2:d,maximumFractionDigits:d==null?2:d});
+const sg=(v,d)=>v==null||!isFinite(v)?'–':(v>=0?'+':'')+fx(v,d==null?0:d), pc=v=>v==null||!isFinite(v)?'–':(v>=0?'+':'')+v.toFixed(2)+'%', cl=v=>v==null?'':v>=0?'up':'dn';
+const ist=()=>new Date(Date.now()+19800000), mktOpen=()=>{ const n=ist(), d=n.getUTCDay(), m=n.getUTCHours()*60+n.getUTCMinutes(); return d>0&&d<6&&m>=555&&m<930; };
+const stamp=t=>{ const d=new Date((t||Date.now())+19800000); return String(d.getUTCDate()).padStart(2,'0')+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+d.getUTCFullYear()+' '+String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0'); };
+const K=(new URLSearchParams(location.search).get('k')||'').replace(/[^a-f0-9]/g,'');
+let SNAP=null, Q={}, OPEN=null, TMR=null;
+async function post(o){ const r=await fetch(BE,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)}); return r.json(); }
+function pinView(msg){ $('who').innerHTML=''; $('app').innerHTML=`<div class="card pin"><div style="font-size:34px">🔒</div><h2>Enter your PIN</h2><p>Your advisor gave you a 4-digit PIN with this link.</p>
+  <input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" pattern="\\d*"><br><button class="btn" id="go">View My Holdings</button><div class="err" id="err">${esc(msg||'')}</div></div>`;
+  const i=$('pin'); i.focus(); const go=()=>cvOpen(i.value.trim()); $('go').onclick=go; i.onkeydown=e=>{ if(e.key==='Enter') go(); }; i.oninput=()=>{ if(/^\d{4}$/.test(i.value)) go(); }; }
+async function cvOpen(pin){ if(!/^\d{4}$/.test(pin)){ const e=$('err'); if(e) e.textContent='Enter the 4 digits.'; return; }
+  const e=$('err'); if(e) e.textContent='Checking…';
+  try{ const j=await post({action:'cv_get',k:K,pin}); if(j.error){ try{ sessionStorage.removeItem('cvp_'+K); }catch(_){} pinView(j.error+(j.left!=null?' ('+j.left+' tries left)':'')); return; }
+    try{ sessionStorage.setItem('cvp_'+K,pin); }catch(_){}
+    if(j.none){ $('app').innerHTML='<div class="card pin"><h2>'+esc(j.code)+'</h2><p>Your holdings are being prepared - please check again a little later.</p></div>'; return; }
+    SNAP=j.snap; await quotes(); paint(); clearInterval(TMR); TMR=setInterval(async()=>{ if(document.hidden||!mktOpen()) return; await quotes(); paint(); },60000); }
+  catch(err){ pinView('Could not reach the server - check your internet and try again.'); } }
+async function quotes(){ const H=SNAP.hold||[]; for(let i=0;i<H.length;i+=20){ const ys=H.slice(i,i+20).map(h=>h.s+'.NS');
+    try{ const j=await fetch(BE+'?action=liveq&symbols='+encodeURIComponent(ys.join(','))).then(r=>r.json()); ys.forEach(y=>{ const q=j&&j.q&&j.q[y]; if(q&&q[0]) Q[y.slice(0,-3)]={p:q[0],pc:q[1]}; }); }catch(e){} } }
+/* pivot levels from the previous completed session (daily) and week (weekly): classic, Camarilla, CPR */
+function piv(h,l,c){ const r=h-l, P=(h+l+c)/3; let BC=(h+l)/2, TC=2*P-BC; if(TC<BC){ const t=TC; TC=BC; BC=t; }
+  return { cl:[['R3',h+2*(P-l)],['R2',P+r],['R1',2*P-l],['P',P],['S1',2*P-h],['S2',P-r],['S3',l-2*(h-P)]],
+           cam:[['R4',c+r*1.1/2],['R3',c+r*1.1/4],['R2',c+r*1.1/6],['R1',c+r*1.1/12],['S1',c-r*1.1/12],['S2',c-r*1.1/6],['S3',c-r*1.1/4],['S4',c-r*1.1/2]],
+           cpr:[['R1',2*P-l],['TC',TC],['P',P],['BC',BC],['S1',2*P-h]], P, R1:2*P-l, S1:2*P-h }; }
+const TRW=['▼▼ Strong bearish','▼ Bearish','◆ Neutral','▲ Bullish','▲▲ Strong bullish'];
+function trend(p,v){ if(!v||!p) return null; const x=piv(v.h,v.l,v.c); return p>x.R1?2:p>x.P?1:p<x.S1?-2:p<x.P?-1:0; }
+function lvTable(title,L,p){ return `<div><h4>${title}</h4><table>${L.map(([k,v])=>`<tr class="${k==='P'||k==='TC'||k==='BC'?'piv':v>p?'res':'sup'}"><td class="k">${k}</td><td>${fx(v)}</td></tr>`).join('')}</table></div>`; }
+function detail(g,v,p){ if(!v) return '<div class="mu">Levels not ready for this scrip yet.</div>'; const d=piv(v.h,v.l,v.c), w=v.wh!=null?piv(v.wh,v.wl,v.wc):null;
+  return `<div class="cmp">CMP ${fx(p)} · Previous session ${esc(v.d)}: H ${fx(v.h)} · L ${fx(v.l)} · C ${fx(v.c)} · 50-DMA ${fx(v.d50)} · 200-DMA ${fx(v.d200)} · RSI ${v.rsi!=null?v.rsi:'–'}</div>
+   <div class="lv">${lvTable('Daily · Classic',d.cl,p)}${lvTable('Daily · Camarilla',d.cam,p)}${lvTable('Daily · CPR',d.cpr,p)}${w?lvTable('Weekly · Classic',w.cl,p):''}</div>
+   <div class="mu" style="font-size:11px;margin-top:5px">Levels above the live price are resistance (pink), below it support (green).</div>`; }
+function paint(){ const S=SNAP, H=(S.hold||[]).slice().sort((a,b)=>a.s.localeCompare(b.s));
+  let tv=0, tk=0, tkv=0, td=0; H.forEach(h=>{ const q=Q[h.s], p=q?q.p:(S.lv[h.s]||{}).c; if(!p) return; tv+=h.q*p; if(h.a){ tk+=h.q*h.a; tkv+=h.q*p; } if(q&&q.pc) td+=h.q*(q.p-q.pc); });
+  const pl=tkv-tk;
+  $('who').innerHTML='<button class="lo" id="lo">🔒 Lock</button>';
+  $('app').innerHTML=`<div class="hd"><div><span class="c">👤 ${esc(S.c)}</span> <span class="s">· ${H.length} holdings</span></div><div class="s">Prices ${mktOpen()?'live (refresh 1 min)':'at last close'} · ${stamp()} IST · holdings as on ${esc(S.asOf||'')}</div></div>
+   <div class="tiles"><div class="t"><b>Holding Value</b><i>₹${fx(tv,0)}</i><small>cost ₹${fx(tk,0)}</small></div><div class="t ${pl>=0?'g':'r'}"><b>Unrealised P&amp;L</b><i class="${cl(pl)}">${sg(pl)}</i><small>${tk?pc(pl/tk*100):''}</small></div>
+   <div class="t ${td>=0?'g':'r'}"><b>Today</b><i class="${cl(td)}">${sg(td)}</i><small>${tv?pc(td/(tv-td)*100):''}</small></div><div class="t"><b>Scrips</b><i>${H.length}</i><small>tap a scrip for its pivot levels</small></div></div>
+   <div class="card" style="padding:0;overflow-x:auto"><table><thead><tr><th class="l">Scrip<small>Qty × Avg Cost</small></th><th>CMP<small>Day %</small></th><th>Value<small>P&amp;L · %</small></th><th class="l">Trend<small>vs daily pivot</small></th><th class="hide-s">S1 · R1<small>daily</small></th><th class="hide-s">50 · 200-DMA</th></tr></thead><tbody>`+
+   H.map(h=>{ const q=Q[h.s], v=S.lv[h.s], p=q?q.p:(v?v.c:null), dy=q&&q.pc?(q.p/q.pc-1)*100:null, val=p?h.q*p:null, pl=p&&h.a?h.q*(p-h.a):null, plp=p&&h.a?(p/h.a-1)*100:null, t=trend(p,v), x=v?piv(v.h,v.l,v.c):null;
+     return `<tr class="r${OPEN===h.s?' open':''}" data-s="${esc(h.s)}"><td class="l"><b>${esc(h.s)}</b> <span class="mu">${OPEN===h.s?'▴':'▾'}</span><small>${fx(h.q,0)} × ${h.a?fx(h.a):'–'}</small></td><td><b>${p?fx(p):'–'}</b><small class="${cl(dy)}">${pc(dy)}</small></td><td>${val!=null?fx(val,0):'–'}<small class="${cl(pl)}">${sg(pl)} · ${pc(plp)}</small></td>
+       <td class="l ${t>0?'up':t<0?'dn':'mu'}">${t!=null?TRW[t+2]:'–'}</td><td class="hide-s">${x?fx(x.S1)+' · '+fx(x.R1):'–'}</td><td class="hide-s">${v?fx(v.d50)+' · '+fx(v.d200):'–'}</td></tr>`
+       +(OPEN===h.s?`<tr class="det"><td colspan="6">${detail(h,v,p)}</td></tr>`:''); }).join('')+`</tbody></table></div>
+   <div class="foot">Holdings as recorded by your advisor's back office (sales made today appear after the next update). Prices from public market data; pivot levels are calculated from the previous completed session / week and are mechanical price levels for information only - <b>not a recommendation to buy or sell</b>. Joshi's Corner · ${esc(S.c)} · ${stamp()} IST</div>`;
+  document.querySelectorAll('tr.r').forEach(tr=>tr.onclick=()=>{ OPEN=OPEN===tr.dataset.s?null:tr.dataset.s; paint(); });
+  $('lo').onclick=()=>{ try{ sessionStorage.removeItem('cvp_'+K); }catch(e){} clearInterval(TMR); SNAP=null; pinView(); }; }
+if(!K){ $('app').innerHTML='<div class="card pin"><h2>Link not valid</h2><p>Please use the link your advisor sent you.</p></div>'; }
+else { let p=''; try{ p=sessionStorage.getItem('cvp_'+K)||''; }catch(e){} if(p) { pinView(); cvOpen(p); } else pinView(); }
+</script></body></html>

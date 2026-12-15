@@ -141,7 +141,7 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
  <details class="pan" id="rates"><summary>⚙ Brokerage, Charges &amp; Interest (Per Client)</summary><div class="in" id="ratesIn"></div></details>
  <div class="note">Uploads are kept in this browser and a copy (client codes only, no personal details) is saved to Google Drive by type and client code. Intraday = the part of a client's buys and sells in the same symbol on the same day that offsets; the rest is delivery. Net rate includes brokerage and all charges (buy: rate + charges, sell: rate − charges). Holding cost = interest on the net cost of each delivery lot from T+1 to today (open) or to the sale date (closed). Prices: live during market hours, last close otherwise.</div>
 </div>
-<script src="pf-core.js?v=2026-12-15q"></script>
+<script src="pf-core.js?v=2026-12-15r"></script>
 <script>
 'use strict';
 /* header index strip: shared appbar.js (fills #tk) */
@@ -285,7 +285,7 @@ async function daily(sym){ const u='https://query1.finance.yahoo.com/v8/finance/
   const q=x.indicators.quote[0], B=[]; (x.timestamp||[]).forEach((t,i)=>{ if(q.close[i]!=null) B.push({d:new Date((t+19800)*1000).toISOString().slice(0,10),c:q.close[i],o:q.open&&q.open[i],h:q.high&&q.high[i],l:q.low&&q.low[i],v:q.volume&&q.volume[i]}); }); return B; }
 async function history(){ const syms=[...new Set(compute().hold.map(h=>h.sym))].filter(s=>!(s in HIST));
   for(let i=0;i<syms.length;i+=4){ await Promise.all(syms.slice(i,i+4).map(async s=>{ try{ HIST[s]=await daily(s); }catch(e){ HIST[s]=null; } })); }
-  calcRSI(); render(); }
+  calcRSI(); render(); setTimeout(()=>cvPush(),1500); }
 function rsi14(c){ if(c.length<16) return null; let g=0,l=0; for(let i=1;i<=14;i++){ const d=c[i]-c[i-1]; g+=Math.max(d,0); l+=Math.max(-d,0); } g/=14; l/=14;
   for(let i=15;i<c.length;i++){ const d=c[i]-c[i-1]; g=(g*13+Math.max(d,0))/14; l=(l*13+Math.max(-d,0))/14; } return l?100-100/(1+g/l):100; }
 function calcRSI(){ Object.keys(HIST).forEach(s=>{ const B=HIST[s]; if(!B||!B.length){ RSI[s]=null; return; } const c=B.map(b=>b.c), q=Q[s], t=todayS();
@@ -343,7 +343,7 @@ function render0(){
   if(TAB!=='pf'){ $('warn').innerHTML=''; $('body').innerHTML=TAB==='cl'?clTab():TAB==='rec'?recTab():TAB==='xs'?xsTab():TAB==='tax'?taxTab(E,inC):TAB==='dp'?dpTab(E,clients):TAB==='ca'?caTab(clients):TAB==='tal'?talTab(clients):ledTab(clients);
     if($('ledK')) $('ledK').onchange=()=>{ $('lk').value=$('ledK').value; render(); };
     if($('recNow')) $('recNow').onclick=()=>{ recon(); alertBox('Charges reconciled - see the table'); };
-    document.querySelectorAll('[data-run]').forEach(b=>b.onclick=()=>runStep(b.dataset.run)); sortables($('body')); colFilters($('body'));
+    document.querySelectorAll('[data-run]').forEach(b=>b.onclick=()=>runStep(b.dataset.run)); sortables($('body')); colFilters($('body')); if(TAB==='cl') cvLoad();
     if($('clrSy2')) $('clrSy2').onclick=e=>{ e.preventDefault(); SYF=''; $('sy').value=''; LS.set('jc_pf_sym',''); render(); };
     document.querySelectorAll('[data-unal]').forEach(b=>b.onclick=()=>{ PF.setAlias(b.dataset.unal,''); render(); });
     document.querySelectorAll('select[data-al]').forEach(sl=>sl.onchange=()=>{ if(!sl.value) return; const [to,isin,sec]=sl.value.split('|'); PF.setAlias(sl.dataset.al,to,isin,sec); render(); });
@@ -1145,6 +1145,45 @@ function lqDraw0(box,fc){ const o=LD(), V=o.v, X=o.x||{}, EX=o.ex||{}, UF=o.uf||
       if(cOf(nk)!==cOf(k)) lqDraw(cOf(nk)); lqFocus(nk,nf); }; }); }
 
 /* ---------- 👥 Clients: every client with brokerage scheme, DP scheme and the last update of trades, ledger and DP holdings ---------- */
+/* ---------- 🔗 Client view links (Joshi, 15 Dec 2026): client.html?k=<key> + 4-digit PIN shows ONLY that client's holdings and pivot levels.
+   Backend: tools/backend-client-view.gs (cv_list / cv_set / cv_off / cv_push / public cv_get). The holdings snapshot of every linked client is pushed
+   whenever holdings or the day's levels change (checked after prices / history load), so the link updates by itself. ---------- */
+const CVU='https://ssjs1mu.github.io/jcgg-dashboard/client.html?k=';
+const cvL=()=>LS.get('jc_cv_list',[]);
+let CVLT=0;
+async function cvLoad(force){ if(!force&&Date.now()-CVLT<120000) return; CVLT=Date.now(); try{ const j=await PF.post({action:'cv_list'}); if(j&&j.links){ LS.set('jc_cv_list',j.links); if(TAB==='cl') document.querySelectorAll('[data-cvc]').forEach(td=>td.innerHTML=cvCell(td.dataset.cvc,1)); } }catch(e){} }
+function cvCell(c,inner){ const x=cvL().find(y=>y.code===c&&y.on), pu=x&&x.pushed?new Date(x.pushed+19800000).toISOString().slice(11,16):'';
+  const h=x?`<span style="display:flex;gap:3px;flex-wrap:nowrap"><button class="btn lqtb" data-cv="copy|${esc(c)}" title="Copy the link">📋 Copy</button><button class="btn lqtb" data-cv="wa|${esc(c)}" title="Send the link on WhatsApp (the PIN is not in the message)">🟢 WA</button><button class="btn lqtb" data-cv="pin|${esc(c)}" title="Set a new 4-digit PIN">🔑 PIN</button><button class="btn lqtb" data-cv="off|${esc(c)}" title="Switch the link off">⛔ Off</button>${pu?'<span class="mu" style="font-size:10.5px" title="Last update pushed">⟳ '+pu+'</span>':''}</span>`
+    :`<button class="btn lqtb" data-cv="new|${esc(c)}" title="Create a view-only link + PIN for this client">➕ Create Link</button>`;
+  return inner?h:`<span data-cvc="${esc(c)}">${h}</span>`; }
+const cvPinAsk=c=>{ const p=prompt('4-digit PIN for '+c+'\n(give it to the client separately - it is stored only as a hash and cannot be seen again)',String(Math.floor(1000+Math.random()*9000))); return p&&/^\d{4}$/.test(p.trim())?p.trim():(p!=null&&alertBox('PIN must be exactly 4 digits.'),null); };
+document.addEventListener('click',async e=>{ const b=e.target.closest('[data-cv]'); if(!b) return; e.preventDefault(); const [k,c]=b.dataset.cv.split('|'), x=cvL().find(y=>y.code===c&&y.on), url=x?CVU+x.k:'';
+  try{
+    if(k==='copy'){ await navigator.clipboard.writeText(url).catch(()=>prompt('Copy the link',url)); alertBox('Link copied for '+c+'.'); return; }
+    if(k==='wa'){ window.open('https://wa.me/?text='+encodeURIComponent('📊 Your holdings with Joshi\'s Corner (view only, live prices and pivot levels):\n'+url+'\n\nOpen it and enter your 4-digit PIN.'),'_blank','noopener'); return; }
+    if(k==='off'){ if(!confirm('Switch off '+c+'\'s client link?\nThe link stops working at once; a new link would get a new address.')) return; await PF.post({action:'cv_off',code:c}); await cvLoad(true); alertBox(c+'\'s link is off.'); return; }
+    if(k==='new'||k==='pin'){ const pin=cvPinAsk(c); if(!pin) return; const j=await PF.post({action:'cv_set',code:c,pin}); await cvLoad(true); LS.set('jc_cv_h',''); cvPush(true);
+      alertBox((k==='new'?'Link created for ':'New PIN set for ')+c+'.\nPIN: '+pin+'  (note it now - it cannot be shown again)\nLink: '+CVU+j.k); return; }
+  }catch(err){ alertBox('Client link: '+(err.message==='passcode'?'enter the Portfolio passcode first (Drive sync).':err.message)); } });
+/* snapshot: holdings (symbol, qty, avg cost) + per-scrip levels from the 1-year daily history: last completed session OHLC, previous completed week OHLC,
+   50 / 200-day averages and RSI at that close - the client page adds the live price */
+function cvLevels(sym){ const B=HIST[sym]; if(!B||B.length<30) return null; const td=todayS(), n=ist(), wd=n.getUTCDay(), mm=n.getUTCHours()*60+n.getUTCMinutes();
+  const C=(B[B.length-1].d===td&&wd>0&&wd<6&&mm<930)?B.slice(0,-1):B, D=C[C.length-1], cl=C.map(b=>b.c), sm=k=>cl.length>=k?cl.slice(-k).reduce((a,x)=>a+x,0)/k:null;
+  const wk=d=>{ const t=new Date(d+'T00:00:00Z'); t.setUTCDate(t.getUTCDate()-((t.getUTCDay()+6)%7)); return t.toISOString().slice(0,10); }, cw=wk(td), W={}; C.forEach(b=>{ const k=wk(b.d); const w=W[k]=W[k]||{h:b.h,l:b.l,c:b.c}; w.h=Math.max(w.h,b.h); w.l=Math.min(w.l,b.l); w.c=b.c; });
+  const fri=(wd===5&&mm>=930)||wd===6||wd===0, wks=Object.keys(W).sort().filter(k=>k<cw||(k===cw&&fri)), PW=wks.length?W[wks[wks.length-1]]:null, r2=v=>v==null?null:Math.round(v*100)/100;
+  return {d:D.d,o:r2(D.o),h:r2(D.h),l:r2(D.l),c:r2(D.c),wh:PW&&r2(PW.h),wl:PW&&r2(PW.l),wc:PW&&r2(PW.c),d50:r2(sm(50)),d200:r2(sm(200)),rsi:rsi14(cl)!=null?Math.round(rsi14(cl)):null}; }
+let CVBUSY=false;
+async function cvPush(force){ if(CVBUSY) return; const L=cvL().filter(x=>x.on); if(!L.length||!localStorage.getItem('jc_admin_key')) return; CVBUSY=true;
+  try{ const E=compute(), snaps={};
+    L.forEach(x=>{ const G={}; E.hold.filter(h=>h.c===x.code&&h.q>0).forEach(h=>{ const g=G[h.sym]=G[h.sym]||{s:h.sym,q:0,cq:0,cost:0}; g.q+=h.q; if(h.cost!=null){ g.cq+=h.q; g.cost+=h.q*h.cost; } });
+      const hold=Object.values(G).map(g=>({s:g.s,q:g.q,a:g.cq?Math.round(g.cost/g.cq*100)/100:null})).sort((a,b)=>a.s.localeCompare(b.s)), lv={};
+      hold.forEach(g=>{ const v=cvLevels(g.s); if(v) lv[g.s]=v; });
+      snaps[x.code]={c:x.code,asOf:todayS(),hold,lv}; });
+    const h=String(JSON.stringify(snaps).length)+'|'+JSON.stringify(snaps).split('').reduce((a,ch)=>(a*31+ch.charCodeAt(0))|0,0);
+    if(!force&&h===LS.get('jc_cv_h','')) return;
+    const j=await PF.post({action:'cv_push',snaps}); if(j&&j.ok){ LS.set('jc_cv_h',h); CVLT=0; cvLoad(); } }
+  catch(e){} finally{ CVBUSY=false; } }
+setInterval(()=>{ if(!document.hidden) cvPush(); },30*60000);   /* new trading day / price history refresh -> new levels */
 function clTab(){ const tb=PF.tb(), L=PF.led(), D=PF.dp(), RT=PF.LS.get('jc_pf_rates',{}), td=todayS();
   const up=s=>{ const m=String(s||'').match(/(\d{2})-(\d{2})-(\d{4})/); return m?m[3]+'-'+m[2]+'-'+m[1]:''; };
   const lastUp=(files,c)=>files.filter(f=>(f.clients||[]).includes(c)).map(f=>up(f.at)).filter(Boolean).sort().pop()||'';
@@ -1155,10 +1194,10 @@ function clTab(){ const tb=PF.tb(), L=PF.led(), D=PF.dp(), RT=PF.LS.get('jc_pf_r
     return {c,br,dp,n:T.length,lt,tu:lastUp(tb.files||[],c),le:cv.length?cv[cv.length-1][1]:'',lu:lastUp(L.files||[],c),bal:PF.ledBal(c),dpas:m.asOf||'',dpac:m.dpac||'',dpn:(D.H[c]||[]).length,du:lastUp(D.files||[],c)}; });
   $('kpis').innerHTML=K2('Clients',R0.length,'trades, ledger, DP or rates')+K2('With Brokerage Scheme',R0.filter(r=>r.br).length,'')+K2('With DP Scheme',R0.filter(r=>r.dp).length,'')+K2('Ledger Older Than 7 Days',`<span class="${R0.filter(r=>r.le&&age(r.le)>7).length?'dn':'up'}">${R0.filter(r=>r.le&&age(r.le)>7).length}</span>`,'ledger covers up to')+K2('DP Older Than 7 Days',`<span class="${R0.filter(r=>r.dpas&&age(r.dpas)>7).length?'dn':'up'}">${R0.filter(r=>r.dpas&&age(r.dpas)>7).length}</span>`,'DP statement as on');
   return `<h3 class="sec">Clients - Schemes And Last Updates <small>${R0.length} clients · brokerage and DP scheme in force today (Rates panel) · trades: last trade date and last upload · ledger: covered up to and last upload · DP: statement date and last upload · (age in days: amber over 7, red over 30)</small></h3>
-  <div class="sx"><table class="x cf"><thead><tr><th class="l">Client Code</th><th class="l">Brokerage Scheme</th><th>Delivery %</th><th>Intraday %</th><th>Min ₹ / Exch / Day</th><th class="l">From</th><th class="l">DP Scheme</th><th>DP ₹ / Debit</th><th>AMC</th><th>Pledge</th><th>Trades</th><th class="l">Last Trade</th><th class="l">Trades Uploaded</th><th class="l">Ledger Covers To</th><th class="l">Ledger Uploaded</th><th>Ledger Balance</th><th class="l">DP A/c</th><th class="l">DP Holding As On</th><th>DP Stocks</th><th class="l">DP Uploaded</th></tr></thead><tbody>`+
+  <div class="sx"><table class="x cf"><thead><tr><th class="l">Client Code</th><th class="l">Brokerage Scheme</th><th>Delivery %</th><th>Intraday %</th><th>Min ₹ / Exch / Day</th><th class="l">From</th><th class="l">DP Scheme</th><th>DP ₹ / Debit</th><th>AMC</th><th>Pledge</th><th>Trades</th><th class="l">Last Trade</th><th class="l">Trades Uploaded</th><th class="l">Ledger Covers To</th><th class="l">Ledger Uploaded</th><th>Ledger Balance</th><th class="l">DP A/c</th><th class="l">DP Holding As On</th><th>DP Stocks</th><th class="l">DP Uploaded</th><th class="l" data-tip="Client view link: the client sees only his holdings and pivot levels (no calls). Copy / WhatsApp the link; the PIN is set by you and kept only as a hash - give it to the client separately.">🔗 Client Link</th></tr></thead><tbody>`+
    R0.map(r=>`<tr><td class="l"><b>${esc(r.c)}</b></td><td class="l">${r.br?esc(r.br.scheme||'custom'):'<span class="dn">not set</span>'}</td><td>${r.br&&r.br.bd!=null?fx(r.br.bd,3):'–'}</td><td>${r.br&&r.br.bi!=null?fx(r.br.bi,3):'–'}</td><td>${r.br&&r.br.bmin!=null?fx(r.br.bmin,0):'–'}</td><td class="l">${r.br&&r.br.from&&r.br.from>'2001'?dmy(r.br.from):'<span class="mu">always</span>'}</td>
      <td class="l">${r.dp?esc(r.dp.scheme||'custom'):'<span class="dn">not set</span>'}</td><td>${r.dp&&r.dp.dp!=null?fx(r.dp.dp,2):'–'}</td><td>${r.dp&&r.dp.amc?fx(r.dp.amc,0):'–'}</td><td>${r.dp&&r.dp.pledge!=null?fx(r.dp.pledge,0):'–'}</td>
-     <td>${r.n||'<span class="mu">0</span>'}</td><td class="l">${ag(r.lt)}</td><td class="l">${ag(r.tu)}</td><td class="l">${ag(r.le)}</td><td class="l">${ag(r.lu)}</td><td>${r.bal!=null?drcr(r.bal):'–'}</td><td class="l mu">${esc(r.dpac)}</td><td class="l">${ag(r.dpas)}</td><td>${r.dpn||'–'}</td><td class="l">${ag(r.du)}</td></tr>`).join('')+`</tbody></table></div>
+     <td>${r.n||'<span class="mu">0</span>'}</td><td class="l">${ag(r.lt)}</td><td class="l">${ag(r.tu)}</td><td class="l">${ag(r.le)}</td><td class="l">${ag(r.lu)}</td><td>${r.bal!=null?drcr(r.bal):'–'}</td><td class="l mu">${esc(r.dpac)}</td><td class="l">${ag(r.dpas)}</td><td>${r.dpn||'–'}</td><td class="l">${ag(r.du)}</td><td class="l">${cvCell(r.c)}</td></tr>`).join('')+`</tbody></table></div>
   <div class="note">Rates are edited in the Rates panel (Brokerage, Charges &amp; Interest). Upload newer files with ⬆ Upload; a red age means the data is over a month old.</div>`; }
 /* ---------- 🔍 tile drill-downs: every tile opens what is behind its number (stock-wise, sector-wise, month-wise) ---------- */
 let LASTE=null, LASTC=[], SECK=0;
