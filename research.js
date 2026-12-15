@@ -22,15 +22,15 @@
 
   /* ---------- shared files (cached; fno every 10 min, the rest hourly) ---------- */
   async function shared(){ const now=Date.now(); if(SH.t&&now-SH.t<600000) return SH; SH.t=now; const h=Math.floor(now/3600000), m=Math.floor(now/600000);
-    const [fno,acc,wts,ss]=await Promise.all([J(GH+'nextcalls/fno.json?x='+m),SH.acc&&now-SH.at<3600000?SH.acc:J(SA+'accum.json?x='+h),SH.wts?SH.wts:J(SA+'weights.json?x='+h),J(SA+'stock_stats.json?x='+h)]);
-    Object.assign(SH,{fno:fno||SH.fno,acc:acc||SH.acc,wts:wts||SH.wts,ss:ss||SH.ss,at:now});
+    const [fno,acc,wts,ss,con]=await Promise.all([J(GH+'nextcalls/fno.json?x='+m),SH.acc&&now-SH.at<3600000?SH.acc:J(SA+'accum.json?x='+h),SH.wts?SH.wts:J(SA+'weights.json?x='+h),J(SA+'stock_stats.json?x='+h),SH.con?SH.con:J(SA+'constituents.json?x='+h)]);
+    Object.assign(SH,{fno:fno||SH.fno,acc:acc||SH.acc,wts:wts||SH.wts,ss:ss||SH.ss,con:con||SH.con,at:now});
     if(mktOpen()&&(!SH.lt||now-SH.lt>300000)){ SH.lt=now; try{ const j=await (await fetch(BACKEND+'?action=fno_live')).json(); SH.live=j&&j.at&&now-new Date(j.at).getTime()<1200000?j:null; }catch(e){} }
     return SH; }
 
   /* ---------- per stock: 5-minute bars (live), peers, NIFTY ---------- */
   g.JRR={ load, html, D };
   async function load(sym,ys){ const k=sym+'|'+ys, X=D[k]=D[k]||{sym,ys}, now=Date.now(), live=mktOpen();
-    if(X.busy) return; const need5=!X.t5||(live&&now-X.t5>180000)||(!live&&now-X.t5>1800000), needP=!X.tp||now-X.tp>(live?300000:3600000);
+    if(X.busy) return; const need5=!X.t5||(live&&now-X.t5>180000)||(!live&&now-X.t5>1800000), needP=!X.tp||now-X.tp>(live?600000:3600000);
     if(!need5&&!needP&&SH.t&&now-SH.t<600000) return; X.busy=1;
     try{
       const jobs=[shared()];
@@ -41,14 +41,20 @@
           const suf=ys.slice(ys.lastIndexOf('.')); X.recs=(((j&&j.finance&&j.finance.result&&j.finance.result[0])||{}).recommendedSymbols||[]).map(r=>r.symbol).filter(s=>s&&s.endsWith(suf)&&s!==ys).slice(0,6); }catch(e){ X.recs=[]; } }
         await shared(); X.peers=peerSet(sym,X.recs||[]);
         const syms=X.peers.map(p=>p+'.NS').concat(['^NSEI']).join(',');
-        try{ const j=await be('action=liveq&symbols='+encodeURIComponent(syms)); X.pq=(j&&j.q)||{}; }catch(e){ X.pq=X.pq||{}; } })());
+        const [lq,qs]=await Promise.all([be('action=liveq&symbols='+encodeURIComponent(syms)).catch(()=>null),X.qst?Promise.resolve(null):be('action=qstat&symbols='+encodeURIComponent([sym].concat(X.peers).map(p=>p+'.NS').join(','))).catch(()=>null)]);
+        X.pq=(lq&&lq.q)||X.pq||{}; if(qs&&qs.q) X.qst=qs.q; })());
       await Promise.all(jobs);
     }finally{ X.busy=0; }
     if(S.sym===sym) paint(); }
 
   /* peers: Yahoo's similar names on NSE first, topped up from the same NSE sector (nearest free-float size) */
-  function peerSet(sym,recs){ const st=(SH.ss&&SH.ss.stocks)||{}, W=(SH.wts&&SH.wts.w)||{}, me=st[sym], out=recs.map(s=>s.replace(/\.(NS|BO)$/,'')).filter(s=>s!==sym);
-    if(out.length<5&&me&&me.sec){ const w0=W[sym]||0; Object.keys(st).filter(s=>s!==sym&&st[s].sec===me.sec&&!out.includes(s)).sort((a,b)=>Math.abs(Math.log((W[a]||1)/(w0||1)))-Math.abs(Math.log((W[b]||1)/(w0||1)))).slice(0,5-out.length).forEach(s=>out.push(s)); }
+  /* peers: members of the most specific NSE sector index the stock belongs to (nearest in free-float size), then Yahoo's similar names on NSE */
+  const SECIX=[['NIFTY_PVT_BANK.NS','Private banks'],['^CNXPSUBANK','PSU banks'],['^NSEBANK','Banks'],['^CNXIT','IT'],['^CNXPHARMA','Pharma'],['^CNXAUTO','Auto'],['^CNXFMCG','FMCG'],['^CNXMETAL','Metals'],['^CNXREALTY','Realty'],['^CNXMEDIA','Media'],['NIFTY_OIL_AND_GAS.NS','Oil & gas'],['NIFTY_HEALTHCARE.NS','Healthcare'],['NIFTY_CONSR_DURBL.NS','Consumer durables'],['NIFTY_IND_DEFENCE.NS','Defence'],['^CNXENERGY','Energy'],['^CNXFIN','Financial services'],['NIFTY_IND_DIGITAL.NS','Digital'],['^CNXINFRA','Infrastructure'],['^CNXCMDT','Commodities'],['^CNXCONSUM','Consumption'],['^CNXSERVICE','Services'],['^CNXPSE','PSE'],['^CNXMNC','MNC']];
+  function peerSet(sym,recs){ const W=(SH.wts&&SH.wts.w)||{}, I=(SH.con&&SH.con.idx)||{}, w0=W[sym]||0, out=[];
+    const ix=SECIX.find(x=>(I[x[0]]||[]).includes(sym)); SH.pbas=SH.pbas||{};
+    if(ix) (I[ix[0]]||[]).filter(s=>s!==sym).sort((a,b)=>Math.abs(Math.log((W[a]||1)/(w0||1)))-Math.abs(Math.log((W[b]||1)/(w0||1)))).slice(0,4).forEach(s=>out.push(s));
+    recs.map(s=>s.replace(/\.(NS|BO)$/,'')).filter(s=>s!==sym&&!out.includes(s)).forEach(s=>out.push(s));
+    SH.pbas[sym]=ix?'Nifty '+ix[1]+' index peers (nearest size) + similar names':'similar names on NSE (stock not in a sector index)';
     return out.slice(0,6); }
 
   /* ---------- indicators ---------- */
@@ -81,8 +87,9 @@
   function donut(parts){ let a=0; const seg=parts.filter(p=>num(p[1])&&p[1]>0).map(p=>{ const s=a; a+=p[1]*3.6; return `${p[2]} ${s.toFixed(1)}deg ${a.toFixed(1)}deg`; });
     return `<div class="jDn" style="background:conic-gradient(${seg.join(',')}${a<360?',#e7ebf3 '+a.toFixed(1)+'deg 360deg':''})"><div></div></div>`; }
   const pill=s=>`<span class="jS ${s.startsWith('BUY')?'B':s.startsWith('SELL')?'S':'W'}">${esc(s)}</span>`;
-  function stratTable(C){ const row=(x,k)=>`<tr class="${k}"><td>${k==='ag'?'⚠ ':''}${esc(x.name)}</td><td class="n">${x.val}</td><td>${esc(x.read)}</td><td class="c"><b class="${cls(x.v)}">${x.v>0?'▲ Bull':x.v<0?'▼ Bear':'◆'}</b></td><td><span class="jW"><i style="width:${Math.min(100,x.w/3*100)}%"></i></span></td></tr>`;
-    return `<table class="jT"><thead><tr><th>Strategy (kept)</th><th>Value</th><th>Reading</th><th>Vote</th><th>Weight</th></tr></thead><tbody>${C.kept.map(x=>row(x,'kp')).join('')||'<tr><td colspan="5" class="mu">No strategy agrees firmly — no edge.</td></tr>'}${C.against.map(x=>row(x,'ag')).join('')}</tbody></table>
+  function stratTable(C,lab){ const row=(x,k)=>`<tr class="${k}"><td>${k==='ag'?'⚠ ':''}${esc(x.name)}</td><td class="n">${x.val}</td><td>${esc(x.read)}</td><td class="c"><b class="${cls(x.v)}">${x.v>0?'▲ Bull':x.v<0?'▼ Bear':'◆'}</b></td><td><span class="jW"><i style="width:${Math.min(100,x.w/3*100)}%"></i></span></td></tr>`;
+    const top=`<div class="jCs">${gauge(C.c,'agreement')}<div><b>${C.c>=0.2?'▲ Bullish consensus':C.c<=-0.2?'▼ Bearish consensus':'◆ No consensus'}</b><span>${C.kept.length} kept · ${C.against.length} against · ${C.noise.length} filtered as noise · of ${C.n} strategies${lab?' · '+esc(lab):''}</span><span class="jBr"><i class="b" style="width:${(C.kept.filter(x=>x.v>0).length+C.against.filter(x=>x.v>0).length)/C.n*100}%"></i><i class="s" style="width:${(C.kept.filter(x=>x.v<0).length+C.against.filter(x=>x.v<0).length)/C.n*100}%"></i></span></div></div>`;
+    return top+`<table class="jT"><thead><tr><th>Strategy (kept)</th><th>Value</th><th>Reading</th><th>Vote</th><th>Weight</th></tr></thead><tbody>${C.kept.map(x=>row(x,'kp')).join('')||'<tr><td colspan="5" class="mu">No strategy agrees firmly — no edge.</td></tr>'}${C.against.map(x=>row(x,'ag')).join('')}</tbody></table>
       <div class="jNz">🧹 Filtered as noise (${C.noise.length} of ${C.n}): ${C.noise.map(x=>esc(x.name)+(x.v?' ('+(x.v>0?'▲':'▼')+', weak)':'')).join(' · ')||'none'}</div>`; }
   function callCard(cl,cmp,dur,extra){ const firm=cl&&/^(BUY|SELL)$/.test(cl.side), d=cl&&cl.side.startsWith('SELL')?-1:1;
     const tg=cl&&cl.t?cl.t.map((t,i)=>num(t)&&num(cl.en)?`<div class="jTg"><small>T${i+1}</small><b>${fx(t)}</b><em class="${d*(t-cl.en)>=0?'up':'dn'}">${pctS(pct(t,cl.en))}</em></div>`:'').join(''):'';
@@ -96,7 +103,7 @@
     if(!R) return {html:`<div class="jFo no"><b>Not in F&amp;O</b><span>${esc(sym)} has no futures / options on NSE (cash segment only) — no OI or PCR.</span></div>`,r:null};
     const f=(E&&E.futs)||[], u=E&&E.u, dt=SH.fno.date, src=L?'live · office PC '+new Date(SH.live.at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Kolkata'}):'end of day '+dt;
     const mo=x=>new Date(x+'T00:00:00Z').toLocaleDateString('en-IN',{day:'2-digit',month:'short',timeZone:'UTC'});
-    const fr=(x,lab)=>{ if(!x) return `<tr><td>${lab}</td><td colspan="5" class="mu">${f.length?'not listed':'appears from tonight\'s F&amp;O file'}</td></tr>`; const prem=u?x[1]-u:null, pp=u?prem/u*100:null, oc=x[3]-x[4]>0?x[4]/(x[3]-x[4])*100:null;
+    const fr=(x,lab)=>{ if(!x) return `<tr><td>${lab}</td><td colspan="4" class="mu">${f.length?'not listed':'appears from tonight\'s F&amp;O file'}</td></tr>`; const prem=u?x[1]-u:null, pp=u?prem/u*100:null, oc=x[3]-x[4]>0?x[4]/(x[3]-x[4])*100:null;
       return `<tr><td><b>${lab}</b><small> ${mo(x[0])}</small></td><td class="n"><b>${fx(x[1])}</b><br><small class="${cls(x[1]-x[2])}">${x[2]?pctS(pct(x[1],x[2])):''}</small></td><td class="n ${prem>=0?'up':'dn'}">${prem==null?'–':(prem>=0?'+':'')+fx(prem)}<br><small>${pp==null?'':(pp>=0?'premium ':'discount ')+Math.abs(pp).toFixed(2)+'%'}</small></td><td class="n">${fx(x[3],0)}</td><td class="n ${cls(x[4])}">${(x[4]>=0?'+':'')+fx(x[4],0)}<br><small>${oc==null?'':pctS(oc)}</small></td></tr>`; };
     const pcr=R.pcr, pr=pcr==null?'':pcr>=1.3?'put writers heavy — strong floor (over-hedged above 1.6)':pcr>=1?'put writing ≥ calls — supportive':pcr>=0.7?'balanced':'call writers heavy — upside capped';
     const lab=R.label||'–', fb=R.fut_bias||0, ob=R.opt_bias||0;
@@ -150,12 +157,12 @@
     const iPlan=side=>{ const d=side==='BUY'?1:-1, base=d>0?Math.max(cmp,...[Lc.P,vw,orbH].filter(x=>num(x)&&x<cmp*1.006)):Math.min(cmp,...[Lc.P,vw,orbL].filter(x=>num(x)&&x>cmp*0.994)), en=tick(base);
       const cap=0.55*atrD, sup=d>0?lvAll.filter(x=>x<en*0.997).pop():lvAll.find(x=>x>en*1.003), sl=tick(sup!=null&&Math.abs(en-sup)<=cap?sup-d*en*0.0008:en-d*Math.min(cap,Math.max(en*0.004,0.4*atrD))), Rk=Math.abs(en-sl);
       const nxt=(d>0?lvAll.filter(x=>x>=en+0.6*Rk):lvAll.filter(x=>x<=en-0.6*Rk).reverse()), t=[0,1,2].map(i=>tick(nxt[i]!=null?nxt[i]:en+d*(i+1)*Rk)).map((x,i,a)=>i&&d*(x-a[i-1])<=0?tick(a[i-1]+d*Rk):x);
-      return {side,en,sl,t,trig:(Math.abs(en-cmp)/cmp<0.0015?'act at CMP':'enter on a 5-min close '+(d>0?'above ':'below ')+fx(en))+' · stop is a 5-min close beyond '+fx(sl)+' · book 50% at T1, trail the rest to entry · square off by 15:15'}; };
+      return {side,en,sl,t,trig:(Math.abs(en-cmp)/cmp<0.0005?'act at CMP':'enter on a 5-min close '+(d>0?'above ':'below ')+fx(en))+' · stop is a 5-min close beyond '+fx(sl)+' · book 50% at T1, trail the rest to entry · square off by 15:15'}; };
     const iCall=iSide==='WAIT'?{side:'WAIT',t:[],trig:iWhy+'No intraday edge at '+fx(cmp)+'. BUY only above '+fx(Math.max(...[Lc.R1,orbH,vw].filter(num)))+' · SELL only below '+fx(Math.min(...[Lc.S1,orbL,vw].filter(num)))+' (with volume).'}:iPlan(iSide);
     const news=(()=>{ const N=R.news||[]; return N.filter(x=>Date.now()-x.t<3*864e5).slice(0,3).map(x=>`<li><a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.title.replace(/ - [^-]+$/,'').slice(0,105))}</a> <small>${esc(x.src||'')} · ${new Date(x.t).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:false})}</small></li>`).join(''); })();
     const pos=h>l?(cmp-l)/(h-l)*100:50;
     const T=(k,val,sub,c)=>`<div class="jK ${c||''}"><small>${k}</small><b>${val}</b>${sub?`<em>${sub}</em>`:''}</div>`;
-    const snap=[T('LTP',fx(cmp),pctS(chg),chg>=0?'kg':'kr'),T('Open',fx(o),eqp(o,l)?'O = L':eqp(o,h)?'O = H':''),T('High',fx(h),'','tg'),T('Low',fx(l),'','tr'),T('Prev close',fx(pc)),T('VWAP',fx(vw),num(vw)?pctS(pct(cmp,vw)):''),T('Opening range',num(orbH)?fx(orbL)+' – '+fx(orbH):'–'),T('Volume',fx(v,0),num(pace)?pace.toFixed(2)+'x pace':''),T('Day range',pos.toFixed(0)+'%','<span class="jRg"><i style="left:'+Math.max(0,Math.min(100,pos)).toFixed(0)+'%"></i></span>'),T('ATR (daily)',fx(atrD),(atrD/cmp*100).toFixed(1)+'%')].join('');
+    const snap=[T('LTP',fx(cmp),pctS(chg),chg>=0?'pg':'pr'),T('Open',fx(o),eqp(o,l)?'O = L':eqp(o,h)?'O = H':''),T('High',fx(h),'','th'),T('Low',fx(l),'','tl'),T('Prev close',fx(pc)),T('VWAP',fx(vw),num(vw)?pctS(pct(cmp,vw)):''),T('Opening range',num(orbH)?fx(orbL)+' – '+fx(orbH):'–'),T('Volume',fx(v,0),num(pace)?pace.toFixed(2)+'x pace':''),T('Day range',pos.toFixed(0)+'%','<span class="jRg"><i style="left:'+Math.max(0,Math.min(100,pos)).toFixed(0)+'%"></i></span>'),T('ATR (daily)',fx(atrD),(atrD/cmp*100).toFixed(1)+'%')].join('');
 
     /* ===== ③ SHORT TERM ===== */
     const md=(()=>{ const a=emaA(cl,12), b=emaA(cl,26), m=a.map((x,i)=>x-b[i]), s=emaA(m.slice(-80),9); return {m:m[m.length-1],s:s[s.length-1],mp:m[m.length-2],sp:s[s.length-2]}; })();
@@ -210,15 +217,15 @@
     const biz=ap.longBusinessSummary||'', bz=biz.length>420?biz.slice(0,biz.lastIndexOf('.',420)+1||420):biz;
     const off=(ap.companyOfficers||[]).slice(0,5).map(x=>`<tr><td><b>${esc(x.name||'')}</b></td><td>${esc(x.title||'')}</td></tr>`).join('');
     const mcap=rv(sd.marketCap)||rv(pr.marketCap), pe=rv(sd.trailingPE), pb=rv(ks.priceToBook);
-    const fT=[T('Market cap',crore(mcap),(()=>{ const m=(mcap||0)/1e7; return m>=100000?'Large cap':m>=30000?'Mid cap':m>0?'Small cap':''; })(),'kv'),T('P/E · P/B',(pe?pe.toFixed(1):'–')+' · '+(pb?pb.toFixed(1):'–'),pe>60?'expensive':pe&&pe<15?'cheap':'', 'kb'),T('ROE',pc1(roe),roe>=0.18?'high':roe<0.1?'low':'','kg'),T('Debt / equity',num(de)?(de/100).toFixed(2):'–',de>150?'high debt':de<30?'low debt':'','ko'),T('Op · net margin',pc1(rv(fd.operatingMargins))+' · '+pc1(rv(fd.profitMargins)),'','kv'),T('Dividend yield',pc1(rv(sd.dividendYield),2),'beta '+(num(rv(sd.beta))?rv(sd.beta).toFixed(2):'–'),'kb'),T('Next results',resUp?resUp.d:'–',resUp?(resUp.days>=0?'in '+resUp.days+' d':''):'','ko'),T('Analyst target',num(tgt)?fx(tgt):'–',num(tgt)?pctS(pct(tgt,cmp)):'','kg')].join('');
+    const fT=[T('Market cap',crore(mcap),(()=>{ const m=(mcap||0)/1e7; return m>=100000?'Large cap':m>=30000?'Mid cap':m>0?'Small cap':''; })(),'xv'),T('P/E · P/B',(pe?pe.toFixed(1):'–')+' · '+(pb?pb.toFixed(1):'–'),pe>60?'expensive':pe&&pe<15?'cheap':'','xb'),T('ROE',pc1(roe),roe>=0.18?'high':roe<0.1?'low':'','xg'),T('Debt / equity',num(de)?(de/100).toFixed(2):'–',de>150?'high debt':de<30?'low debt':'','xo'),T('Op · net margin',pc1(rv(fd.operatingMargins))+' · '+pc1(rv(fd.profitMargins)),'','xv'),T('Dividend yield',pc1(rv(sd.dividendYield),2),'beta '+(num(rv(sd.beta))?rv(sd.beta).toFixed(2):'–'),'xb'),T('Next results',resUp?resUp.d:'–',resUp?(resUp.days>=0?'in '+resUp.days+' d':''):'','xo'),T('Analyst target',num(tgt)?fx(tgt):'–',num(tgt)?pctS(pct(tgt,cmp)):'','xg')].join('');
     const HP=c0?[['Promoter','pr','#7c3aed'],['FII / FPI','fii','#0ea5e9'],['DII','dii','#10b981'],['Retail','ret','#f59e0b'],['Others','oth','#94a3b8']]:[];
     const dl=k=>c0&&c1&&num(c0[k])&&num(c1[k])?((c0[k]-c1[k])>=0.005?'<span class="up">▲ '+(c0[k]-c1[k]).toFixed(2)+'</span>':(c0[k]-c1[k])<=-0.005?'<span class="dn">▼ '+(c1[k]-c0[k]).toFixed(2)+'</span>':'<span class="mu">–</span>'):'';
     const holdT=c0?`<div class="jHd">${donut(HP.map(x=>[x[0],c0[x[1]],x[2]]))}<table class="jT"><thead><tr><th>Holder</th><th>%</th><th>QoQ</th></tr></thead><tbody>${HP.map(x=>`<tr><td><i class="jDot" style="background:${x[2]}"></i>${x[0]}</td><td class="n"><b>${num(c0[x[1]])?c0[x[1]].toFixed(2):'–'}</b></td><td class="n">${dl(x[1])}</td></tr>`).join('')}<tr><td><i class="jDot" style="background:#34d399"></i>of which MF</td><td class="n">${num(c0.mf)?c0.mf.toFixed(2):'–'}</td><td class="n">${dl('mf')}</td></tr>
       <tr class="${pl&&pl.pct>=20?'bad':''}"><td>🔒 Promoter pledge</td><td class="n"><b class="${pl&&pl.pct>=20?'dn':''}">${pl&&num(pl.pct)?pl.pct.toFixed(2)+'%':'–'}</b></td><td>${pl&&num(pl.pct)?(pl.pct>=50?'⚠ very high':pl.pct>=20?'⚠ high':pl.pct>0?'low':'nil'):''}</td></tr></tbody></table></div><div class="jNt">Quarter ${esc(c0.q)}${c1?' vs '+esc(c1.q):''} · NSE shareholding &amp; pledge filings</div>`:'<div class="jNo">Shareholding for this stock is still being collected from NSE (all listed stocks are added over the next runs).</div>';
-    const pq=P.pq||{}, sst=(SH.ss&&SH.ss.stocks)||{}, W=(SH.wts&&SH.wts.w)||{}, row=(s,me)=>{ const z=pq[s+'.NS'], st2=sst[s]||{}, c=me?cmp:z&&z[0], ch=me?chg:z&&z[0]&&z[1]?pct(z[0],z[1]):null, hi=me?W52.h:z&&z[8], lo=me?W52.l:z&&z[9], pp=num(c)&&hi>lo?(c-lo)/(hi-lo)*100:null;
-      const fo=SH.fno&&SH.fno.stocks&&SH.fno.stocks[s];
-      return `<tr class="${me?'me':''}"><td><b>${esc(s)}</b></td><td class="n">${fx(c)}</td><td class="n ${cls(ch)}">${pctS(ch)}</td><td>${num(pp)?`<span class="jRg"><i style="left:${Math.max(0,Math.min(100,pp)).toFixed(0)}%"></i></span>`:'–'}</td><td class="n">${num(st2.rsi)?st2.rsi.toFixed(0):'–'}</td><td class="n">${num(st2.dp)?st2.dp+'%':'–'}</td><td class="n">${W[s]?crore(W[s]):'–'}</td><td>${fo?esc(fo.label):'<span class="mu">cash only</span>'}</td></tr>`; };
-    const peers=P.peers?(P.peers.length?`<table class="jT"><thead><tr><th>Peer</th><th>CMP</th><th>Today</th><th>52-wk position</th><th>RSI</th><th>Delivery</th><th>Free-float mcap</th><th>F&amp;O</th></tr></thead><tbody>${row(sym,1)}${P.peers.map(s=>row(s,0)).join('')}</tbody></table>`:'<div class="jNo">No listed peer found for this stock.</div>'):'<div class="jNo">Loading peers…</div>';
+    const pq=P.pq||{}, qs=P.qst||{}, sst=(SH.ss&&SH.ss.stocks)||{}, W=(SH.wts&&SH.wts.w)||{}, row=(s,me)=>{ const z=pq[s+'.NS'], y=qs[s+'.NS']||[], st2=sst[s]||{}, c=me?cmp:z&&z[0]||y[0], ch=me?chg:z&&z[0]&&z[1]?pct(z[0],z[1]):null, hi=me?W52.h:(z&&z[8])||y[8], lo=me?W52.l:(z&&z[9])||y[9], pp=num(c)&&hi>lo?(c-lo)/(hi-lo)*100:null;
+      const fo=SH.fno&&SH.fno.stocks&&SH.fno.stocks[s], fl=fo?String(fo.label||'').replace(/^Options (bullish|bearish) \((.*)\)$/,(m,a,b)=>(a==='bullish'?'▲ ':'▼ ')+b).replace(/^No clear F&O signal$/,'◆ no clear signal'):'', pe2=me?rv(sd.trailingPE):y[3], mc=me?mcap:y[1];
+      return `<tr class="${me?'me':''}"><td><b>${esc(s)}</b></td><td class="n">${fx(c)}</td><td class="n ${cls(ch)}">${pctS(ch)}</td><td class="n">${num(pe2)?pe2.toFixed(1):'–'}</td><td class="n">${mc?crore(mc):W[s]?crore(W[s]):'–'}</td><td>${num(pp)?`<span class="jRg"><i style="left:${Math.max(0,Math.min(100,pp)).toFixed(0)}%"></i></span>`:'–'}</td><td class="n">${num(st2.rsi)?st2.rsi.toFixed(0):'–'}</td><td class="n">${num(st2.dp)?st2.dp+'%':'–'}</td><td class="${fo&&fo.fut_bias+fo.opt_bias>0?'up':fo&&fo.fut_bias+fo.opt_bias<0?'dn':''}">${fo?esc(fl):'<span class="mu">cash only</span>'}</td></tr>`; };
+    const peers=P.peers?(P.peers.length?`<table class="jT"><thead><tr><th>Peer</th><th>CMP</th><th>Today</th><th>P/E</th><th>Mcap</th><th>52-wk position</th><th>RSI</th><th>Delivery</th><th>F&amp;O (EOD)</th></tr></thead><tbody>${row(sym,1)}${P.peers.map(s=>row(s,0)).join('')}</tbody></table><div class="jNt">${esc((SH.pbas||{})[sym]||'')}</div>`:'<div class="jNo">No listed peer found for this stock.</div>'):'<div class="jNo">Loading peers…</div>';
     const qRows=qt?qt.slice(-4).map(x=>({q:x.q,rev:x.rev,pat:x.pat})):null;
 
     /* ===== layout ===== */
@@ -229,18 +236,18 @@
       <div class="jPx ${chg>=0?'B':'S'}"><small>LTP ${live?'● live':'last'}</small><b>${fx(cmp)}</b><em>${chg==null?'':(chg>=0?'▲ ':'▼ ')+fx(Math.abs(cmp-pc))+' ('+pctS(chg)+')'}</em></div>
       <div class="jSt"><b>📑 Stock Research Report</b><small>${esc(sym)} · ${esc(stamp)} IST</small><button type="button" class="chb" id="rrPrint" title="Print this report or save it as PDF">🖨 Print / PDF</button></div></div>
      <div class="jSum">${sumT('① Intraday',iCall.side,IC.c,'today')}${sumT('③ Short term',sC.side,SC.c,sC.dur||'days–weeks')}${sumT('④ Long term',lC.side,LC.c,lC.dur||'weeks–months')}
-      <div class="jSm I"><small>② Company</small><b>${c0?'Promoter '+(num(c0.pr)?c0.pr.toFixed(1)+'%':'–'):'–'}</b><em>${pl&&num(pl.pct)?'pledge '+pl.pct.toFixed(1)+'%':'pledge –'} · ${fr?'F&amp;O · PCR '+(fr.pcr??'–'):'cash only'}</em></div></div>
+      <div class="jSm I"><small>② Company</small><b>${c0?(num(c0.pr)&&c0.pr>0?'Promoter '+c0.pr.toFixed(1)+'%':'No promoter group'):(mcap?crore(mcap):'–')}</b><em>${pl&&num(pl.pct)?'pledge '+pl.pct.toFixed(1)+'%':'pledge –'} · ${fr?'F&amp;O · PCR '+(fr.pcr??'–'):'cash only'}</em></div></div>
      ${sec('①','⚡','Intraday View','s1',`<div class="jKs">${snap}</div>
-      <div class="j3"><div>${callCard(iCall,cmp,'same day · exit by 15:15')}${gauge(IC.c,'agreement')}</div><div>${stratTable(IC)}</div></div>
+      <div class="j3"><div>${callCard(iCall,cmp,'same day · exit by 15:15')}</div><div>${stratTable(IC)}</div></div>
       <h5>📊 Futures &amp; Options</h5>${FO.html}
       ${news?`<h5>📰 What is moving it <small>last 3 days</small></h5><ul class="jNw">${news}</ul>`:''}`,iCall.side)}
      ${sec('②','🏛','Company · Management · Holdings · Peers','s2',`<div class="j2"><div><h5>🏭 Business &amp; products</h5><div class="jBz">${bz?esc(bz):'<span class="mu">Loading company profile…</span>'}${ap.website?' <a href="'+esc(ap.website)+'" target="_blank" rel="noopener">'+esc(ap.website.replace(/^https?:\/\//,''))+'</a>':''}${ap.fullTimeEmployees?' · '+fx(ap.fullTimeEmployees,0)+' employees':''}</div>
         <h5>👔 Management</h5>${off?`<table class="jT"><thead><tr><th>Name</th><th>Role</th></tr></thead><tbody>${off}</tbody></table>`:'<div class="jNo">Management list not in the free feed.</div>'}</div>
        <div><h5>💎 Key fundamentals</h5><div class="jKs f">${fT}</div><h5>🧾 Last quarters <small>₹ Cr · hover a bar</small></h5>${bars(qRows,[['rev','Revenue','#6366f1'],['pat','Net profit','#10b981']])}</div></div>
       <div class="j2"><div><h5>👥 Shareholding &amp; pledge</h5>${holdT}</div><div><h5>🤝 Peers</h5>${peers}</div></div>`)}
-     ${sec('③','🌿','Short-Term View','s3',`<div class="j3"><div>${callCard(sC,cmp,sC.dur||'',sNote)}${gauge(SC.c,'agreement')}</div><div>${stratTable(SC)}</div></div>
+     ${sec('③','🌿','Short-Term View','s3',`<div class="j3"><div>${callCard(sC,cmp,sC.dur||'',sNote)}</div><div>${stratTable(SC)}</div></div>
       <div class="jLv"><span><b class="dn">Resistance</b> ${MJ.res.slice(0,3).map(z=>fx(z.v)+' <small>'+pctS(pct(z.v,cmp))+'</small>').join(' · ')||'–'}</span><span><b class="up">Support</b> ${MJ.sup.slice(0,3).map(z=>fx(z.v)+' <small>'+pctS(pct(z.v,cmp))+'</small>').join(' · ')||'–'}</span></div>`,sC.side)}
-     ${sec('④','🏔','Long-Term View','s4',`<div class="j3"><div>${callCard(lC,cmp,lC.dur||'',lNote)}${gauge(LC.c,'agreement')}</div><div>${stratTable(LC)}</div></div>`,lC.side)}
+     ${sec('④','🏔','Long-Term View','s4',`<div class="j3"><div>${callCard(lC,cmp,lC.dur||'',lNote)}</div><div>${stratTable(LC)}</div></div>`,lC.side)}
      <div class="jNt">How to read: each horizon's strategies vote; weights favour the rules that held up in the call-book studies (structure, VWAP, F&amp;O, results). Only agreeing strategies are listed, strong dissent is flagged ⚠, the rest is filtered as noise. Targets carry a time limit; stops are capped near ½ ATR intraday. Sources: live exchange quote and 5-min bars, NSE F&amp;O bhavcopy, NSE shareholding / pledge filings, company profile and quarterly financials, Google News. Rule-based research, not a personal recommendation.</div></div>
      <h3 class="sec" style="margin-top:18px">🧮 Pivot Calculator Workings <small>advisory, trade view, pivot tables and zones behind the report</small></h3>`; }
 
@@ -264,10 +271,9 @@
 .jr .jKs{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}.jr .jKs.f{grid-template-columns:repeat(4,minmax(0,1fr))}
 .jr .jK{border-radius:10px;padding:5px 8px;background:linear-gradient(180deg,#fff,#eef2f8);border:1px solid #dbe2ee;box-shadow:inset 0 1px 0 #fff,0 3px 0 #d3dae6,0 5px 10px rgba(15,23,42,.06);min-width:0}
 .jr .jK small{display:block;font:800 9.5px Inter,sans-serif;color:#64748b;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.jr .jK b{display:block;font:800 13.5px ui-monospace,Consolas,monospace;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.jr .jK em{display:block;font:700 10.5px Inter,sans-serif;font-style:normal;color:#475569}
-.jr .jK.kg{background:linear-gradient(160deg,#34d399,#059669);border-color:#047857;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 3px 0 #065f46}.jr .jK.kr{background:linear-gradient(160deg,#fb7185,#e11d48);border-color:#be123c;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 3px 0 #9f1239}
-.jr .jK.kg *,.jr .jK.kr *{color:#fff!important}.jr .jK.tg b{color:#047857}.jr .jK.tr b{color:#be123c}
-.jr .jK.kv{border-left:4px solid #8b5cf6}.jr .jK.kb{border-left:4px solid #0ea5e9}.jr .jK.ko{border-left:4px solid #f97316}.jr .jK.kg.kv{border-left:0}
-.jr .jKs.f .jK.kg{background:linear-gradient(180deg,#fff,#ecfdf5);border-color:#a7f3d0;border-left:4px solid #10b981;box-shadow:inset 0 1px 0 #fff,0 3px 0 #bbf7d0}.jr .jKs.f .jK.kg *{color:inherit!important}.jr .jKs.f .jK.kg b{color:#065f46!important}
+.jr .jK.pg{background:linear-gradient(160deg,#34d399,#059669);border-color:#047857;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 3px 0 #065f46}.jr .jK.pr{background:linear-gradient(160deg,#fb7185,#e11d48);border-color:#be123c;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 3px 0 #9f1239}
+.jr .jK.pg *,.jr .jK.pr *{color:#fff!important}.jr .jK.th b{color:#047857}.jr .jK.tl b{color:#be123c}
+.jr .jK.xv{border-left:4px solid #8b5cf6}.jr .jK.xb{border-left:4px solid #0ea5e9}.jr .jK.xo{border-left:4px solid #f97316}.jr .jK.xg{border-left:4px solid #10b981}
 .jr .jRg{display:block;position:relative;height:7px;margin-top:4px;border-radius:5px;background:linear-gradient(90deg,#fb7185,#fde68a 50%,#34d399);box-shadow:inset 0 1px 2px rgba(0,0,0,.25)}.jr .jRg i{position:absolute;top:-3px;width:5px;height:13px;margin-left:-2px;border-radius:3px;background:#0f172a;box-shadow:0 1px 3px rgba(0,0,0,.4)}
 .jr td .jRg{width:90px;display:inline-block;vertical-align:middle;margin:0}
 .jr .j3{display:grid;grid-template-columns:minmax(280px,.95fr) minmax(0,1.6fr);gap:12px;margin-top:10px;align-items:start}.jr .j3>div:first-child{display:flex;flex-direction:column;gap:8px}
@@ -282,8 +288,10 @@
 .jr .jLm{position:absolute;top:0;transform:translateX(-50%);text-align:center;white-space:nowrap}.jr .jLm em{display:block;font:800 9px Inter,sans-serif;font-style:normal;color:var(--c)}.jr .jLm b{position:absolute;top:30px;left:50%;transform:translateX(-50%);font:700 9px ui-monospace,monospace;color:#334155}
 .jr .jLm::after{content:"";position:absolute;left:50%;top:17px;width:10px;height:14px;margin-left:-5px;border-radius:3px;background:var(--c);box-shadow:0 2px 4px rgba(0,0,0,.35)}.jr .jLm b{display:none}
 .jr .jLc{position:absolute;top:14px;transform:translateX(-50%);width:0;height:22px;border-left:2px dashed #0f172a}.jr .jLc em{position:absolute;top:22px;left:-12px;font:900 9px Inter,sans-serif;font-style:normal;color:#0f172a;background:#fde68a;border-radius:4px;padding:0 3px}
-.jr .jgA{display:flex;justify-content:center}.jr .jgR{width:104px;height:104px;border-radius:50%;display:grid;place-items:center;box-shadow:0 8px 18px rgba(15,23,42,.18),inset 0 -4px 8px rgba(0,0,0,.15)}.jr .jgR>div{width:76px;height:76px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#eef2f8);display:grid;place-content:center;text-align:center;box-shadow:inset 0 2px 6px rgba(0,0,0,.18)}
-.jr .jgR b{font:900 15px Inter,sans-serif}.jr .jgR small{font:700 9px Inter,sans-serif;color:#64748b;text-transform:uppercase}
+.jr .jCs{display:flex;gap:12px;align-items:center;margin-bottom:6px}.jr .jCs>div:last-child{flex:1;min-width:0}.jr .jCs b{display:block;font:900 14px Inter,sans-serif;color:#0f172a}.jr .jCs span{display:block;font:600 11px Inter,sans-serif;color:#64748b;margin-top:2px}
+.jr .jBr{display:flex!important;height:10px;border-radius:6px;overflow:hidden;background:#e2e8f0;margin-top:6px;box-shadow:inset 0 1px 2px rgba(0,0,0,.25)}.jr .jBr i{display:block;height:100%}.jr .jBr i.b{background:linear-gradient(180deg,#4ade80,#16a34a)}.jr .jBr i.s{background:linear-gradient(180deg,#fb7185,#e11d48);margin-left:auto}
+.jr .jgA{display:flex;justify-content:center}.jr .jgR{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;box-shadow:0 8px 18px rgba(15,23,42,.18),inset 0 -4px 8px rgba(0,0,0,.15)}.jr .jgR>div{width:62px;height:62px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#eef2f8);display:grid;place-content:center;text-align:center;box-shadow:inset 0 2px 6px rgba(0,0,0,.18)}
+.jr .jgR b{font:900 13.5px Inter,sans-serif}.jr .jgR small{font:700 9px Inter,sans-serif;color:#64748b;text-transform:uppercase}
 .jr table.jT{width:100%;border-collapse:collapse;font:600 12px Inter,system-ui,sans-serif;background:#fff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden}
 .jr .jT th{background:#0f172a;color:#e2e8f0;font:800 10px Inter,sans-serif;text-transform:uppercase;letter-spacing:.05em;padding:5px 7px;text-align:left;white-space:nowrap}.jr .s1 .jT th{background:#075985}.jr .s2 .jT th{background:#5b21b6}.jr .s3 .jT th{background:#065f46}.jr .s4 .jT th{background:#9a3412}
 .jr .jT td{padding:4px 7px;border-bottom:1px solid #eef2f7;border-right:1px solid #f1f5f9;vertical-align:middle}.jr .jT td.n{text-align:right;font-family:ui-monospace,Consolas,monospace;white-space:nowrap}.jr .jT td.c{text-align:center;white-space:nowrap}.jr .jT td small{font-size:10px;color:#64748b}
