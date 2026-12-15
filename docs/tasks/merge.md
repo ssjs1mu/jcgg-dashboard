@@ -58,6 +58,7 @@ Joshi, 15 Dec 2026: "single place for reporting… pivot calculator should be th
 - `tree.js` (copy of the Analyst's treegrow.js, logo in icons/jc-logo-3d.png) with a heart-beat glow and ECG line; shown while a stock loads, closes when the report is complete (30 s cap).
 - Stock Analyst (ceee516): Generate → Stock Research Report and board clicks open calculator.html#SYM; Master (still built by client-page flows) fixed: no option structures outside F&O, risk line below the lowest zone, no unconfirmed peers.
 - 2026-12-15 fix (APOLLO): validated plan builder `mkPlan` / `okPlan` for swing, short-term and long-term cards; long-term parts by weekly ATR (max 12% / 15% deep); tree screen shows rising / falling chart lines instead of the ECG line.
+- 2026-12-15: `sendMenu(aud)` in calculator.html — WhatsApp / Telegram / Print chooser; `rrPrintA4(src,aud,via)` returns {blob,name} for via wa / tg (`pdfFrom`: html2canvas + jsPDF from lib/); share via navigator.share(files) or download + wa.me / t.me/share.
 - Not checked live: Chrome tools were unavailable this session; tested with Playwright against mocked feeds (page, trader / investor PDFs, Hindi message).
 
 ## Next

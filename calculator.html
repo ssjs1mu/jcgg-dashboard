@@ -726,22 +726,61 @@ th{text-align:center!important}
 body.aud-t [data-aud="i"],body.aud-i [data-aud="t"]{display:none!important}body.aud-t .jKcs,body.aud-i .jKcs{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 .jr .jKcs{grid-template-columns:repeat(4,minmax(0,1fr))!important}.jr .jKc{transform:none!important}.jr .jKl{break-inside:avoid;page-break-inside:avoid;box-shadow:none}
 .jr .jSec.s5,.jr .jSec.s4{break-inside:auto;page-break-inside:auto}`;
-function rrPrintA4(src,aud){ aud=aud||'a';
+function rrPrintA4(src,aud,via){ aud=aud||'a'; via=via||'print';
   if(window.JRR&&!JRR.ready(S.sym,S.ys)&&!rrPrintA4.w){ rrPrintA4.w=1; try{ window.jcTree&&jcTree.start('Finishing the report before printing'); }catch(e){} const t0=Date.now();
-    const wt=setInterval(()=>{ if(JRR.ready(S.sym,S.ys)||Date.now()-t0>12000){ clearInterval(wt); rrPrintA4.w=0; try{ window.jcTree&&jcTree.done(); }catch(e){} setTimeout(()=>{ const s2=document.getElementById('rr'); if(s2) rrPrintA4(s2,aud); },300); } },400); return; }
+    const wt=setInterval(()=>{ if(JRR.ready(S.sym,S.ys)||Date.now()-t0>12000){ clearInterval(wt); rrPrintA4.w=0; try{ window.jcTree&&jcTree.done(); }catch(e){} if(via==='print') setTimeout(()=>{ const s2=document.getElementById('rr'); if(s2) rrPrintA4(s2,aud,via); },300); } },400); return; }
   const stamp=new Date(Date.now()+19800000), kind=aud==='t'?'Trader_Report':aud==='i'?'Investor_Report':'Research_Report', name=S.sym.replace(/ /g,'_')+'_'+kind+'_'+stamp.toISOString().slice(0,16).replace('T','_').replace(':','');
   const base=[...document.querySelectorAll('head style')].map(x=>x.textContent).join('\n').replace(/@media print\{[\s\S]*?#rpt\{display:block[^}]*\}\s*\}/,'');
   const grid=document.querySelector('#out .grid'), tf=({D:'Daily',W:'Weekly',M:'Monthly'})[S.tf]||'Daily', per=S.lvP&&(S.tf==='W'?S.lvP.W:S.tf==='M'?S.lvP.M:S.lvP.D);
   const piv=grid&&aud!=='i'?`<div class="pvH"><span>📐 ${tf} Pivot Tables · ${esc(S.sym)}</span><small>${per?'based on '+esc(per.lab)+' · H '+fx(per.h)+' · L '+fx(per.l)+' · C '+fx(per.c)+' · ':''}CMP ${fx(S.cmp)}</small></div>${grid.outerHTML}`:'';
   const ts=stamp.toISOString().slice(0,16).replace('T',' ');
-  let f=document.getElementById('rrPF'); if(f) f.remove(); f=document.createElement('iframe'); f.id='rrPF'; f.setAttribute('aria-hidden','true'); f.style.cssText='position:fixed;right:0;bottom:0;width:210mm;height:297mm;border:0;visibility:hidden;pointer-events:none';
+  let f=document.getElementById('rrPF'); if(f) f.remove(); f=document.createElement('iframe'); f.id='rrPF'; f.setAttribute('aria-hidden','true'); f.style.cssText=via==='print'?'position:fixed;right:0;bottom:0;width:210mm;height:297mm;border:0;visibility:hidden;pointer-events:none':'position:fixed;left:-12000px;top:0;width:1000px;height:1400px;border:0;pointer-events:none';
   document.body.appendChild(f); const d=f.contentDocument; d.open();
-  d.write('<!doctype html><html><head><meta charset="utf-8"><title>'+esc(name)+'</title><link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet"><style>'+base+'\n'+A4_CSS+'</style></head><body class="aud-'+aud+'"><div class="pg"><div class="'+src.className+'">'+src.innerHTML+'</div>'+piv+
+  d.write('<!doctype html><html><head><meta charset="utf-8"><title>'+esc(name)+'</title><link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet"><style>'+base+'\n'+A4_CSS+(via==='print'?'':'\n.pg{zoom:1!important}.jr .jgR{background:none!important;border:7px solid #cbd5e1}.jr .jQx i{background:var(--c)!important;box-shadow:none!important}')+'</style></head><body class="aud-'+aud+'"><div class="pg"><div class="'+src.className+'">'+src.innerHTML+'</div>'+piv+
     '<div class="pvF"><span>Joshi\'s Corner · '+esc(S.sym)+' · '+(S.ex==='BO'?'BSE':'NSE')+' · report '+esc(ts)+' IST</span><span>Rule-based research for information; not a personal recommendation.</span></div></div></body></html>');
   d.close(); d.querySelectorAll('a[href]').forEach(a=>a.target='_blank'); const lb=d.querySelector('.jSt b'); if(lb) lb.textContent=aud==='t'?'📈 Trader Report':aud==='i'?'🏛 Investor Report':'📑 Stock Research Report'; d.querySelectorAll('.jSh').forEach(x=>x.remove());
+  const ready=(d.fonts&&d.fonts.ready?Promise.race([d.fonts.ready,new Promise(r=>setTimeout(r,1500))]):Promise.resolve()).then(()=>new Promise(r=>setTimeout(r,250)));
+  if(via!=='print') return ready.then(()=>pdfFrom(d,name)).then(blob=>{ f.remove(); return {blob,name}; },e=>{ f.remove(); throw e; });
   const t=document.title; document.title=name;
   const go=()=>{ try{ f.contentWindow.focus(); f.contentWindow.print(); }catch(e){ window.print(); } setTimeout(()=>{ document.title=t; },1500); };
-  (d.fonts&&d.fonts.ready?Promise.race([d.fonts.ready,new Promise(r=>setTimeout(r,1500))]):Promise.resolve()).then(()=>setTimeout(go,250)); }
+  ready.then(go); }
+/* ---------- send a report as a PDF file on WhatsApp / Telegram (Joshi, 15 Dec 2026) ----------
+   The A4 report is drawn into an off-screen 1000 px page, captured (html2canvas) and laid on A4 pages (jsPDF), cut only at section / table
+   boundaries. The phone or PC share sheet sends the file with the caption in the chosen language; where a browser cannot share files, the PDF
+   downloads and WhatsApp / Telegram opens with the message, to attach the file there. */
+const ldJs=(u,g)=>window[g]?Promise.resolve():new Promise((ok,no)=>{ const x=document.createElement('script'); x.src=u; x.onload=ok; x.onerror=()=>no(new Error('could not load '+g)); document.head.appendChild(x); });
+async function pdfFrom(d,name){ await Promise.all([ldJs('lib/html2canvas.min.js','html2canvas'),ldJs('lib/jspdf.umd.min.js','jspdf')]);
+  const pg=d.querySelector('.pg'), W=pg.scrollWidth, cv=await html2canvas(pg,{scale:1.7,backgroundColor:'#ffffff',windowWidth:W,logging:false,useCORS:true});
+  const pdf=new jspdf.jsPDF({unit:'mm',format:'a4',compress:true}), mg=8, pw=210-2*mg, ph=297-2*mg, k=cv.width/pw, pageH=Math.floor(ph*k), sc=cv.width/W, t0=pg.getBoundingClientRect().top;
+  const cuts=[...pg.querySelectorAll('.jHead,.jKl,.jSec,.jB>*,.j2>div>*,.j3,.pvH,.grid>.card,.pvF,.jNt,tr')].map(e=>Math.round((e.getBoundingClientRect().top-t0)*sc)).filter(y=>y>0).sort((a,b)=>a-b);
+  let y=0, first=true; while(y<cv.height-4){ let end=Math.min(cv.height,y+pageH); if(end<cv.height){ const c=cuts.filter(v=>v>y+pageH*0.4&&v<=end).pop(); if(c) end=c; }
+    const h=end-y, pc=document.createElement('canvas'); pc.width=cv.width; pc.height=h; const g=pc.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,pc.width,h); g.drawImage(cv,0,y,cv.width,h,0,0,cv.width,h);
+    if(!first) pdf.addPage(); pdf.addImage(pc.toDataURL('image/jpeg',0.86),'JPEG',mg,mg,pw,h/k); first=false; y=end; }
+  pdf.setProperties({title:name,author:"Joshi's Corner"}); return pdf.output('blob'); }
+function sendMenu(aud){ if(INDICES[S.sym]||/^\^/.test(S.sym)){ rrPrint(); return; } let m=document.getElementById('sendBox'); if(m) m.remove();
+  const nm={t:'📈 Trader Report',i:'🏛 Investor Report',a:'📑 Full Report'}[aud]||'Report', lg=(document.getElementById('jLang')||{}).value||'en';
+  m=document.createElement('div'); m.id='sendBox'; m.style.cssText='position:fixed;inset:0;z-index:99995;background:rgba(10,20,38,.55);display:flex;align-items:center;justify-content:center;padding:14px';
+  const B=(k,l,c)=>'<button type="button" data-send="'+k+'" style="flex:1;min-width:150px;padding:12px 10px;border-radius:12px;border:1px solid '+c+';background:#fff;font:800 14px Inter,Arial,sans-serif;color:#12233f;cursor:pointer;box-shadow:0 3px 0 '+c+'">'+l+'</button>';
+  m.innerHTML='<div style="background:#fff;border-radius:16px;width:min(560px,100%);padding:16px 18px;box-shadow:0 20px 50px rgba(0,0,0,.35);font:600 13px Inter,Arial,sans-serif;color:#12233f">'
+   +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><b style="font:900 17px Inter,Arial,sans-serif">'+nm+' · '+esc(S.sym)+'</b><button type="button" data-send="x" style="border:0;background:none;font-size:20px;cursor:pointer" aria-label="Close">✕</button></div>'
+   +'<div style="color:#677489;margin-bottom:12px">How do you want to send it? The PDF goes with a short message in the language you pick.</div>'
+   +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">'+B('wa','🟢 WhatsApp','#22c55e')+B('tg','✈ Telegram','#38bdf8')+B('pr','🖨 Print / Save PDF','#b8892b')+'</div>'
+   +'<label style="display:flex;gap:8px;align-items:center">Message language <select id="sendLang" style="font:700 13px Inter,Arial,sans-serif;border:1px solid #c5cedb;border-radius:8px;padding:4px 8px"><option value="en">English</option><option value="hi">हिंदी</option><option value="bn">বাংলা</option></select></label>'
+   +'<div id="sendSt" style="margin-top:10px;min-height:20px;color:#1d4f73"></div></div>';
+  document.body.appendChild(m); m.querySelector('#sendLang').value=lg;
+  const st=x=>{ const e=m.querySelector('#sendSt'); if(e) e.innerHTML=x; };
+  m.addEventListener('click',async e=>{ const b=e.target.closest('[data-send]'); if(!b){ if(e.target===m) m.remove(); return; } const k=b.dataset.send; if(k==='x'){ m.remove(); return; }
+    if(k==='pr'){ m.remove(); rrPrint(aud); return; }
+    if(k==='go'){ const P=m._pdf; if(!P) return; const file=new File([P.blob],P.name+'.pdf',{type:'application/pdf'}), text=window.JRR?JRR.share(aud,m.querySelector('#sendLang').value):'';
+      if(navigator.canShare&&navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file],title:P.name,text}); m.remove(); return; }catch(err){ if(err&&err.name==='AbortError') return; } }
+      const a=document.createElement('a'); a.href=URL.createObjectURL(P.blob); a.download=P.name+'.pdf'; document.body.appendChild(a); a.click(); a.remove();
+      const note='\n\n📎 '+P.name+'.pdf', u=P.via==='wa'?'https://wa.me/?text='+encodeURIComponent(text+note):'https://t.me/share/url?url='+encodeURIComponent('📎 '+P.name+'.pdf')+'&text='+encodeURIComponent(text);
+      window.open(u,'_blank','noopener'); st('✔ PDF saved to your Downloads folder. '+(P.via==='wa'?'WhatsApp':'Telegram')+' opened with the message — pick the chat, then attach <b>'+esc(P.name)+'.pdf</b> (📎).'); return; }
+    if(k==='wa'||k==='tg'){ if(!document.getElementById('rr')) return; m.querySelectorAll('[data-send]').forEach(x=>{ if(x.dataset.send!=='x') x.disabled=true; }); st('⏳ Making the PDF… (a few seconds)');
+      try{ const P=await rrPrintA4(document.getElementById('rr'),aud,k); if(!P){ st('⏳ Waiting for the report to finish loading…'); setTimeout(()=>{ m.querySelectorAll('[data-send]').forEach(x=>x.disabled=false); st('Report ready — press '+(k==='wa'?'WhatsApp':'Telegram')+' again.'); },12500); return; }
+        m._pdf=Object.assign(P,{via:k}); const kb=Math.round(P.blob.size/1024);
+        st('✔ PDF ready ('+(kb>1024?(kb/1024).toFixed(1)+' MB':kb+' KB')+').<div style="margin-top:8px">'+B('go',k==='wa'?'🟢 Send on WhatsApp':'✈ Send on Telegram',k==='wa'?'#22c55e':'#38bdf8')+'</div>'); }
+      catch(err){ st('⚠ Could not make the PDF ('+esc(err.message||err)+'). Use 🖨 Print / Save PDF instead.'); m.querySelectorAll('[data-send]').forEach(x=>x.disabled=false); } } }); }
 /* print: the report alone in its own A4 sheet (a hidden frame with print-only styles), so no page styles or app parts add blank pages */
 const RR_PCSS=`@page{size:A4 portrait;margin:8mm}
 *{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff}body{width:194mm;font:500 8.6px/1.35 Inter,"Segoe UI",Arial,sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -765,12 +804,12 @@ td{padding:2px 3px;border:1px solid #d5dae3;vertical-align:top;font-size:8.2px}t
 function rrPrint(aud){ const src=document.getElementById('rr'); if(!src) return;
   if(src.classList.contains('jr')) return rrPrintA4(src,aud||'a');
   const name=S.sym.replace(/ /g,'_')+(INDICES[S.sym]?'_Market_Report_':'_Research_Report_')+new Date(Date.now()+19800000).toISOString().slice(0,16).replace('T','_').replace(':','');
-  let f=document.getElementById('rrPF'); if(f) f.remove(); f=document.createElement('iframe'); f.id='rrPF'; f.setAttribute('aria-hidden','true'); f.style.cssText='position:fixed;right:0;bottom:0;width:210mm;height:297mm;border:0;visibility:hidden;pointer-events:none';
+  let f=document.getElementById('rrPF'); if(f) f.remove(); f=document.createElement('iframe'); f.id='rrPF'; f.setAttribute('aria-hidden','true'); f.style.cssText=via==='print'?'position:fixed;right:0;bottom:0;width:210mm;height:297mm;border:0;visibility:hidden;pointer-events:none':'position:fixed;left:-12000px;top:0;width:1000px;height:1400px;border:0;pointer-events:none';
   document.body.appendChild(f); const d=f.contentDocument; d.open(); d.write('<!doctype html><html><head><meta charset="utf-8"><title>'+esc(name)+'</title><style>'+RR_PCSS+'</style></head><body'+(INDICES[S.sym]?' class="ixR"':'')+'><div class="'+src.className+'">'+src.innerHTML+'</div></body></html>'); d.close();
   d.querySelectorAll('a[href]').forEach(a=>a.target='_blank'); const t=document.title; document.title=name;
   setTimeout(()=>{ try{ f.contentWindow.focus(); f.contentWindow.print(); }catch(e){ window.print(); } setTimeout(()=>{ document.title=t; },1500); },300); }
 document.addEventListener('click',e=>{ const t=e.target; if(!t||!t.closest) return; const m=document.getElementById('pdfMenu');
-  const pb=t.closest('[data-pdf]'); if(pb){ if(m) m.remove(); if(!document.getElementById('rr')){ $('sym').focus(); return; } rrPrint(pb.dataset.pdf); return; }
+  const pb=t.closest('[data-pdf]'); if(pb){ if(m) m.remove(); if(!document.getElementById('rr')){ $('sym').focus(); return; } sendMenu(pb.dataset.pdf); return; }
   const b=t.closest('#rrPrint,#pdfTop'); if(b){ if(!document.getElementById('rr')){ $('sym').focus(); return; } if(INDICES[S.sym]||/^\^/.test(S.sym)){ rrPrint(); return; }
     if(m){ m.remove(); return; } const r=b.getBoundingClientRect(), d=document.createElement('div'); d.id='pdfMenu';
     d.style.cssText='position:fixed;z-index:99990;left:'+Math.max(8,Math.min(innerWidth-250,r.left))+'px;top:'+(r.bottom+6)+'px;width:240px;background:#fff;border:1px solid #e3cd96;border-radius:12px;box-shadow:0 14px 34px rgba(18,35,63,.25);padding:6px;font:700 13px Inter,Arial,sans-serif';
@@ -907,6 +946,6 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&CW.on) cwClose(); 
   try{ S.tf=localStorage.getItem('jc_pv_tf')||'D'; }catch(e){}
   if(h){ const [s,ex]=h.split(':'); $('sym').value=s; $('ex').value=ex==='BO'?'BO':'NS'; go(); } })();
 </script>
-<script src="call-std.js?v=1"></script><script src="research.js?v=6"></script><script src="genuine.js?v=1"></script><script src="signals.js?v=21"></script>
+<script src="call-std.js?v=1"></script><script src="research.js?v=7"></script><script src="genuine.js?v=1"></script><script src="signals.js?v=21"></script>
 <script src="appbar.js?v=36"></script>
 </body></html>
