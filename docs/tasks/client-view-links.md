@@ -18,5 +18,6 @@ Decided: holdings + levels only (no calls / actions, safer for compliance) · se
 | 2026-12-15 | Tap a scrip: member-wise holding (qty, avg, cost, holding cost, CMP, value, P&L / % on cost and after holding cost) + latest news (7 days) | Done (build 2026-12-15t) |
 | 2026-12-15 | Smoky multicolour restyle, tree-logo loader, script search → Pivot Calculator pop-up (calculator.html?embed=1), Full Pivot Report on a tapped holding | Done (build 2026-12-15u) |
 | 2026-12-15 | Full width + phone friendly; right 1/4 Market Pulse panel (mood, India heat map, indices, top / bottom 5 sectors with movers, index draggers, global, commodities, currency, bonds) as folding tabs | Done |
+| 2026-12-15 | Link window: link client = family head, tick members (any clients), PIN in the same window; Family (n) button to edit | Done (build 2026-12-15v) |
 
 Open: none (create the first link from Portfolio → Clients → 🔗 Client Link).
