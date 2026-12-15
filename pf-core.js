@@ -540,15 +540,18 @@ function liquidate(c,hold,Q,marks,need,STAT,rateOf){ const rows=[];
   return {pick,got,short:Math.max(0,need-got)}; }
 /* liquidation, newest purchase first: open positions ordered by their last buy date (latest first), then by the largest profit;
    Investment-marked stocks only after the rest. Sells until the net sale value covers 'need'. */
-function liquidateNew(c,hold,Q,marks,need,STAT,rateOf){ const rows=[];
+/* opt.sig(sym) -> {g, t}: g 0 = weak (sell signal / expected weak open) sell first, 1 = no signal, 2 = BUY signal sell last; t = tag shown. (Joshi 15 Dec 2026:
+   sell-signal shares first, then the biggest profit, then the smallest loss, BUY-signal shares last; Investment-marked after all, suspended never; LIFO only breaks ties) */
+function liquidateNew(c,hold,Q,marks,need,STAT,rateOf,opt){ const rows=[], sig=opt&&opt.sig;
   hold.filter(h=>h.c===c&&Q[h.sym]&&h.cost!=null).forEach(h=>{ let r=rows.find(x=>x.sym===h.sym); if(!r){ r={sym:h.sym,q:0,cost:0,hc:0,last:''}; rows.push(r); } r.q+=h.q; r.cost+=h.q*h.cost; r.hc+=h.hc||0; if((h.d||'')>r.last) r.last=h.d||''; });
   rows.forEach(r=>{ r.p=Q[r.sym].p; r.mk=markOf(marks,c,r.sym); r.avg=r.cost/r.q; r.pl=r.q*r.p-r.cost-r.hc; r.plp=r.pl/(r.cost+r.hc)*100; });
   for(let i=rows.length-1;i>=0;i--) if(rows[i].mk==='S') rows.splice(i,1);   /* suspended stocks cannot be sold */
-  rows.sort((a,b)=>((a.mk==='I')-(b.mk==='I'))||b.last.localeCompare(a.last)||b.pl-a.pl);
+  rows.forEach(r=>{ const z=sig?sig(r.sym)||{}:{}; r.g=z.g!=null?z.g:1; r.sig=z.t||''; });
+  rows.sort(sig?(a,b)=>((a.mk==='I')-(b.mk==='I'))||a.g-b.g||b.pl-a.pl||b.last.localeCompare(a.last):(a,b)=>((a.mk==='I')-(b.mk==='I'))||b.last.localeCompare(a.last)||b.pl-a.pl);
   let got=0; const pick=[];
   for(const r of rows){ if(got>=need) break; let q=r.q; const full=sellNet(c,r.p,r.q,STAT,rateOf);
     if(got+full>need){ q=Math.min(r.q,Math.ceil((need-got)/(r.p*0.99))); while(q<r.q&&got+sellNet(c,r.p,q,STAT,rateOf)<need) q++; }
-    const net=sellNet(c,r.p,q,STAT,rateOf); got+=net; pick.push({sym:r.sym,mk:r.mk,last:r.last,avg:r.avg,q,of:r.q,p:r.p,net,pl:r.pl*q/r.q,plp:r.plp}); }
+    const net=sellNet(c,r.p,q,STAT,rateOf); got+=net; pick.push({sym:r.sym,mk:r.mk,last:r.last,avg:r.avg,q,of:r.q,p:r.p,net,pl:r.pl*q/r.q,plp:r.plp,g:r.g,sig:r.sig}); }
   return {pick,got,short:Math.max(0,need-got),all:rows}; }
 /* XIRR of dated flows (money in negative, money out / value today positive) */
 function xirr(fl){ if(fl.length<2||!fl.some(f=>f.v<0)||!fl.some(f=>f.v>0)) return null; const t0=Date.parse(fl[0].d);
