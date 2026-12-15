@@ -1,0 +1,11 @@
+# Pivot Calculator - Client scan (Holdings Quick Report)
+
+Code: `client-scan.js` (loaded by `calculator.html`), holdings via `pf-core.js` (`PF.loadTrades` → `PF.compute`), signals `PF.wlSig`, PDF via `pdfFrom()` in calculator.html.
+
+Asked (Joshi, 15 Dec 2026): two searches on the Pivot Calculator - client (dropdown) and single script; a client's holdings scanned into a live quick summary report to share as PDF.
+
+| Date | Change | Status |
+| --- | --- | --- |
+| 2026-12-15 | 👥 Client dropdown, live Holdings Quick Report (tiles, best / weakest, per-stock trend / S1 / R1 / RSI / trading call / investment view / action), 1-min refresh, WhatsApp / Telegram / PDF, row → full report with ◀ Back | Done (build 2026-12-15q) |
+
+Open: none.

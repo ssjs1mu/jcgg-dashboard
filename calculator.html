@@ -180,6 +180,7 @@ th,table.x th,.jr .jT th,.card th{text-align:center!important;vertical-align:mid
  <nav class="nav"><a class="sw" href="./">MACRO DASHBOARD</a><a class="sw" href="indices.html">INDEX MOVERS</a><a class="sw" href="buzzer.html">🔔 BUZZER</a><a class="sw on" href="calculator.html">PIVOT CALCULATOR</a><a class="sw" href="review.html">PORTFOLIO AUDIT</a><a class="sw" href="portfolio.html">PORTFOLIO</a><a class="sw" href="reports.html">REPORTS</a></nav></div>
 <div class="wrap">
  <div class="pick"><h2>🧮 Pivot <span>Calculator</span></h2>
+  <select id="cli" title="Client: every stock the client holds is scanned live into a quick summary report (send as PDF on WhatsApp / Telegram)"><option value="">👥 Client</option></select>
   <input id="sym" list="symList" placeholder="Type any symbol — RELIANCE, TMPV, 500325…" autocomplete="off" spellcheck="false" title="Type any NSE / BSE code (or a 6-digit BSE number) and press Enter; the list only suggests"><datalist id="symList"></datalist>
   <select id="ex"><option value="NS">NSE</option><option value="BO">BSE</option></select>
   <button id="go">Calculate</button>
@@ -238,6 +239,7 @@ async function liveQ(ys){ const j=await be('action=liveq&symbols='+encodeURIComp
 
 async function go(){
   const raw=($('sym').value||'').trim().toUpperCase().replace(/\.(NS|BO)$/,''); if(!raw){ $('sym').focus(); return; }
+  try{ if(window.CQ&&CQ.c){ CQ.leave(); const b=document.getElementById('cqBack'); if(b) b.remove(); } }catch(e){}   /* a script search leaves the client scan */
   if(CW.on&&raw!==CW.sym) cwClose(); S.sym=raw; S.ex=$('ex').value; S.live=null; S.bars=null; S.life=null; try{ symShow(raw); }catch(e){} location.hash=encodeURIComponent(raw)+':'+S.ex; try{localStorage.setItem('jc_pv_last',raw+':'+S.ex);}catch(e){}
   $('out').innerHTML='<div class="empty">Fetching '+esc(raw)+' ('+(S.ex==='BO'?'BSE':'NSE')+') …</div>'; $('st').textContent='loading '+raw+'…';
   try{ if(window.jcTree){ jcTree.start('Building the '+raw+' report'); clearTimeout(S.treeT); S.treeT=setTimeout(()=>{ try{ jcTree.done(); }catch(e){} },30000); } }catch(e){}
@@ -810,7 +812,7 @@ function rrPrint(aud){ const src=document.getElementById('rr'); if(!src) return;
   setTimeout(()=>{ try{ f.contentWindow.focus(); f.contentWindow.print(); }catch(e){ window.print(); } setTimeout(()=>{ document.title=t; },1500); },300); }
 document.addEventListener('click',e=>{ const t=e.target; if(!t||!t.closest) return; const m=document.getElementById('pdfMenu');
   const pb=t.closest('[data-pdf]'); if(pb){ if(m) m.remove(); if(!document.getElementById('rr')){ $('sym').focus(); return; } sendMenu(pb.dataset.pdf); return; }
-  const b=t.closest('#rrPrint,#pdfTop'); if(b){ if(!document.getElementById('rr')){ $('sym').focus(); return; } if(INDICES[S.sym]||/^\^/.test(S.sym)){ rrPrint(); return; }
+  const b=t.closest('#rrPrint,#pdfTop'); if(b&&b.id==='pdfTop'&&document.getElementById('cq')&&window.CQ){ CQ.send('pr'); return; } if(b){ if(!document.getElementById('rr')){ $('sym').focus(); return; } if(INDICES[S.sym]||/^\^/.test(S.sym)){ rrPrint(); return; }
     if(m){ m.remove(); return; } const r=b.getBoundingClientRect(), d=document.createElement('div'); d.id='pdfMenu';
     d.style.cssText='position:fixed;z-index:99990;left:'+Math.max(8,Math.min(innerWidth-250,r.left))+'px;top:'+(r.bottom+6)+'px;width:240px;background:#fff;border:1px solid #e3cd96;border-radius:12px;box-shadow:0 14px 34px rgba(18,35,63,.25);padding:6px;font:700 13px Inter,Arial,sans-serif';
     d.innerHTML=[['t','📈 Trader Report','Day trader + swing trader, F&O, pivot tables'],['i','🏛 Investor Report','Company, short-term and long-term investor, sizing, risks'],['a','📑 Full Report','Everything on one A4 set']].map(x=>'<button type="button" data-pdf="'+x[0]+'" style="display:block;width:100%;text-align:left;border:0;background:none;padding:7px 9px;border-radius:8px;cursor:pointer;font:800 13px Inter,Arial,sans-serif;color:#12233f">'+x[1]+'<small style="display:block;font:600 11px Inter,Arial,sans-serif;color:#677489">'+x[2]+'</small></button>').join('');
@@ -944,8 +946,9 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&CW.on) cwClose(); 
 /* open from #SYMBOL:NS or the last symbol */
 (()=>{ let h=decodeURIComponent(location.hash.slice(1)); if(!h) try{ h=localStorage.getItem('jc_pv_last')||''; }catch(e){}
   try{ S.tf=localStorage.getItem('jc_pv_tf')||'D'; }catch(e){}
+  if(/^client=/.test(h)) return;   /* client scan opens from client-scan.js */
   if(h){ const [s,ex]=h.split(':'); $('sym').value=s; $('ex').value=ex==='BO'?'BO':'NS'; go(); } })();
 </script>
-<script src="call-std.js?v=1"></script><script src="research.js?v=8"></script><script src="genuine.js?v=1"></script><script src="signals.js?v=21"></script>
+<script src="call-std.js?v=1"></script><script src="research.js?v=8"></script><script src="client-scan.js?v=1"></script><script src="genuine.js?v=1"></script><script src="signals.js?v=21"></script>
 <script src="appbar.js?v=36"></script>
 </body></html>
