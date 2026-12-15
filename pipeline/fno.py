@@ -159,9 +159,10 @@ def main():
     print('file for', d, '-', len(rows), 'rows; columns:', ','.join(list(rows[0].keys())[:30]))
     S = build(rows)
     # index options / futures read the same way (PCR of the nearest expiry, call / put walls, futures build-up) - for the client page
-    k = rows[0].keys(); TPc = 'FinInstrmTp' if 'FinInstrmTp' in k else 'INSTRUMENT'; SYc = 'TckrSymb' if 'TckrSymb' in k else 'SYMBOL'
+    k = rows[0].keys(); TPc = 'FinInstrmTp' if 'FinInstrmTp' in k else 'INSTRUMENT'; SYc = 'TckrSymb' if 'TckrSymb' in k else 'SYMBOL'; XPc = 'XpryDt' if 'XpryDt' in k else 'EXPIRY_DT'
     MAPI = {'IDO': 'STO', 'OPTIDX': 'STO', 'IDF': 'STF', 'FUTIDX': 'STF'}
-    IR = [dict(r, **{TPc: MAPI[r[TPc].strip()]}) for r in rows if r[TPc].strip() in MAPI and r[SYc].strip() in ('NIFTY', 'BANKNIFTY', 'FINNIFTY', 'MIDCPNIFTY', 'NIFTYNXT50')]
+    IR = [dict(r, **{TPc: MAPI[r[TPc].strip()]}) for r in rows if r[TPc].strip() in MAPI and r[SYc].strip() in ('NIFTY', 'BANKNIFTY', 'FINNIFTY', 'MIDCPNIFTY', 'NIFTYNXT50')
+          and r[XPc].strip()[:10] > d.isoformat()]   # on expiry day the expiring series is dead after the close: read the next one
     I = build(IR) if IR else {}
     res = {'date': d.isoformat(), 'made': now.isoformat(timespec='seconds'), 'src': 'NSE F&O bhavcopy (end of day)', 'stocks': S,
            'idx': {n: {x: v.get(x) for x in ('pcr', 'expiry', 'ce_wall', 'pe_wall', 'fut', 'label', 'u')} for n, v in I.items()}}
