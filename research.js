@@ -55,7 +55,8 @@
     if(!need5&&!needP&&!needN&&!needI&&SH.t&&now-SH.t<600000) return; X.busy=1;
     try{
       const jobs=[shared()];
-      if(needN) jobs.push(be('action=nse&symbol='+encodeURIComponent(sym)).then(j=>{ X.nse=parseNse(j); }).catch(()=>{}).then(()=>{ X.nseT=now; }));
+      if(needN){ X.nseT=now; const nj=be('action=nse&symbol='+encodeURIComponent(sym)).then(j=>{ X.nse=parseNse(j); if(S.sym===sym&&X.full) paint(); }).catch(()=>{});
+        jobs.push(Promise.race([nj,new Promise(r=>setTimeout(r,12000))])); }   /* NSE can be slow: the report does not wait more than 12 s; late results repaint */
       if(needI) jobs.push(daily('^NSEI').then(d=>{ if(d&&d.B&&d.B.length) NIF.B=d.B; NIF.t=now; }).catch(()=>{ NIF.t=now; }));
       if(need5) jobs.push(be('action=fetch&url='+encodeURIComponent('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(ys)+'?range=1d&interval=5m&includePrePost=false')).then(j=>{ const x=j&&j.chart&&j.chart.result&&j.chart.result[0], q=x&&x.indicators&&x.indicators.quote&&x.indicators.quote[0]; X.t5=now;
         X.m5=x&&q?(x.timestamp||[]).map((t,i)=>({t,o:q.open[i],h:q.high[i],l:q.low[i],c:q.close[i],v:q.volume[i]||0})).filter(b=>b.c>0&&b.h>0):null; }).catch(()=>{ X.t5=now; }));
@@ -334,7 +335,7 @@
       let sl=Math.min(e50,swL)-0.5*atrD; if((en-sl)/en>0.12) sl=en*0.88; sl=tick(sl); const Rk=en-sl;
       const ups=[W52.h,hi60,wL&&wL.R1,wL&&wL.R2,ext].filter(x=>num(x)&&x>en+0.8*Rk).sort((a,b)=>a-b), t1=tick(ups[0]||en+1.5*Rk), t2=tick(ups.find(x=>x>t1*1.025)||Math.max(t1+Rk,en+3*Rk));
       pPlan={side:'BUY',en,sl,t:[t1,t2,tick(Math.max(t2+Rk,ext>t2?ext:t2+Rk))],zone:fx(zL)+' – '+fx(zH),time:wkT(t1,en),trig:'Buy in the zone '+fx(zL)+' – '+fx(zH)+' (20 / 50-DMA area) · exit on a daily close below '+fx(sl)+' · review after each result'}; }
-    else if(pSide==='SELL'){ const ex=tick(Math.min(e50,swL)), re=tick(Math.max(e20,wL?wL.P:e20,cmp*1.03)); pPlan={side:'SELL',en:null,sl:null,t:[],exit:ex,re,trig:'No fresh buying. Holders: exit on a daily close below '+fx(ex)+' · re-enter only on a weekly close above '+fx(re)}; }
+    else if(pSide==='SELL'){ const ex=tick(Math.max(Math.min(e50,swL),cmp-2*atrD,cmp*0.93)), re=tick(Math.max(e20,wL?wL.P:e20,cmp*1.03)); pPlan={side:'SELL',en:null,sl:null,t:[],exit:ex,re,trig:'No fresh buying. Holders: exit on a daily close below '+fx(ex)+' · re-enter only on a weekly close above '+fx(re)}; }
     else { const trg=tick(cmp>Math.max(e20,wL?wL.P:0)?Math.max(H20,cmp*1.01):Math.max(e20,wL?wL.P:e20)), wp=mkPlan(1,trg,3,'BUY ON TRIGGER');
       pPlan=Object.assign(wp,{trg,time:wkT(wp.t[0],trg),trig:'Strategies split — buy only on a daily close above '+fx(trg)+' · stop '+fx(wp.sl)+' · targets '+fx(wp.t[0])+' / '+fx(wp.t[1])+'. Until then hold existing positions; no averaging down.'}); }
     if(pPlan.side==='BUY'&&!okPlan(pPlan,1)){ const wp=mkPlan(1,pPlan.en,3,'BUY'); pPlan=Object.assign(pPlan,{sl:wp.sl,t:wp.t}); }
@@ -342,10 +343,10 @@
     /* ===== LONG-TERM INVESTOR: three-part accumulation, weekly-close floor, 1-year scenarios ===== */
     const lSide=LC.c>=0.25?'BUY':LC.c<=-0.25?'SELL':'WAIT', fY=k=>W52.h-k*(W52.h-W52.l), wA=atrD*Math.sqrt(5);
     const snapL=x=>{ const c=[e50,e200,fY(0.382),fY(0.5),fY(0.618),...MJ.sup.map(z=>z.v)].filter(v=>num(v)&&v<cmp&&Math.abs(v-x)<=x*0.025).sort((a,b)=>Math.abs(a-x)-Math.abs(b-x)); return c[0]!=null?c[0]:x; };
-    const deep=lSide==='BUY'?0.85:0.88, tr=[tick(lSide==='BUY'?cmp:Math.min(cmp*0.985,snapL(cmp-0.6*wA)))];
-    [1,2].forEach(()=>{ const prev=tr[tr.length-1]; let x=snapL(prev-Math.max(1.0*wA,prev*0.035)); if(x>prev*0.97) x=prev*0.965; tr.push(tick(Math.max(x,cmp*deep))); });
-    if(tr[2]>=tr[1]) tr[2]=tick(tr[1]*0.97);
-    const floor=tick(Math.max(tr[2]-0.8*wA,cmp*(deep-0.07)));
+    const deep=lSide==='BUY'?0.88:0.90, tr=[tick(lSide==='BUY'?cmp:Math.min(cmp*0.985,snapL(cmp-0.6*wA)))];
+    [1,2].forEach(()=>{ const prev=tr[tr.length-1]; let x=snapL(prev-Math.max(0.75*wA,prev*0.03)); if(x>prev*0.975) x=prev*0.97; tr.push(tick(Math.max(x,cmp*deep))); });
+    if(tr[1]>=tr[0]) tr[1]=tick(tr[0]*0.975); if(tr[2]>=tr[1]) tr[2]=tick(tr[1]*0.975);
+    const floor=tick(Math.max(tr[2]-0.6*wA,cmp*(deep-0.06)));
     const gg=Math.max(0.06,Math.min(0.18,num(eg)?eg:num(rg)?rg:0.10)), avgC=(tr[0]+tr[1]+tr[2])/3, base1=tick(cmp*(1+gg)), bull1=tick(Math.max(num(tgt)&&tgt>cmp?Math.min(tgt,cmp*1.4):0,cmp*(1+gg*1.5)));
 
     /* ===== the four cards (house view) ===== */
@@ -362,7 +363,7 @@
       :pPlan.side==='SELL'?{k:'pos',code:'avoid',zl:'reenter',zone:fx(pPlan.re),zc:'w',stop:pPlan.exit,sn:'d',t:[],time:{n:'1–3',u:'m'},conf:cf(PC.c),chgL:pPlan.re,chgDir:1}
       :{k:'pos',code:'wait',zl:'above',zone:fx(pPlan.trg),zc:'d',stop:pPlan.sl,sn:'d',t:pPlan.t.slice(0,2),ref:pPlan.trg,time:pPlan.time||{n:'1–3',u:'m'},conf:'L',chgL:pPlan.sl,chgDir:-1};
     const cLong=lSide==='SELL'?{k:'long',code:'avoid',zl:'reenter',zone:fx(tick(Math.max(e200||cmp,cmp*1.05))),zc:'w',stop:floor,sn:'w',t:[],time:{n:'1',u:'y'},conf:cf(LC.c),chgL:tick(Math.max(e200||cmp,cmp*1.05)),chgDir:1}
-      :{k:'long',code:lSide==='BUY'?'acc3':'hold',zl:'parts',zone:(lSide==='BUY'?tr:tr.slice(1)).map(x=>fx(x)).join(' · '),stop:floor,sn:'w',t:[base1,bull1],ref:cmp,time:{n:'1',u:'y'},conf:cf(LC.c),chgL:floor,chgDir:-1};
+      :{k:'long',code:lSide==='BUY'?'acc3':'hold',zl:'parts',zone:tr.map(x=>fx(x)).join(' · '),stop:floor,sn:'w',t:[base1,bull1],ref:cmp,time:{n:'1',u:'y'},conf:cf(LC.c),chgL:floor,chgDir:-1};
     const CARDS=[cDay,cSwing,cPos,cLong];
     g.JRR.last={sym,name,cmp,chg,stamp,cards:CARDS};
 
@@ -406,7 +407,7 @@
       <tr><td>Revenue</td>${qt.slice(-5).map(x=>`<td class="n">${num(x.rev)?fx(x.rev/1e7,0):'–'}</td>`).join('')}</tr><tr><td>Net profit</td>${qt.slice(-5).map(x=>`<td class="n ${x.pat<0?'dn':''}">${num(x.pat)?fx(x.pat/1e7,0):'–'}</td>`).join('')}</tr></tbody></table>
       <div class="jNt">${esc(qSrc||'Yahoo financial summary')}${num(qYoY)?' · latest quarter profit '+pctS(qYoY)+' YoY':''}${num(qRYoY)?', revenue '+pctS(qRYoY)+' YoY':''}</div>`:'';
     const lCard=`<div class="jCd ${lSide==='BUY'?'B':lSide==='SELL'?'S':'W'}"><div class="jCh">${pill(lSide==='BUY'?'ACCUMULATE':lSide==='SELL'?'AVOID':'HOLD')}<span>1–3 years · review every result</span></div>
-      <table class="jT jTr"><thead><tr><th>Part</th><th>Buy at</th><th>From CMP</th><th>Size</th></tr></thead><tbody>${tr.map((x,i)=>`<tr class="${lSide!=='BUY'&&i===0?'mu':''}"><td>${['1st','2nd','3rd'][i]}${lSide!=='BUY'&&i===0?' <small>(skip until trend turns)</small>':''}</td><td class="n"><b>${fx(x)}</b></td><td class="n">${pctS(pct(x,cmp))}</td><td class="n">⅓</td></tr>`).join('')}
+      <table class="jT jTr"><thead><tr><th>Part</th><th>Buy at</th><th>From CMP</th><th>Size</th></tr></thead><tbody>${tr.map((x,i)=>`<tr><td>${['1st','2nd','3rd'][i]}</td><td class="n"><b>${fx(x)}</b></td><td class="n">${pctS(pct(x,cmp))}</td><td class="n">⅓</td></tr>`).join('')}
        <tr class="bad"><td>Floor</td><td class="n"><b>${fx(floor)}</b></td><td class="n dn">${pctS(pct(floor,cmp))}</td><td>weekly close</td></tr>
        <tr><td>1-yr base</td><td class="n up"><b>${fx(base1)}</b></td><td class="n up">${pctS(pct(base1,cmp))}</td><td><small>growth ${(gg*100).toFixed(0)}%</small></td></tr>
        <tr><td>1-yr bull</td><td class="n up"><b>${fx(bull1)}</b></td><td class="n up">${pctS(pct(bull1,cmp))}</td><td><small>${num(tgt)&&bull1===tick(tgt)?'analyst mean':'growth ×1.5'}</small></td></tr></tbody></table>
