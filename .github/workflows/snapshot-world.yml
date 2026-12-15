@@ -1,0 +1,40 @@
+name: World markets snapshot (outside Indian hours, every 3 min)
+# GitHub's own timer often skips short schedules, so this job stays alive ~2 hours and refreshes the `snapshot` branch every 3 minutes
+# while the Indian market is closed (global futures, commodities, currency, bonds keep moving). A new run starts every 2 hours;
+# overlapping runs simply queue. During 08:45-16:15 IST it only waits (the daytime snapshot runs cover those hours).
+on:
+  schedule:
+    - cron: '3 */2 * * 1-5'      # weekdays, every 2 hours
+    - cron: '3 22,23 * * 0'      # Sunday evening US time / Monday early IST - futures reopen
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: snapshot-world
+  cancel-in-progress: false
+jobs:
+  world:
+    runs-on: ubuntu-latest
+    timeout-minutes: 125
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Refresh loop (~2 hours)
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          END=$(( $(date +%s) + 118*60 )); i=0
+          while [ $(date +%s) -lt $END ]; do
+            m=$(( 10#$(TZ=Asia/Kolkata date +%H)*60 + 10#$(TZ=Asia/Kolkata date +%M) )); d=$(TZ=Asia/Kolkata date +%u)
+            if [ $d -le 5 ] && [ $m -ge 525 ] && [ $m -lt 975 ]; then sleep 120; continue; fi
+            i=$((i+1))
+            OUT=/tmp/snapshot.json python pipeline/snapshot.py || { sleep 60; continue; }
+            if [ $((i % 5)) -eq 1 ] || [ ! -f /tmp/charts.json ]; then OUT_CH=/tmp/charts.new python pipeline/charts.py && mv /tmp/charts.new /tmp/charts.json || true; fi
+            blob=$(git hash-object -w /tmp/snapshot.json)
+            if [ -f /tmp/charts.json ]; then cb=$(git hash-object -w /tmp/charts.json); tree=$(printf '100644 blob %s\tcharts.json\n100644 blob %s\tsnapshot.json\n' "$cb" "$blob" | git mktree); else tree=$(printf '100644 blob %s\tsnapshot.json\n' "$blob" | git mktree); fi
+            commit=$(git commit-tree "$tree" -m "snapshot world $(date -u +%FT%TZ)")
+            git push -q -f origin "$commit":refs/heads/snapshot || true
+            sleep 170
+          done
+          exit 0
