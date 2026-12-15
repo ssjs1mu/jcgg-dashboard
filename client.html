@@ -96,6 +96,18 @@ tr.det td{background:#fbfcfe;white-space:normal}tr.det>td{text-align:left}
 .fest{font:800 13px Inter,Arial,sans-serif;border-radius:12px;padding:6px 12px;background:linear-gradient(90deg,rgba(251,191,36,.25),rgba(225,29,72,.25),rgba(124,58,237,.25));border:1px solid rgba(255,255,255,.3);color:#fff}
 .led summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.led summary::-webkit-details-marker{display:none}.led summary h3{margin:0}.led summary .ls{font:800 12px Inter,Arial,sans-serif;color:#e2e8f0}.led summary::after{content:'▾ show';color:#c9d3e3;font:700 11px Inter}.led details[open] summary::after{content:'▴ hide'}.led details[open] summary{margin-bottom:6px}
 .ev tr.evs td{background:#fff1f2!important}.evh{display:inline-block;border-radius:4px;padding:0 5px;font:900 9px Inter;background:#e11d48;color:#fff;animation:slowblink 2.8s ease-in-out infinite}
+/* folded sections: each header its own colour mood, breathing slowly while folded */
+.led details:not([open])>summary,#mkt details:not([open])>summary{animation:breathe 3.2s ease-in-out infinite;border-radius:12px}
+.led details>summary{padding:8px 12px;border-radius:12px}
+.ev details>summary{background:linear-gradient(90deg,rgba(225,29,72,.55),rgba(124,58,237,.45))}
+#ledD>summary{background:linear-gradient(90deg,rgba(14,165,233,.5),rgba(20,184,166,.45))}
+.led details[open]>summary{background:rgba(255,255,255,.08)}
+#mkt details:nth-of-type(8n+1)>summary{--mood:#14b8a6}#mkt details:nth-of-type(8n+2)>summary{--mood:#8b5cf6}#mkt details:nth-of-type(8n+3)>summary{--mood:#f59e0b}#mkt details:nth-of-type(8n+4)>summary{--mood:#e11d48}
+#mkt details:nth-of-type(8n+5)>summary{--mood:#0ea5e9}#mkt details:nth-of-type(8n+6)>summary{--mood:#22c55e}#mkt details:nth-of-type(8n+7)>summary{--mood:#d946ef}#mkt details:nth-of-type(8n+8)>summary{--mood:#f97316}
+#mkt details>summary{border-left:5px solid var(--mood,#14b8a6)}#mkt details:not([open])>summary{background:linear-gradient(90deg,color-mix(in srgb,var(--mood,#14b8a6) 22%,#fff),#fff 80%)}
+@keyframes breathe{0%,100%{filter:brightness(1);box-shadow:0 0 0 rgba(255,255,255,0)}50%{filter:brightness(1.18) saturate(1.25);box-shadow:0 0 14px rgba(241,213,138,.45)}}
+@media (prefers-reduced-motion:reduce){.led details:not([open])>summary,#mkt details:not([open])>summary{animation:none}}
+.hold td,.hold th{white-space:nowrap}.hold tr.r td:first-child,.hold th:first-child{position:sticky;left:0;z-index:1}.hold tr.r td:first-child{background:#fff}.hold th:first-child{background:#0b2447;z-index:2}
 .tag{display:inline-block;border-radius:5px;padding:0 6px;font:800 9.5px Inter,Arial,sans-serif;background:#e8eefc;color:#1d3f8a;margin-left:4px}
 .jcw{margin:4px 0 6px}.jcw .jch .box{height:440px}
 @media (max-width:760px){.jcw .jch .box{height:340px}.greet .gw{font-size:17px}.hdr-r{width:100%;justify-content:space-between}}
@@ -212,8 +224,9 @@ function pivPart(sym,B,p){ const el=document.getElementById('pv_'+sym); if(!el) 
 const curP=sym=>{ const q=Q[sym], v=SNAP.lv[sym]; return q?q.p:(v?v.c:null); };
 async function drawDetail(sym){ const box=document.getElementById('det_'+sym); if(!box) return; const h=(SNAP.hold||[]).find(x=>x.s===sym), p=curP(sym);
   try{ CH&&CH.destroy&&CH.destroy(); }catch(e){} CH=null; DRAWN=sym;
-  box.innerHTML=`<div id="mem_${esc(sym)}">${members(h,p)}</div><div id="nw_${esc(sym)}" class="nw"><h4 class="sec">📰 Latest News</h4><div class="mu">Loading news…</div></div>
-   <h4 class="sec">📊 Live Chart <small class="mu" style="text-transform:none">drag to pan · scroll to zoom · tick the indicators</small></h4><div class="jcw" id="ch_${esc(sym)}"></div><div id="pv_${esc(sym)}"></div>`;
+  box.innerHTML=`<div id="mem_${esc(sym)}">${members(h,p)}</div>
+   <h4 class="sec">📊 Live Chart <small class="mu" style="text-transform:none">drag to pan · scroll to zoom · tick the indicators</small></h4><div class="jcw" id="ch_${esc(sym)}"></div><div id="pv_${esc(sym)}"></div>
+   <div id="nw_${esc(sym)}" class="nw"><h4 class="sec">📰 Latest News</h4><div class="mu">Loading news…</div></div>`;
   const chEl=document.getElementById('ch_'+sym);
   if(window.JCChart) JCChart.mount(chEl,{sym,tf:'D',has5:true,noSignals:true,load:async tf=>tf==='D'?(await bars(sym)).slice(-250):tf==='60'?await intraday(sym,'1mo','60m'):tf==='5'?await intraday(sym,'5d','5m'):await intraday(sym,'5d','15m')}).then(c=>{ if(DRAWN===sym) CH=c; else { try{ c.destroy(); }catch(e){} } }).catch(()=>{ chEl.innerHTML='<div class="mu">Chart not available right now.</div>'; });
   let B=null; try{ B=await bars(sym); }catch(e){}
@@ -241,11 +254,11 @@ function paint(){ const S=SNAP, H=(S.hold||[]).slice().sort((a,b)=>a.s.localeCom
   $('app').innerHTML=greetHTML()+evHTML()+`<div class="hd"><div><span class="c">${F?'👨‍👩‍👧 Family '+esc(F.name):'👤 '+esc(S.c)}</span> <span class="s">· ${F?esc(F.members.join(', '))+' · ':''}${H.length} holdings</span></div><div class="s">Prices ${mktOpen()?'live (refresh 30 s)':'at last close'} · ${stamp()} IST · holdings as on ${esc(S.asOf||'')}</div></div>
    <div class="tiles"><div class="t"><b>Holding Value</b><i>₹${fx(tv,0)}</i><small>cost ₹${fx(tk,0)}</small></div><div class="t ${pl>=0?'g':'r'}"><b>Unrealised P&amp;L</b><i class="${cl(pl)}">${sg(pl)}</i><small>${tk?pc(pl/tk*100):''}</small></div>
    <div class="t ${td>=0?'g':'r'}"><b>Today</b><i class="${cl(td)}">${sg(td)}</i><small>${tv?pc(td/(tv-td)*100):''}</small></div><div class="t"><b>Scrips</b><i>${H.length}</i><small>tap a scrip for its chart and pivot levels</small></div></div>${ledT}<h3 class="sec">📈 Holdings</h3>
-   <div class="card" style="padding:0;overflow-x:auto"><table><thead><tr><th class="l">Scrip<small>Qty × Avg Cost</small></th><th>CMP<small>Day %</small></th><th>Value<small>P&amp;L · %</small></th><th class="l">Trend<small>vs daily pivot</small></th><th class="hide-s">S1 · R1<small>daily</small></th><th class="hide-s">50 · 200-DMA</th></tr></thead><tbody>`+
+   <div class="card" style="padding:0;overflow-x:auto"><table class="hold"><thead><tr><th class="l">Scrip</th><th>Qty</th><th>Avg Rate</th><th>Value<small>invested</small></th><th>CMP<small>day %</small></th><th>P&amp;L<small>market value</small></th><th>%</th><th class="l">Trend<small>vs daily pivot</small></th><th>Pivot S1 · R1<small>daily</small></th><th>50 · 200-DMA</th></tr></thead><tbody>`+
    H.map(h=>{ const q=Q[h.s], v=S.lv[h.s], p=q?q.p:(v?v.c:null), dy=q&&q.pc?(q.p/q.pc-1)*100:null, val=p?h.q*p:null, pl=p&&h.a?h.q*(p-h.a):null, plp=p&&h.a?(p/h.a-1)*100:null, t=trend(p,v), x=v?piv(v.h,v.l,v.c):null;
-     return `<tr class="r${OPEN===h.s?' open':''}" data-s="${esc(h.s)}"><td class="l"><b>${esc(h.s)}</b>${S.fam&&h.by&&h.by.length>1?'<span class="tag">👨‍👩‍👧 Family</span>':''} <span class="mu">${OPEN===h.s?'▴':'▾'}</span><small>${fx(h.q,0)} × ${h.a?fx(h.a):'–'}</small></td><td><b>${p?fx(p):'–'}</b><small class="${cl(dy)}">${pc(dy)}</small></td><td>${val!=null?fx(val,0):'–'}<small class="${cl(pl)}">${sg(pl)} · ${pc(plp)}</small></td>
-       <td class="l ${t>0?'up':t<0?'dn':'mu'}">${t!=null?TRW[t+2]:'–'}</td><td class="hide-s">${x?fx(x.S1)+' · '+fx(x.R1):'–'}</td><td class="hide-s">${v?fx(v.d50)+' · '+fx(v.d200):'–'}</td></tr>`
-       +(OPEN===h.s?`<tr class="det"><td colspan="6"><div id="det_${esc(h.s)}">${members(h,p)}<div class="mu">Loading chart and news…</div></div></td></tr>`:''); }).join('')+`</tbody></table></div>
+     return `<tr class="r${OPEN===h.s?' open':''}" data-s="${esc(h.s)}"><td class="l"><b>${esc(h.s)}</b> <span class="mu">${OPEN===h.s?'▴':'▾'}</span>${S.fam&&h.by&&h.by.length>1?'<span class="tag">👨‍👩‍👧 Family</span>':''}</td><td>${fx(h.q,0)}</td><td>${h.a?fx(h.a):'–'}</td><td>${h.a?fx(h.q*h.a,0):'–'}</td><td><b>${p?fx(p):'–'}</b><small class="${cl(dy)}">${pc(dy)}</small></td><td class="${cl(pl)}"><b>${sg(pl)}</b><small>${val!=null?fx(val,0):'–'}</small></td><td class="${cl(plp)}"><b>${pc(plp)}</b></td>
+       <td class="l ${t>0?'up':t<0?'dn':'mu'}">${t!=null?TRW[t+2]:'–'}</td><td>${x?fx(x.S1)+' · '+fx(x.R1):'–'}</td><td>${v?fx(v.d50)+' · '+fx(v.d200):'–'}</td></tr>`
+       +(OPEN===h.s?`<tr class="det"><td colspan="10"><div id="det_${esc(h.s)}">${members(h,p)}<div class="mu">Loading chart and news…</div></div></td></tr>`:''); }).join('')+`</tbody></table></div>
    <div class="foot">Holdings and ledger as recorded by your advisor's back office (sales made today appear after the next update). Prices from public market data; pivot levels are calculated from the previous completed session / week and are mechanical price levels for information only - <b>not a recommendation to buy or sell</b>. Joshi's Corner · ${esc(S.c)} · ${stamp()} IST</div>`;
   document.querySelectorAll('tr.r').forEach(tr=>tr.onclick=()=>{ OPEN=OPEN===tr.dataset.s?null:tr.dataset.s; if(!OPEN){ try{ CH&&CH.destroy&&CH.destroy(); }catch(e){} CH=null; DRAWN=null; } paint(); });
   const ev=document.getElementById('evD'); if(ev) ev.addEventListener('toggle',()=>{ try{ localStorage.setItem('cv_ev_open',ev.open?'1':'0'); }catch(e){} });
