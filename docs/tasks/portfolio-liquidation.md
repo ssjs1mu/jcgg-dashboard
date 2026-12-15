@@ -11,5 +11,6 @@ Rules (Joshi): the list is a slate for live positioning only - not trade-book en
 | 2026-12-15 | Live re-plan: on any sale typed, balance (net of charges) re-planned LIFO at market value over unsold shares; Qty To Sell updates live (red new / struck first plan); Next Plan Qty column merged into it | Done (build 2026-12-15m) |
 | 2026-12-15 | Compact columns; covered client locks (🔒, 🔓 Edit / 🔒 Lock, slate key `uf`); Add / Swap picker table with qty, buy price, CMP, value, P&L, P&L %, last buy | Done (build 2026-12-15n) |
 | 2026-12-15 | Sell order: signal-weak (daily SELL / STBT / next-day SELL / Wk ↓ below 10-week avg) first → max profit → min loss → BUY / BTST last; LIFO tie-break; tags shown; sold shares kept on list | Done (build 2026-12-15o) |
+| 2026-12-15 | ◀ Back between pop-ups (Today's List ↔ Clients Holding It ↔ live chart & call); signal tags / 📈 open the live chart and call | Done (build 2026-12-15p) |
 
 Open: none.
