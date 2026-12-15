@@ -1090,6 +1090,7 @@ function lqDraw0(box,fc){ const o=LD(), V=o.v, X=o.x||{}, EX=o.ex||{}, UF=o.uf||
     const agg=sym=>{ const hs=HC.filter(h=>h.sym===sym), kc=hs.filter(h=>h.cost!=null), cq=kc.reduce((a,h)=>a+h.q,0), held=hs.reduce((a,h)=>a+h.q,0), p=(Q[sym]||{}).p||0, avg=cq?kc.reduce((a,h)=>a+h.q*h.cost,0)/cq:0;
       return {c,sym,held,off:0,p,mk:PF.markOf(MARK,c,sym)||'T',avg,add:1,sg:(z=>z.t?z:null)(lqSig(sym)),last:hs.map(h=>h.d||'').sort().pop()||'',val:p?held*p:null,pl:p&&avg?(p-avg)*held:null,plp:p&&avg?(p/avg-1)*100:null}; };
     const pk=L.pick.map(p=>({c,sym:p.sym,held:p.of,off:p.q,p:p.p,mk:p.mk,avg:p.avg,sig:p.sig})); ad.forEach(s=>{ if(!pk.some(r=>r.sym===s)) pk.push(agg(s)); });
+    Object.keys(V).filter(k=>k.startsWith(c+'|')&&+(V[k].qs)>0).forEach(k=>{ const s=k.split('|')[1]; if(!ex.includes(s)&&!pk.some(r=>r.sym===s)&&HC.some(h=>h.sym===s)) pk.push(Object.assign(agg(s),{add:0})); });   /* a share already sold today stays on the list even if the plan order changes */
     const sold={}; let val=0, net=0;
     Object.keys(V).filter(k=>k.startsWith(c+'|')).forEach(k=>{ const sym=k.split('|')[1]; if(!pk.some(r=>r.sym===sym)) return; const v=V[k], qs=+v.qs||0, r=+v.r||(Q[sym]||{}).p||0; if(qs>0){ sold[sym]=qs; val+=qs*r; net+=PF.sellNet(c,r,qs,STAT,rateOf); } });
     const bal=need-net, rp=Object.keys(sold).length>0;
