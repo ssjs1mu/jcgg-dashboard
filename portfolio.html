@@ -141,7 +141,7 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
  <details class="pan" id="rates"><summary>⚙ Brokerage, Charges &amp; Interest (Per Client)</summary><div class="in" id="ratesIn"></div></details>
  <div class="note">Uploads are kept in this browser and a copy (client codes only, no personal details) is saved to Google Drive by type and client code. Intraday = the part of a client's buys and sells in the same symbol on the same day that offsets; the rest is delivery. Net rate includes brokerage and all charges (buy: rate + charges, sell: rate − charges). Holding cost = interest on the net cost of each delivery lot from T+1 to today (open) or to the sale date (closed). Prices: live during market hours, last close otherwise.</div>
 </div>
-<script src="pf-core.js?v=2026-12-15r"></script>
+<script src="pf-core.js?v=2026-12-15s"></script>
 <script>
 'use strict';
 /* header index strip: shared appbar.js (fills #tk) */
@@ -1150,19 +1150,29 @@ function lqDraw0(box,fc){ const o=LD(), V=o.v, X=o.x||{}, EX=o.ex||{}, UF=o.uf||
    whenever holdings or the day's levels change (checked after prices / history load), so the link updates by itself. ---------- */
 const CVU='https://ssjs1mu.github.io/jcgg-dashboard/client.html?k=';
 const cvL=()=>LS.get('jc_cv_list',[]);
+/* family links: jc_pf_cvfam {CODE:true} (a jc_pf_ key, so it travels with the Drive copy). The family = every client with the same Family label (jc_pf_grp). */
+const cvFamOn=()=>LS.get('jc_pf_cvfam',{})||{};
+function cvFamName(c){ return ((PF.LS.get('jc_pf_grp',{})||{})[c]||{}).fam||''; }
+function cvFamOf(c){ if(!cvFamOn()[c]) return null; const n=cvFamName(c); if(!n) return null; const G=PF.LS.get('jc_pf_grp',{})||{}; const M=Object.keys(G).filter(k=>(G[k]||{}).fam===n).sort(); if(!M.includes(c)) M.unshift(c); return {name:n,members:M}; }
+/* ledger balance confirmation per member: balance (positive = Dr, client owes), as-on date, unpaid debit by age: up to T+3, T+4, T+5, T+6, above T+6 */
+function cvLed(c){ const a=PF.ageing(c), bal=ledgerBal(c), cv=PF.ledCover(c), o={c,bal:bal==null?null:Math.round(bal*100)/100,asOf:cv.length?cv[cv.length-1][1]:'',nd:0,t4:0,t5:0,t6:0,ab:0,mx:0};
+  if(a) a.unpaid.forEach(u=>{ const v=u.amt; if(u.t<=3) o.nd+=v; else if(u.t===4) o.t4+=v; else if(u.t===5) o.t5+=v; else if(u.t===6) o.t6+=v; else { o.ab+=v; o.mx=Math.max(o.mx,u.t); } });
+  ['nd','t4','t5','t6','ab'].forEach(k=>o[k]=Math.round(o[k]*100)/100); return o; }
 let CVLT=0;
 async function cvLoad(force){ if(!force&&Date.now()-CVLT<120000) return; CVLT=Date.now(); try{ const j=await PF.post({action:'cv_list'}); if(j&&j.links){ LS.set('jc_cv_list',j.links); if(TAB==='cl') document.querySelectorAll('[data-cvc]').forEach(td=>td.innerHTML=cvCell(td.dataset.cvc,1)); } }catch(e){} }
 function cvCell(c,inner){ const x=cvL().find(y=>y.code===c&&y.on), pu=x&&x.pushed?new Date(x.pushed+19800000).toISOString().slice(11,16):'';
-  const h=x?`<span style="display:flex;gap:3px;flex-wrap:nowrap"><button class="btn lqtb" data-cv="copy|${esc(c)}" title="Copy the link">📋 Copy</button><button class="btn lqtb" data-cv="wa|${esc(c)}" title="Send the link on WhatsApp (the PIN is not in the message)">🟢 WA</button><button class="btn lqtb" data-cv="pin|${esc(c)}" title="Set a new 4-digit PIN">🔑 PIN</button><button class="btn lqtb" data-cv="off|${esc(c)}" title="Switch the link off">⛔ Off</button>${pu?'<span class="mu" style="font-size:10.5px" title="Last update pushed">⟳ '+pu+'</span>':''}</span>`
+  const h=x?`<span style="display:flex;gap:3px;flex-wrap:nowrap"><button class="btn lqtb" data-cv="copy|${esc(c)}" title="Copy the link">📋 Copy</button><button class="btn lqtb" data-cv="wa|${esc(c)}" title="Send the link on WhatsApp (the PIN is not in the message)">🟢 WA</button><button class="btn lqtb" data-cv="pin|${esc(c)}" title="Set a new 4-digit PIN">🔑 PIN</button><button class="btn lqtb" data-cv="off|${esc(c)}" title="Switch the link off">⛔ Off</button>${cvFamName(c)?`<label class="btn lqtb" title="Family link: the client sees the holdings of every member of family ${esc(cvFamName(c))} (common scrips once) and each member's ledger balance with T+4 / T+5 / T+6"><input type="checkbox" data-cvfam="${esc(c)}"${cvFamOn()[c]?' checked':''}> 👨‍👩‍👧 ${esc(cvFamName(c))}</label>`:''}${pu?'<span class="mu" style="font-size:10.5px" title="Last update pushed">⟳ '+pu+'</span>':''}</span>`
     :`<button class="btn lqtb" data-cv="new|${esc(c)}" title="Create a view-only link + PIN for this client">➕ Create Link</button>`;
   return inner?h:`<span data-cvc="${esc(c)}">${h}</span>`; }
 const cvPinAsk=c=>{ const p=prompt('4-digit PIN for '+c+'\n(give it to the client separately - it is stored only as a hash and cannot be seen again)',String(Math.floor(1000+Math.random()*9000))); return p&&/^\d{4}$/.test(p.trim())?p.trim():(p!=null&&alertBox('PIN must be exactly 4 digits.'),null); };
+document.addEventListener('change',e=>{ const t=e.target.closest&&e.target.closest('input[data-cvfam]'); if(!t) return; const F=cvFamOn(); if(t.checked) F[t.dataset.cvfam]=true; else delete F[t.dataset.cvfam]; LS.set('jc_pf_cvfam',F); LS.set('jc_cv_h',''); cvPush(true); });
 document.addEventListener('click',async e=>{ const b=e.target.closest('[data-cv]'); if(!b) return; e.preventDefault(); const [k,c]=b.dataset.cv.split('|'), x=cvL().find(y=>y.code===c&&y.on), url=x?CVU+x.k:'';
   try{
     if(k==='copy'){ await navigator.clipboard.writeText(url).catch(()=>prompt('Copy the link',url)); alertBox('Link copied for '+c+'.'); return; }
     if(k==='wa'){ window.open('https://wa.me/?text='+encodeURIComponent('📊 Your holdings with Joshi\'s Corner (view only, live prices and pivot levels):\n'+url+'\n\nOpen it and enter your 4-digit PIN.'),'_blank','noopener'); return; }
     if(k==='off'){ if(!confirm('Switch off '+c+'\'s client link?\nThe link stops working at once; a new link would get a new address.')) return; await PF.post({action:'cv_off',code:c}); await cvLoad(true); alertBox(c+'\'s link is off.'); return; }
-    if(k==='new'||k==='pin'){ const pin=cvPinAsk(c); if(!pin) return; const j=await PF.post({action:'cv_set',code:c,pin}); await cvLoad(true); LS.set('jc_cv_h',''); cvPush(true);
+    if(k==='new'||k==='pin'){ if(k==='new'&&cvFamName(c)){ const G=PF.LS.get('jc_pf_grp',{})||{}, M=Object.keys(G).filter(x=>(G[x]||{}).fam===cvFamName(c)).sort(); const F=cvFamOn(); if(confirm('Family link?\n\nOK = '+c+' sees the WHOLE family '+cvFamName(c)+' ('+M.join(', ')+'): all holdings, common scrips once, and every member\'s ledger balance with T+4 / T+5 / T+6.\nCancel = only '+c+'\'s own holdings and ledger.')) F[c]=true; else delete F[c]; LS.set('jc_pf_cvfam',F); }
+      const pin=cvPinAsk(c); if(!pin) return; const j=await PF.post({action:'cv_set',code:c,pin}); await cvLoad(true); LS.set('jc_cv_h',''); cvPush(true);
       alertBox((k==='new'?'Link created for ':'New PIN set for ')+c+'.\nPIN: '+pin+'  (note it now - it cannot be shown again)\nLink: '+CVU+j.k); return; }
   }catch(err){ alertBox('Client link: '+(err.message==='passcode'?'enter the Portfolio passcode first (Drive sync).':err.message)); } });
 /* snapshot: holdings (symbol, qty, avg cost) + per-scrip levels from the 1-year daily history: last completed session OHLC, previous completed week OHLC,
@@ -1175,10 +1185,13 @@ function cvLevels(sym){ const B=HIST[sym]; if(!B||B.length<30) return null; cons
 let CVBUSY=false;
 async function cvPush(force){ if(CVBUSY) return; const L=cvL().filter(x=>x.on); if(!L.length||!localStorage.getItem('jc_admin_key')) return; CVBUSY=true;
   try{ const E=compute(), snaps={};
-    L.forEach(x=>{ const G={}; E.hold.filter(h=>h.c===x.code&&h.q>0).forEach(h=>{ const g=G[h.sym]=G[h.sym]||{s:h.sym,q:0,cq:0,cost:0}; g.q+=h.q; if(h.cost!=null){ g.cq+=h.q; g.cost+=h.q*h.cost; } });
-      const hold=Object.values(G).map(g=>({s:g.s,q:g.q,a:g.cq?Math.round(g.cost/g.cq*100)/100:null})).sort((a,b)=>a.s.localeCompare(b.s)), lv={};
+    L.forEach(x=>{ const F=cvFamOf(x.code), M=F?F.members:[x.code], G={};
+      /* holdings of every member merged: one row per scrip (common scrips once), with each member's qty / avg cost */
+      E.hold.filter(h=>M.includes(h.c)&&h.q>0).forEach(h=>{ const g=G[h.sym]=G[h.sym]||{s:h.sym,q:0,cq:0,cost:0,by:{}}; g.q+=h.q; if(h.cost!=null){ g.cq+=h.q; g.cost+=h.q*h.cost; }
+        const b=g.by[h.c]=g.by[h.c]||{q:0,cq:0,cost:0}; b.q+=h.q; if(h.cost!=null){ b.cq+=h.q; b.cost+=h.q*h.cost; } });
+      const r2=v=>Math.round(v*100)/100, hold=Object.values(G).map(g=>{ const o={s:g.s,q:g.q,a:g.cq?r2(g.cost/g.cq):null}; if(F) o.by=Object.keys(g.by).sort().map(c=>({c,q:g.by[c].q,a:g.by[c].cq?r2(g.by[c].cost/g.by[c].cq):null})); return o; }).sort((a,b)=>a.s.localeCompare(b.s)), lv={};
       hold.forEach(g=>{ const v=cvLevels(g.s); if(v) lv[g.s]=v; });
-      snaps[x.code]={c:x.code,asOf:todayS(),hold,lv}; });
+      snaps[x.code]={c:x.code,asOf:todayS(),hold,lv,led:M.map(cvLed),fam:F?{name:F.name,members:M}:null}; });
     const h=String(JSON.stringify(snaps).length)+'|'+JSON.stringify(snaps).split('').reduce((a,ch)=>(a*31+ch.charCodeAt(0))|0,0);
     if(!force&&h===LS.get('jc_cv_h','')) return;
     const j=await PF.post({action:'cv_push',snaps}); if(j&&j.ok){ LS.set('jc_cv_h',h); CVLT=0; cvLoad(); } }

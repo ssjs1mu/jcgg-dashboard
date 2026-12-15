@@ -27,6 +27,9 @@ tr.r{cursor:pointer}tr.r:hover td{background:#fff6dc}tr.open td{background:#fff6
 .cmp{font:800 12px Inter,Arial,sans-serif;margin:6px 0}
 .foot{margin:12px 0 20px;color:var(--mu);font-size:11.5px;line-height:1.5}
 .lo{float:right;background:none;border:1px solid #c9d3e3;color:#fff;border-radius:8px;padding:4px 10px;font:700 12px Inter,Arial,sans-serif;cursor:pointer}
+.led{margin:0 0 10px}.led h3,.sec{margin:12px 0 6px;font:900 14px Inter,Arial,sans-serif;color:var(--navy);text-transform:uppercase;letter-spacing:.03em}.led td.due{color:var(--dn);font-weight:900}.led tr.tot td{background:#f6ecd2;font-weight:900}
+.cm{display:inline-block;border-radius:5px;padding:0 5px;font:800 9.5px Inter,Arial,sans-serif;background:#e8eefc;color:#1d3f8a;margin-left:4px}.by{display:block;font:600 10.5px Inter,Arial,sans-serif;color:var(--mu);white-space:normal}
+.chart{width:100%;max-width:900px;background:#fff;border:1px solid var(--line);border-radius:10px;margin:6px 0}.tfs{display:flex;gap:6px;margin:6px 0}.tfs button{border:1px solid #c5cedb;background:#fff;border-radius:8px;padding:3px 10px;font:800 12px Inter,Arial,sans-serif;cursor:pointer}.tfs button.on{background:var(--navy);color:var(--gold2);border-color:var(--navy)}
 @media (max-width:760px){.tiles{grid-template-columns:repeat(2,1fr)}.lv{grid-template-columns:repeat(2,minmax(0,1fr))}.hide-s{display:none}td,th{padding:5px 5px}}
 </style></head><body>
 <div class="top"><div><h1>Joshi's Corner</h1><small>My Holdings · view only</small></div><div id="who"></div></div>
@@ -39,7 +42,7 @@ const sg=(v,d)=>v==null||!isFinite(v)?'–':(v>=0?'+':'')+fx(v,d==null?0:d), pc=
 const ist=()=>new Date(Date.now()+19800000), mktOpen=()=>{ const n=ist(), d=n.getUTCDay(), m=n.getUTCHours()*60+n.getUTCMinutes(); return d>0&&d<6&&m>=555&&m<930; };
 const stamp=t=>{ const d=new Date((t||Date.now())+19800000); return String(d.getUTCDate()).padStart(2,'0')+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+d.getUTCFullYear()+' '+String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0'); };
 const K=(new URLSearchParams(location.search).get('k')||'').replace(/[^a-f0-9]/g,'');
-let SNAP=null, Q={}, OPEN=null, TMR=null;
+let SNAP=null, Q={}, OPEN=null, TMR=null, BARS={}, TF='D';
 async function post(o){ const r=await fetch(BE,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)}); return r.json(); }
 function pinView(msg){ $('who').innerHTML=''; $('app').innerHTML=`<div class="card pin"><div style="font-size:34px">🔒</div><h2>Enter your PIN</h2><p>Your advisor gave you a 4-digit PIN with this link.</p>
   <input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" pattern="\\d*"><br><button class="btn" id="go">View My Holdings</button><div class="err" id="err">${esc(msg||'')}</div></div>`;
@@ -58,6 +61,39 @@ function piv(h,l,c){ const r=h-l, P=(h+l+c)/3; let BC=(h+l)/2, TC=2*P-BC; if(TC<
   return { cl:[['R3',h+2*(P-l)],['R2',P+r],['R1',2*P-l],['P',P],['S1',2*P-h],['S2',P-r],['S3',l-2*(h-P)]],
            cam:[['R4',c+r*1.1/2],['R3',c+r*1.1/4],['R2',c+r*1.1/6],['R1',c+r*1.1/12],['S1',c-r*1.1/12],['S2',c-r*1.1/6],['S3',c-r*1.1/4],['S4',c-r*1.1/2]],
            cpr:[['R1',2*P-l],['TC',TC],['P',P],['BC',BC],['S1',2*P-h]], P, R1:2*P-l, S1:2*P-h }; }
+/* ---------- chart + pivot calculator for a tapped scrip: 1-year daily history (fetched on tap), last 3 months candles, EMA 20, the chosen pivot lines ---------- */
+async function bars(sym){ if(BARS[sym]) return BARS[sym]; const u='https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(sym+'.NS')+'?range=1y&interval=1d&includePrePost=false';
+  const j=await fetch(BE+'?action=fetch&url='+encodeURIComponent(u)).then(r=>r.json()), x=j&&j.chart&&j.chart.result&&j.chart.result[0]; if(!x) throw new Error('no price history');
+  const q=x.indicators.quote[0], B=[]; (x.timestamp||[]).forEach((t,i)=>{ if([q.open[i],q.high[i],q.low[i],q.close[i]].some(v=>v==null)) return; B.push({d:new Date((t+19800)*1000).toISOString().slice(0,10),o:q.open[i],h:q.high[i],l:q.low[i],c:q.close[i]}); }); BARS[sym]=B; return B; }
+function prevPeriod(B,tf){ const td=ist().toISOString().slice(0,10), n=ist(), wd=n.getUTCDay(), mm=n.getUTCHours()*60+n.getUTCMinutes();
+  const done=B.length&&!(B[B.length-1].d===td&&wd>0&&wd<6&&mm<930), C=done?B:B.slice(0,-1);
+  if(tf==='D') { const b=C[C.length-1]; return b?{h:b.h,l:b.l,c:b.c,lab:'session '+b.d}:null; }
+  const key=tf==='W'?(d=>{ const t=new Date(d+'T00:00:00Z'); t.setUTCDate(t.getUTCDate()-((t.getUTCDay()+6)%7)); return t.toISOString().slice(0,10); }):(d=>d.slice(0,7)), cur=key(td), G={};
+  C.forEach(b=>{ const k=key(b.d), g=G[k]=G[k]||{h:b.h,l:b.l,c:b.c,s:b.d,e:b.d}; g.h=Math.max(g.h,b.h); g.l=Math.min(g.l,b.l); g.c=b.c; g.e=b.d; });
+  const fri=(wd===5&&mm>=930)||wd===6||wd===0, ks=Object.keys(G).sort().filter(k=>k<cur||(tf==='W'&&k===cur&&fri)); const g=ks.length?G[ks[ks.length-1]]:null;
+  return g?{h:g.h,l:g.l,c:g.c,lab:(tf==='W'?'week ':'month ')+g.s+' → '+g.e}:null; }
+function chartSVG(B,x,p){ const S=B.slice(-66); if(S.length<10) return ''; const c=B.map(b=>b.c), k=2/21; let e=null; const E=c.map(v=>e=e==null?v:v*k+e*(1-k)).slice(-S.length);
+  const L=[['R2',x.cl[1][1],'#c0392b'],['R1',x.R1,'#e07a5f'],['P',x.P,'#12233f'],['S1',x.S1,'#2a9d8f'],['S2',x.cl[5][1],'#1f7a4a']];
+  const vals=S.flatMap(b=>[b.h,b.l]).concat(L.map(l=>l[1])), mx=Math.max(...vals), mn=Math.min(...vals), pad=(mx-mn)*0.05||1, W=760, H=280, pl=6, pr=70, pt=8, pb=20, n=S.length;
+  const X=i=>pl+(i+0.5)*(W-pl-pr)/n, Y=v=>pt+(mx+pad-v)/((mx-mn)+2*pad)*(H-pt-pb), bw=Math.max(2,(W-pl-pr)/n*0.6); let g='';
+  for(let j=0;j<=4;j++){ const v=mn-pad+(mx-mn+2*pad)*j/4, y=Y(v); g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#eef1f6"/>`; }
+  const st=Math.ceil(n/6); S.forEach((b,i)=>{ if(i%st===0) g+=`<text x="${X(i)}" y="${H-5}" font-size="10" fill="#8a94a6" text-anchor="middle">${b.d.slice(8)}-${b.d.slice(5,7)}</text>`; });
+  S.forEach((b,i)=>{ const up=b.c>=b.o, col=up?'#0F9A72':'#C00000'; g+=`<line x1="${X(i)}" x2="${X(i)}" y1="${Y(b.h)}" y2="${Y(b.l)}" stroke="${col}"/><rect x="${X(i)-bw/2}" y="${Y(Math.max(b.o,b.c))}" width="${bw}" height="${Math.max(1,Math.abs(Y(b.o)-Y(b.c)))}" fill="${col}"/>`; });
+  g+=`<polyline fill="none" stroke="#D98A00" stroke-width="1.5" points="${E.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"/>`;
+  L.forEach(([t,v,col])=>{ const y=Y(v); g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="${col}" stroke-dasharray="5 4"/><rect x="${W-pr+2}" y="${y-8}" width="${pr-4}" height="15" rx="3" fill="${col}"/><text x="${W-pr+6}" y="${y+3}" font-size="10" fill="#fff" font-weight="700">${t} ${fx(v)}</text>`; });
+  if(p){ const y=Y(p); g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#E0A800" stroke-width="1.2"/><circle cx="${X(n-1)}" cy="${y}" r="4" fill="#E0A800" stroke="#12233f"/>`; }
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}">${g}</svg><div class="mu" style="font-size:11px">Last 3 months · candles · <span style="color:#D98A00;font-weight:800">━ EMA 20</span> · dashed lines = ${TF==='D'?'daily':TF==='W'?'weekly':'monthly'} pivot levels · gold line = live price</div>`; }
+async function drawDetail(sym){ const box=document.getElementById('det_'+sym); if(!box) return; const h=(SNAP.hold||[]).find(x=>x.s===sym), v=SNAP.lv[sym], q=Q[sym], p=q?q.p:(v?v.c:null);
+  let B=null; try{ B=await bars(sym); }catch(e){}
+  if(!document.getElementById('det_'+sym)) return;
+  if(!B||B.length<30){ box.innerHTML=detail(h,v,p); return; }
+  const pp=prevPeriod(B,TF); if(!pp){ box.innerHTML=detail(h,v,p); return; } const x=piv(pp.h,pp.l,pp.c), r=pp.h-pp.l;
+  const fib=[['R3',x.P+r],['R2',x.P+.618*r],['R1',x.P+.382*r],['P',x.P],['S1',x.P-.382*r],['S2',x.P-.618*r],['S3',x.P-r]];
+  const cc=B.map(b=>b.c), sm=n=>cc.length>=n?cc.slice(-n).reduce((a,y)=>a+y,0)/n:null;
+  box.innerHTML=`<div class="tfs">${[['D','Daily'],['W','Weekly'],['M','Monthly']].map(([k,l])=>`<button type="button" data-tf="${k}" class="${TF===k?'on':''}">${l}</button>`).join('')}<span class="mu" style="align-self:center;font-size:12px">pivots from the previous ${esc(pp.lab)}: H ${fx(pp.h)} · L ${fx(pp.l)} · C ${fx(pp.c)}</span></div>`
+   +chartSVG(B,x,p)+`<div class="cmp">CMP ${fx(p)} · 20-DMA ${fx(sm(20))} · 50-DMA ${fx(sm(50))} · 200-DMA ${fx(sm(200))} · 52-week H ${fx(Math.max(...B.map(b=>b.h)))} · L ${fx(Math.min(...B.map(b=>b.l)))}</div>`
+   +`<div class="lv">${lvTable('Classic',x.cl,p)}${lvTable('Camarilla',x.cam,p)}${lvTable('CPR',x.cpr,p)}${lvTable('Fibonacci',fib,p)}</div><div class="mu" style="font-size:11px;margin-top:5px">Levels above the live price are resistance (pink), below it support (green). Mechanical price levels for information - not a recommendation.</div>`;
+  box.querySelectorAll('[data-tf]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); TF=b.dataset.tf; drawDetail(sym); }); }
 const TRW=['▼▼ Strong bearish','▼ Bearish','◆ Neutral','▲ Bullish','▲▲ Strong bullish'];
 function trend(p,v){ if(!v||!p) return null; const x=piv(v.h,v.l,v.c); return p>x.R1?2:p>x.P?1:p<x.S1?-2:p<x.P?-1:0; }
 function lvTable(title,L,p){ return `<div><h4>${title}</h4><table>${L.map(([k,v])=>`<tr class="${k==='P'||k==='TC'||k==='BC'?'piv':v>p?'res':'sup'}"><td class="k">${k}</td><td>${fx(v)}</td></tr>`).join('')}</table></div>`; }
@@ -69,16 +105,22 @@ function paint(){ const S=SNAP, H=(S.hold||[]).slice().sort((a,b)=>a.s.localeCom
   let tv=0, tk=0, tkv=0, td=0; H.forEach(h=>{ const q=Q[h.s], p=q?q.p:(S.lv[h.s]||{}).c; if(!p) return; tv+=h.q*p; if(h.a){ tk+=h.q*h.a; tkv+=h.q*p; } if(q&&q.pc) td+=h.q*(q.p-q.pc); });
   const pl=tkv-tk;
   $('who').innerHTML='<button class="lo" id="lo">🔒 Lock</button>';
-  $('app').innerHTML=`<div class="hd"><div><span class="c">👤 ${esc(S.c)}</span> <span class="s">· ${H.length} holdings</span></div><div class="s">Prices ${mktOpen()?'live (refresh 1 min)':'at last close'} · ${stamp()} IST · holdings as on ${esc(S.asOf||'')}</div></div>
+  const F=S.fam, LD=S.led||[], fd=v=>v==null?'–':Math.abs(v)<0.005?'0.00':fx(Math.abs(v))+' '+(v>0?'Dr':'Cr'), am=v=>v>0.004?fx(v):'–';
+  const ledT=LD.length?`<div class="led"><h3>📒 Ledger Balance Confirmation</h3><div class="card" style="padding:0;overflow-x:auto"><table><thead><tr><th class="l">Client Code</th><th>Ledger Balance<small>Dr = payable by you</small></th><th>Up To T+3<small>not yet due</small></th><th>T+4</th><th>T+5</th><th>T+6</th><th>Above T+6</th><th class="l">As On</th></tr></thead><tbody>`
+     +LD.map(l=>`<tr><td class="l"><b>${esc(l.c)}</b></td><td><b>${fd(l.bal)}</b></td><td>${am(l.nd)}</td><td class="${l.t4>0.004?'due':''}">${am(l.t4)}</td><td class="${l.t5>0.004?'due':''}">${am(l.t5)}</td><td class="${l.t6>0.004?'due':''}">${am(l.t6)}</td><td class="${l.ab>0.004?'due':''}">${am(l.ab)}${l.mx?'<small>up to T+'+l.mx+'</small>':''}</td><td class="l">${esc(l.asOf||'–')}</td></tr>`).join('')
+     +(LD.length>1?(()=>{ const t=k=>LD.reduce((a,l)=>a+(+l[k]||0),0); return `<tr class="tot"><td class="l">Total (${LD.length})</td><td>${fd(t('bal'))}</td><td>${am(t('nd'))}</td><td>${am(t('t4'))}</td><td>${am(t('t5'))}</td><td>${am(t('t6'))}</td><td>${am(t('ab'))}</td><td></td></tr>`; })():'')
+     +`</tbody></table></div><div class="mu" style="font-size:11px;margin-top:4px">T+n = trading days since the unpaid debit; debit of T+4 and older is due and may be met by sale of shares. Please confirm the balance or contact your advisor if it differs.</div></div>`:'';
+  $('app').innerHTML=`<div class="hd"><div><span class="c">${F?'👨‍👩‍👧 Family '+esc(F.name):'👤 '+esc(S.c)}</span> <span class="s">· ${F?esc(F.members.join(', '))+' · ':''}${H.length} holdings</span></div><div class="s">Prices ${mktOpen()?'live (refresh 1 min)':'at last close'} · ${stamp()} IST · holdings as on ${esc(S.asOf||'')}</div></div>
    <div class="tiles"><div class="t"><b>Holding Value</b><i>₹${fx(tv,0)}</i><small>cost ₹${fx(tk,0)}</small></div><div class="t ${pl>=0?'g':'r'}"><b>Unrealised P&amp;L</b><i class="${cl(pl)}">${sg(pl)}</i><small>${tk?pc(pl/tk*100):''}</small></div>
-   <div class="t ${td>=0?'g':'r'}"><b>Today</b><i class="${cl(td)}">${sg(td)}</i><small>${tv?pc(td/(tv-td)*100):''}</small></div><div class="t"><b>Scrips</b><i>${H.length}</i><small>tap a scrip for its pivot levels</small></div></div>
+   <div class="t ${td>=0?'g':'r'}"><b>Today</b><i class="${cl(td)}">${sg(td)}</i><small>${tv?pc(td/(tv-td)*100):''}</small></div><div class="t"><b>Scrips</b><i>${H.length}</i><small>tap a scrip for its chart and pivot levels</small></div></div>${ledT}<h3 class="sec">📈 Holdings</h3>
    <div class="card" style="padding:0;overflow-x:auto"><table><thead><tr><th class="l">Scrip<small>Qty × Avg Cost</small></th><th>CMP<small>Day %</small></th><th>Value<small>P&amp;L · %</small></th><th class="l">Trend<small>vs daily pivot</small></th><th class="hide-s">S1 · R1<small>daily</small></th><th class="hide-s">50 · 200-DMA</th></tr></thead><tbody>`+
    H.map(h=>{ const q=Q[h.s], v=S.lv[h.s], p=q?q.p:(v?v.c:null), dy=q&&q.pc?(q.p/q.pc-1)*100:null, val=p?h.q*p:null, pl=p&&h.a?h.q*(p-h.a):null, plp=p&&h.a?(p/h.a-1)*100:null, t=trend(p,v), x=v?piv(v.h,v.l,v.c):null;
-     return `<tr class="r${OPEN===h.s?' open':''}" data-s="${esc(h.s)}"><td class="l"><b>${esc(h.s)}</b> <span class="mu">${OPEN===h.s?'▴':'▾'}</span><small>${fx(h.q,0)} × ${h.a?fx(h.a):'–'}</small></td><td><b>${p?fx(p):'–'}</b><small class="${cl(dy)}">${pc(dy)}</small></td><td>${val!=null?fx(val,0):'–'}<small class="${cl(pl)}">${sg(pl)} · ${pc(plp)}</small></td>
+     return `<tr class="r${OPEN===h.s?' open':''}" data-s="${esc(h.s)}"><td class="l"><b>${esc(h.s)}</b>${h.by&&h.by.length>1?'<span class="cm">common · '+h.by.length+'</span>':''} <span class="mu">${OPEN===h.s?'▴':'▾'}</span><small>${fx(h.q,0)} × ${h.a?fx(h.a):'–'}</small>${h.by?'<span class="by">'+h.by.map(b=>esc(b.c)+' '+fx(b.q,0)).join(' · ')+'</span>':''}</td><td><b>${p?fx(p):'–'}</b><small class="${cl(dy)}">${pc(dy)}</small></td><td>${val!=null?fx(val,0):'–'}<small class="${cl(pl)}">${sg(pl)} · ${pc(plp)}</small></td>
        <td class="l ${t>0?'up':t<0?'dn':'mu'}">${t!=null?TRW[t+2]:'–'}</td><td class="hide-s">${x?fx(x.S1)+' · '+fx(x.R1):'–'}</td><td class="hide-s">${v?fx(v.d50)+' · '+fx(v.d200):'–'}</td></tr>`
-       +(OPEN===h.s?`<tr class="det"><td colspan="6">${detail(h,v,p)}</td></tr>`:''); }).join('')+`</tbody></table></div>
-   <div class="foot">Holdings as recorded by your advisor's back office (sales made today appear after the next update). Prices from public market data; pivot levels are calculated from the previous completed session / week and are mechanical price levels for information only - <b>not a recommendation to buy or sell</b>. Joshi's Corner · ${esc(S.c)} · ${stamp()} IST</div>`;
+       +(OPEN===h.s?`<tr class="det"><td colspan="6"><div id="det_${esc(h.s)}">${detail(h,v,p)}<div class="mu">Loading chart…</div></div></td></tr>`:''); }).join('')+`</tbody></table></div>
+   <div class="foot">Holdings and ledger as recorded by your advisor's back office (sales made today appear after the next update). Prices from public market data; pivot levels are calculated from the previous completed session / week and are mechanical price levels for information only - <b>not a recommendation to buy or sell</b>. Joshi's Corner · ${esc(S.c)} · ${stamp()} IST</div>`;
   document.querySelectorAll('tr.r').forEach(tr=>tr.onclick=()=>{ OPEN=OPEN===tr.dataset.s?null:tr.dataset.s; paint(); });
+  if(OPEN) drawDetail(OPEN);
   $('lo').onclick=()=>{ try{ sessionStorage.removeItem('cvp_'+K); }catch(e){} clearInterval(TMR); SNAP=null; pinView(); }; }
 if(!K){ $('app').innerHTML='<div class="card pin"><h2>Link not valid</h2><p>Please use the link your advisor sent you.</p></div>'; }
 else { let p=''; try{ p=sessionStorage.getItem('cvp_'+K)||''; }catch(e){} if(p) { pinView(); cvOpen(p); } else pinView(); }
