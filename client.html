@@ -148,7 +148,7 @@ tr.nidr td{background:#fff8e8;color:#8a5a00;font-size:11.5px}
  <div class="hdr-r"><div id="hol" class="hol" hidden></div><button type="button" id="man" class="rf" title="How to read this page">📖 Guide</button><button type="button" id="rf" class="rf" title="Fetch your latest holdings and prices now (holdings, market panel, alerts)">⟳ Live Refresh</button><div id="clk" class="clk"></div><div id="who"></div></div></div>
 <div id="tkr" class="tkw" hidden></div>
 <div class="wrap"><div class="lay solo" id="lay"><main id="app"><div class="card pin"><div class="mu">Loading…</div></div></main><aside id="mkt" hidden></aside></div></div>
-<script src="tree.js?v=5&b=2026-12-16i"></script><script src="jc-chart.js?v=11&b=2026-12-16i"></script><script src="client-mkt.js?v=8&b=2026-12-16i"></script><script src="client-alerts.js?v=1&b=2026-12-16i"></script>
+<script src="tree.js?v=5&b=2026-12-16j"></script><script src="jc-chart.js?v=11&b=2026-12-16j"></script><script src="client-mkt.js?v=8&b=2026-12-16j"></script><script src="client-alerts.js?v=1&b=2026-12-16j"></script>
 <script>
 const BE='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec';
 const $=id=>document.getElementById(id), esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -157,7 +157,7 @@ const sg=(v,d)=>v==null||!isFinite(v)?'–':(v>=0?'+':'')+fx(v,d==null?0:d), pc=
 const ist=()=>new Date(Date.now()+19800000), mktOpen=()=>{ const n=ist(), d=n.getUTCDay(), m=n.getUTCHours()*60+n.getUTCMinutes(); return d>0&&d<6&&m>=555&&m<930; };
 const stamp=t=>{ const d=new Date((t||Date.now())+19800000); return String(d.getUTCDate()).padStart(2,'0')+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+d.getUTCFullYear()+' '+String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0'); };
 const K=(new URLSearchParams(location.search).get('k')||'').replace(/[^a-f0-9]/g,'');
-const CVB='2026-12-16i';   /* this page's build - set by bump.sh */
+const CVB='2026-12-16j';   /* this page's build - set by bump.sh */
 /* a newer page build on the site: reload this link once on a fresh address (the browser's cached copy is skipped), so no Ctrl+F5 is needed */
 async function verCheck(){ try{ const j=await fetch('version.json?x='+Date.now(),{cache:'no-store'}).then(r=>r.json()), b=j&&j.build; if(!b||b===CVB) return false;
   const tk='cvrl_'+b; if(sessionStorage.getItem(tk)) return false; sessionStorage.setItem(tk,'1'); location.replace(location.pathname+'?k='+K+'&b='+encodeURIComponent(b)); return true; }catch(e){ return false; } }

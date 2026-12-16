@@ -141,7 +141,7 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
  <details class="pan" id="rates"><summary>⚙ Brokerage, Charges &amp; Interest (Per Client)</summary><div class="in" id="ratesIn"></div></details>
  <div class="note">Uploads are kept in this browser and a copy (client codes only, no personal details) is saved to Google Drive by type and client code. Intraday = the part of a client's buys and sells in the same symbol on the same day that offsets; the rest is delivery. Net rate includes brokerage and all charges (buy: rate + charges, sell: rate − charges). Holding cost = interest on the net cost of each delivery lot from T+1 to today (open) or to the sale date (closed). Prices: live during market hours, last close otherwise.</div>
 </div>
-<script src="pf-core.js?v=2026-12-16i"></script>
+<script src="pf-core.js?v=2026-12-16j"></script>
 <script>
 'use strict';
 /* header index strip: shared appbar.js (fills #tk) */
@@ -592,6 +592,7 @@ async function suspCheck(){ if(SUSBUSY) return; const t=ist(), m=t.getUTCHours()
   const st=LS.get('jc_pf_suspchk',{})||{}; if(st.d===td&&!SUSDIRTY) return; if(!Qat){ suspSoon(); return; }   /* wait for the live prices */
   SUSBUSY=true; SUSDIRTY=0;
   try{ const E=compute(), A=SUSA(), D7=last7(), cand=[...new Set(E.hold.filter(h=>ISINRE.test(h.sym)&&!Q[h.sym]).map(h=>h.sym))], log=[]; let mk=0, un=0, err=0;
+    Object.keys(A).filter(sy=>!ISINRE.test(sy)).forEach(sy=>{ (A[sy].cl||[]).forEach(c=>{ if(PF.markOf(MARK,c,sy)==='S'){ setMk(c,sy,(A[sy].prev||{})[c]==='I'?'I':''); un++; } }); log.push([sy,'not an equity share - auto Suspended undone']); delete A[sy]; });   /* bonds / MF units marked by build 16h */
     for(const sy of [...new Set([...cand,...Object.keys(A)])]){ const cl=[...new Set(E.hold.filter(h=>h.sym===sy).map(h=>h.c))]; if(!cl.length){ delete A[sy]; continue; }
       let seen; try{ seen=await pxSeen(sy,D7[0]); }catch(e){ err++; log.push([sy,'not checked - '+(e.message||e)]); continue; }
       if(!seen&&cand.includes(sy)){ const prev=(A[sy]&&A[sy].prev)||{}; cl.forEach(c=>{ const o=PF.markOf(MARK,c,sy)||'T'; if(o!=='S'){ prev[c]=o; setMk(c,sy,'S'); mk++; } }); A[sy]={d:(A[sy]&&A[sy].d)||td,prev,cl}; log.push([sy,'no price '+dmy(D7[0])+' - '+dmy(D7[6])+' → Suspended ('+cl.join(', ')+')']); }
