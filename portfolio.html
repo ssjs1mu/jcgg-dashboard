@@ -141,7 +141,7 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
  <details class="pan" id="rates"><summary>⚙ Brokerage, Charges &amp; Interest (Per Client)</summary><div class="in" id="ratesIn"></div></details>
  <div class="note">Uploads are kept in this browser and a copy (client codes only, no personal details) is saved to Google Drive by type and client code. Intraday = the part of a client's buys and sells in the same symbol on the same day that offsets; the rest is delivery. Net rate includes brokerage and all charges (buy: rate + charges, sell: rate − charges). Holding cost = interest on the net cost of each delivery lot from T+1 to today (open) or to the sale date (closed). Prices: live during market hours, last close otherwise.</div>
 </div>
-<script src="pf-core.js?v=2026-12-15x"></script>
+<script src="pf-core.js?v=2026-12-16a"></script>
 <script>
 'use strict';
 /* header index strip: shared appbar.js (fills #tk) */
@@ -622,11 +622,14 @@ function dpRows(E,clients){ const D=PF.dp(), rows=[];
     [...new Set([...xs.map(o=>o.i.sym),...Object.keys(bk)])].filter(sy=>!SYF||sy.toUpperCase().includes(SYF.toUpperCase())).forEach(sy=>{ const os=xs.filter(y=>y.i.sym===sy), o=os[0]||{x:{},i:{sym:sy,qn:Q[sy],p:Q[sy]?Q[sy].p:null,src:Q[sy]?'NSE':'',nse:sy}}, i=o.i, b=bk[sy]||0;
       const d=os.reduce((a,y)=>a+(+y.x.q||0),0), pq=os.filter(y=>/pledge/i.test(y.x.type||'')).reduce((a,y)=>a+(+y.x.q||0),0), x=Object.assign({},o.x,{type:[...new Set(os.map(y=>y.x.type).filter(Boolean))].join(' + ')});
       const avg=b>0?bc[sy]/b:null, plv=avg!=null&&i.p&&d?(i.p-avg)*d:null;
-      const pn=pendOf(c,sy,m.asOf);
+      const pn=pendOf(c,sy,cvCut(m));
       rows.push({c,m,sy,x,i,d,b,diff:d-b,p:i.p,v:i.p?d*i.p:0,susp:!!(d&&i.susp),pl:pq>0,pq,avg,plv,plp:avg&&i.p?(i.p/avg-1)*100:null,pn,ok2:pn.net&&Math.abs(d-b+pn.net)<0.0001}); }); });
   return rows; }
 /* Not in DP yet: buys / sells on or after the DP statement's "Holding as on" date - a buy reaches the DP on T+1 (evening statement), so
    till then the trade book is ahead of the DP. pn.net = qty bought minus sold since the statement; ok2 = the whole difference is just that */
+/* DP statement cut-off: a statement taken in the morning (its rates are from an earlier day, e.g. taken 16-12 with 15-12 rates) does not hold the
+   previous trading day's buys yet - they reach the DP later that day. Trades on or after the cut-off may not be in the statement (DP tab and client links). */
+function cvCut(m){ return !m||!m.asOf?'':(m.rateDate&&m.rateDate<m.asOf?m.rateDate:m.asOf); }
 let PIX=null, TBALL=false; const TBMAX=300;   /* trade book: latest 300 rows drawn, the rest on request */   /* trades by client|symbol, built once per draw */
 function pendOf(c,sy,asOf){ const o={net:0,buy:[],sell:[]}; if(!asOf) return o; const by={};
   if(!PIX||PIX.src!==TR){ PIX={src:TR,m:{}}; PF.tb().trades.forEach(t=>{ const k=t.c+'|'+t.sym; (PIX.m[k]=PIX.m[k]||[]).push(t); }); }
@@ -1207,20 +1210,43 @@ function cvLevels(sym){ const B=HIST[sym]; if(!B||B.length<30) return null; cons
   const wk=d=>{ const t=new Date(d+'T00:00:00Z'); t.setUTCDate(t.getUTCDate()-((t.getUTCDay()+6)%7)); return t.toISOString().slice(0,10); }, cw=wk(td), W={}; C.forEach(b=>{ const k=wk(b.d); const w=W[k]=W[k]||{h:b.h,l:b.l,c:b.c}; w.h=Math.max(w.h,b.h); w.l=Math.min(w.l,b.l); w.c=b.c; });
   const fri=(wd===5&&mm>=930)||wd===6||wd===0, wks=Object.keys(W).sort().filter(k=>k<cw||(k===cw&&fri)), PW=wks.length?W[wks[wks.length-1]]:null, r2=v=>v==null?null:Math.round(v*100)/100;
   return {d:D.d,o:r2(D.o),h:r2(D.h),l:r2(D.l),c:r2(D.c),wh:PW&&r2(PW.h),wl:PW&&r2(PW.l),wc:PW&&r2(PW.c),d50:r2(sm(50)),d200:r2(sm(200)),rsi:rsi14(cl)!=null?Math.round(rsi14(cl)):null}; }
+/* one member's holdings for the link: where the client has a DP statement, the DP quantity is the holding, plus buys on or after the
+   statement's cut-off that are not in the DP yet (shown as Not In DP with the buy date and rate). No DP statement: the trade book holding. */
+function cvMem(c,E){ const D=PF.dp(), dh=(D.H||{})[c], out={}, bk={}, bc={}, bcq={}, hc={};
+  E.hold.filter(h=>h.c===c&&h.q>0).forEach(h=>{ bk[h.sym]=(bk[h.sym]||0)+h.q; hc[h.sym]=(hc[h.sym]||0)+(h.hc||0); if(h.cost!=null){ bc[h.sym]=(bc[h.sym]||0)+h.q*h.cost; bcq[h.sym]=(bcq[h.sym]||0)+h.q; } });
+  const avg=sy=>bcq[sy]?bc[sy]/bcq[sy]:null, hcPer=sy=>bk[sy]?hc[sy]/bk[sy]:0;
+  if(!dh){ Object.keys(bk).forEach(sy=>out[sy]={q:bk[sy],dq:null,a:avg(sy),hc:hc[sy],nd:[]}); return {rows:out,dp:''}; }
+  const m=(D.M||{})[c]||{}, cut=cvCut(m), dq={}; dh.forEach(x=>{ const sy=xinfo(x).sym; if(sy) dq[sy]=(dq[sy]||0)+(+x.q||0); });
+  const T={}; if(cut) PF.tb().trades.forEach(t=>{ if(t.c!==c||t.d<cut) return; (T[t.sym]=T[t.sym]||[]).push(t); });
+  [...new Set([...Object.keys(dq),...Object.keys(T).filter(sy=>bk[sy]>0)])].forEach(sy=>{ const d=dq[sy]||0, b=bk[sy]||0, by={}, rt={};
+    (T[sy]||[]).forEach(t=>{ const q=t.side==='S'?-t.q:t.q; by[t.d]=(by[t.d]||0)+q; if(t.side!=='S'){ const r=rt[t.d]=rt[t.d]||{q:0,v:0}; r.q+=t.q; r.v+=t.q*(+t.r||0); } });
+    const net=Object.values(by).reduce((a,v)=>a+v,0), diff=b-d; let inDp=d, pend=0;
+    if(net>0&&diff>0) pend=Math.min(net,diff);            /* bought after the statement, not delivered into the DP yet */
+    else if(net<0&&diff<0) inDp=d-Math.min(-net,-diff);    /* sold after the statement, still showing in it */
+    const nd=[]; let left=pend; Object.keys(by).filter(k=>by[k]>0).sort().reverse().forEach(k=>{ if(left<=1e-9) return; const q=Math.min(left,by[k]); left-=q; nd.unshift([k,Math.round(q*1e4)/1e4,rt[k]&&rt[k].q?Math.round(rt[k].v/rt[k].q*100)/100:null]); });
+    const q=inDp+pend; if(q<=1e-9) return;
+    out[sy]={q,dq:inDp,a:avg(sy)!=null?avg(sy):(dh.find(x=>xinfo(x).sym===sy)||{}).rate||null,hc:hcPer(sy)*Math.min(q,b||q),nd}; });
+  return {rows:out,dp:m.asOf||''}; }
 let CVBUSY=false;
-async function cvPush(force){ if(CVBUSY) return; const L=cvL().filter(x=>x.on); if(!L.length||!localStorage.getItem('jc_admin_key')) return; CVBUSY=true;
-  try{ const E=compute(), snaps={};
-    L.forEach(x=>{ const F=cvFamOf(x.code), M=F?F.members:[x.code], G={};
+async function cvPush(force){ if(CVBUSY||!localStorage.getItem('jc_admin_key')) return; CVBUSY=true;
+  try{ if(!cvL().some(x=>x.on)||Date.now()-CVLT>30*60000) await cvLoad(true);   /* the JCGG-Sync robot's browser never opens the Clients tab: fetch the link list here */
+    const L=cvL().filter(x=>x.on); if(!L.length) return;
+    const E=compute(), snaps={};
+    L.forEach(x=>{ const F=cvFamOf(x.code), M=F?F.members:[x.code], G={}, dpAs={};
       /* holdings of every member merged: one row per scrip (common scrips once), with each member's qty / avg cost */
-      E.hold.filter(h=>M.includes(h.c)&&h.q>0).forEach(h=>{ const g=G[h.sym]=G[h.sym]||{s:h.sym,q:0,cq:0,cost:0,by:{}}; g.q+=h.q; if(h.cost!=null){ g.cq+=h.q; g.cost+=h.q*h.cost; }
-        const b=g.by[h.c]=g.by[h.c]||{q:0,cq:0,cost:0,hc:0}; b.q+=h.q; b.hc+=h.hc||0; if(h.cost!=null){ b.cq+=h.q; b.cost+=h.q*h.cost; } });
-      const r2=v=>Math.round(v*100)/100, hold=Object.values(G).map(g=>{ const mks=M.map(c=>PF.markOf(MARK,c,g.s)), o={s:g.s,q:g.q,a:g.cq?r2(g.cost/g.cq):null,mk:mks.includes('T')?'T':mks.includes('I')?'I':'N'};   /* T trading · I investment · N non-trading (suspended / not marked) */ o.by=Object.keys(g.by).sort().map(c=>({c,q:g.by[c].q,a:g.by[c].cq?r2(g.by[c].cost/g.by[c].cq):null,hc:r2(g.by[c].hc)}));   /* per member: qty, avg cost, holding cost (interest on the funds since purchase) */ return o; }).sort((a,b)=>a.s.localeCompare(b.s)), lv={};
+      M.forEach(c=>{ const R=cvMem(c,E); if(R.dp) dpAs[c]=R.dp; Object.entries(R.rows).forEach(([sy,r])=>{ const g=G[sy]=G[sy]||{s:sy,q:0,cq:0,cost:0,nq:0,by:{}}; g.q+=r.q; g.nq+=r.nd.reduce((a,n)=>a+n[1],0); if(r.a!=null){ g.cq+=r.q; g.cost+=r.q*r.a; }
+        g.by[c]={q:r.q,dq:r.dq,a:r.a,hc:r.hc,nd:r.nd}; }); });
+      const r2=v=>Math.round(v*100)/100, hold=Object.values(G).map(g=>{ const mks=M.map(c=>PF.markOf(MARK,c,g.s)), o={s:g.s,q:g.q,a:g.cq?r2(g.cost/g.cq):null,mk:mks.includes('T')?'T':mks.includes('I')?'I':'N'};   /* T trading · I investment · N non-trading (suspended / not marked) */
+        if(g.nq>1e-9) o.nq=Math.round(g.nq*1e4)/1e4;   /* bought, not in the DP yet */
+        o.by=Object.keys(g.by).sort().map(c=>{ const b=g.by[c], y={c,q:b.q,a:b.a!=null?r2(b.a):null,hc:r2(b.hc||0)}; if(b.nd.length) y.nd=b.nd; return y; });   /* per member: qty, avg cost, holding cost, Not In DP buys [date, qty, rate] */
+        return o; }).sort((a,b)=>a.s.localeCompare(b.s)), lv={};
       hold.forEach(g=>{ const v=cvLevels(g.s); if(v) lv[g.s]=v; });
-      snaps[x.code]={c:x.code,asOf:todayS(),hold,lv,led:M.map(cvLed),fam:F?{name:F.name,members:M}:null}; const sl=(LS.get('jc_cv_sal',{})||{})[x.code]; if(sl) snaps[x.code].sal=sl; });
+      snaps[x.code]={c:x.code,asOf:todayS(),hold,lv,led:M.map(cvLed),fam:F?{name:F.name,members:M}:null,dp:dpAs}; const sl=(LS.get('jc_cv_sal',{})||{})[x.code]; if(sl) snaps[x.code].sal=sl; });
     const h=String(JSON.stringify(snaps).length)+'|'+JSON.stringify(snaps).split('').reduce((a,ch)=>(a*31+ch.charCodeAt(0))|0,0);
     if(!force&&h===LS.get('jc_cv_h','')) return;
     const j=await PF.post({action:'cv_push',snaps}); if(j&&j.ok){ LS.set('jc_cv_h',h); CVLT=0; cvLoad(); } }
-  catch(e){} finally{ CVBUSY=false; } }
+  catch(e){ console.warn('client links',e); } finally{ CVBUSY=false; } }
+let cvT=0; const cvSoon=()=>{ clearTimeout(cvT); cvT=setTimeout(()=>cvPush(),3000); };   /* after every upload (trade file, ledger, DP holdings) the client links update by themselves */
 setInterval(()=>{ if(!document.hidden) cvPush(); },30*60000);   /* new trading day / price history refresh -> new levels */
 function clTab(){ const tb=PF.tb(), L=PF.led(), D=PF.dp(), RT=PF.LS.get('jc_pf_rates',{}), td=todayS();
   const up=s=>{ const m=String(s||'').match(/(\d{2})-(\d{2})-(\d{4})/); return m?m[3]+'-'+m[2]+'-'+m[1]:''; };
@@ -1418,6 +1444,7 @@ function recon(){ try{ PF.reconAll(TR||[],true); RATES=LS.get('jc_pf_rates',RATE
 $('upD').onclick=()=>$('fD').click();
 /* several files at once: each is read and saved one after the other (its own progress box), then one summary */
 async function upMany(kind,files){ const F=[...files], ok=[], bad=[]; for(const f of F){ try{ await PF.upload(kind,f); ok.push(f.name); }catch(x){ bad.push(f.name+' - '+(x&&x.message||x)); } await new Promise(r=>setTimeout(r,400)); }
+  if(ok.length) cvSoon();
   if(F.length>1) PF.toast?PF.toast(`${ok.length} of ${F.length} files uploaded`+(bad.length?' · not read: '+bad.join(' | '):''),!!bad.length):0; return ok.length; }
 $('fD').onchange=async e=>{ const F=[...e.target.files]; e.target.value=''; if(!F.length) return; await upMany('dp',F); render(); prices(); uploadsPanel(); setTimeout(dchip,3000); clSoon(); };
 $('upT').onclick=()=>$('fT').click(); $('upL').onclick=()=>$('fL').click(); $('upC').onclick=()=>$('fC').click();

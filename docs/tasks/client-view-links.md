@@ -24,6 +24,7 @@ Decided: holdings + levels only (no calls / actions, safer for compliance) · se
 | 2026-12-15 | Greeting (Greet As), festival wish, holiday blink 3 trading days ahead, live clock, ledger fold, Family tag, Buzzer chart (jc-chart.js), 30 s prices | Done (build 2026-12-15w) |
 | 2026-12-15 | 5 m chart, after-close price updates 15:35 / 15:50, Upcoming Market Events table (IST) | Done |
 | 2026-12-15 | Trading / Investment / Non-Trading folding tables, Live Alerts ticker, futures + open/closed dots + price times, snapshot every 15 min off-hours | Done (build 2026-12-15x) |
+| 2026-12-16 | Link holdings from the DP statement + previous-day buys marked ⏳ Not In DP (buy date, qty, rate on tap); push after every upload and fetches the link list itself (JCGG-Sync browser); client page re-fetches every 5 min on trading days 8:35 AM-6:30 PM and on return to the page | Done (build 2026-12-16a) - live check below |
 
 Open: none (create the first link from Portfolio → Clients → 🔗 Client Link).
 - [x] Live rows inside each market tab; index PCR (EOD) in Indian Indices; GIFT Nifty / India VIX / India bonds: no free real-time source (tested 15 Dec 2026).
