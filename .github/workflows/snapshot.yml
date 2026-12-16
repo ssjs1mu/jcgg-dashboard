@@ -23,7 +23,7 @@ jobs:
       - name: Refresh loop
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          case "${{ github.event.schedule }}" in '*/5 3-10 * * 1-5') N=5;; '') N=2;; *) N=1;; esac
+          case "${{ github.event.schedule }}" in '*/5 3-10 * * 1-5') N=5;; '') N=4;; *) N=1;; esac   # '' = started by the Ticker every 5 min: 4 refreshes ~1 min apart (was 2)
           for i in $(seq 1 $N); do
             OUT=/tmp/snapshot.json python pipeline/snapshot.py || { sleep 20; continue; }
             if [ $((i % 2)) -eq 1 ] || [ ! -f /tmp/charts.json ]; then OUT_CH=/tmp/charts.new python pipeline/charts.py && mv /tmp/charts.new /tmp/charts.json || true; fi

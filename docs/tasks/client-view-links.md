@@ -28,6 +28,7 @@ Decided: holdings + levels only (no calls / actions, safer for compliance) · se
 | 2026-12-16 | Not In DP on its own row (holdings and member table, buy date, qty, rate); Live Refresh fetches holdings too; page reloads itself on a newer build (version.json, build in script addresses via bump.sh); older Portfolio pages stop pushing links (build 2026-12-16b) | Done, live check pending the Portfolio app's next push |
 | 2026-12-16 | Not In DP rate = delivery buy only (same-day sells close the earliest same-day buys); Avg Rate on the in-DP row and member table = FIFO over DP + Not In DP together (Joshi; build 2026-12-16c) | Done, checked locally with the 16-Dec S1MU058 snapshot |
 | 2026-12-16 | Unmarked = Trading in link sections; header Pivot left + "Joshi's Corner presents Guest / Personalized Dashboard" centre; PIN logo; Greet As saved with the portfolio (jc_pf_cvsal) so the name shows from every push (Joshi; build 2026-12-16d) | Done, checked locally with the S1MU058 snapshot (desktop + phone) |
+| 2026-12-16 | Link update timing assured (push ~3 s after any portfolio change incl. marks / hand edits; page checks every 2 min); feeds ~1-1.5 min; last-refresh stamp on every table; 📖 Guide pop-up (Joshi; build 2026-12-16e) | Done, checked locally (desktop + phone, no errors) |
 
 Open: none (create the first link from Portfolio → Clients → 🔗 Client Link).
 - [x] Live rows inside each market tab; index PCR (EOD) in Indian Indices; GIFT Nifty / India VIX / India bonds: no free real-time source (tested 15 Dec 2026).

@@ -141,7 +141,7 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
  <details class="pan" id="rates"><summary>⚙ Brokerage, Charges &amp; Interest (Per Client)</summary><div class="in" id="ratesIn"></div></details>
  <div class="note">Uploads are kept in this browser and a copy (client codes only, no personal details) is saved to Google Drive by type and client code. Intraday = the part of a client's buys and sells in the same symbol on the same day that offsets; the rest is delivery. Net rate includes brokerage and all charges (buy: rate + charges, sell: rate − charges). Holding cost = interest on the net cost of each delivery lot from T+1 to today (open) or to the sale date (closed). Prices: live during market hours, last close otherwise.</div>
 </div>
-<script src="pf-core.js?v=2026-12-16d"></script>
+<script src="pf-core.js?v=2026-12-16e"></script>
 <script>
 'use strict';
 /* header index strip: shared appbar.js (fills #tk) */
@@ -433,7 +433,7 @@ function render0(){
   document.querySelectorAll('.hvSel').forEach(x=>x.onchange=()=>{ HV=x.value; LS.set('jc_pf_hv',HV); render(); });
   document.querySelectorAll('a.swl').forEach(a=>a.onclick=e=>{ e.preventDefault(); swPop(E,inC,a.dataset.sw2); document.querySelectorAll('#pfPop [data-popc]').forEach(t=>t.onclick=()=>{ CL=t.dataset.popc; LS.set('jc_pf_client',CL); document.getElementById('pfPop').remove(); render(); }); });
   document.querySelectorAll('tr[data-sw]').forEach(tr=>tr.onclick=()=>{ swPop(E,inC,tr.dataset.sw); document.querySelectorAll('#pfPop [data-popc]').forEach(t=>t.onclick=()=>{ CL=t.dataset.popc; LS.set('jc_pf_client',CL); document.getElementById('pfPop').remove(); render(); scrollTo(0,0); }); });
-  const reload=async()=>{ await loadTrades(); recon(); prices(); history(); };
+  const reload=async()=>{ await loadTrades(); recon(); prices(); history(); try{ cvSoon(); }catch(e){} };   /* a trade added / edited / deleted by hand reaches the client link in ~3 s */
   if($('addT')) $('addT').onclick=()=>PF.editor(CL!=='ALL'?{c:CL}:null,reload);
   if($('tbX')) $('tbX').onclick=async()=>{ const R=(window.__tbx||{}).rows||[]; if(!R.length){ alert('No trades to download.'); return; } const b=$('tbX'); b.disabled=true; try{ await PF.xlsxLib();
     const ser=d=>{ const [y,m,dd]=d.split('-').map(Number); return Math.round((Date.UTC(y,m-1,dd)-Date.UTC(1899,11,30))/864e5); };
@@ -447,7 +447,7 @@ function render0(){
   document.querySelectorAll('[data-byall]').forEach(b=>b.onclick=()=>{ const ids=[...new Set(P.filter(p=>p.id).map(p=>p.id))], who=b.dataset.byall?'Self (client)':'S1MY (you)'; if(!ids.length||!confirm('Mark all '+ids.length+' trades shown'+(CL==='ALL'?' (ALL clients)':' of '+CL)+(SYF?' in '+SYF:'')+' as placed by '+who+'?')) return; const n=PF.setBy(ids,b.dataset.byall); byDone(ids); PF.toast(n+' trade'+(n===1?'':'s')+' marked '+who); });
   document.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{ const t=PF.tb().trades.find(x=>x.id===b.dataset.ed); if(t) PF.editor(t,reload); });
   document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ const t=PF.tb().trades.find(x=>x.id===b.dataset.del); if(!t||!confirm('Delete '+(t.side==='S'?'SELL ':'BUY ')+t.q+' '+t.sym+' @ '+t.r+' for '+t.c+' on '+dmy(t.d)+'?')) return; PF.deleteTrade(t.id); reload(); });
-  document.querySelectorAll('select.mk').forEach(m=>m.onchange=()=>{ const s=m.dataset.s, c=m.dataset.c; PF.markSplit(MARK,s,PF.tb().trades); if(m.value) MARK[c+'|'+s]=m.value; else delete MARK[c+'|'+s]; LS.set('jc_pf_mark',MARK); render(); });   /* Trading / Investment is per client */
+  document.querySelectorAll('select.mk').forEach(m=>m.onchange=()=>{ const s=m.dataset.s, c=m.dataset.c; PF.markSplit(MARK,s,PF.tb().trades); if(m.value) MARK[c+'|'+s]=m.value; else delete MARK[c+'|'+s]; LS.set('jc_pf_mark',MARK); render(); try{ cvSoon(); }catch(e){} });   /* Trading / Investment is per client; the client link follows in ~3 s */
   document.querySelectorAll('tr[data-c]').forEach(tr=>tr.onclick=()=>{ CL=tr.dataset.c; LS.set('jc_pf_client',CL); render(); scrollTo(0,0); });
   if($('clrSy')) $('clrSy').onclick=e=>{ e.preventDefault(); SYF=''; $('sy').value=''; LS.set('jc_pf_sym',''); render(); };
   if($('clrSy2')) $('clrSy2').onclick=e=>{ e.preventDefault(); SYF=''; $('sy').value=''; LS.set('jc_pf_sym',''); render(); };
@@ -592,7 +592,7 @@ function xinfo(x){ const nse=(ISM.i||{})[x.isin]||(x.nse!==false&&!/^IN[E0-9]/.t
 function setMk(c,s,v){ PF.markSplit(MARK,s,PF.tb().trades); if(v) MARK[c+'|'+s]=v; else delete MARK[c+'|'+s]; }
 document.addEventListener('change',e=>{ const m=e.target.closest&&e.target.closest('select.mk2'); if(!m||!m.value) return; const s=m.dataset.s;
   if(m.dataset.c==='*') [...new Set(compute().hold.filter(h=>h.sym===s).map(h=>h.c))].forEach(c=>setMk(c,s,m.value)); else setMk(m.dataset.c,s,m.value);
-  LS.set('jc_pf_mark',MARK); m.className='mk2 '+m.value; const mx=m.querySelector('option[value=""]'); if(mx) mx.remove(); render(); });
+  LS.set('jc_pf_mark',MARK); m.className='mk2 '+m.value; const mx=m.querySelector('option[value=""]'); if(mx) mx.remove(); render(); try{ cvSoon(); }catch(e){} });
 document.addEventListener('click',e=>{ const a=e.target.closest&&e.target.closest('a.byt2'); if(!a) return; e.preventDefault(); e.stopPropagation();
   const t=PF.tb().trades.find(x=>x.id===a.dataset.by); if(!t) return; const nb=t.by==='SELF'?'':'SELF'; PF.setBy([t.id],nb); try{ PF.backupClient(t.c,'placed by'); }catch(_){}
   a.innerHTML=byChip(nb); loadTrades().then(()=>render()).catch(()=>render()); });

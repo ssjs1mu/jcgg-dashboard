@@ -4,18 +4,18 @@
    (NIFTY 50 / BANK NIFTY / SENSEX points) · Global · Commodities · Currency · Bonds.
    Data: GitHub files only (no Apps Script quota) - snapshot.json (indices, world, commodities, currency, bonds), heat.json (live prices of the
    ~500 stocks), idx.json (index constituents, sector, free float). Sector / index moves are free-float-weighted from the constituents
-   (NIFTY 50, BANK NIFTY and SENSEX use their actual index values). Refreshes every 2 minutes while the market is open. */
+   (NIFTY 50, BANK NIFTY and SENSEX use their actual index values). Refreshes every minute while the market is open; each tab shows its last refresh time. */
 (function(){
   const RAW='https://raw.githubusercontent.com/ssjs1mu/jcgg-dashboard/';
   const $=id=>document.getElementById(id), esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const fx=(v,d)=>v==null||!isFinite(v)?'–':Number(v).toLocaleString('en-IN',{minimumFractionDigits:d==null?2:d,maximumFractionDigits:d==null?2:d});
   const pc=v=>v==null||!isFinite(v)?'–':(v>=0?'+':'')+v.toFixed(2)+'%', cl=v=>v==null?'mu':v>0.0001?'up':v<-0.0001?'dn':'mu';
   const ist=()=>new Date(Date.now()+19800000), open=()=>{ const n=ist(), d=n.getUTCDay(), m=n.getUTCHours()*60+n.getUTCMinutes(); return d>0&&d<6&&m>=555&&m<=940; };
-  let IDX=null, SN={}, SNts='', PX={}, TMR=null, OPENS=new Set(['mood','heat']), PICK=null;
+  let IDX=null, SN={}, SNts='', HTS=0, CHK=0, PX={}, TMR=null, OPENS=new Set(['mood','heat']), PICK=null;
   const J=u=>fetch(u+(u.includes('?')?'&':'?')+'x='+Math.floor(Date.now()/60000),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
   async function load(){ const fp=fnoLoad(); const [s,h,i]=await Promise.all([J(RAW+'snapshot/snapshot.json'),J(RAW+'heat/heat.json'),IDX?Promise.resolve(IDX):J(RAW+'idx/idx.json')]);
     await fp; if(i) IDX=i; if(s&&s.rows){ SN={}; s.rows.forEach(r=>{ if(r.p&&r.pc) SN[r.s]={p:r.p,pc:r.pc,t:r.t||0,hi:r.hi,lo:r.lo}; }); SNts=s.ts||''; }
-    if(h&&h.rows){ PX={}; h.rows.forEach(r=>{ if(r[2]&&r[3]) PX[r[0]]={p:r[2],pc:r[3]}; }); } }
+    if(h&&h.rows){ PX={}; h.rows.forEach(r=>{ if(r[2]&&r[3]) PX[r[0]]={p:r[2],pc:r[3]}; }); HTS=Date.parse(h.ts)||HTS; } if(s||h) CHK=Date.now(); }
   const sp=s=>{ const q=SN[s]; return q?(q.p/q.pc-1)*100:null; };
   /* free-float weighted move of an index from its constituents: %, and each stock's share of it (percentage points) */
   let FNO=null, FNOAT=0;
@@ -60,7 +60,10 @@
   const row=(n,p,c,d,s)=>`<tr><td class="l">${s?`<i class="mdot ${isOpen(s)?'on':''}" title="${isOpen(s)?'market open':'market closed'}"></i>`:''}${esc(n)}</td><td>${p==null?'–':fx(p,d)}${s&&tAt(s)?`<small class="mu">${tAt(s)}${DLY(s)?' · '+DLY(s):''}</small>`:''}</td><td class="${cl(c)}">${pc(c)}</td></tr>`;
   const tbl=(rows,h)=>`<table class="mk"><thead><tr><th class="l">${h||'Name'}</th><th>Last</th><th>Chg</th></tr></thead><tbody>${rows}</tbody></table>`;
   const _x=0, sq=(s,n,d)=>{ const q=SN[s]; return row(n,q?q.p:null,sp(s),d,s); };
-  const sec=(id,title,sum,body)=>{ SECS.push([id,title,sum,body]); return ''; };   /* collected, then put() fills the tabs that already exist */
+  /* last-refresh stamp on every tab (IST): heat-map file for the stock-based tabs, quote snapshot for the index / world tabs; "checked" = when this page last fetched */
+  const hms=ms=>ms?new Date(ms+19800000).toISOString().slice(11,19):'–', SRC={heat:'h',up5:'h',dn5:'h',drg:'h',mood:'b'};
+  const stamp=id=>{ const st=Date.parse(SNts)||0, d=SRC[id]==='h'?HTS:SRC[id]==='b'?Math.min(HTS||st,st||HTS):st; return `<div class="rtl"><span class="rt" title="last refresh, IST">⟳ data ${hms(d)} · checked ${hms(CHK)}${open()?' (every 1 min)':''}</span></div>`; };
+  const sec=(id,title,sum,body)=>{ SECS.push([id,title,sum,body+stamp(id)]); return ''; };   /* collected, then put() fills the tabs that already exist */
   const mv=m=>`<li><b>${esc(m.s)}</b> <span class="${cl(m.r)}">${pc(m.r)}</span><em class="${cl(m.c)}" title="share of the sector / index move, in percentage points">${(m.c>=0?'+':'')+m.c.toFixed(2)} pp</em></li>`;
   /* ⚡ Live prices inside the Global / Commodities / Currency / Bonds tabs: TradingView's free market-quotes widget (real-time CFD / FX,
      like investing.com). Codes checked live in the widget on 15 Dec 2026. The widget has no NSE / GIFT Nifty / India VIX / India bond feed
@@ -100,7 +103,7 @@
       +`<div class="mu nt">Sector moves weighted by free float from their stocks · pp = a stock's share of the move · tap a tile for its movers</div>`);
     /* Indian indices */
     const nf=sp('^NSEI');
-    h+=sec('ind','🇮🇳 Indian Indices',`NIFTY <i class="${cl(nf)}">${pc(nf)}</i>`,tbl(sq('^NSEI','NIFTY 50')+sq('^NSEBANK','BANK NIFTY')+sq('^BSESN','SENSEX')+sq('^CNXIT','NIFTY IT')+sq('^NSMIDCP','NIFTY NEXT 50')+sq('^INDIAVIX','INDIA VIX')+IX.filter(i=>!REAL[i.n]&&BROAD.test(i.n)&&i.n!=='NIFTY NEXT 50').map(i=>row(i.n,null,i.r)).join(''),'Index')+pcrT()+'<div class="mu nt">NSE feed - live in market hours. GIFT Nifty, India VIX and India bonds have no free real-time feed.</div>');
+    h+=sec('ind','🇮🇳 Indian Indices',`NIFTY <i class="${cl(nf)}">${pc(nf)}</i>`,tbl(sq('^NSEI','NIFTY 50')+sq('^NSEBANK','BANK NIFTY')+sq('^BSESN','SENSEX')+sq('^CNXIT','NIFTY IT')+sq('^NSMIDCP','NIFTY NEXT 50')+sq('^INDIAVIX','INDIA VIX')+IX.filter(i=>!REAL[i.n]&&BROAD.test(i.n)&&i.n!=='NIFTY NEXT 50').map(i=>row(i.n,null,i.r)).join(''),'Index')+pcrT()+'<div class="mu nt">NSE feed - refreshed about every minute in market hours. TradingView\'s free widget carries no NSE data (BSE only end-of-day, checked 16 Dec 2026), so India cannot stream tick by tick here.</div>');
     /* sectors */
     const secB=L=>L.map(i=>{ const M=i.c.M.slice().sort((a,b)=>b.c-a.c), S=i.r>=0?M.filter(m=>m.c>0).slice(0,3):M.filter(m=>m.c<0).slice(-3).reverse(); return `<div class="sx"><div class="sh"><b>${esc(short(i.n))}</b><span class="${cl(i.r)}">${pc(i.r)}</span></div><ul class="mv">${S.map(mv).join('')}</ul></div>`; }).join('');
     h+=sec('up5','🚀 Top 5 Sectors',top[0]?`${esc(short(top[0].n))} <i class="${cl(top[0].r)}">${pc(top[0].r)}</i>`:'',`<div class="mu nt">Stocks pulling each sector up</div>${secB(top)}`);
@@ -124,7 +127,7 @@
     $('mktF').textContent='⚡ Live rows stream real-time CFD / FX prices (TradingView). Exchange feeds are delayed as marked. For information only.';
     box.querySelectorAll('[data-ix]').forEach(t=>t.onclick=()=>{ PICK=PICK===t.dataset.ix?null:t.dataset.ix; paint(); }); }
   let LAST=0; async function tick(){ LAST=Date.now(); await load(); paint(); try{ window.dispatchEvent(new Event('jcmkt')); }catch(e){} }
-  window.jcMkt={ start(){ const b=$('mkt'); if(!b) return; b.hidden=false; paint(); tick(); clearInterval(TMR); TMR=setInterval(()=>{ if(document.hidden) return; if(open()||Date.now()-LAST>300000) tick(); },120000); },
+  window.jcMkt={ start(){ const b=$('mkt'); if(!b) return; b.hidden=false; paint(); tick(); clearInterval(TMR); TMR=setInterval(()=>{ if(document.hidden) return; if(open()||Date.now()-LAST>300000) tick(); },60000); },
     sn:()=>SN, refresh:()=>tick(),
     stop(){ clearInterval(TMR); const b=$('mkt'); if(b){ b.hidden=true; b.innerHTML=''; } } };
 })();
