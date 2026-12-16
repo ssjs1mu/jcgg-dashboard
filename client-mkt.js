@@ -67,9 +67,23 @@
   const OPEN_={IN:()=>inW('Asia/Kolkata',[[555,930]]),JP:()=>inW('Asia/Tokyo',[[540,690],[750,930]]),HK:()=>inW('Asia/Hong_Kong',[[570,720],[780,960]]),TW:()=>inW('Asia/Taipei',[[540,810]]),CN:()=>inW('Asia/Shanghai',[[570,690],[780,900]]),
     DE:()=>inW('Europe/Berlin',[[540,1050]]),UK:()=>inW('Europe/London',[[480,990]]),US:()=>inW('America/New_York',[[570,960]]),FX:fxo,CME:cme};
   const isOpen=s=>(OPEN_[SESS[s]||(/=F$/.test(s)?'CME':'FX')]||cme)();
+  /* country flag + open / closed light on every row (Joshi, 16 Dec 2026): small built-in flags (Windows shows no flag emoji), the light pulses green while that market trades and blinks red while it is shut */
+  const CC={IN:'in',JP:'jp',HK:'hk',TW:'tw',CN:'cn',DE:'de',UK:'gb',US:'us'}, CNAME={in:'India',jp:'Japan',hk:'Hong Kong',tw:'Taiwan',cn:'China',de:'Germany',gb:'UK',us:'US',eu:'Euro area'};
+  const FLAG={   /* tiny built-in flags (3:2), so no outside image host is needed */
+    us:'<rect width="30" height="20" fill="#b22234"/><path d="M0 3h30M0 6h30M0 9h30M0 12h30M0 15h30M0 18h30" stroke="#fff" stroke-width="1.5"/><rect width="13" height="10.5" fill="#3c3b6e"/>',
+    jp:'<rect width="30" height="20" fill="#fff"/><circle cx="15" cy="10" r="6" fill="#bc002d"/>',
+    hk:'<rect width="30" height="20" fill="#de2910"/><circle cx="15" cy="10" r="5" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="3 2.2"/>',
+    cn:'<rect width="30" height="20" fill="#de2910"/><path d="M6 2.5l1.2 3.6h3.8l-3.1 2.2 1.2 3.6-3.1-2.2-3.1 2.2 1.2-3.6-3.1-2.2h3.8z" fill="#ffde00"/><circle cx="12" cy="3" r=".9" fill="#ffde00"/><circle cx="14" cy="5.5" r=".9" fill="#ffde00"/><circle cx="14" cy="8.5" r=".9" fill="#ffde00"/><circle cx="12" cy="11" r=".9" fill="#ffde00"/>',
+    de:'<rect width="30" height="20" fill="#ffce00"/><rect width="30" height="13.4" fill="#dd0000"/><rect width="30" height="6.7" fill="#000"/>',
+    eu:'<rect width="30" height="20" fill="#003399"/><circle cx="15" cy="10" r="5.5" fill="none" stroke="#ffcc00" stroke-width="1.6" stroke-dasharray="1.2 1.68"/>',
+    gb:'<rect width="30" height="20" fill="#012169"/><path d="M0 0L30 20M30 0L0 20" stroke="#fff" stroke-width="4"/><path d="M0 0L30 20M30 0L0 20" stroke="#c8102e" stroke-width="1.5"/><path d="M15 0v20M0 10h30" stroke="#fff" stroke-width="6"/><path d="M15 0v20M0 10h30" stroke="#c8102e" stroke-width="3.5"/>',
+    in:'<rect width="30" height="20" fill="#138808"/><rect width="30" height="13.4" fill="#fff"/><rect width="30" height="6.7" fill="#ff9933"/><circle cx="15" cy="10" r="2.6" fill="none" stroke="#000080" stroke-width=".9"/>',
+    tw:'<rect width="30" height="20" fill="#fe0000"/><rect width="15" height="10" fill="#000095"/><circle cx="7.5" cy="5" r="2.6" fill="#fff"/>'};
+  const flag=cc=>FLAG[cc]?`<svg class="flg" viewBox="0 0 30 20" role="img" aria-label="${CNAME[cc]||cc}"><title>${CNAME[cc]||''}</title>${FLAG[cc]}</svg>`:'';
+  const light=(on,what)=>`<i class="mdot ${on?'on':''}" title="${esc(what)} ${on?'open':'closed'}"></i>`;
   const tAt=s=>{ const q=SN[s]; if(!q||!q.t) return ''; const d=new Date(q.t*1000+19800000), td=new Date(Date.now()+19800000).toISOString().slice(0,10), ds=d.toISOString(); return (ds.slice(0,10)===td?'':ds.slice(8,10)+'-'+ds.slice(5,7)+' ')+ds.slice(11,16); };
   const DLY=s=>/=F$/.test(s)?'10 min delayed':/^\^(GDAXI|FTSE|STOXX50E|TNX)$/.test(s)?'15 min delayed':'';
-  const row=(n,p,c,d,s)=>`<tr><td class="l">${s?`<i class="mdot ${isOpen(s)?'on':''}" title="${isOpen(s)?'market open':'market closed'}"></i>`:''}${esc(n)}</td><td>${p==null?'–':fx(p,d)}${s&&tAt(s)?`<small class="mu">${tAt(s)}${DLY(s)?' · '+DLY(s):''}</small>`:''}</td><td class="${cl(c)}">${pc(c)}</td></tr>`;
+  const row=(n,p,c,d,s)=>`<tr><td class="l">${s?flag(CC[SESS[s]])+light(isOpen(s),'market'):''}${esc(n)}</td><td>${p==null?'–':fx(p,d)}${s&&tAt(s)?`<small class="mu">${tAt(s)}${DLY(s)?' · '+DLY(s):''}</small>`:''}</td><td class="${cl(c)}">${pc(c)}</td></tr>`;
   const tbl=(rows,h)=>`<table class="mk"><thead><tr><th class="l">${h||'Name'}</th><th>Last</th><th>Chg</th></tr></thead><tbody>${rows}</tbody></table>`;
   const _x=0, sq=(s,n,d)=>{ const q=SN[s]; return row(n,q?q.p:null,sp(s),d,s); };
   /* last-refresh stamp on every tab (IST): heat-map file for the stock-based tabs, quote snapshot for the index / world tabs; "checked" = when this page last fetched */
@@ -81,14 +95,19 @@
      like investing.com). Codes checked live in the widget on 15 Dec 2026. The widget has no NSE / GIFT Nifty / India VIX / India bond feed
      (blank or error for every code tried; BSE only end-of-day). Nikkei / DAX use CFDs: the index codes are end-of-day in the widget, so India stays on the NSE feed. The tabs are built once and only their
      tables re-render, so a widget keeps streaming without reloading. A widget loads the first time its tab is opened. */
-  const TS=(n,d)=>({s:n,d});
-  const TVG={gl:[TS('FOREXCOM:DJI','Dow Jones'),TS('FOREXCOM:SPXUSD','S&P 500'),TS('FOREXCOM:NSXUSD','Nasdaq 100'),TS('CAPITALCOM:J225','Nikkei 225'),TS('CAPITALCOM:HK50','Hang Seng'),TS('CAPITALCOM:DE40','DAX'),TS('FOREXCOM:UKXGBP','FTSE 100')],
-    cmd:[TS('TVC:UKOIL','Brent Crude'),TS('TVC:USOIL','WTI Crude'),TS('TVC:GOLD','Gold'),TS('TVC:SILVER','Silver'),TS('CAPITALCOM:COPPER','Copper'),TS('CAPITALCOM:NATURALGAS','Natural Gas')],
-    fx:[TS('FX_IDC:USDINR','USD / INR'),TS('CAPITALCOM:DXY','Dollar Index'),TS('FX:EURUSD','EUR / USD'),TS('FX:USDJPY','USD / JPY')],
-    bd:[TS('OANDA:USB10YUSD','US 10Y T-Note'),TS('OANDA:USB02YUSD','US 2Y T-Note')]};
-  function tvMount(el,syms){ el.innerHTML='<div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div>';
+  /* Each live row: TradingView code, the name shown under it (says plainly what the price is: these are CFDs / spot prices, not exchange
+     futures - the free widget shows no CME futures: YM1!, ES1!, NQ1!, CL1!, GC1! all error, checked 16 Dec 2026), flag, and the market
+     whose hours decide the light (index CFDs: that country's exchange hours; commodities / bonds: US futures hours; currencies: forex week). */
+  const TS=(n,d,cc,x)=>({s:n,d,cc,x});
+  const TVG={gl:[TS('FOREXCOM:DJI','Dow Jones · CFD','us','^DJI'),TS('FOREXCOM:SPXUSD','S&P 500 · CFD','us','^GSPC'),TS('FOREXCOM:NSXUSD','Nasdaq 100 · CFD','us','^IXIC'),TS('CAPITALCOM:J225','Nikkei 225 · CFD','jp','^N225'),TS('CAPITALCOM:HK50','Hang Seng · CFD','hk','^HSI'),TS('CAPITALCOM:CN50','China A50 · CFD','cn','XIN9.FGI'),TS('CAPITALCOM:DE40','DAX · CFD','de','^GDAXI'),TS('CAPITALCOM:EU50','Euro Stoxx 50 · CFD','eu','^STOXX50E'),TS('FOREXCOM:UKXGBP','FTSE 100 · CFD','gb','^FTSE')],
+    cmd:[TS('TVC:UKOIL','Brent Crude · CFD','gb','BZ=F'),TS('TVC:USOIL','WTI Crude · CFD','us','CL=F'),TS('TVC:GOLD','Gold · spot','us','GC=F'),TS('TVC:SILVER','Silver · spot','us','SI=F'),TS('CAPITALCOM:COPPER','Copper · CFD','us','HG=F'),TS('CAPITALCOM:NATURALGAS','Natural Gas · CFD','us','NG=F')],
+    fx:[TS('FX_IDC:USDINR','USD / INR · spot','in','USDINR=X'),TS('CAPITALCOM:DXY','Dollar Index · CFD','us','DX-Y.NYB'),TS('FX:EURUSD','EUR / USD · spot','eu','USDINR=X'),TS('FX:USDJPY','USD / JPY · spot','jp','USDINR=X')],
+    bd:[TS('OANDA:USB10YUSD','US 10Y T-Note · CFD','us','^TNX'),TS('OANDA:USB02YUSD','US 2Y T-Note · CFD','us','^TNX')]};
+  const RH=60;   /* the widget draws each symbol row 60 px high (measured 16 Dec 2026); the flag column below uses the same row height */
+  const lights=()=>document.querySelectorAll('#mkt .tvf').forEach(f=>{ const o=isOpen(f.dataset.x), d=f.querySelector('.mdot'); d.classList.toggle('on',o); d.title=(CNAME[f.dataset.cc]||'')+' market '+(o?'open':'closed'); });
+  function tvMount(el,syms){ el.innerHTML='<div class="tvw"><div class="tvg">'+syms.map(y=>`<div class="tvf" data-x="${esc(y.x)}" data-cc="${y.cc}" style="height:${RH}px">${flag(y.cc)}${light(isOpen(y.x),CNAME[y.cc]+' market')}</div>`).join('')+'</div><div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div></div>';
     const sc=document.createElement('script'); sc.src='https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js'; sc.async=true;   /* compact list: price, change, % in one row - fits the narrow panel */
-    sc.textContent=JSON.stringify({colorTheme:'light',dateRange:'1D',showChart:false,locale:'en',isTransparent:true,showSymbolLogo:true,showFloatingTooltip:false,width:'100%',height:70+56*syms.length,tabs:[{title:'⚡ Live · real-time',symbols:syms}]});
+    sc.textContent=JSON.stringify({colorTheme:'light',dateRange:'1D',showChart:false,locale:'en',isTransparent:true,showSymbolLogo:true,showFloatingTooltip:false,width:'100%',height:16+RH*syms.length,tabs:[{title:'⚡ Live · real-time',symbols:syms.map(y=>({s:y.s,d:y.d}))}]});
     el.querySelector('.tradingview-widget-container').appendChild(sc); }
   let SECS=[];
   function put(){ const box=$('mktBody'); SECS.forEach(([id,title,sum,body],i)=>{ let d=box.querySelector(`details[data-k="${id}"]`);
@@ -128,15 +147,15 @@
     /* world */
     const gl=['^DJI','^GSPC','^IXIC','^N225','^HSI','^GDAXI','^FTSE'].map(sp).filter(x=>x!=null), ga=gl.length?gl.reduce((a,b)=>a+b,0)/gl.length:null;
     h+=sec('gl','🌍 Global Markets',ga==null?'':`${ga>0.3?'Risk-on':ga<-0.3?'Risk-off':'Mixed'} <i class="${cl(ga)}">${pc(ga)}</i>`,
-      '<div class="xh">Exchange feed · delayed</div>'+tbl(sq('YM=F','Dow Jones fut')+sq('ES=F','S&P 500 fut')+sq('NQ=F','Nasdaq 100 fut')+(SN['NIY=F']?sq('NIY=F','Nikkei 225 fut',0):sq('^N225','Nikkei 225'))+sq('^HSI','Hang Seng')+sq('^TWII','Taiwan')+sq('XIN9.FGI','China A50')+sq('^GDAXI','DAX')+sq('^FTSE','FTSE 100')+sq('^STOXX50E','Euro Stoxx 50'),'Market')+'<div class="mu nt">Futures where a free feed exists (US, Japan); other markets show their index</div>');
+      '<div class="mu nt">CFD = a broker price that follows the index around the clock · light = that country\'s exchange open (green) or shut (red)</div>');
     const br=sp('BZ=F'), g=sp('GC=F');
-    h+=sec('cmd','🛢 Commodities',`Brent <i class="${cl(br)}">${pc(br)}</i> · Gold <i class="${cl(g)}">${pc(g)}</i>`,'<div class="xh">Exchange feed · delayed</div>'+tbl(sq('BZ=F','Brent crude')+sq('CL=F','WTI crude')+sq('GC=F','Gold')+sq('SI=F','Silver',3)+sq('HG=F','Copper',3)+sq('NG=F','Natural gas',3),'Commodity (US$)'));
+    h+=sec('cmd','🛢 Commodities',`Brent <i class="${cl(br)}">${pc(br)}</i> · Gold <i class="${cl(g)}">${pc(g)}</i>`,'<div class="mu nt">Prices in US$ · light = US futures market open (green) or shut (red)</div>');
     const u=SN['USDINR=X'];
-    h+=sec('fx','💱 Currency',u?`USD/INR <i>${fx(u.p,2)}</i> <i class="${cl(-sp('USDINR=X'))}">${pc(sp('USDINR=X'))}</i>`:'','<div class="xh">Exchange feed · delayed</div>'+tbl(sq('USDINR=X','USD / INR',4)+(SN['DX=F']?sq('DX=F','Dollar Index fut',3):sq('DX-Y.NYB','Dollar Index',3)),'Pair'));
+    h+=sec('fx','💱 Currency',u?`USD/INR <i>${fx(u.p,2)}</i> <i class="${cl(-sp('USDINR=X'))}">${pc(sp('USDINR=X'))}</i>`:'','<div class="mu nt">Light = forex market open (green, Mon-Fri) or shut (red)</div>');
     const t=SN['^TNX'];
-    h+=sec('bd','📉 Bond Market',t?`US 10Y <i>${fx(t.p,3)}%</i> <i class="${cl(-(t.p-t.pc))}">${((t.p-t.pc)*100>=0?'+':'')+((t.p-t.pc)*100).toFixed(1)} bp</i>`:'','<div class="xh">Exchange feed · delayed</div>'+tbl(sq('ZN=F','US 10Y T-Note fut',3)+sq('^TNX','US 10Y yield %',3),'Bond'));
+    h+=sec('bd','📉 Bond Market',t?`US 10Y <i>${fx(t.p,3)}%</i> <i class="${cl(-(t.p-t.pc))}">${((t.p-t.pc)*100>=0?'+':'')+((t.p-t.pc)*100).toFixed(1)} bp</i>`:'','<div class="mu nt">T-Note prices (they fall when yields rise) · the 10Y yield is in the line above</div>');
     $('mktH').innerHTML=`<b>📡 Market Pulse</b><small><i class="mdot ${open()?'on':''}"></i>${open()?'India open':'India closed'}${tm?' · data '+tm:''}</small>`; put();
-    $('mktF').textContent='⚡ Live rows stream real-time CFD / FX prices (TradingView). Exchange feeds are delayed as marked. For information only.';
+    $('mktF').textContent='⚡ Global, commodity, currency and bond rows stream real-time CFD / spot prices (TradingView). Indian indices: NSE feed, about 1 min. For information only.'; lights();
     box.querySelectorAll('[data-ix]').forEach(t=>t.onclick=()=>{ PICK=PICK===t.dataset.ix?null:t.dataset.ix; paint(); }); }
   let LAST=0; async function tick(){ LAST=Date.now(); await load(); paint(); try{ window.dispatchEvent(new Event('jcmkt')); }catch(e){} }
   window.jcMkt={ start(){ const b=$('mkt'); if(!b) return; b.hidden=false; paint(); tick(); clearInterval(TMR); TMR=setInterval(()=>{ if(document.hidden) return; if(open()||Date.now()-LAST>300000) tick(); },60000); },
