@@ -30,5 +30,6 @@ Decided: holdings + levels only (no calls / actions, safer for compliance) · se
 | 2026-12-16 | Unmarked = Trading in link sections; header Pivot left + "Joshi's Corner presents Guest / Personalized Dashboard" centre; PIN logo; Greet As saved with the portfolio (jc_pf_cvsal) so the name shows from every push (Joshi; build 2026-12-16d) | Done, checked locally with the S1MU058 snapshot (desktop + phone) |
 | 2026-12-16 | Link update timing assured (push ~3 s after any portfolio change incl. marks / hand edits; page checks every 2 min); feeds ~1-1.5 min; last-refresh stamp on every table; 📖 Guide pop-up (Joshi; build 2026-12-16e) | Done, checked locally (desktop + phone, no errors) |
 
+| 2026-12-16 | 🙈 Hide Amounts / 👁 Show Amounts button: masks rupee amounts and quantities (tiles, ledger, holdings, member table); prices, %, levels stay; remembered per device (Joshi) | Ready, waiting on Joshi's yes to publish |
 Open: none (create the first link from Portfolio → Clients → 🔗 Client Link).
 - [x] Live rows inside each market tab; index PCR (EOD) in Indian Indices; GIFT Nifty / India VIX / India bonds: no free real-time source (tested 15 Dec 2026).
