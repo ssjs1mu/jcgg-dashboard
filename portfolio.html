@@ -141,7 +141,7 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
  <details class="pan" id="rates"><summary>⚙ Brokerage, Charges &amp; Interest (Per Client)</summary><div class="in" id="ratesIn"></div></details>
  <div class="note">Uploads are kept in this browser and a copy (client codes only, no personal details) is saved to Google Drive by type and client code. Intraday = the part of a client's buys and sells in the same symbol on the same day that offsets; the rest is delivery. Net rate includes brokerage and all charges (buy: rate + charges, sell: rate − charges). Holding cost = interest on the net cost of each delivery lot from T+1 to today (open) or to the sale date (closed). Prices: live during market hours, last close otherwise.</div>
 </div>
-<script src="pf-core.js?v=2026-12-16b"></script>
+<script src="pf-core.js?v=2026-12-16c"></script>
 <script>
 'use strict';
 /* header index strip: shared appbar.js (fills #tk) */
@@ -1219,7 +1219,8 @@ function cvMem(c,E){ const D=PF.dp(), dh=(D.H||{})[c], out={}, bk={}, bc={}, bcq
   const m=(D.M||{})[c]||{}, cut=cvCut(m), dq={}; dh.forEach(x=>{ const sy=xinfo(x).sym; if(sy) dq[sy]=(dq[sy]||0)+(+x.q||0); });
   const T={}; if(cut) PF.tb().trades.forEach(t=>{ if(t.c!==c||t.d<cut) return; (T[t.sym]=T[t.sym]||[]).push(t); });
   [...new Set([...Object.keys(dq),...Object.keys(T).filter(sy=>bk[sy]>0)])].forEach(sy=>{ const d=dq[sy]||0, b=bk[sy]||0, by={}, rt={};
-    (T[sy]||[]).forEach(t=>{ const q=t.side==='S'?-t.q:t.q; by[t.d]=(by[t.d]||0)+q; if(t.side!=='S'){ const r=rt[t.d]=rt[t.d]||{q:0,v:0}; r.q+=t.q; r.v+=t.q*(+t.r||0); } });
+    (T[sy]||[]).forEach(t=>{ const q=t.side==='S'?-t.q:t.q; by[t.d]=(by[t.d]||0)+q; const r=rt[t.d]=rt[t.d]||{q:0,v:0,s:0,b:[]}; if(t.side==='S') r.s+=t.q; else r.b.push(t); });
+    Object.values(rt).forEach(r=>{ let left=r.s; r.b.forEach(t=>{ const u=Math.min(left,t.q); left-=u; r.q+=t.q-u; r.v+=(t.q-u)*(+t.r||0); }); });   /* Not In DP rate = delivery buy only: the day's sells close that day's earliest buys first (Joshi, 16 Dec 2026) */
     const net=Object.values(by).reduce((a,v)=>a+v,0), diff=b-d; let inDp=d, pend=0;
     if(net>0&&diff>0) pend=Math.min(net,diff);            /* bought after the statement, not delivered into the DP yet */
     else if(net<0&&diff<0) inDp=d-Math.min(-net,-diff);    /* sold after the statement, still showing in it */
