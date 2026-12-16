@@ -11,7 +11,7 @@
   let E=null, ELoad=null;
   const LSg=(k,d)=>{ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v); }catch(e){ return d; } };
   /* Portfolio holdings, computed once per page visit (pf-core.js loaded on demand) */
-  function holdings(){ if(ELoad) return ELoad; ELoad=(async()=>{ await ldJs('pf-core.js?v=2026-12-16g','PF');
+  function holdings(){ if(ELoad) return ELoad; ELoad=(async()=>{ await ldJs('pf-core.js?v=2026-12-16h','PF');
       const r=await PF.loadTrades(), STAT=Object.assign({},PF.STAT0,LSg('jc_pf_stat',{})), RATES=LSg('jc_pf_rates',{_def:{bd:0,bi:0,dp:0}}), rateOf=c=>PF.rateOfFrom(RATES)(c);
       E=PF.fundAdj(PF.compute(PF.caAdjust(r.trades.concat(r.open||[])),STAT,rateOf)); return E; })().catch(e=>{ ELoad=null; throw e; }); return ELoad; }
   async function fill(){ const sel=$('cli'); if(!sel) return; try{ const E=await holdings(), n={}; E.hold.filter(h=>h.q>0).forEach(h=>{ (n[h.c]=n[h.c]||new Set()).add(h.sym); });

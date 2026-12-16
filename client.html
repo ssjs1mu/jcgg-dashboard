@@ -148,7 +148,7 @@ tr.nidr td{background:#fff8e8;color:#8a5a00;font-size:11.5px}
  <div class="hdr-r"><div id="hol" class="hol" hidden></div><button type="button" id="man" class="rf" title="How to read this page">📖 Guide</button><button type="button" id="rf" class="rf" title="Fetch your latest holdings and prices now (holdings, market panel, alerts)">⟳ Live Refresh</button><div id="clk" class="clk"></div><div id="who"></div></div></div>
 <div id="tkr" class="tkw" hidden></div>
 <div class="wrap"><div class="lay solo" id="lay"><main id="app"><div class="card pin"><div class="mu">Loading…</div></div></main><aside id="mkt" hidden></aside></div></div>
-<script src="tree.js?v=5&b=2026-12-16g"></script><script src="jc-chart.js?v=11&b=2026-12-16g"></script><script src="client-mkt.js?v=8&b=2026-12-16g"></script><script src="client-alerts.js?v=1&b=2026-12-16g"></script>
+<script src="tree.js?v=5&b=2026-12-16h"></script><script src="jc-chart.js?v=11&b=2026-12-16h"></script><script src="client-mkt.js?v=8&b=2026-12-16h"></script><script src="client-alerts.js?v=1&b=2026-12-16h"></script>
 <script>
 const BE='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec';
 const $=id=>document.getElementById(id), esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -157,7 +157,7 @@ const sg=(v,d)=>v==null||!isFinite(v)?'–':(v>=0?'+':'')+fx(v,d==null?0:d), pc=
 const ist=()=>new Date(Date.now()+19800000), mktOpen=()=>{ const n=ist(), d=n.getUTCDay(), m=n.getUTCHours()*60+n.getUTCMinutes(); return d>0&&d<6&&m>=555&&m<930; };
 const stamp=t=>{ const d=new Date((t||Date.now())+19800000); return String(d.getUTCDate()).padStart(2,'0')+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+d.getUTCFullYear()+' '+String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0'); };
 const K=(new URLSearchParams(location.search).get('k')||'').replace(/[^a-f0-9]/g,'');
-const CVB='2026-12-16g';   /* this page's build - set by bump.sh */
+const CVB='2026-12-16h';   /* this page's build - set by bump.sh */
 /* a newer page build on the site: reload this link once on a fresh address (the browser's cached copy is skipped), so no Ctrl+F5 is needed */
 async function verCheck(){ try{ const j=await fetch('version.json?x='+Date.now(),{cache:'no-store'}).then(r=>r.json()), b=j&&j.build; if(!b||b===CVB) return false;
   const tk='cvrl_'+b; if(sessionStorage.getItem(tk)) return false; sessionStorage.setItem(tk,'1'); location.replace(location.pathname+'?k='+K+'&b='+encodeURIComponent(b)); return true; }catch(e){ return false; } }
@@ -183,12 +183,12 @@ async function cvOpen(pin){ if(!/^\d{4}$/.test(pin)){ const e=$('err'); if(e) e.
       const t=ist(), m=t.getUTCHours()*60+t.getUTCMinutes(), d=t.getUTCDay(), k=t.toISOString().slice(0,10)+(m>=950?'b':m>=935?'a':''); if(d>0&&d<6&&m>=935&&m<1080&&CLOSED!==k){ CLOSED=k; Object.values(Q).forEach(q=>delete q.live); await quotes(true); paint(); } },30000); }   /* after the close: one price update at 15:35 and one at 15:50 so the closing prices show */
   catch(err){ try{ T&&T.fail(); }catch(_){} pinView('Could not reach the server - check your internet and try again.'); } }
 /* holdings update by themselves: the advisor's back-office sync (trading days from 8:30 AM) pushes a new snapshot - the open page fetches it
-   every 2 minutes on trading days 8:35 AM to 6:30 PM (every 30 minutes otherwise) and whenever the page comes back on screen, and redraws if it changed */
+   every minute on trading days 8:35 AM to 6:30 PM (every 30 minutes otherwise) and whenever the page comes back on screen, and redraws if it changed */
 async function snapCheck(now){ if(!SNAP||SRAT<0) return; const t=ist(), m=t.getUTCHours()*60+t.getUTCMinutes(), d=t.getUTCDay(), day=d>0&&d<6&&!HOLS().has(t.toISOString().slice(0,10))&&m>=515&&m<1110;
-  if(!now&&Date.now()-SRAT<(day?120000:1800000)) return; SRAT=Date.now(); if(await verCheck()) return; let pin=''; try{ pin=sessionStorage.getItem('cvp_'+K)||''; }catch(e){} if(!pin) return;
+  if(!now&&Date.now()-SRAT<(day?60000:1800000)) return; SRAT=Date.now(); if(await verCheck()) return; let pin=''; try{ pin=sessionStorage.getItem('cvp_'+K)||''; }catch(e){} if(!pin) return;
   try{ const j=await post({action:'cv_get',k:K,pin}); if(j.error){ SRAT=-1; return; } SCK=Date.now(); if(!j.snap||!SNAP||j.snap.t===SNAP.t){ paint(); return; }   /* a wrong / changed PIN: stop asking, keep the page as it is */
     const old=new Set((SNAP.hold||[]).map(h=>h.s)); SNAP=j.snap; if((SNAP.hold||[]).some(h=>!old.has(h.s))) await quotes(true); paint(); }catch(e){} }
-document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&SNAP&&SRAT>=0&&Date.now()-SRAT>60000) snapCheck(true); });
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&SNAP&&SRAT>=0&&Date.now()-SRAT>15000) snapCheck(true); });
 /* prices: the free GitHub price file every 30 s; the backend live quote only for scrips missing there, or when that file is older than 3 minutes in market hours (at most once a minute) */
 async function quotes(force){ const H=SNAP.hold||[]; let M={};
   try{ const u=window.jcFresh?await jcFresh('heat','heat.json'):'https://raw.githubusercontent.com/ssjs1mu/jcgg-dashboard/heat/heat.json';   /* newest commit, not the 5-min raw cache (client-mkt.js) */
@@ -236,7 +236,7 @@ $('man').onclick=()=>{ if(document.getElementById('gd')) return; const d=documen
   <ul><li><b>CMP</b> with day % · <b>P&amp;L</b> and <b>%</b> vs Avg Rate.</li><li><b>Trend</b>: ▲▲ above R1 · ▲ above pivot · ◆ at pivot · ▼ below pivot · ▼▼ below S1.</li><li><b>S1 · R1</b> = nearest support / resistance today. Price above <b>50 · 200-DMA</b> = healthy trend.</li><li><b>Tap a scrip</b> for chart, daily / weekly levels, family split and news.</li></ul></div>
   <h4>5 · 📅 Market Events</h4><ul><li>High-impact data and policy dates in IST; red rows are within 24 h - expect bigger moves.</li></ul>
   <h4>6 · 📡 Market Pulse</h4><ul><li><b>Mood 0-100</b> (Nifty, breadth, VIX, global, rupee, crude, US yields): below 40 bearish, above 60 bullish.</li><li><b>Heat map</b>: green up / red down; tap a tile for the stocks moving it. <b>Top / Bottom sectors</b> and <b>Index Draggers</b> (points) show who drives the market.</li><li><b>Global · Commodities · Currency · Bonds</b>: ⚡ rows are real-time; exchange rows are delayed as marked.</li></ul>
-  <h4>7 · ⟳ How fresh is the data</h4><ul><li>Every table shows its last refresh time (IST). Prices every 30 s and market panel every minute in market hours; holdings &amp; ledger checked every 2 min (trading days 8:35 AM-6:30 PM) and as soon as you return to the page; events every 30 min.</li><li>A change made by your advisor reaches this page within about 2 minutes - or at once with <b>⟳ Live Refresh</b>.</li></ul>
+  <h4>7 · ⟳ How fresh is the data</h4><ul><li>Every table shows its last refresh time (IST). Prices every 30 s and market panel every minute in market hours; holdings &amp; ledger checked every minute (trading days 8:35 AM-6:30 PM) and as soon as you return to the page; events every 30 min.</li><li>A change made by your advisor reaches this page within about 2 minutes - or at once with <b>⟳ Live Refresh</b>.</li></ul>
   <h4>✅ Advantages</h4><ul><li>Whole family in one view, no app login or spreadsheets · dues shown before they become a problem · new buys visible from day 1 · FIFO exit cost and price levels to plan exits / adds · market context next to your own stocks.</li></ul>
   <h4>🗓 Track it in 2 minutes a day</h4><ul><li><b>Morning</b>: Ledger dues → Market Events → Mood.</li><li><b>Market hours</b>: Today tile and Trend column; tap a scrip near S1 or R1.</li><li><b>Before an exit</b>: CMP vs Avg Rate (FIFO) and R1 / S1. <b>Weekly</b>: scrips slipping below the 50 / 200-DMA.</li></ul>
   <div class="gn">For information only - price levels are mechanical, not a recommendation to buy or sell. Questions: contact your advisor.</div></div>`;
