@@ -141,7 +141,7 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
  <details class="pan" id="rates"><summary>⚙ Brokerage, Charges &amp; Interest (Per Client)</summary><div class="in" id="ratesIn"></div></details>
  <div class="note">Uploads are kept in this browser and a copy (client codes only, no personal details) is saved to Google Drive by type and client code. Intraday = the part of a client's buys and sells in the same symbol on the same day that offsets; the rest is delivery. Net rate includes brokerage and all charges (buy: rate + charges, sell: rate − charges). Holding cost = interest on the net cost of each delivery lot from T+1 to today (open) or to the sale date (closed). Prices: live during market hours, last close otherwise.</div>
 </div>
-<script src="pf-core.js?v=2026-12-16c"></script>
+<script src="pf-core.js?v=2026-12-16d"></script>
 <script>
 'use strict';
 /* header index strip: shared appbar.js (fills #tk) */
@@ -1154,6 +1154,11 @@ function lqDraw0(box,fc){ const o=LD(), V=o.v, X=o.x||{}, EX=o.ex||{}, UF=o.uf||
 const CVU='https://ssjs1mu.github.io/jcgg-dashboard/client.html?k=';
 const cvL=()=>LS.get('jc_cv_list',[]);
 /* family links: jc_pf_cvfam {CODE:true} (a jc_pf_ key, so it travels with the Drive copy). The family = every client with the same Family label (jc_pf_grp). */
+/* Greet As (the guest name on the link): jc_pf_cvsal, a jc_pf_ key so it travels with the Drive copy - a link pushed from another device or the
+   JCGG-Sync robot no longer loses it. Older browsers kept it in jc_cv_sal (this browser only): moved over once, then cleared (Joshi, 16 Dec 2026) */
+function cvSal(){ const P=Object.assign({},LS.get('jc_pf_cvsal',{})||{}), O=LS.get('jc_cv_sal',null);
+  if(O&&typeof O==='object'&&Object.keys(O).length){ Object.keys(O).forEach(k=>{ if(!P[k]&&O[k]) P[k]=O[k]; }); LS.set('jc_pf_cvsal',P); try{ localStorage.removeItem('jc_cv_sal'); }catch(e){} }
+  return P; }
 const cvFamOn=()=>LS.get('jc_pf_cvfam',{})||{};   /* {HEAD:[member codes]} - the link's own code is the family head; older entries may be `true` (= its Family label) */
 function cvFamName(c){ return ((PF.LS.get('jc_pf_grp',{})||{})[c]||{}).fam||''; }
 const cvGrpMembers=c=>{ const n=cvFamName(c); if(!n) return []; const G=PF.LS.get('jc_pf_grp',{})||{}; return Object.keys(G).filter(k=>k!==c&&(G[k]||{}).fam===n).sort(); };
@@ -1175,7 +1180,7 @@ function cvDlg(c,mode){ const ex=cvFamOf(c), pre=new Set(ex?ex.members.slice(1):
    (withFam?`<div class="note" style="margin-bottom:6px"><b>${esc(c)}</b> is the family head. Tick the other clients of this family - the link then shows every member's holdings (common scrips once, with each member's quantity) and each member's ledger balance with T+4 / T+5 / T+6. Tick none for ${esc(c)} alone.</div>
      <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><input id="cvfQ" placeholder="🔍 Filter codes" style="width:160px"><button class="btn lqtb" type="button" id="cvfN">Clear All</button><span class="mu" id="cvfC"></span></div>
      <div id="cvfL" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:4px;max-height:46vh;overflow:auto;border:1px solid var(--line,#ddd);border-radius:8px;padding:6px">${all.map(x=>`<label style="display:flex;gap:5px;align-items:center;padding:3px 6px;border-radius:6px;background:${pre.has(x)?'#E3F1DF':'#fff'};cursor:pointer" data-x="${esc(x)}"><input type="checkbox" value="${esc(x)}"${pre.has(x)?' checked':''}> <b>${esc(x)}</b>${cvFamName(x)?`<small class="mu">${esc(cvFamName(x))}</small>`:''}</label>`).join('')}</div>`:'')
-   +`<div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>Greet As</b> <input id="cvfS" value="${esc((LS.get('jc_cv_sal',{})||{})[c]||'')}" placeholder="e.g. Mr. Sharma ji" style="width:200px"> <span class="mu">shown as "🙏 Good Morning, …" when the client opens the link (kept on this browser and in the link only, not in the Drive copy)</span></div>`
+   +`<div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>Greet As</b> <input id="cvfS" value="${esc(cvSal()[c]||'')}" placeholder="e.g. Mr. Sharma ji" style="width:200px"> <span class="mu">shown as "Joshi's Corner presents …" and "🙏 Good Morning, …" when the client opens the link (saved with the portfolio, so every device and the robot keep it)</span></div>`
    +(withPin?`<div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>4-digit PIN</b> <input id="cvfP" value="${pin}" maxlength="4" inputmode="numeric" style="width:80px;font:900 16px Inter;letter-spacing:.2em;text-align:center"> <span class="mu">give it to the client separately - stored only as a hash, it cannot be shown again</span></div>`:'')
    +`<div style="margin-top:12px;display:flex;gap:8px"><button class="btn" type="button" id="cvfGo" style="background:#12233f;color:#f1d58a">${mode==='new'?'🔗 Create Link':mode==='pin'?'🔑 Set PIN':'💾 Save Family'}</button><span id="cvfSt" class="mu"></span></div>`);
   const cnt=()=>{ const n=m.querySelectorAll('#cvfL input:checked').length; const e=m.querySelector('#cvfC'); if(e) e.textContent=n?n+' member'+(n>1?'s':'')+' + '+c:'only '+c; };
@@ -1184,7 +1189,7 @@ function cvDlg(c,mode){ const ex=cvFamOf(c), pre=new Set(ex?ex.members.slice(1):
     m.querySelector('#cvfN').onclick=()=>{ m.querySelectorAll('#cvfL input').forEach(i=>{ i.checked=false; i.closest('label').style.background='#fff'; }); cnt(); }; }
   m.querySelector('#cvfGo').onclick=async()=>{ const st=m.querySelector('#cvfSt'); try{
       let P=''; if(withPin){ P=m.querySelector('#cvfP').value.trim(); if(!/^\d{4}$/.test(P)){ st.textContent='PIN must be exactly 4 digits.'; return; } }
-      { const v=(m.querySelector('#cvfS').value||'').trim().slice(0,40), S=LS.get('jc_cv_sal',{})||{}; if(v) S[c]=v; else delete S[c]; LS.set('jc_cv_sal',S); }
+      { const v=(m.querySelector('#cvfS').value||'').trim().slice(0,40), S=cvSal(); if(v) S[c]=v; else delete S[c]; LS.set('jc_pf_cvsal',S); }
       if(withFam){ const sel=[...m.querySelectorAll('#cvfL input:checked')].map(i=>i.value), F=cvFamOn(); if(sel.length) F[c]=sel; else delete F[c]; LS.set('jc_pf_cvfam',F); }
       st.textContent='Saving…'; let k='';
       if(withPin){ const j=await PF.post({action:'cv_set',code:c,pin:P}); k=j.k; }
@@ -1237,12 +1242,12 @@ async function cvPush(force){ if(CVBUSY||window.PF_OLD||!localStorage.getItem('j
       /* holdings of every member merged: one row per scrip (common scrips once), with each member's qty / avg cost */
       M.forEach(c=>{ const R=cvMem(c,E); if(R.dp) dpAs[c]=R.dp; Object.entries(R.rows).forEach(([sy,r])=>{ const g=G[sy]=G[sy]||{s:sy,q:0,cq:0,cost:0,nq:0,by:{}}; g.q+=r.q; g.nq+=r.nd.reduce((a,n)=>a+n[1],0); if(r.a!=null){ g.cq+=r.q; g.cost+=r.q*r.a; }
         g.by[c]={q:r.q,dq:r.dq,a:r.a,hc:r.hc,nd:r.nd}; }); });
-      const r2=v=>Math.round(v*100)/100, hold=Object.values(G).map(g=>{ const mks=M.map(c=>PF.markOf(MARK,c,g.s)), o={s:g.s,q:g.q,a:g.cq?r2(g.cost/g.cq):null,mk:mks.includes('T')?'T':mks.includes('I')?'I':'N'};   /* T trading · I investment · N non-trading (suspended / not marked) */
+      const r2=v=>Math.round(v*100)/100, hold=Object.values(G).map(g=>{ const mks=Object.keys(g.by).map(c=>PF.markOf(MARK,c,g.s)||'T'), o={s:g.s,q:g.q,a:g.cq?r2(g.cost/g.cq):null,mk:mks.includes('T')?'T':mks.includes('I')?'I':'N'};   /* marks of the members who hold it; not marked = Trading, as everywhere in the Portfolio. T trading · I investment · N non-trading (suspended) */
         if(g.nq>1e-9) o.nq=Math.round(g.nq*1e4)/1e4;   /* bought, not in the DP yet */
         o.by=Object.keys(g.by).sort().map(c=>{ const b=g.by[c], y={c,q:b.q,a:b.a!=null?r2(b.a):null,hc:r2(b.hc||0)}; if(b.nd.length) y.nd=b.nd; return y; });   /* per member: qty, avg cost, holding cost, Not In DP buys [date, qty, rate] */
         return o; }).sort((a,b)=>a.s.localeCompare(b.s)), lv={};
       hold.forEach(g=>{ const v=cvLevels(g.s); if(v) lv[g.s]=v; });
-      snaps[x.code]={c:x.code,asOf:todayS(),hold,lv,led:M.map(cvLed),fam:F?{name:F.name,members:M}:null,dp:dpAs}; const sl=(LS.get('jc_cv_sal',{})||{})[x.code]; if(sl) snaps[x.code].sal=sl; });
+      snaps[x.code]={c:x.code,asOf:todayS(),hold,lv,led:M.map(cvLed),fam:F?{name:F.name,members:M}:null,dp:dpAs}; const sl=cvSal()[x.code]; if(sl) snaps[x.code].sal=sl; });
     const h=String(JSON.stringify(snaps).length)+'|'+JSON.stringify(snaps).split('').reduce((a,ch)=>(a*31+ch.charCodeAt(0))|0,0);
     if(!force&&h===LS.get('jc_cv_h','')) return;
     const j=await PF.post({action:'cv_push',snaps}); if(j&&j.ok){ LS.set('jc_cv_h',h); CVLT=0; cvLoad(); } }

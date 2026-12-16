@@ -21,7 +21,9 @@ body{margin:0;color:var(--tx);font:500 14px Inter,"Segoe UI",Arial,sans-serif;ba
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 18px;background:linear-gradient(120deg,rgba(11,36,71,.78),rgba(60,24,110,.62),rgba(11,36,71,.78));backdrop-filter:blur(10px);border-bottom:1px solid rgba(241,213,138,.35);box-shadow:0 6px 24px rgba(0,0,0,.35)}
 .top h1{margin:0;font:italic 800 24px Georgia,serif;background:linear-gradient(90deg,#f1d58a,#ffe9a8,#d4a73c);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 18px rgba(241,213,138,.25)}
 .top small{display:block;font:600 11.5px Inter,Arial,sans-serif;color:#c9d3e3;letter-spacing:.04em}
-.srch{display:flex;gap:6px;align-items:center;flex:1;justify-content:center;min-width:260px}
+.srch{display:flex;gap:6px;align-items:center;flex:0 1 auto;justify-content:flex-start;min-width:260px}
+.brand{flex:1;text-align:center;min-width:220px}.brand small{display:block}.brand .pr{font:italic 700 12.5px Georgia,serif;color:#f1d58a;letter-spacing:.06em}.brand .pd{font:800 11.5px Inter,Arial,sans-serif;color:#c9d3e3;letter-spacing:.12em;text-transform:uppercase}
+.pinlogo{background:linear-gradient(160deg,#0b2447,#3c186e);border-radius:14px;padding:16px 10px 12px;margin:0 0 14px}.pinlogo img{height:170px;max-width:100%;display:block;margin:0 auto;filter:drop-shadow(0 0 14px rgba(241,213,138,.35))}
 .srch input{width:min(320px,60vw);padding:9px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.12);color:#fff;font:700 14px Inter,Arial,sans-serif;outline:none}
 .srch input::placeholder{color:#c9d3e3}.srch input:focus{border-color:var(--gold2);background:rgba(255,255,255,.18)}
 .srch button,.pvb{padding:9px 14px;border-radius:12px;border:0;cursor:pointer;font:900 13px Inter,Arial,sans-serif;color:#0b1020;background:linear-gradient(135deg,#5eead4,#a78bfa 55%,#fbbf24);box-shadow:0 3px 0 rgba(0,0,0,.25),0 0 18px rgba(167,139,250,.35)}
@@ -131,15 +133,15 @@ tr.det td{background:#fbfcfe;white-space:normal}tr.det>td{text-align:left}
 tr.nidr td{background:#fff8e8;color:#8a5a00;font-size:11.5px}
 .jcw{margin:4px 0 6px}.jcw .jch .box{height:440px}
 @media (max-width:760px){.jcw .jch .box{height:340px}.greet .gw{font-size:17px}.hdr-r{width:100%;justify-content:space-between}}
-@media (max-width:760px){.wrap{padding:10px 8px}.top{padding:10px 12px}.top h1{font-size:20px}.hd .c{font-size:18px}.t i{font-size:17px}.pvm{padding:0}.pvm>div{width:100vw;height:100vh;border-radius:0}.two{grid-template-columns:1fr}.mt th,.mt td{font-size:11px;padding:4px}.tiles{grid-template-columns:repeat(2,1fr)}.lv{grid-template-columns:repeat(2,minmax(0,1fr))}.hide-s{display:none}td,th{padding:5px 5px}.srch{order:3;flex-basis:100%}}
+@media (max-width:760px){.wrap{padding:10px 8px}.top{padding:10px 12px}.top h1{font-size:20px}.hd .c{font-size:18px}.t i{font-size:17px}.pvm{padding:0}.pvm>div{width:100vw;height:100vh;border-radius:0}.two{grid-template-columns:1fr}.mt th,.mt td{font-size:11px;padding:4px}.tiles{grid-template-columns:repeat(2,1fr)}.lv{grid-template-columns:repeat(2,minmax(0,1fr))}.hide-s{display:none}td,th{padding:5px 5px}.brand{order:-1;flex-basis:100%}.srch{flex-basis:100%}}
 </style></head><body>
 <div class="smoke" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-<div class="top"><div><h1>Joshi's Corner</h1><small>My Holdings · view only</small></div>
- <form class="srch" id="srch" autocomplete="off"><input id="q" list="syms" placeholder="🔍 Any script for its pivot report — e.g. RELIANCE" spellcheck="false"><datalist id="syms"></datalist><button type="submit">📊 Pivot</button></form>
+<div class="top"><form class="srch" id="srch" autocomplete="off"><input id="q" list="syms" placeholder="🔍 Any script for its pivot report — e.g. RELIANCE" spellcheck="false"><datalist id="syms"></datalist><button type="submit">📊 Pivot</button></form>
+ <div class="brand" id="brand"><h1>Joshi's Corner</h1><small>My Holdings · view only</small></div>
  <div class="hdr-r"><div id="hol" class="hol" hidden></div><button type="button" id="rf" class="rf" title="Fetch your latest holdings and prices now (holdings, market panel, alerts)">⟳ Live Refresh</button><div id="clk" class="clk"></div><div id="who"></div></div></div>
 <div id="tkr" class="tkw" hidden></div>
 <div class="wrap"><div class="lay solo" id="lay"><main id="app"><div class="card pin"><div class="mu">Loading…</div></div></main><aside id="mkt" hidden></aside></div></div>
-<script src="tree.js?v=5&b=2026-12-16c"></script><script src="jc-chart.js?v=11&b=2026-12-16c"></script><script src="client-mkt.js?v=8&b=2026-12-16c"></script><script src="client-alerts.js?v=1&b=2026-12-16c"></script>
+<script src="tree.js?v=5&b=2026-12-16d"></script><script src="jc-chart.js?v=11&b=2026-12-16d"></script><script src="client-mkt.js?v=8&b=2026-12-16d"></script><script src="client-alerts.js?v=1&b=2026-12-16d"></script>
 <script>
 const BE='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec';
 const $=id=>document.getElementById(id), esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -148,14 +150,17 @@ const sg=(v,d)=>v==null||!isFinite(v)?'–':(v>=0?'+':'')+fx(v,d==null?0:d), pc=
 const ist=()=>new Date(Date.now()+19800000), mktOpen=()=>{ const n=ist(), d=n.getUTCDay(), m=n.getUTCHours()*60+n.getUTCMinutes(); return d>0&&d<6&&m>=555&&m<930; };
 const stamp=t=>{ const d=new Date((t||Date.now())+19800000); return String(d.getUTCDate()).padStart(2,'0')+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+d.getUTCFullYear()+' '+String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0'); };
 const K=(new URLSearchParams(location.search).get('k')||'').replace(/[^a-f0-9]/g,'');
-const CVB='2026-12-16c';   /* this page's build - set by bump.sh */
+const CVB='2026-12-16d';   /* this page's build - set by bump.sh */
 /* a newer page build on the site: reload this link once on a fresh address (the browser's cached copy is skipped), so no Ctrl+F5 is needed */
 async function verCheck(){ try{ const j=await fetch('version.json?x='+Date.now(),{cache:'no-store'}).then(r=>r.json()), b=j&&j.build; if(!b||b===CVB) return false;
   const tk='cvrl_'+b; if(sessionStorage.getItem(tk)) return false; sessionStorage.setItem(tk,'1'); location.replace(location.pathname+'?k='+K+'&b='+encodeURIComponent(b)); return true; }catch(e){ return false; } }
 verCheck();
 let SRAT=0, HR={}, SNAP=null, Q={}, OPEN=null, TMR=null, BARS={}, TF='D', CH=null, DRAWN=null, LQAT=0, HEATTS=0, FEST=null, CLOSED='', EV=null, EVAT=0;
 async function post(o){ const r=await fetch(BE,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)}); return r.json(); }
-function pinView(msg){ $('who').innerHTML=''; $('app').innerHTML=`<div class="card pin"><div style="font-size:34px">🔒</div><h2>Enter your PIN</h2><p>Your advisor gave you a 4-digit PIN with this link.</p>
+/* header centre: before the PIN the brand; after it "Joshi's Corner presents <guest name> · Personalized Dashboard" (guest = Greet As set in the Portfolio) */
+const guest=S=>(S&&S.sal)||'Valued Investor';
+function brand(S){ const b=$('brand'); if(!b) return; b.innerHTML=S?`<small class="pr">Joshi's Corner presents</small><h1>${esc(guest(S))}</h1><small class="pd">Personalized Dashboard</small>`:`<h1>Joshi's Corner</h1><small>My Holdings · view only</small>`; }
+function pinView(msg){ $('who').innerHTML=''; brand(null); $('app').innerHTML=`<div class="card pin"><div class="pinlogo"><img src="icons/jc-logo-3d.png" alt="Joshi's Corner"></div><h2>Enter your PIN</h2><p>Your advisor gave you a 4-digit PIN with this link.</p>
   <input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" pattern="\\d*"><br><button class="btn" id="go">View My Holdings</button><div class="err" id="err">${esc(msg||'')}</div></div>`;
   const i=$('pin'); i.focus(); const go=()=>cvOpen(i.value.trim()); $('go').onclick=go; i.onkeydown=e=>{ if(e.key==='Enter') go(); }; i.oninput=()=>{ if(/^\d{4}$/.test(i.value)) go(); }; }
 async function cvOpen(pin){ if(!/^\d{4}$/.test(pin)){ const e=$('err'); if(e) e.textContent='Enter the 4 digits.'; return; }
@@ -285,7 +290,7 @@ function detail(g,v,p){ if(!v) return '<div class="mu">Levels not ready for this
 function paint(){ const S=SNAP, H=(S.hold||[]).slice().sort((a,b)=>a.s.localeCompare(b.s));
   let tv=0, tk=0, tkv=0, td=0; H.forEach(h=>{ const q=Q[h.s], p=q?q.p:(S.lv[h.s]||{}).c; if(!p) return; tv+=h.q*p; if(h.a){ tk+=h.q*h.a; tkv+=h.q*p; } if(q&&q.pc) td+=h.q*(q.p-q.pc); });
   const pl=tkv-tk;
-  $('who').innerHTML='<button class="lo" id="lo">🔒 Lock</button>';
+  $('who').innerHTML='<button class="lo" id="lo">🔒 Lock</button>'; brand(S);
   const F=S.fam, LD=S.led||[], fd=v=>v==null?'–':Math.abs(v)<0.005?'0.00':fx(Math.abs(v))+' '+(v>0?'Dr':'Cr'), am=v=>v>0.004?fx(v):'–';
   const tot=k=>LD.reduce((a,l)=>a+(+l[k]||0),0), due=tot('t4')+tot('t5')+tot('t6')+tot('ab'), lo=(()=>{ try{ return localStorage.getItem('cv_led_open')!=='0'; }catch(e){ return true; } })();
   const ledT=LD.length?`<div class="led"><details id="ledD"${lo?' open':''}><summary><h3>📒 Ledger Balance Confirmation</h3><span class="ls">Balance ${fd(tot('bal'))}${due>0.004?' · <span style="color:#fecaca">due T+4 &amp; older '+fx(due)+'</span>':''}</span></summary><div class="card" style="padding:0;overflow-x:auto"><table><thead><tr><th class="l">Client Code</th><th>Ledger Balance<small>Dr = payable by you</small></th><th>Up To T+3<small>not yet due</small></th><th>T+4</th><th>T+5</th><th>T+6</th><th>Above T+6</th><th class="l">As On</th></tr></thead><tbody>`
@@ -293,7 +298,7 @@ function paint(){ const S=SNAP, H=(S.hold||[]).slice().sort((a,b)=>a.s.localeCom
      +(LD.length>1?(()=>{ const t=k=>LD.reduce((a,l)=>a+(+l[k]||0),0); return `<tr class="tot"><td class="l">Total (${LD.length})</td><td>${fd(t('bal'))}</td><td>${am(t('nd'))}</td><td>${am(t('t4'))}</td><td>${am(t('t5'))}</td><td>${am(t('t6'))}</td><td>${am(t('ab'))}</td><td></td></tr>`; })():'')
      +`</tbody></table></div><div class="mu" style="font-size:11px;margin-top:4px">T+n = trading days since the unpaid debit; debit of T+4 and older is due and may be met by sale of shares. Please confirm the balance or contact your advisor if it differs.</div></details></div>`:'';
   const keepEl=OPEN&&DRAWN===OPEN?document.getElementById('det_'+OPEN):null; if(keepEl) keepEl.remove();
-  $('app').innerHTML=greetHTML()+evHTML()+`<div class="hd"><div><span class="c">${F?'👨‍👩‍👧 Family '+esc(F.name):'👤 '+esc(S.c)}</span> <span class="s">· ${F?esc(F.members.join(', '))+' · ':''}${H.length} holdings</span></div><div class="s">Prices ${mktOpen()?'live (refresh 30 s)':'at last close'} · ${stamp()} IST · holdings as on ${esc(S.asOf||'')}${S.t?' · updated '+new Date(S.t+19800000).toISOString().slice(11,16):''}</div></div>
+  $('app').innerHTML=greetHTML()+evHTML()+`<div class="hd"><div><span class="c">${F?'👨‍👩‍👧 '+(S.sal?esc(S.sal)+' · ':'')+'Family '+esc(F.name):'👤 '+(S.sal?esc(S.sal)+' · ':'')+esc(S.c)}</span> <span class="s">· ${F?esc(F.members.join(', '))+' · ':''}${H.length} holdings</span></div><div class="s">Prices ${mktOpen()?'live (refresh 30 s)':'at last close'} · ${stamp()} IST · holdings as on ${esc(S.asOf||'')}${S.t?' · updated '+new Date(S.t+19800000).toISOString().slice(11,16):''}</div></div>
    <div class="tiles"><div class="t"><b>Holding Value</b><i>₹${fx(tv,0)}</i><small>cost ₹${fx(tk,0)}</small></div><div class="t ${pl>=0?'g':'r'}"><b>Unrealised P&amp;L</b><i class="${cl(pl)}">${sg(pl)}</i><small>${tk?pc(pl/tk*100):''}</small></div>
    <div class="t ${td>=0?'g':'r'}"><b>Today</b><i class="${cl(td)}">${sg(td)}</i><small>${tv?pc(td/(tv-td)*100):''}</small></div><div class="t"><b>Scrips</b><i>${H.length}</i><small>tap a scrip for its chart and pivot levels</small></div></div>${ledT}<h3 class="sec">📈 Holdings</h3>`+GRP.map(([k,lab,ico])=>{ const G=H.filter(h=>(h.mk||'N')===k); if(!G.length) return '';
      let gv=0, gk=0, gkv=0; G.forEach(h=>{ const p=curP(h.s); if(!p) return; gv+=h.q*p; if(h.a){ gk+=h.q*h.a; gkv+=h.q*p; } }); const gp=gkv-gk, op=(()=>{ try{ return localStorage.getItem('cv_g_'+k)!=='0'; }catch(e){ return true; } })();
