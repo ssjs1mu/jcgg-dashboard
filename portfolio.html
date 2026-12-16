@@ -141,7 +141,7 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
  <details class="pan" id="rates"><summary>⚙ Brokerage, Charges &amp; Interest (Per Client)</summary><div class="in" id="ratesIn"></div></details>
  <div class="note">Uploads are kept in this browser and a copy (client codes only, no personal details) is saved to Google Drive by type and client code. Intraday = the part of a client's buys and sells in the same symbol on the same day that offsets; the rest is delivery. Net rate includes brokerage and all charges (buy: rate + charges, sell: rate − charges). Holding cost = interest on the net cost of each delivery lot from T+1 to today (open) or to the sale date (closed). Prices: live during market hours, last close otherwise.</div>
 </div>
-<script src="pf-core.js?v=2026-12-16a"></script>
+<script src="pf-core.js?v=2026-12-16b"></script>
 <script>
 'use strict';
 /* header index strip: shared appbar.js (fills #tk) */
@@ -1228,7 +1228,7 @@ function cvMem(c,E){ const D=PF.dp(), dh=(D.H||{})[c], out={}, bk={}, bc={}, bcq
     out[sy]={q,dq:inDp,a:avg(sy)!=null?avg(sy):(dh.find(x=>xinfo(x).sym===sy)||{}).rate||null,hc:hcPer(sy)*Math.min(q,b||q),nd}; });
   return {rows:out,dp:m.asOf||''}; }
 let CVBUSY=false;
-async function cvPush(force){ if(CVBUSY||!localStorage.getItem('jc_admin_key')) return; CVBUSY=true;
+async function cvPush(force){ if(CVBUSY||window.PF_OLD||!localStorage.getItem('jc_admin_key')) return; CVBUSY=true;
   try{ if(!cvL().some(x=>x.on)||Date.now()-CVLT>30*60000) await cvLoad(true);   /* the JCGG-Sync robot's browser never opens the Clients tab: fetch the link list here */
     const L=cvL().filter(x=>x.on); if(!L.length) return;
     const E=compute(), snaps={};

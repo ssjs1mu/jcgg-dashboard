@@ -25,6 +25,7 @@ Decided: holdings + levels only (no calls / actions, safer for compliance) · se
 | 2026-12-15 | 5 m chart, after-close price updates 15:35 / 15:50, Upcoming Market Events table (IST) | Done |
 | 2026-12-15 | Trading / Investment / Non-Trading folding tables, Live Alerts ticker, futures + open/closed dots + price times, snapshot every 15 min off-hours | Done (build 2026-12-15x) |
 | 2026-12-16 | Link holdings from the DP statement + previous-day buys marked ⏳ Not In DP (buy date, qty, rate on tap); push after every upload and fetches the link list itself (JCGG-Sync browser); client page re-fetches every 5 min on trading days 8:35 AM-6:30 PM and on return to the page | Done (build 2026-12-16a) - live check below |
+| 2026-12-16 | Not In DP on its own row (holdings and member table, buy date, qty, rate); Live Refresh fetches holdings too; page reloads itself on a newer build (version.json, build in script addresses via bump.sh); older Portfolio pages stop pushing links (build 2026-12-16b) | Done, live check pending the Portfolio app's next push |
 
 Open: none (create the first link from Portfolio → Clients → 🔗 Client Link).
 - [x] Live rows inside each market tab; index PCR (EOD) in Indian Indices; GIFT Nifty / India VIX / India bonds: no free real-time source (tested 15 Dec 2026).
