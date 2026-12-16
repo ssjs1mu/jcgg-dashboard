@@ -148,7 +148,7 @@ tr.nidr td{background:#fff8e8;color:#8a5a00;font-size:11.5px}
  <div class="hdr-r"><div id="hol" class="hol" hidden></div><button type="button" id="man" class="rf" title="How to read this page">📖 Guide</button><button type="button" id="rf" class="rf" title="Fetch your latest holdings and prices now (holdings, market panel, alerts)">⟳ Live Refresh</button><div id="clk" class="clk"></div><div id="who"></div></div></div>
 <div id="tkr" class="tkw" hidden></div>
 <div class="wrap"><div class="lay solo" id="lay"><main id="app"><div class="card pin"><div class="mu">Loading…</div></div></main><aside id="mkt" hidden></aside></div></div>
-<script src="tree.js?v=5&b=2026-12-16e"></script><script src="jc-chart.js?v=11&b=2026-12-16e"></script><script src="client-mkt.js?v=8&b=2026-12-16e"></script><script src="client-alerts.js?v=1&b=2026-12-16e"></script>
+<script src="tree.js?v=5&b=2026-12-16f"></script><script src="jc-chart.js?v=11&b=2026-12-16f"></script><script src="client-mkt.js?v=8&b=2026-12-16f"></script><script src="client-alerts.js?v=1&b=2026-12-16f"></script>
 <script>
 const BE='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec';
 const $=id=>document.getElementById(id), esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -157,7 +157,7 @@ const sg=(v,d)=>v==null||!isFinite(v)?'–':(v>=0?'+':'')+fx(v,d==null?0:d), pc=
 const ist=()=>new Date(Date.now()+19800000), mktOpen=()=>{ const n=ist(), d=n.getUTCDay(), m=n.getUTCHours()*60+n.getUTCMinutes(); return d>0&&d<6&&m>=555&&m<930; };
 const stamp=t=>{ const d=new Date((t||Date.now())+19800000); return String(d.getUTCDate()).padStart(2,'0')+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+d.getUTCFullYear()+' '+String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0'); };
 const K=(new URLSearchParams(location.search).get('k')||'').replace(/[^a-f0-9]/g,'');
-const CVB='2026-12-16e';   /* this page's build - set by bump.sh */
+const CVB='2026-12-16f';   /* this page's build - set by bump.sh */
 /* a newer page build on the site: reload this link once on a fresh address (the browser's cached copy is skipped), so no Ctrl+F5 is needed */
 async function verCheck(){ try{ const j=await fetch('version.json?x='+Date.now(),{cache:'no-store'}).then(r=>r.json()), b=j&&j.build; if(!b||b===CVB) return false;
   const tk='cvrl_'+b; if(sessionStorage.getItem(tk)) return false; sessionStorage.setItem(tk,'1'); location.replace(location.pathname+'?k='+K+'&b='+encodeURIComponent(b)); return true; }catch(e){ return false; } }
@@ -191,7 +191,8 @@ async function snapCheck(now){ if(!SNAP||SRAT<0) return; const t=ist(), m=t.getU
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&SNAP&&SRAT>=0&&Date.now()-SRAT>60000) snapCheck(true); });
 /* prices: the free GitHub price file every 30 s; the backend live quote only for scrips missing there, or when that file is older than 3 minutes in market hours (at most once a minute) */
 async function quotes(force){ const H=SNAP.hold||[]; let M={};
-  try{ const j=await fetch('https://raw.githubusercontent.com/ssjs1mu/jcgg-dashboard/heat/heat.json?x='+Math.floor(Date.now()/30000),{cache:'no-store'}).then(r=>r.json()); HR={}; (j.rows||[]).forEach(r=>{ HR[r[0]]=r; if(r[2]&&r[3]) M[r[0]]={p:r[2],pc:r[3]}; }); HEATTS=Date.parse(j.ts)||0; }catch(e){}
+  try{ const u=window.jcFresh?await jcFresh('heat','heat.json'):'https://raw.githubusercontent.com/ssjs1mu/jcgg-dashboard/heat/heat.json';   /* newest commit, not the 5-min raw cache (client-mkt.js) */
+    const j=await fetch(u+'?x='+Math.floor(Date.now()/30000),{cache:'no-store'}).then(r=>r.json()); HR={}; (j.rows||[]).forEach(r=>{ HR[r[0]]=r; if(r[2]&&r[3]) M[r[0]]={p:r[2],pc:r[3]}; }); HEATTS=Date.parse(j.ts)||0; }catch(e){}
   const t0=ist(), aft=t0.getUTCHours()*60+t0.getUTCMinutes()>=945, hd=new Date(HEATTS+19800000), stale=mktOpen()?Date.now()-HEATTS>180000:(aft&&(hd.toISOString().slice(0,10)!==t0.toISOString().slice(0,10)||hd.getUTCHours()*60+hd.getUTCMinutes()<945)&&!Object.values(Q).some(q=>q.live));   /* after 15:45 a price file from before the close is replaced once by the backend close */ H.forEach(h=>{ const lq=Q[h.s]&&Q[h.s].live; if(M[h.s]&&!(lq&&(stale||!mktOpen()))) Q[h.s]=M[h.s]; });
   const need=H.filter(h=>force==='all'||!M[h.s]||stale).map(h=>h.s+'.NS'); if(!need.length||(!force&&Date.now()-LQAT<60000)) return; LQAT=Date.now();
   for(let i=0;i<need.length;i+=20){ const ys=need.slice(i,i+20);

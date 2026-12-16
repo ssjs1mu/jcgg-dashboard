@@ -12,8 +12,20 @@
   const pc=v=>v==null||!isFinite(v)?'–':(v>=0?'+':'')+v.toFixed(2)+'%', cl=v=>v==null?'mu':v>0.0001?'up':v<-0.0001?'dn':'mu';
   const ist=()=>new Date(Date.now()+19800000), open=()=>{ const n=ist(), d=n.getUTCDay(), m=n.getUTCHours()*60+n.getUTCMinutes(); return d>0&&d<6&&m>=555&&m<=940; };
   let IDX=null, SN={}, SNts='', HTS=0, CHK=0, PX={}, TMR=null, OPENS=new Set(['mood','heat']), PICK=null;
+  /* GitHub's raw server keeps a branch file for 5 minutes (the ?x= is ignored), which made the heat map / prices look slow. So the newest
+     commit of each feed branch is looked up (ONE small GitHub API call, at most every 75 s, shared by the whole page) and the file is read
+     by that commit id - never a cached old copy. The API allows 60 calls an hour per internet connection: under 12 left (or on an error)
+     the page falls back to the branch path (up to 5 min old) until the limit resets. (16 Dec 2026) */
+  let REFS=null, REFAT=0, REFP=null, RLOW=0;
+  function refs(){ if(Date.now()<RLOW) return Promise.resolve(null); if(REFS&&Date.now()-REFAT<75000) return Promise.resolve(REFS); if(REFP) return REFP;
+    REFP=(async()=>{ try{ const r=await fetch('https://api.github.com/repos/ssjs1mu/jcgg-dashboard/git/matching-refs/heads/',{cache:'no-cache'}), left=+(r.headers.get('x-ratelimit-remaining')||99), rs=+(r.headers.get('x-ratelimit-reset')||0);
+        if(r.ok){ const m={}; (await r.json()).forEach(x=>{ m[x.ref.replace('refs/heads/','')]=x.object.sha; }); REFS=m; REFAT=Date.now(); }
+        if(left<12&&rs) RLOW=rs*1000; else if(!r.ok) RLOW=Date.now()+600000; }catch(e){ RLOW=Date.now()+300000; } finally{ REFP=null; } return Date.now()<RLOW?null:REFS; })();
+    return REFP; }
+  window.jcFresh=async(br,f)=>{ const m=await refs(), sha=m&&m[br]; return RAW+(sha||br)+'/'+f; };
   const J=u=>fetch(u+(u.includes('?')?'&':'?')+'x='+Math.floor(Date.now()/60000),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
-  async function load(){ const fp=fnoLoad(); const [s,h,i]=await Promise.all([J(RAW+'snapshot/snapshot.json'),J(RAW+'heat/heat.json'),IDX?Promise.resolve(IDX):J(RAW+'idx/idx.json')]);
+  async function load(){ const fp=fnoLoad(); const [us,uh]=await Promise.all([jcFresh('snapshot','snapshot.json'),jcFresh('heat','heat.json')]);
+    const [s,h,i]=await Promise.all([J(us),J(uh),IDX?Promise.resolve(IDX):J(RAW+'idx/idx.json')]);
     await fp; if(i) IDX=i; if(s&&s.rows){ SN={}; s.rows.forEach(r=>{ if(r.p&&r.pc) SN[r.s]={p:r.p,pc:r.pc,t:r.t||0,hi:r.hi,lo:r.lo}; }); SNts=s.ts||''; }
     if(h&&h.rows){ PX={}; h.rows.forEach(r=>{ if(r[2]&&r[3]) PX[r[0]]={p:r[2],pc:r[3]}; }); HTS=Date.parse(h.ts)||HTS; } if(s||h) CHK=Date.now(); }
   const sp=s=>{ const q=SN[s]; return q?(q.p/q.pc-1)*100:null; };
