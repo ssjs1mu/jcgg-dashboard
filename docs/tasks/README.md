@@ -9,3 +9,4 @@ One file per piece of work, so any login or session can carry on. Update the fil
 | Pivot Calculator - Client scan | [pivot-client-scan.md](pivot-client-scan.md) | Client dropdown + holdings quick report done | 2026-12-15 |
 | Portfolio - Trading / Investment / Suspended marks | [portfolio-marks.md](portfolio-marks.md) | New-buy pop-up + auto Suspended + 1-min link check done | 2026-12-16 |
 | Client view links | [client-view-links.md](client-view-links.md) | Built; backend installed (v40); DP-based holdings + auto refresh | 2026-12-16 |
+| F&O build-up ticker (Buzzer + office PC) | [fno-buildup-ticker.md](fno-buildup-ticker.md) | Built; robot 403 fixed | 2026-12-21 |

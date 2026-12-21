@@ -17,6 +17,10 @@
 .dd .pn label{display:flex;align-items:center;gap:7px;padding:3px 6px;border-radius:6px;font:700 11.5px Inter;cursor:pointer;white-space:nowrap}.dd .pn label:hover{background:#FFF4CC}.dd .pn label small{font:600 10px Inter;color:#7a775c;white-space:normal}.dd .pn .ic{animation:none;flex:0 0 auto}
 .legx{font:800 11px Inter;color:#3f3c00;display:flex;gap:4px;align-items:center}.legx button{border:1px solid #CFC9A3;background:#fff;border-radius:7px;padding:3px 9px;font:800 11px Inter;cursor:pointer}.legx button.on{background:#3f3c00;color:#fff}
 .tk.sk{background:#14324f}.tk.sk .tl{background:#0a7bd8}
+/* F&O build-up strip: live OI from the office-PC robot (backend fno_live) */
+.tk.fo{background:#1d2b22}.tk.fo .tl{background:#0F9A72;flex-direction:column;justify-content:center;line-height:1.15}.tk.fo .tl small{font:700 9.5px Inter;opacity:.9}.tk.fo.stale .tl{background:#C0345F}
+.tt .fc{display:inline-flex;gap:6px;align-items:center;padding:1px 9px;border-radius:6px;cursor:pointer;color:#fff}.tt .fc:hover{outline:2px solid #FFE58A}.tt .fc b{font:900 12px Inter}.tt .fc i{font-style:normal;font:700 11px ui-monospace,Consolas,monospace;opacity:.95}
+.fc.LB{background:#1b9e5a}.fc.SB{background:#e63946}.fc.SC{background:#2f6fdd}.fc.LU{background:#e08600}
 .leg_old{display:flex;flex-direction:column;gap:4px;margin:0 0 6px}.leg .lr1,.leg .lr2{display:flex;flex-wrap:wrap;gap:4px}.leg .lr1 .lg{border-color:#c9a24a;background:#FFF8DC;font-weight:900}.leg .lr2 .lg{opacity:.9}.leg .lg{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid #E5DFC0;border-radius:999px;padding:1px 8px 1px 1px;font:700 10.5px Inter;cursor:pointer;user-select:none}.leg .lg:hover{background:#FFF4CC}.leg .lg.on{background:#3f3c00;color:#fff;border-color:#3f3c00}
 .bar2{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}.bar2 .sum{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 100%}.bar2 .sum div{white-space:nowrap}.bar2 .sum div{background:#fff;border:1px solid #E5DFC0;border-radius:8px;padding:3px 9px;cursor:help}.bar2 .sum span{font:800 10px Inter;color:#7a775c;text-transform:uppercase;margin-right:5px}.bar2 .sum b{font:900 15px ui-monospace,Consolas,monospace}
 .flt button{border:1px solid #CFC9A3;background:#fff;border-radius:7px;padding:3px 10px;font:800 11px Inter;cursor:pointer}.flt button.on{background:#3f3c00;color:#fff;border-color:#3f3c00}
@@ -63,6 +67,7 @@ details.pf{margin-top:10px;background:#fff;border:1px solid #CFC9A3;border-radiu
  <div class="mode" id="mode"></div>
  <div class="tk"><div class="tl">📣 MARKET ALERTS</div><div class="tw"><div class="tt" id="bzTk">reading Nifty, Bank Nifty, VIX, crude, USD/INR, dollar index, US 10-year, FII / DII …</div></div></div>
  <div class="tk sk"><div class="tl">📈 STOCK ALERTS</div><div class="tw"><div class="tt" id="bzSk">Big Fish, Tail Fish, stock news and target hits appear here …</div></div></div>
+ <div class="tk fo" id="foTk"><div class="tl" id="foL" data-tip="Live futures build-up of every F&O stock, read every 5 min by the office-PC robot. Green = long build-up (price up, OI up) · Red = short build-up (price down, OI up) · Blue = short covering (price up, OI down) · Amber = profit booking (price down, OI down). Biggest OI change first. Click a stock = its call chart, or its Pivot report.">⚡ F&amp;O BUILD-UP<small>waiting for the robot</small></div><div class="tw"><div class="tt" id="bzFo">live futures open interest from the office PC appears here every 5 minutes …</div></div></div>
  <div class="in" id="gno"></div>
  <div id="nxc"></div>
  <div class="note"><b>📘 <a href="buzzer-guide.html" target="_blank" rel="noopener">Buzzer Guide</a> · <a href="buzzer-archive.html" target="_blank" rel="noopener">Archive (retired versions)</a></b><br><b>How Buzzer works.</b> Only <b>genuine calls</b> are tracked: index / sector-mover calls with a stop 1%+ away and HNT calls at volume pace 1.5-3x with a stop 1-2.5% away, entered before 11:00. Each call is graded by market cap (A large, B mid, C small = half size) and checked against the technical trend (EMA 9 above 21 and price above EMA 50 in the call's direction). Stop at the call's SL · +1R: stop to cost · +2R: stop to +1R · exit by 15:15. The old call book (swing, reversal, next-day, contra, BTST) is retired.</div>
@@ -117,6 +122,19 @@ async function macro(){ const A=[]; await Promise.all(MK.map(async([y,n])=>{ try
   [...new Set((window.__GG||[]).filter(x=>x.status==='OPEN').map(x=>x.s))].slice(0,25).forEach(s=>{ const nw=newsOf(s); if(nw.n[0]) G(`📰 ${s}: ${esc(nw.n[0].title.slice(0,90))}`,'y'); if(nw.c[0]) G(`📺 ${s} ${nw.c[0].act||''} call on ${esc(nw.c[0].src||'')}`,'y'); });
   (window.__GG||[]).filter(c=>c.status==='OPEN'&&c.t1_hit&&c.date===today()).forEach(c=>G(`🎯 ${c.s} ${c.side} T1 done - stop at cost`,'g'));
   tkSet('bzTk',MA,80); tkSet('bzSk',A,85); }
+/* F&O build-up strip: backend fno_live (posted by the office-PC robot every 5 min, 09:15-15:30) */
+const FOST={'LONG BUILD-UP':['LB','Long build-up'],'SHORT BUILD-UP':['SB','Short build-up'],'SHORT COVERING':['SC','Short covering'],'LONG UNWINDING':['LU','Profit booking']};
+async function foTk(){ let j=null; try{ j=await J(BACKEND+'?action=fno_live',20000); }catch(e){}
+  const L=$('foL'), box=$('foTk'); if(!L||!box) return;
+  if(!j||!j.stocks||!j.at){ L.innerHTML='⚡ F&amp;O BUILD-UP<small>no live OI yet</small>'; box.classList.add('stale'); return; }
+  const t=new Date(j.at), age=(Date.now()-t.getTime())/60000, old=age>10&&mktOpen(), R=[], n={LB:0,SB:0,SC:0,LU:0};
+  Object.keys(j.stocks).forEach(s=>{ const v=j.stocks[s], st=FOST[v.fut]; if(!st) return; n[st[0]]++; R.push([Math.abs(v.oi_chg_pct||0),s,v,st]); });
+  R.sort((a,b)=>b[0]-a[0]);
+  L.innerHTML=`⚡ F&amp;O BUILD-UP<small>${old?'NOT UPDATING · ':''}${new Date(t.getTime()+19800000).toISOString().slice(11,16)} · 🟢${n.LB} 🔴${n.SB} 🔵${n.SC} 🟠${n.LU}</small>`;
+  box.classList.toggle('stale',old);
+  const C=R.map(([_,s,v,st])=>`<span class="fc ${st[0]}" data-s="${esc(s)}"><b>${esc(s)}</b>${st[1]} <i>${pc(v.px_chg)} · OI ${pc(v.oi_chg_pct)}${v.pcr!=null?' · PCR '+v.pcr.toFixed(2):''}</i></span>`);
+  if(C.length) tkSet('bzFo',C,70); else $('bzFo').textContent='no clear futures build-up in this round'; }
+document.addEventListener('click',e=>{ const c=e.target.closest&&e.target.closest('#bzFo .fc'); if(!c) return; const s=c.dataset.s; if(!(window.bzChart&&window.bzChart(s))) window.open('calculator.html#'+encodeURIComponent(s)+':NSE','_blank'); });
 /* tickers move at a steady reading speed (pixels per second) whatever their length */
 function tkSet(id,L,pps){ const el=$(id); if(!el||!L.length) return; el.innerHTML=L.join('')+L.join(''); requestAnimationFrame(()=>{ const w=el.scrollWidth/2; el.style.animationDuration=Math.max(18,Math.round(w/pps))+'s'; }); }
 function agg(B,k){ const o=[]; B.forEach(b=>{ const x=o[o.length-1]; if(!x||x.n>=k||x.d!==b.d) o.push({t:b.t,d:b.d,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v,n:1}); else { x.h=Math.max(x.h,b.h); x.l=Math.min(x.l,b.l); x.c=b.c; x.v+=b.v; x.n++; } }); return o; }
@@ -222,6 +240,7 @@ function modeBar(){ const n=(window.__GG||[]).filter(x=>x.g!=='N'&&(x.date===tod
   setInterval(async()=>{ if(document.hidden||!mktOpen()) return; await live(); genPaint(); },30000);
   setInterval(async()=>{ if(document.hidden||!(mktOpen()||mins()<1000)) return; await loadHN(); try{ FEED.heat=await J(GH+'heat/heat.json?x='+Math.floor(Date.now()/120000),20000); }catch(e){} await hnBars(); baroB(); genPaint(); },60000);
   setInterval(()=>{ if(!document.hidden) macro(); },180000);
+  foTk(); setInterval(()=>{ if(!document.hidden&&wkday()&&mins()>=550&&mins()<=945) foTk(); },150000);
 })();
 </script>
 <script src="nextcalls-view.js?v=1"></script>
