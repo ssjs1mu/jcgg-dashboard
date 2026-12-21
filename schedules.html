@@ -2,6 +2,9 @@
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>Joshi's Corner - Schedules Blackboard</title>
 <style>
+.stc{display:inline-flex;align-items:center;gap:3px;border:1px solid transparent;border-radius:6px;padding:1px 7px;margin:0 4px 0 0;font:800 11px "Segoe UI",sans-serif;cursor:pointer;white-space:nowrap;vertical-align:middle}.stc:hover{filter:brightness(1.15)}
+.stc.ok{background:#1f5e3b;color:#c9f7da;border-color:#7be0a4}.stc.no{background:#6b1f1f;color:#ffd3cc;border-color:#ff8b7e}.stc.due{background:#3a423e;color:#c4ccc6;border-color:#5b6660}.stc.off{background:transparent;color:#77847b;border-color:#3b4f45;font-weight:600}
+.stLeg{display:inline-flex;gap:6px;align-items:center;margin-left:8px;font-size:11px}
 :root{--bd:#14201b;--bd2:#1c2c25;--chalk:#f1f3e8;--mu:#a9b8ac;--line:#3b4f45;--ok:#7be0a4;--bad:#ff8b7e;--am:#ffd666;--off:#8a968d;--blue:#8fc7ff}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font:13px "Segoe UI",system-ui,Arial,sans-serif;background:#0d1511;color:var(--chalk);padding:4px 6px 30px}
@@ -94,19 +97,40 @@ function tile(c,n,l,tip){ return '<div class="tile '+c+'" title="'+esc(tip)+'"><
 var LIVE=null, CST={rows:[]}, GETS='Sunrise dashboard 08:20+; Closing Bell after Evening Breeze';
 /* Clients on Telegram + Connected To Telegram are built from the LIVE client list (cl_status), so a client who presses Start shows in both lists at once - no manual refresh.
    On open (and every 5 min) the page asks the backend to look for new Start messages, but only when an invite is waiting (cl_check does nothing otherwise). */
+/* Today's status of each report for each client (Desk > Schedules, Joshi 21-12): ✔ sent today · ✘ due today and not sent by its time · grey = due later today
+   (time shown) · faint = not due today (not ticked, frequency not due, or market closed). From each client's "last sent" times and ticks; click a chip = its send log. */
+var SLOT={morning:[['','08:15','09:00']],closing:[['','16:30','17:15']],market:[['@pm','14:30','15:45']],holdings:[['@am','09:05','10:00'],['@pm','14:30','15:45']],sector:[['@am','09:05','10:00'],['@pm','14:30','15:45']]};
+var FQD={daily:1,alt:2,weekly:7,fortnight:14,monthly:28,quarterly:90};
+function istNow(){ return new Date(Date.now()+19800000); }
+function istDay(t){ if(!t) return ''; var d=new Date(t); return isNaN(d)?String(t).slice(0,10):new Date(d.getTime()+19800000).toISOString().slice(0,10); }
+function istHM(t){ var d=new Date(t); return isNaN(d)?'':new Date(d.getTime()+19800000).toISOString().slice(11,16); }
+function repStatus(k,on,freq,at,L){
+  var n=istNow(), td=n.toISOString().slice(0,10), hm=n.toISOString().slice(11,16), wd=n.getUTCDay(), open=wd>0&&wd<6;
+  var sl=SLOT[k]||[['','09:00','10:00']], A=at&&at[k]||''; if(k==='holdings'||k==='sector'){ if(A==='am') sl=sl.slice(0,1); else if(A==='pm') sl=sl.slice(1); }
+  var lastAny=Object.keys(L||{}).filter(function(x){return x.split('@')[0]===k}).map(function(x){return istDay(L[x])}).sort().pop()||'';
+  return sl.map(function(z){ var key=k+z[0], lt=(L||{})[key]||(z[0]?'':null), sentToday=lt&&istDay(lt)===td, lab=z[0]==='@am'?'8:30':z[0]==='@pm'?'14:30':'';
+    if(!lt&&z[0]){ var b=(L||{})[k]; if(b&&istDay(b)===td&&((z[0]==='@am'&&istHM(b)<'12:00')||(z[0]==='@pm'&&istHM(b)>='12:00'))){ lt=b; sentToday=true; } }
+    if(sentToday) return {c:'ok',t:'✔ '+(lab?lab+' ':'')+istHM(lt),h:'Sent today at '+istHM(lt)+' IST'};
+    if(!on) return {c:'off',t:'– '+(lab||'off'),h:'Not ticked for this client'};
+    if(!open) return {c:'off',t:'– '+(lab||'closed'),h:'Market closed today - nothing due'};
+    var gap=lastAny?Math.round((new Date(td)-new Date(lastAny))/864e5):999, need=FQD[freq||'daily']||1;
+    if(gap<need&&lastAny!==td) return {c:'off',t:'– '+(lab||'next')+' '+(function(){ var d=new Date(new Date(lastAny).getTime()+need*864e5); return d.toISOString().slice(8,10)+'-'+d.toISOString().slice(5,7); })(),h:'Not due today ('+(freq||'daily')+', last sent '+lastAny+')'};
+    if(hm<z[2]) return {c:'due',t:'⏳ '+(lab||z[1]),h:'Due today at about '+z[1]+' IST - not sent yet'};
+    return {c:'no',t:'✘ '+(lab||z[1]),h:'Due today at about '+z[1]+' IST and NOT sent - check the Send Log / Reports To Send By Hand'}; }); }
+function stChips(k,on,freq,at,L,code){ return repStatus(k,on,freq,at,L).map(function(x){ return '<button type="button" class="stc '+x.c+'" title="'+esc(x.h)+' - click for the send log" data-code="'+esc(code||'')+'" data-rep="'+k+'">'+esc(x.t)+'</button>'; }).join(''); }
 function drawClients(){
   var tb=document.getElementById('crows'), nt=document.getElementById('cnote');
   if(!LIVE){ var C=CST; document.getElementById('chead').innerHTML='<tr><th>#</th><th>Client Code</th><th>Watchlist</th><th>Stocks</th><th>Chat Linked</th><th>Receives</th></tr>'; nt.textContent=C.note||''; tb.innerHTML=(C.rows||[]).map(function(c,i){return '<tr><td class="n">'+(i+1)+'</td><td><b>'+esc(c.code)+'</b></td><td>'+esc(c.list)+'</td><td>'+c.stocks+'</td><td>'+(c.linked?'<span class="b ok">Linked</span>':'<span class="b am">Waiting</span>')+'</td><td class="mu">'+esc(c.gets)+'</td></tr>';}).join(''); return; }
   var FQ=[['daily','Daily'],['alt','Alternate Day'],['weekly','Weekly'],['fortnight','Fortnightly'],['monthly','Monthly'],['quarterly','Quarterly']];
   var R=(LIVE.rows||[]).filter(function(c){return c.linked||c.invited}).sort(function(a,b){ return (b.linked?1:0)-(a.linked?1:0)||String(a.code||a.name).localeCompare(String(b.code||b.name)); }), nl=R.filter(function(c){return c.linked}).length;
-  nt.textContent='Live - '+nl+' linked, '+(R.length-nl)+' invited and waiting. Tick the reports each client gets and how often - saved at once.';
+  nt.innerHTML=esc('Live - '+nl+' linked, '+(R.length-nl)+' invited and waiting. Tick the reports each client gets and how often - saved at once.')+'<span class="stLeg">Today: <span class="stc ok">✔ Sent</span><span class="stc no">✘ Not Sent</span><span class="stc due">⏳ Due</span><span class="stc off">– Not Due</span></span>';
   var RP=[['morning','Morning','Sunrise dashboard, sent at its scheduled time'],['closing','Closing','Closing Bell, sent at its scheduled time'],['holdings','DP Holdings','Holdings report from the 08:30 / 14:30 robot'],['sector','Sector Watch','Sector-wise move of the client stocks, from the 08:30 / 14:30 robot'],['market','Market Report','Intraday Market Report (India, global, commodities, forex, bonds, news, stocks to watch) from the 14:30 robot - not set = ticked, with the DP Holdings frequency']];
   document.getElementById('chead').innerHTML='<tr><th>#</th><th>Client</th><th>Watchlist</th><th>Stocks</th><th>Chat</th>'+RP.map(function(r){return '<th title="'+r[2]+'">'+r[1]+' · Frequency'+(r[0]==='holdings'||r[0]==='sector'?' · Time':'')+'</th>';}).join('')+'<th>Last Sent</th></tr>';
   var AT=[['','Default'],['both','8:30 + 14:30'],['am','8:30 only'],['pm','14:30 only']];
   tb.innerHTML=R.map(function(c,i){ var u=c.sub||{}, rp=Object.assign({},u.reports||{morning:true,closing:true,holdings:true,sector:false}), fq=u.freq||{}, at=u.at||{}, L=u.last||{}, dd=function(x){return x?ist(x):'-';};
     var lastTxt=Object.keys(L).sort().map(function(k){return k.replace('holdings','DP').replace('morning','M').replace('closing','C').replace('sector','S').replace('market','MR').replace('@am','·8:30').replace('@pm','·14:30')+' '+dd(L[k]);}).join(' | ')||'-';
     return '<tr data-id="'+esc(c.id)+'"><td class="n">'+(i+1)+'</td><td>'+(c.code?'<b>'+esc(c.code)+'</b>':codeCell('',c.name)+'<br><span class="mu">'+esc(c.name||'')+'</span>')+'</td><td>'+esc(c.list)+'</td><td>'+c.stocks+'</td><td>'+(c.linked?'<span class="b ok">Linked</span>':'<span class="b am">Waiting</span>')+'</td>'
-     +RP.map(function(r){ var k=r[0], f=typeof fq==='object'?(fq[k]||(k==='market'?fq.holdings:'')):fq; if(k==='market'&&!('market' in (u.reports||{}))) rp.market=true; return '<td style="white-space:nowrap"><input type="checkbox" class="sub-r" data-k="'+k+'"'+(rp[k]?' checked':'')+'> <select class="sub-f" data-k="'+k+'">'+FQ.map(function(x){return '<option value="'+x[0]+'"'+((f||'daily')===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select>'
+     +RP.map(function(r){ var k=r[0], f=typeof fq==='object'?(fq[k]||(k==='market'?fq.holdings:'')):fq; if(k==='market'&&!('market' in (u.reports||{}))) rp.market=true; return '<td style="white-space:nowrap"><div style="margin-bottom:3px">'+stChips(k,!!rp[k],f,at,L,c.code)+'</div><input type="checkbox" class="sub-r" data-k="'+k+'"'+(rp[k]?' checked':'')+'> <select class="sub-f" data-k="'+k+'">'+FQ.map(function(x){return '<option value="'+x[0]+'"'+((f||'daily')===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select>'
        +((k==='holdings'||k==='sector')?' <select class="sub-a" data-k="'+k+'">'+AT.map(function(x){return '<option value="'+x[0]+'"'+((at[k]||'')===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select>':'')+'</td>'; }).join('')
      +'<td class="mu">'+esc(lastTxt)+'</td></tr>'; }).join('')||'<tr><td colspan="11" class="mu">No client has been invited yet.</td></tr>';
 }
@@ -128,6 +152,8 @@ async function saveCode(btn){ var name=btn.getAttribute('data-n'), wrap=btn.pare
       else { var sel=document.createElement('select'); sel.className='cpick'; sel.innerHTML='<option value="">Pick the client record...</option>'+open.map(function(c){return '<option value="'+esc(c.id)+'">'+esc(c.name||c.listName||c.id)+'</option>';}).join(''); wrap.insertBefore(sel,btn); nt.textContent=(m.length?'More than one record looks like "':'No client record named "')+name+'" - pick the right one, then press Save.'; btn.disabled=false; return; } }
     await window.JCAPI.api('cl_code_set',{id:id,name:name,code:code}); LIVE=await window.JCAPI.api('cl_status'); nt.textContent='Saved: '+name+' = '+code+' (client record and Client Reports source updated)'; draw(); drawConn(); drawClients(); drawLog(); }catch(e){ nt.textContent='Could not save: '+(/unknown action/i.test(e.message)?'backend add-on for client codes is not installed yet (tools/backend-client-code-family.gs)':e.message); btn.disabled=false; } }
 document.addEventListener('click',function(e){ if(e.target.classList&&e.target.classList.contains('csave')) saveCode(e.target); });
+document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('.stc[data-rep]'); if(!b) return; var lc=document.getElementById('lcode'), lr=document.getElementById('lrep'); if(lc){ var cd=b.getAttribute('data-code'); if(lc.tagName==='SELECT'&&cd&&![].some.call(lc.options,function(o){return o.value===cd})) lc.insertAdjacentHTML('beforeend','<option value="'+esc(cd)+'">'+esc(cd)+'</option>'); lc.value=cd; } if(lr) lr.value=b.getAttribute('data-rep'); loadLog(); var h=document.getElementById('lnote'); if(h) h.scrollIntoView({behavior:'smooth',block:'start'}); });
+setInterval(function(){ if(LIVE&&!document.hidden) drawClients(); },60000);   /* chips move from due to sent / not sent without a reload */
 var LOG=[];
 function drawLog(){
   var tb=document.getElementById('lrows'); document.getElementById('lnote').textContent=LOG.length+' line(s) shown - newest first';

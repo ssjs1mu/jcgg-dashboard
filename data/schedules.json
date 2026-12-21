@@ -32,6 +32,19 @@
    "feedSlot": "am"
   },
   {
+   "id": "pledge-am",
+   "name": "Margin Pledge: 11 Clients",
+   "source": "Office PC Robot",
+   "time": "08:40",
+   "days": "Mon-Fri",
+   "enabled": true,
+   "last": null,
+   "lastBuild": null,
+   "next": null,
+   "delivery": "Back office + client Telegram notice",
+   "note": "All 11 pledge codes; reuses today's 08:30 DP files, downloads the rest; CAPTCHA only if a file is missing or a request goes in"
+  },
+  {
    "id": "push-am3",
    "name": "Client Holdings Push: S1MU010 + S1MU026",
    "source": "JCGG-Sync Push",
@@ -117,7 +130,7 @@
   },
   {
    "id": "sync-pm",
-   "name": "JCGG-Sync Afternoon: DP + Margin Pledge",
+   "name": "JCGG-Sync Afternoon: DP (net-buy clients)",
    "source": "Office PC Robot",
    "time": "14:30",
    "days": "Mon-Fri",
@@ -126,9 +139,22 @@
    "lastBuild": null,
    "next": null,
    "delivery": "Uploads to Portfolio app",
-   "note": "DP only; margin pledge for the 11 listed codes",
+   "note": "DP only, for clients with a net buy the previous day; margin pledge moved to its own 08:40 / 15:35 run (21-12-2026)",
    "feed": "holdings",
    "feedSlot": "pm"
+  },
+  {
+   "id": "pledge-pm",
+   "name": "Margin Pledge: 11 Clients",
+   "source": "Office PC Robot",
+   "time": "15:35",
+   "days": "Mon-Fri",
+   "enabled": true,
+   "last": null,
+   "lastBuild": null,
+   "next": null,
+   "delivery": "Back office + client Telegram notice",
+   "note": "All 11 pledge codes; reuses DP files from 14:00 on; manual any time: Run_Pledge_Now.bat"
   },
   {
    "id": "evening-breeze",

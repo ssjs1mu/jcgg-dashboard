@@ -10,3 +10,4 @@ One file per piece of work, so any login or session can carry on. Update the fil
 | Portfolio - Trading / Investment / Suspended marks | [portfolio-marks.md](portfolio-marks.md) | New-buy pop-up + auto Suspended + 1-min link check done | 2026-12-16 |
 | Client view links | [client-view-links.md](client-view-links.md) | Built; backend installed (v40); DP-based holdings + auto refresh | 2026-12-16 |
 | F&O build-up ticker + office-PC ticker window | [fno-buildup-ticker.md](fno-buildup-ticker.md) | Built; 4-line PC ticker (strip view) | 2026-12-21 |
+| Schedules - today's send status per client | [schedules-send-status.md](schedules-send-status.md) | Built | 2026-12-21 |
