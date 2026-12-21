@@ -937,7 +937,7 @@ async function driveSave(type,name,files,again,P){ if(!files.length) return null
 /* ---------- Drive -> this device: newest upload of every client and type, so an upload on the phone app shows on the laptop too.
    A Drive file loads when it is newer than this device's own upload / removal of that client (jc_pf_sync). ---------- */
 /* ---------- upload progress: every upload shows 3 steps - read the file · saved in the app · backed up to Google Drive ---------- */
-const BUILD='2026-12-21c';
+const BUILD='2026-12-21d';
 let PROG=null;
 function progCss(){ if(document.getElementById('pfProgCss')) return; const s=document.createElement('style'); s.id='pfProgCss';
   s.textContent=`#pfProg{position:fixed;inset:0;background:rgba(30,28,10,.45);z-index:10000;display:flex;align-items:center;justify-content:center;font:14px Inter,system-ui,sans-serif}
@@ -1407,7 +1407,7 @@ const hurdleOf=(days,ST)=>((ST||stat()).hurdle||0)*Math.max(days,1)/365;   /* be
    Everything the Portfolio keeps in this browser (trades incl. hand entries, ledgers, DP, rates, marks, links, settings - never the
    passcode) is saved to Drive as one copy a few seconds after any change, and loaded back when a page opens on any device or after the
    browser data was cleared. Drive keeps the newest copy and 40 earlier ones. */
-const SKIP=new Set(['jc_pf_drive','jc_pf_dstat','jc_pf_seen','jc_pf_sync','jc_pf_state_t','jc_pf_state_h','jc_pf_dirty','jc_pf_state_n']);
+const SKIP=new Set(['jc_pf_cu','jc_pf_drive','jc_pf_dstat','jc_pf_seen','jc_pf_sync','jc_pf_state_t','jc_pf_state_h','jc_pf_dirty','jc_pf_state_n']);
 const stKeys=()=>{ const k=[]; try{ for(let i=0;i<localStorage.length;i++){ const x=localStorage.key(i); if(/^jc_pf_/.test(x)&&!SKIP.has(x)) k.push(x); } }catch(e){} return k.sort(); };
 const stRaw=()=>stKeys().map(k=>k+'\u0001'+lsGetRaw(k)).join('\u0002');
 const hsh=s=>{ let h=5381; for(let i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))|0; return (h>>>0).toString(36)+'.'+s.length; };
@@ -1475,6 +1475,10 @@ async function stateSync(){ if(!ST_STARTED){ ST_STARTED=true;
    today (traded on the previous trading day, or has a Drive file of today) but is not in this app with today's upload. */
 const atMs=s=>{ const m=/^(\d\d)-(\d\d)-(\d{4})\s+(\d\d):(\d\d)/.exec(s||''); return m?Date.UTC(+m[3],+m[2]-1,+m[1],+m[4],+m[5])-19800000:0; };
 const upAt=(type,c)=>{ const F=type==='ledger'?led().files:dp().files; return Math.max(0,...(F||[]).filter(f=>(f.clients||[]).includes(c)).map(f=>atMs(f.at))); };
+/* a Drive file's upload time: from its name ("S1MU001 Ledger 2026-12-21 0835 (...)", IST - the app names every copy so), else the
+   backend's t in ms / seconds / ISO text - the 21c build trusted t alone and skipped every file (21 Dec 2026) */
+const fT=f=>{ const m=/(\d{4})-(\d\d)-(\d\d) (\d\d)(\d\d)\b/.exec(f.name||''); if(m) return Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5])-19800000;
+  const t=f.t; return typeof t==='number'?(t<1e11?t*1000:t):(Date.parse(t)||0); };
 let CU=null, CU_AT=0;
 function catchUp(force){ if(CU) return CU; if(!force&&Date.now()-CU_AT<5*60000) return Promise.resolve(LS.get('jc_pf_cu',null)); const k=akey(); if(!k) return Promise.resolve(null);
   return CU=(async()=>{ try{
@@ -1482,7 +1486,7 @@ function catchUp(force){ if(CU) return CU; if(!force&&Date.now()-CU_AT<5*60000) 
     const ac=new AbortController(); setTimeout(()=>ac.abort(),60000);
     const j=await fetch(BE,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'pf_load',key:k}),signal:ac.signal}).then(r=>r.json());
     if(j.error) throw new Error(j.error);
-    const F=(j.files||[]).filter(f=>f.type==='ledger'||f.type==='dp').sort((a,b)=>a.t-b.t), SN=LS.get('jc_pf_seen',{}), RM=LS.get('jc_pf_sync',{}), got=[], bad=[], up={};
+    const F=(j.files||[]).filter(f=>f.type==='ledger'||f.type==='dp').map(f=>Object.assign({},f,{t:fT(f)})).sort((a,b)=>a.t-b.t), SN=LS.get('jc_pf_seen',{}), RM=LS.get('jc_pf_sync',{}), got=[], bad=[], up={};
     LOADING=true;
     try{ for(const f of F){ const key=f.type+'|'+f.client;
         if((RM['rm|'+key]||0)>=f.t) continue;                     /* removed on this device after that upload */
@@ -1491,7 +1495,7 @@ function catchUp(force){ if(CU) return CU; if(!force&&Date.now()-CU_AT<5*60000) 
         try{ if(f.type==='ledger') await importLedger(file); else await importDP(file); if(f.id) SN[f.id]=1; up['up|'+key]=f.t; got.push(f.type+' '+f.client); }
         catch(e){ console.warn('catch-up',key,e); bad.push({type:f.type,c:f.client,err:String(e.message||e)}); } } }
     finally{ LOADING=false; LS.set('jc_pf_seen',SN); LS.set('jc_pf_sync',Object.assign(LS.get('jc_pf_sync',{}),up)); }
-    const r={t:Date.now(),got,bad,files:F.map(f=>({type:f.type,c:f.client,t:f.t}))}; LS.set('jc_pf_cu',r);
+    const r={t:Date.now(),got,bad,n:F.length,files:F.map(f=>({type:f.type,c:f.client,t:f.t}))}; LS.set('jc_pf_cu',r);
     try{ window.dispatchEvent(new CustomEvent('pf-catchup',{detail:r})); }catch(e){}
     return r; }
   catch(e){ const r=Object.assign({},LS.get('jc_pf_cu',{})||{},{err:e.name==='AbortError'?'timeout':String(e.message||e),errT:Date.now()}); LS.set('jc_pf_cu',r); return r; }

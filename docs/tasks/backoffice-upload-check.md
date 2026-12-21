@@ -10,6 +10,7 @@ Rules (Joshi): no single account may slip the upload; flag any account missing o
 | --- | --- | --- |
 | 2026-12-21 | `catchUp()`: loads every newest ledger / DP Drive file that is newer than this device's own upload of that client (2-min margin); ledger replaces its own period, DP replaces the client's holdings, so a reload changes nothing. Runs on Portfolio open, every 15 min on weekdays 08:30-18:00 IST, and right after this browser saves over a newer Drive copy. Result in `jc_pf_cu`. | Done (build 2026-12-21c) |
 | 2026-12-21 | `ledCheck()`: after 08:50 IST on weekdays, every client that traded on the previous trading day or has a Drive ledger / DP file of today must have a ledger and DP uploaded in the app today; else a red ⛔ notice (client, type, last upload in app, reason) and a chip on the liquidation list header. | Done (build 2026-12-21c) |
+| 2026-12-21 | 21c catch-up loaded nothing (notice flagged 7 of the 8 clients who traded 18-12; all 8 had 08:35-08:38 Drive copies). Upload time now read from the Drive file name (`fT`), backend t only as fallback (ms / s / ISO); ⟳ Load Missing Now button + last-check line in the notice; `jc_pf_cu` in SKIP. | Done (build 2026-12-21d) |
 
 Open:
 - Robot side (C:\JCGG-Sync, office laptop - not reachable from these sessions): a run-end check comparing the PDFs downloaded that run with the Drive files the app saved, written to the robot log. Needs a session on the laptop.
