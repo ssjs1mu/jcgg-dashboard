@@ -5,7 +5,7 @@ One file per piece of work, so any login or session can carry on. Update the fil
 | Task | File | Status | Updated |
 | --- | --- | --- | --- |
 | Merge the two market apps (Dashboard + Stock Analyst) | [merge.md](merge.md) | Step 5 done (Pivot Calculator = single report place) | 2026-12-15 |
-| Portfolio - Today's Liquidation List | [portfolio-liquidation.md](portfolio-liquidation.md) | Client list: T+5 & older default, T+4 filter | 2026-12-21 |
+| Portfolio - Today's Liquidation List | [portfolio-liquidation.md](portfolio-liquidation.md) | Client list T+5 default + back-office overdue rule; Joshi to confirm more clients | 2026-12-21 |
 | Pivot Calculator - Client scan | [pivot-client-scan.md](pivot-client-scan.md) | Client dropdown + holdings quick report done | 2026-12-15 |
 | Portfolio - Trading / Investment / Suspended marks | [portfolio-marks.md](portfolio-marks.md) | New-buy pop-up + auto Suspended + 1-min link check done | 2026-12-16 |
 | Client view links | [client-view-links.md](client-view-links.md) | Built; backend installed (v40); DP-based holdings + auto refresh | 2026-12-16 |

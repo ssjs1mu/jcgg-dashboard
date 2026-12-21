@@ -13,5 +13,6 @@ Rules (Joshi): the list is a slate for live positioning only - not trade-book en
 | 2026-12-15 | Sell order: signal-weak (daily SELL / STBT / next-day SELL / Wk ↓ below 10-week avg) first → max profit → min loss → BUY / BTST last; LIFO tie-break; tags shown; sold shares kept on list | Done (build 2026-12-15o) |
 | 2026-12-15 | ◀ Back between pop-ups (Today's List ↔ Clients Holding It ↔ live chart & call); signal tags / 📈 open the live chart and call | Done (build 2026-12-15p) |
 | 2026-12-21 | ⚠ Liquidation - Clients list (`lqMini`): only oldest unpaid debit T+5 and older by default, sorted T+5 first then older; header filter T+5 & Older / T+4 & Older (`LQMIN`, not saved - opens on T+5); ☑ Overdue ticks only the clients shown | Done (build 2026-12-21a) |
+| 2026-12-21 | Overdue = back-office rule: oldest unpaid debit T+4+ → due = all unpaid debit T+3 and older (T+1, T+2 left out); checked S1MU045 T+4 200615.09, S1MU058 T+5 3481880.84, S1MU055 T+6 18588.60 (21 Dec ledgers); also client links t4/t5/t6 | Done (build 2026-12-21b) |
 
-Open: none.
+Open: Joshi to confirm on a few more clients against the back office.

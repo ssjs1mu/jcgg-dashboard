@@ -428,8 +428,12 @@ function tdays(a,b){ let n=0, d=Date.parse(a)+864e5; const e=Date.parse(b); whil
 function ageing(c,today){ const L=led(), E=L.E[c]; if(!E) return null; const q=[]; let credit=0;
   E.forEach(e=>{ let cr=e.cr; while(cr>0&&q.length){ const m=Math.min(cr,q[0].amt); q[0].amt-=m; cr-=m; if(q[0].amt<=0.005) q.shift(); } credit+=cr; if(e.dr>0){ let dr=e.dr; const use=Math.min(dr,credit); credit-=use; dr-=use; if(dr>0.005) q.push({d:e.d,amt:dr,n:e.n}); } });
   const t=today||todayS(); q.forEach(x=>x.t=tdays(x.d,t));
-  const debit=q.reduce((a,x)=>a+x.amt,0), over=q.filter(x=>x.t>=4), overAmt=over.reduce((a,x)=>a+x.amt,0);
-  return {debit,unpaid:q,maxT:q.length?Math.max(...q.map(x=>x.t)):0,over4:overAmt,oldest:q.length?q[0].d:null}; }
+  const debit=q.reduce((a,x)=>a+x.amt,0), over=q.filter(x=>x.t>=4), overAmt=over.reduce((a,x)=>a+x.amt,0), maxT=q.length?Math.max(...q.map(x=>x.t)):0;
+  /* overdue the back-office way (checked 21 Dec 2026 against SSJ back office: S1MU045 T+4 2,00,615.09 · S1MU058 T+5 34,81,880.84 ·
+     S1MU055 T+6 18,588.60): once the oldest unpaid debit is T+4 or older the client is shown at that age, and the amount due is
+     every unpaid debit T+3 and older - only the last two settlements (T+1, T+2) are left out */
+  const due=maxT>=4?q.filter(x=>x.t>=3).reduce((a,x)=>a+x.amt,0):0;
+  return {debit,unpaid:q,maxT,over4:overAmt,due,isDue:x=>maxT>=4&&x.t>=3,oldest:q.length?q[0].d:null}; }
 /* sale value of a delivery sale after all charges */
 function sellNet(c,price,q,STAT,rateOf){ const R=rateOf(c), v=price*q, brk=v*R.bd/100, stt=v*STAT.sttD/100, ex=v*STAT.exch/100, se=v*STAT.sebi/100, dp=(+R.dp||0);
   return v-(brk+stt+ex+se+dp+(brk+ex+se+dp)*STAT.gst/100); }
@@ -933,7 +937,7 @@ async function driveSave(type,name,files,again,P){ if(!files.length) return null
 /* ---------- Drive -> this device: newest upload of every client and type, so an upload on the phone app shows on the laptop too.
    A Drive file loads when it is newer than this device's own upload / removal of that client (jc_pf_sync). ---------- */
 /* ---------- upload progress: every upload shows 3 steps - read the file · saved in the app · backed up to Google Drive ---------- */
-const BUILD='2026-12-21a';
+const BUILD='2026-12-21b';
 let PROG=null;
 function progCss(){ if(document.getElementById('pfProgCss')) return; const s=document.createElement('style'); s.id='pfProgCss';
   s.textContent=`#pfProg{position:fixed;inset:0;background:rgba(30,28,10,.45);z-index:10000;display:flex;align-items:center;justify-content:center;font:14px Inter,system-ui,sans-serif}
