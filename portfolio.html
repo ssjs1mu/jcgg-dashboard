@@ -141,7 +141,7 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
  <details class="pan" id="rates"><summary>⚙ Brokerage, Charges &amp; Interest (Per Client)</summary><div class="in" id="ratesIn"></div></details>
  <div class="note">Uploads are kept in this browser and a copy (client codes only, no personal details) is saved to Google Drive by type and client code. Intraday = the part of a client's buys and sells in the same symbol on the same day that offsets; the rest is delivery. Net rate includes brokerage and all charges (buy: rate + charges, sell: rate − charges). Holding cost = interest on the net cost of each delivery lot from T+1 to today (open) or to the sale date (closed). Prices: live during market hours, last close otherwise.</div>
 </div>
-<script src="pf-core.js?v=2026-12-21b"></script>
+<script src="pf-core.js?v=2026-12-21c"></script>
 <script>
 'use strict';
 /* header index strip: shared appbar.js (fills #tk) */
@@ -359,6 +359,7 @@ function render0(){
   if(SYF) w.unshift('🔍 Showing only script <b>'+esc(SYF)+'</b> - <a href="#" id="clrSy">✕ show all scripts</a>');
   if(MF!=='all') w.unshift('Showing '+({T:'Trading',I:'Investment',trig:'holdings with alerts'}[MF]||MF)+' only - <a href="#" id="clrMf">✕ show all holdings</a>');
   if(!TR.length&&!OPEN.length) w.unshift((localStorage.getItem('jc_admin_key')||'')?'No trades yet - upload a trade file, ledger and DP statement (⬆ buttons above). Everything is saved to Google Drive automatically.':'Tap <b>☁ Drive: set passcode</b> (above) and enter the admin passcode - your saved Portfolio loads from Google Drive. New here? Upload a trade file, ledger and DP statement.');
+  { const LC=PF.ledCheck(TR).filter(x=>CL==='ALL'||x.c===CL); if(LC.length) w.unshift(`<b class="dn">⛔ Back-office files missing today (${LC.length})</b> - ${LC.map(x=>`<b>${esc(x.c)}</b> ${x.type==='ledger'?'Ledger':'DP'} <span class="mu">(${x.last?'last in app '+new Date(x.last+19800000).toISOString().slice(8,10)+'-'+new Date(x.last+19800000).toISOString().slice(5,7)+' '+new Date(x.last+19800000).toISOString().slice(11,16):'never'} · ${esc(x.why)})</span>`).join(' · ')}. The app reloads uploads from Drive every 15 min; if a line stays, upload that file again (⬆ Upload) and check the robot log.`); }   /* ledger / DP catch-up check (21 Dec 2026) */
   if(!hasLed()) w.push('No ledger file yet - ledger balance is worked out from the trades only (purchases debit, sales credit). Upload the ledger (⬆ Ledger) for the real balance with receipts and payments.');
   { let op=false; try{ op=sessionStorage.getItem('jc_pf_wopen')==='1'; }catch(e){}
     $('warn').innerHTML=w.length?`<details class="wbox"${op?' open':''}><summary>⚠ ${w.length} notice${w.length>1?'s':''} <span style="font-weight:600">- ${w[0].replace(/<[^>]+>/g,'').slice(0,110)}${w.length>1||w[0].length>110?' … tap to see all':''}</span></summary><div class="wl">${w.map(x=>'<div>'+x+'</div>').join('')}</div></details>`:'';
@@ -1065,8 +1066,8 @@ const lqSev=x=>x.b.ab>0.5?'s4':x.b.o>0.5&&x.a.maxT>=8?'s3':x.b.o>0.5?'s2':x.a.ma
 /* list filter (Joshi 21 Dec): only clients whose oldest unpaid debit is T+5 or older by default, T+4 or older on the filter;
    sorted by that age - T+5 first, older below, then client code. Resets to T+5 on every page load. */
 let LQMIN=5;
-function lqMini(E,clients){ const T=lqData(E,clients).filter(x=>x.a.debit>0.5&&x.a.maxT>=LQMIN).sort((x,y)=>x.a.maxT-y.a.maxT||x.c.localeCompare(y.c)), o=LD();
-  const head=`<div class="t" style="display:flex;justify-content:space-between;gap:5px;align-items:center;flex-wrap:wrap">⚠ Liquidation - Clients <span style="display:flex;gap:4px;align-items:center"><select class="lqtb lqmin" id="lqMinM" title="Show clients whose oldest unpaid debit is this old or older (trading days after the debit date). Opens on T+5 every time.">${[5,4].map(n=>`<option value="${n}"${LQMIN===n?' selected':''}>T+${n} &amp; Older</option>`).join('')}</select><button class="btn lqtb" id="lqDayM" type="button"></button><button class="btn lqtb" id="lqAllM" type="button" title="Tick every client shown in the list (all of them are overdue)">☑ Overdue</button><button class="btn lqtb" id="lqNoneM" type="button" title="Clear today's selection">☐</button><button class="btn lqtb" id="lqStkM" type="button" title="Stocks held by clients in debit - click one for every client holding it">📈 Stocks</button></span></div>`;
+function lqMini(E,clients){ const LC=PF.ledCheck(TR).filter(x=>x.type==='ledger'), T=lqData(E,clients).filter(x=>x.a.debit>0.5&&x.a.maxT>=LQMIN).sort((x,y)=>x.a.maxT-y.a.maxT||x.c.localeCompare(y.c)), o=LD();
+  const head=`<div class="t" style="display:flex;justify-content:space-between;gap:5px;align-items:center;flex-wrap:wrap">⚠ Liquidation - Clients${LC.length?` <span class="lqpill s3" title="Ledger not uploaded today - figures for these clients may be old: ${esc(LC.map(x=>x.c+' ('+x.why+')').join(', '))}">⛔ ${LC.length} ledger${LC.length>1?'s':''} not updated today: ${esc(LC.map(x=>x.c).join(', '))}</span>`:''} <span style="display:flex;gap:4px;align-items:center"><select class="lqtb lqmin" id="lqMinM" title="Show clients whose oldest unpaid debit is this old or older (trading days after the debit date). Opens on T+5 every time.">${[5,4].map(n=>`<option value="${n}"${LQMIN===n?' selected':''}>T+${n} &amp; Older</option>`).join('')}</select><button class="btn lqtb" id="lqDayM" type="button"></button><button class="btn lqtb" id="lqAllM" type="button" title="Tick every client shown in the list (all of them are overdue)">☑ Overdue</button><button class="btn lqtb" id="lqNoneM" type="button" title="Clear today's selection">☐</button><button class="btn lqtb" id="lqStkM" type="button" title="Stocks held by clients in debit - click one for every client holding it">📈 Stocks</button></span></div>`;
   if(!T.length) return head+'<div class="note">No client has an unpaid debit T+'+LQMIN+' or older'+(LQMIN>4?' - pick T+4 &amp; Older in the filter for the T+4 clients':'')+'.</div>';
   const tot=k=>T.reduce((a,x)=>a+(x.b[k]||0),0);
   return head+`<div class="sx"><table class="x cf lqm" data-cfk="lqm"><thead><tr>${TH('✔','Tick the clients to liquidate today (slate until 16:00).','l')}${TH('Client Code','Click: the sell list (sell-signal shares first, then biggest profit, then smallest loss) to raise the overdue amount + 2%.','l')}${TH('Ledger Balance','Dr = client owes the broker.')}${TH('Overdue','Back-office way: once the oldest unpaid debit is T+4 or older, every unpaid debit T+3 and older is due (only the last two settlements, T+1 and T+2, are left out).')}${TH('To Raise +2%','Overdue + 2% for price movement and charges (whole unpaid debit + 2% when nothing is overdue yet).')}</tr></thead><tbody>`+
@@ -1598,6 +1599,9 @@ window.addEventListener('pf-drive',async()=>{ dchip(); const d=PF.LS.get('jc_pf_
 $('dchip').onclick=async()=>{ if(!(await PF.askKey('Admin passcode (needed once on this device to sync uploads with Google Drive):'))) return;
   try{ await PF.stateSync(); await PF.statePush(); }catch(e){} await loadTrades(); render(); prices(); history(); dchip(); };
 $('clW').onclick=()=>clSync(true);
+/* ledger / DP catch-up (21 Dec 2026): any robot upload this browser missed comes back from its Drive file; redraw with it */
+window.addEventListener('pf-catchup',async e=>{ const r=e.detail||{}; if(r.got&&r.got.length){ await loadTrades(); render(); prices(); history(); if($('ups').open) uploadsPanel(); clSoon(); PF.toast('☁ Loaded from Drive (missed upload): '+esc(r.got.join(', ')),false,true); } else render(); });
+setInterval(()=>{ const n=new Date(Date.now()+19800000), w=n.getUTCDay(), hm=n.toISOString().slice(11,16); if(w>0&&w<6&&hm>='08:30'&&hm<='18:00') PF.catchUp(true).catch(()=>0); },15*60000);
 $('upM').onclick=()=>{ $('ups').open=true; uploadsPanel(); $('ups').scrollIntoView({behavior:'smooth'}); };
 $('ups').addEventListener('toggle',()=>{ if($('ups').open) uploadsPanel(); });
 $('sy').value=SYF; $('mf').value=MF; $('dv').value=DV;
@@ -1615,7 +1619,7 @@ $('dv').onchange=()=>{ DV=$('dv').value; LS.set('jc_pf_dv',DV); render(); };
 $('sy').oninput=()=>{ SYF=$('sy').value.trim(); LS.set('jc_pf_sym',SYF); render(); };
 $('mf').onchange=()=>{ MF=$('mf').value; LS.set('jc_pf_mf',MF); render(); };
 
-(async()=>{ try{ [ISM,CA0]=await Promise.all([PF.isinMap().catch(()=>ISM),PF.corpActs()]); await loadTrades(); render(); await prices(); history(); clSoon(); }catch(e){ $('body').innerHTML='<div class="warn">Could not load trades: '+esc(e.message)+'</div>'; } })();
+(async()=>{ try{ [ISM,CA0]=await Promise.all([PF.isinMap().catch(()=>ISM),PF.corpActs()]); await loadTrades(); render(); await prices(); history(); clSoon(); PF.catchUp(true).catch(()=>0); }catch(e){ $('body').innerHTML='<div class="warn">Could not load trades: '+esc(e.message)+'</div>'; } })();
 setInterval(()=>{ if(mktOpen()&&!document.hidden&&!navigator.webdriver) prices(); },30000);   /* the JCGG-Sync robot's browser never needs live prices - skipping them saves URL-fetch quota */
 </script>
 <script src="call-std.js?v=1"></script><script src="genuine.js?v=1"></script><script src="signals.js?v=21"></script>

@@ -1,0 +1,16 @@
+# Back-office uploads - catch-up and missing-file check
+
+Code: `pf-core.js` → `catchUp()`, `ledCheck()`, `atMs` / `upAt`; `portfolio.html` → notices (⛔ Back-office files missing today), ⚠ Liquidation - Clients header chip, `pf-catchup` listener, 15-min timer.
+
+Why (21 Dec 2026): S1MU055's 21-12 ledger was downloaded by the JCGG-Sync robot and saved to Drive at 08:38 (its Drive CSV exists) but never reached Joshi's app - the 21-12 credit of 28,408.64 was missing, so the liquidation list showed 46,997.24 instead of 18,588.60. The whole-app Drive copy (`pf_state_save`) is last-writer-wins: a page holding unsaved changes saves over a newer copy without asking when trade / client / ledger counts match (or the page is hidden), dropping uploads made meanwhile. Most likely cause - not proven (the 4 MB state copies were not compared).
+
+Rules (Joshi): no single account may slip the upload; flag any account missing or older than today, visibly.
+
+| Date | Change | Status |
+| --- | --- | --- |
+| 2026-12-21 | `catchUp()`: loads every newest ledger / DP Drive file that is newer than this device's own upload of that client (2-min margin); ledger replaces its own period, DP replaces the client's holdings, so a reload changes nothing. Runs on Portfolio open, every 15 min on weekdays 08:30-18:00 IST, and right after this browser saves over a newer Drive copy. Result in `jc_pf_cu`. | Done (build 2026-12-21c) |
+| 2026-12-21 | `ledCheck()`: after 08:50 IST on weekdays, every client that traded on the previous trading day or has a Drive ledger / DP file of today must have a ledger and DP uploaded in the app today; else a red ⛔ notice (client, type, last upload in app, reason) and a chip on the liquidation list header. | Done (build 2026-12-21c) |
+
+Open:
+- Robot side (C:\JCGG-Sync, office laptop - not reachable from these sessions): a run-end check comparing the PDFs downloaded that run with the Drive files the app saved, written to the robot log. Needs a session on the laptop.
+- Joshi to confirm S1MU055 shows 18,588.60 at T+6 after opening the Portfolio on build 2026-12-21c.

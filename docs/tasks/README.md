@@ -11,3 +11,4 @@ One file per piece of work, so any login or session can carry on. Update the fil
 | Client view links | [client-view-links.md](client-view-links.md) | Built; backend installed (v40); DP-based holdings + auto refresh | 2026-12-16 |
 | F&O build-up ticker + office-PC ticker window | [fno-buildup-ticker.md](fno-buildup-ticker.md) | Built; 4-line PC ticker (strip view) | 2026-12-21 |
 | Schedules - today's send status per client | [schedules-send-status.md](schedules-send-status.md) | Built | 2026-12-21 |
+| Back-office uploads - catch-up and missing-file check | [backoffice-upload-check.md](backoffice-upload-check.md) | Built; robot-side check open (laptop) | 2026-12-21 |
