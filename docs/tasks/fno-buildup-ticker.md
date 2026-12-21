@@ -19,3 +19,4 @@ Open / next
 - Fixed: ticker window narrow on scaled screens (DPI-aware fit); pop-ups now fill the screen below the ticker.
 - Pivot report F&O block: live over EOD merge (PCR / walls keep EOD values when live is empty).
 - Robot task switched to pythonw (Fix_FnO_Live.bat runs fnolive_background.ps1) so no console window can be closed by mistake.
+- App window (Joshi will no longer open the browser): FnO_Ticker.bat / desktop shortcut "Joshi's Corner" = ticker view on top; menu page or Full Buzzer = maximised; launcher watches the title ("JC Ticker · <css px>"). Buzzer toggle ⤢ Full Buzzer / ▭ Ticker Only in the header menu row.

@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>Joshi's Corner - Buzzer</title>
 <script>/* opened from the office-PC ticker (window jcbzpop): fill the screen below the ticker, whatever size Chrome remembers */ (function(){ if(window.name!=='jcbzpop') return; function fit(){ try{ var t=0; try{ if(window.opener&&window.opener.JC_STRIP) t=(window.opener.screenY||0)+window.opener.outerHeight; }catch(e){} var L=screen.availLeft||0, T=Math.max(screen.availTop||0,t); window.moveTo(L,T); window.resizeTo(screen.availWidth,screen.availHeight-(T-(screen.availTop||0))); }catch(e){} } fit(); setTimeout(fit,400); window.addEventListener('load',fit); })();</script>
-<script>/* ?strip=1: ticker-only view for the office-PC always-on-top window (FnO_Ticker.bat) - four alert lines, clicks open the call pop-up in its own window */ window.JC_STRIP=/[?&]strip=1/.test(location.search); if(window.JC_STRIP){ document.documentElement.classList.add('strip'); document.title='JC Ticker'; }</script>
+<script>/* ?strip=1: ticker-only view for the office-PC always-on-top window (FnO_Ticker.bat) - four alert lines, clicks open the call pop-up in its own window */ window.JC_STRIP=/[?&]strip=1/.test(location.search)||(function(){ try{ return sessionStorage.getItem('jc_bzv')==='strip'&&!/[?&](open|fr)=/.test(location.search); }catch(e){ return false; } })(); if(window.JC_STRIP){ document.documentElement.classList.add('strip'); document.title='JC Ticker · 340'; }</script>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#F4F1E4;color:#2E2C14;font:600 12.5px Inter,"Segoe UI",system-ui,Arial,sans-serif}
 .top{display:flex;align-items:center;gap:10px;padding:6px 10px}.top h1{font:400 34px "Brush Script MT",cursive;color:#a8873a;margin:0}
@@ -25,6 +25,7 @@
 /* live calls line (strip view only) */
 .tk.lc{display:none;background:#2a1f3d}.tk.lc .tl{background:#7b2ff7;flex-direction:column;justify-content:center;line-height:1.15}.tk.lc .tl small{font:700 9.5px Inter;opacity:.9}
 .tt .lcc{display:inline-flex;gap:6px;align-items:center;padding:1px 9px;border-radius:6px;cursor:pointer;color:#fff;background:#3d2f5c}.tt .lcc:hover{outline:2px solid #FFE58A}.tt .lcc b{font:900 12px Inter}.tt .lcc em{font-style:normal;padding:0 6px;border-radius:5px;font:900 10.5px Inter}.tt .lcc em.B{background:#0F9A72}.tt .lcc em.S{background:#C0345F}.tt .lcc i{font-style:normal;font:700 11px ui-monospace,Consolas,monospace}
+.bzVw{flex:0 0 auto;margin-left:auto;border:1px solid #F3DC9A;background:linear-gradient(180deg,#F3DC9A,#C9A24A);color:#2B2200;border-radius:7px;padding:3px 11px;font:900 11px Inter,sans-serif;cursor:pointer;white-space:nowrap}.bzVw:hover{filter:brightness(1.08)}
 html.strip body{background:#14213d}html.strip .top,html.strip #mode,html.strip #gno,html.strip #nxc,html.strip .note,html.strip #bzTabs,html.strip #bzFrame,html.strip #jcAppBar,html.strip .appbar{display:none!important}html.strip .wrap{padding:3px 4px;max-width:none}html.strip .tk{margin-bottom:3px;min-height:30px;border-radius:6px}html.strip .tk.lc{display:flex}html.strip .tk .tl{min-width:150px}html.strip #bzSk span{cursor:pointer}
 .fc.LB{background:#1b9e5a}.fc.SB{background:#e63946}.fc.SC{background:#2f6fdd}.fc.LU{background:#e08600}
 .leg_old{display:flex;flex-direction:column;gap:4px;margin:0 0 6px}.leg .lr1,.leg .lr2{display:flex;flex-wrap:wrap;gap:4px}.leg .lr1 .lg{border-color:#c9a24a;background:#FFF8DC;font-weight:900}.leg .lr2 .lg{opacity:.9}.leg .lg{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid #E5DFC0;border-radius:999px;padding:1px 8px 1px 1px;font:700 10.5px Inter;cursor:pointer;user-select:none}.leg .lg:hover{background:#FFF4CC}.leg .lg.on{background:#3f3c00;color:#fff;border-color:#3f3c00}
@@ -151,6 +152,17 @@ function stripOpen(s){ const has=(window.__GG||[]).some(z=>z.s===s); const T=(wi
 document.addEventListener('click',e=>{ const t=e.target.closest&&e.target, c=t&&t.closest('#bzFo .fc,#bzLc .lcc'); let s=c&&c.dataset.s;
   if(!s&&window.JC_STRIP&&t&&t.closest('#bzSk span')){ const m=(t.closest('#bzSk span').textContent||'').match(/\b([A-Z][A-Z0-9&-]{1,19})\b/); if(m&&!/^(BUY|SELL|T1|T2|SL|NSE|BSE)$/.test(m[1])) s=m[1]; }
   if(!s) return; if(window.JC_STRIP) return stripOpen(s); if(!(window.bzChart&&window.bzChart(s))) window.open('calculator.html#'+encodeURIComponent(s)+':NSE','_blank'); });
+/* Full / Ticker-only view of the Buzzer. In ticker view the title carries the height the window needs ("JC Ticker · 330"); the office-PC
+   launcher (C:\\JCGG-Sync\\FnO_Ticker.bat) reads it: ticker title = slim always-on-top window of that height, any other title (Full Buzzer
+   or any page picked from the menu) = maximised normal window. 🔔 Buzzer in the menu brings the ticker back. */
+function bzTitle(){ if(!window.JC_STRIP) return; const f=$('foTk'); if(!f) return; const t='JC Ticker · '+Math.ceil(f.getBoundingClientRect().bottom+window.scrollY+6);
+  window.JCT0=t; if(!document.body.classList.contains('jcSh')) document.title=t; }
+function bzView(strip){ window.JC_STRIP=!!strip; document.documentElement.classList.toggle('strip',!!strip); try{ sessionStorage.setItem('jc_bzv',strip?'strip':'full'); }catch(e){}
+  if(strip){ bzTitle(); lcTk(); } else { window.JCT0="Joshi's Corner - Buzzer"; if(!document.body.classList.contains('jcSh')) document.title=window.JCT0; }
+  const b=$('bzVw'); if(b){ b.textContent=strip?'⤢ Full Buzzer':'▭ Ticker Only'; b.title=strip?'Show the whole Buzzer page (window opens full size)':'Show only the header, menu and the four alert lines (slim window on top)'; }
+  if(!document.body.classList.contains('jcSh')) try{ history.replaceState(history.state,'',strip?'buzzer.html?strip=1':'buzzer.html'); }catch(e){} }
+function bzBtn(){ if($('bzVw')) return; const b=document.createElement('button'); b.id='bzVw'; b.type='button'; b.className='bzVw'; b.onclick=()=>bzView(!window.JC_STRIP);
+  const r=document.getElementById('jcR2'); (r||$('mode')||document.body).appendChild(b); bzView(window.JC_STRIP); }
 let LCK='';
 function lcTk(){ if(!window.JC_STRIP) return; const td=today(), L=(window.__GG||[]).filter(x=>x.g!=='N'&&(x.date===td||x.status==='OPEN')).sort((a,b)=>String(b.date+b.time).localeCompare(a.date+a.time)).slice(0,30);
   const lp=x=>{ const p=(typeof LTP!=='undefined'&&LTP[x.s])||x.last; return p&&x.entry?(x.side==='BUY'?1:-1)*(p/x.entry-1)*100:null; };
@@ -264,11 +276,12 @@ function modeBar(){ const n=(window.__GG||[]).filter(x=>x.g!=='N'&&(x.date===tod
   setInterval(async()=>{ if(document.hidden||!(mktOpen()||mins()<1000)) return; await loadHN(); try{ FEED.heat=await J(GH+'heat/heat.json?x='+Math.floor(Date.now()/120000),20000); }catch(e){} await hnBars(); baroB(); genPaint(); },60000);
   setInterval(()=>{ if(!document.hidden) macro(); },180000);
   foTk(); setInterval(()=>{ if(!document.hidden&&wkday()&&mins()>=550&&mins()<=945) foTk(); },150000);
-  if(window.JC_STRIP){ lcTk(); setInterval(lcTk,15000); }
+  setInterval(()=>{ if(window.JC_STRIP) lcTk(); },15000); lcTk();
+  setTimeout(bzBtn,1500); setTimeout(bzBtn,5000); setInterval(bzTitle,4000); addEventListener('resize',bzTitle);
 })();
 </script>
 <script src="nextcalls-view.js?v=1"></script>
 <script src="buzzer-tabs.js?v=1"></script>
-<script>if(!window.JC_STRIP) document.write('<script src="signals.js?v=21"><\/script>');</script>
+<script src="signals.js?v=21"></script>
 <script src="appbar.js?v=36"></script>
 </body></html>
