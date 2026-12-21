@@ -103,21 +103,29 @@ var SLOT={morning:[['','08:15','09:00']],closing:[['','16:30','17:15']],market:[
 var FQD={daily:1,alt:2,weekly:7,fortnight:14,monthly:28,quarterly:90};
 function istNow(){ return new Date(Date.now()+19800000); }
 function istDay(t){ if(!t) return ''; var d=new Date(t); return isNaN(d)?String(t).slice(0,10):new Date(d.getTime()+19800000).toISOString().slice(0,10); }
-function istHM(t){ var d=new Date(t); return isNaN(d)?'':new Date(d.getTime()+19800000).toISOString().slice(11,16); }
-function repStatus(k,on,freq,at,L){
+function istHM(t){ if(!t||/^\d{4}-\d\d-\d\d$/.test(String(t))) return ''; var m=String(t).match(/T(\d\d:\d\d)/); return m&&!/Z|[+-]\d\d:?\d\d$/.test(String(t))?m[1]:(function(){ var d=new Date(t); return isNaN(d)?'':new Date(d.getTime()+19800000).toISOString().slice(11,16); })(); }
+/* today's Send Log (IST times, ok / failed) by client record id + report + slot (am before 12:00) - the exact time a report went, or that it failed */
+var SLOG={}, SLOGT=0;
+async function loadSlog(){ if(!window.JCAPI||!window.JCAPI.key()||Date.now()-SLOGT<60000) return; SLOGT=Date.now(); try{ var j=await window.JCAPI.api('cl_log',{n:300}), td=istNow().toISOString().slice(0,10), M={}; (j.rows||[]).forEach(function(x){ var t=String(x.t||''); if(t.slice(0,10)!==td) return; var sl=t.slice(11,16)<'12:00'?'@am':'@pm', k=x.id+'|'+x.rep; [k,k+sl].forEach(function(q){ var o=M[q]; if(!o||(x.ok&&!o.ok)||(x.ok===o.ok&&t>o.t)) M[q]={t:t,ok:!!x.ok,msg:x.msg||''}; }); }); SLOG=M; drawClients(); }catch(e){} }
+function repStatus(k,on,freq,at,L,id){
   var n=istNow(), td=n.toISOString().slice(0,10), hm=n.toISOString().slice(11,16), wd=n.getUTCDay(), open=wd>0&&wd<6;
   var sl=SLOT[k]||[['','09:00','10:00']], A=at&&at[k]||''; if(k==='holdings'||k==='sector'){ if(A==='am') sl=sl.slice(0,1); else if(A==='pm') sl=sl.slice(1); }
   var lastAny=Object.keys(L||{}).filter(function(x){return x.split('@')[0]===k}).map(function(x){return istDay(L[x])}).sort().pop()||'';
   return sl.map(function(z){ var key=k+z[0], lt=(L||{})[key]||(z[0]?'':null), sentToday=lt&&istDay(lt)===td, lab=z[0]==='@am'?'8:30':z[0]==='@pm'?'14:30':'';
     if(!lt&&z[0]){ var b=(L||{})[k]; if(b&&istDay(b)===td&&((z[0]==='@am'&&istHM(b)<'12:00')||(z[0]==='@pm'&&istHM(b)>='12:00'))){ lt=b; sentToday=true; } }
-    if(sentToday) return {c:'ok',t:'✔ '+(lab?lab+' ':'')+istHM(lt),h:'Sent today at '+istHM(lt)+' IST'};
-    if(!on) return {c:'off',t:'– '+(lab||'off'),h:'Not ticked for this client'};
+    var g=SLOG[id+'|'+k+(z[0]||'')]||(z[0]?null:SLOG[id+'|'+k]);
+    if(g&&g.ok) return {c:'ok',t:'✔ '+(lab?lab+' · ':'')+g.t.slice(11,16),h:'Sent today at '+g.t.slice(11,16)+' IST'};
+    if(sentToday) return {c:'ok',t:'✔ '+(lab||'Sent')+(istHM(lt)?' · '+istHM(lt):''),h:'Sent today'};
+    if(!on) return {c:'off',t:'– '+(lab||'Off'),h:'Not ticked for this client'};
+    if((k==='holdings'||k==='sector')&&!Object.keys(L||{}).some(function(x){return x.split('@')[0]===k})&&!g) return {c:'off',t:'– '+(lab||'N/A'),h:'This client is not in a '+(k==='holdings'?'DP Holdings':'Sector Watch')+' push group - nothing to send'};
+    if(g&&!g.ok) return {c:'no',t:'✘ '+(lab||'Failed')+' · '+g.t.slice(11,16),h:'Tried at '+g.t.slice(11,16)+' IST and FAILED: '+g.msg+' - see Reports To Send By Hand'};
+    if(!open) return {c:'off',t:'– '+(lab||'Closed'),h:'Market closed today - nothing due'};
     if(!open) return {c:'off',t:'– '+(lab||'closed'),h:'Market closed today - nothing due'};
     var gap=lastAny?Math.round((new Date(td)-new Date(lastAny))/864e5):999, need=FQD[freq||'daily']||1;
-    if(gap<need&&lastAny!==td) return {c:'off',t:'– '+(lab||'next')+' '+(function(){ var d=new Date(new Date(lastAny).getTime()+need*864e5); return d.toISOString().slice(8,10)+'-'+d.toISOString().slice(5,7); })(),h:'Not due today ('+(freq||'daily')+', last sent '+lastAny+')'};
-    if(hm<z[2]) return {c:'due',t:'⏳ '+(lab||z[1]),h:'Due today at about '+z[1]+' IST - not sent yet'};
+    if(gap<need&&lastAny!==td) return {c:'off',t:'– '+(lab||'Next')+' '+(function(){ var d=new Date(new Date(lastAny).getTime()+need*864e5); return d.toISOString().slice(8,10)+'-'+d.toISOString().slice(5,7); })(),h:'Not due today ('+(freq||'daily')+', last sent '+lastAny+')'};
+    if(hm<z[2]) return {c:'due',t:'⏳ '+(lab?lab:'Due '+z[1]),h:'Due today at about '+z[1]+' IST - not sent yet'};
     return {c:'no',t:'✘ '+(lab||z[1]),h:'Due today at about '+z[1]+' IST and NOT sent - check the Send Log / Reports To Send By Hand'}; }); }
-function stChips(k,on,freq,at,L,code){ return repStatus(k,on,freq,at,L).map(function(x){ return '<button type="button" class="stc '+x.c+'" title="'+esc(x.h)+' - click for the send log" data-code="'+esc(code||'')+'" data-rep="'+k+'">'+esc(x.t)+'</button>'; }).join(''); }
+function stChips(k,on,freq,at,L,code,id){ return repStatus(k,on,freq,at,L,id).map(function(x){ return '<button type="button" class="stc '+x.c+'" title="'+esc(x.h)+' - click for the send log" data-code="'+esc(code||'')+'" data-rep="'+k+'">'+esc(x.t)+'</button>'; }).join(''); }
 function drawClients(){
   var tb=document.getElementById('crows'), nt=document.getElementById('cnote');
   if(!LIVE){ var C=CST; document.getElementById('chead').innerHTML='<tr><th>#</th><th>Client Code</th><th>Watchlist</th><th>Stocks</th><th>Chat Linked</th><th>Receives</th></tr>'; nt.textContent=C.note||''; tb.innerHTML=(C.rows||[]).map(function(c,i){return '<tr><td class="n">'+(i+1)+'</td><td><b>'+esc(c.code)+'</b></td><td>'+esc(c.list)+'</td><td>'+c.stocks+'</td><td>'+(c.linked?'<span class="b ok">Linked</span>':'<span class="b am">Waiting</span>')+'</td><td class="mu">'+esc(c.gets)+'</td></tr>';}).join(''); return; }
@@ -130,7 +138,7 @@ function drawClients(){
   tb.innerHTML=R.map(function(c,i){ var u=c.sub||{}, rp=Object.assign({},u.reports||{morning:true,closing:true,holdings:true,sector:false}), fq=u.freq||{}, at=u.at||{}, L=u.last||{}, dd=function(x){return x?ist(x):'-';};
     var lastTxt=Object.keys(L).sort().map(function(k){return k.replace('holdings','DP').replace('morning','M').replace('closing','C').replace('sector','S').replace('market','MR').replace('@am','·8:30').replace('@pm','·14:30')+' '+dd(L[k]);}).join(' | ')||'-';
     return '<tr data-id="'+esc(c.id)+'"><td class="n">'+(i+1)+'</td><td>'+(c.code?'<b>'+esc(c.code)+'</b>':codeCell('',c.name)+'<br><span class="mu">'+esc(c.name||'')+'</span>')+'</td><td>'+esc(c.list)+'</td><td>'+c.stocks+'</td><td>'+(c.linked?'<span class="b ok">Linked</span>':'<span class="b am">Waiting</span>')+'</td>'
-     +RP.map(function(r){ var k=r[0], f=typeof fq==='object'?(fq[k]||(k==='market'?fq.holdings:'')):fq; if(k==='market'&&!('market' in (u.reports||{}))) rp.market=true; return '<td style="white-space:nowrap"><div style="margin-bottom:3px">'+stChips(k,!!rp[k],f,at,L,c.code)+'</div><input type="checkbox" class="sub-r" data-k="'+k+'"'+(rp[k]?' checked':'')+'> <select class="sub-f" data-k="'+k+'">'+FQ.map(function(x){return '<option value="'+x[0]+'"'+((f||'daily')===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select>'
+     +RP.map(function(r){ var k=r[0], f=typeof fq==='object'?(fq[k]||(k==='market'?fq.holdings:'')):fq; if(k==='market'&&!('market' in (u.reports||{}))) rp.market=true; return '<td style="white-space:nowrap"><div style="margin-bottom:3px">'+stChips(k,!!rp[k],f,at,L,c.code,c.id)+'</div><input type="checkbox" class="sub-r" data-k="'+k+'"'+(rp[k]?' checked':'')+'> <select class="sub-f" data-k="'+k+'">'+FQ.map(function(x){return '<option value="'+x[0]+'"'+((f||'daily')===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select>'
        +((k==='holdings'||k==='sector')?' <select class="sub-a" data-k="'+k+'">'+AT.map(function(x){return '<option value="'+x[0]+'"'+((at[k]||'')===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select>':'')+'</td>'; }).join('')
      +'<td class="mu">'+esc(lastTxt)+'</td></tr>'; }).join('')||'<tr><td colspan="11" class="mu">No client has been invited yet.</td></tr>';
 }
@@ -153,7 +161,7 @@ async function saveCode(btn){ var name=btn.getAttribute('data-n'), wrap=btn.pare
     await window.JCAPI.api('cl_code_set',{id:id,name:name,code:code}); LIVE=await window.JCAPI.api('cl_status'); nt.textContent='Saved: '+name+' = '+code+' (client record and Client Reports source updated)'; draw(); drawConn(); drawClients(); drawLog(); }catch(e){ nt.textContent='Could not save: '+(/unknown action/i.test(e.message)?'backend add-on for client codes is not installed yet (tools/backend-client-code-family.gs)':e.message); btn.disabled=false; } }
 document.addEventListener('click',function(e){ if(e.target.classList&&e.target.classList.contains('csave')) saveCode(e.target); });
 document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('.stc[data-rep]'); if(!b) return; var lc=document.getElementById('lcode'), lr=document.getElementById('lrep'); if(lc){ var cd=b.getAttribute('data-code'); if(lc.tagName==='SELECT'&&cd&&![].some.call(lc.options,function(o){return o.value===cd})) lc.insertAdjacentHTML('beforeend','<option value="'+esc(cd)+'">'+esc(cd)+'</option>'); lc.value=cd; } if(lr) lr.value=b.getAttribute('data-rep'); loadLog(); var h=document.getElementById('lnote'); if(h) h.scrollIntoView({behavior:'smooth',block:'start'}); });
-setInterval(function(){ if(LIVE&&!document.hidden) drawClients(); },60000);   /* chips move from due to sent / not sent without a reload */
+setInterval(function(){ if(LIVE&&!document.hidden){ drawClients(); loadSlog(); } },60000); setTimeout(loadSlog,4000); setTimeout(loadSlog,12000);   /* chips move from due to sent / not sent without a reload */
 var LOG=[];
 function drawLog(){
   var tb=document.getElementById('lrows'); document.getElementById('lnote').textContent=LOG.length+' line(s) shown - newest first';
