@@ -13,4 +13,4 @@ Rules (Joshi): no single account may slip the upload; flag any account missing o
 
 Open:
 - Robot side (C:\JCGG-Sync, office laptop - not reachable from these sessions): a run-end check comparing the PDFs downloaded that run with the Drive files the app saved, written to the robot log. Needs a session on the laptop.
-- Joshi to confirm S1MU055 shows 18,588.60 at T+6 after opening the Portfolio on build 2026-12-21c.
+- Done 21 Dec: Joshi confirmed S1MU055 shows 18,588.60 at T+6 on build 2026-12-21c (catch-up loaded the 21-12 ledger).
