@@ -1,242 +1,242 @@
 {
- "asOf": "2026-12-15T21:55:00+05:30",
- "note": "Seven old Claude report tasks were deleted on 8 Dec 2026. The JCGG-Sync robot and its client push run on the office PC and Apps Script; their logs are not visible here. Telegram chat ids are kept private.",
- "tasks": [
-  {
-   "id": "morning-pulse",
-   "name": "Morning Sunrise (Booklet)",
-   "source": "GitHub Actions",
-   "time": "08:15",
-   "days": "Mon-Fri",
-   "enabled": true,
-   "last": null,
-   "lastBuild": "2026-12-15",
-   "next": null,
-   "delivery": "Telegram channel 08:45; clients from 08:20",
-   "note": "Built by GitHub; last build is from the report log",
-   "feed": "morning"
-  },
-  {
-   "id": "sync-am",
-   "name": "JCGG-Sync Morning: Ledger + DP",
-   "source": "Office PC Robot",
-   "time": "08:30",
-   "days": "Mon-Fri",
-   "enabled": true,
-   "last": null,
-   "lastBuild": null,
-   "next": null,
-   "delivery": "Uploads to Portfolio app",
-   "note": "Log stays on the office PC (C:\\JCGG-Sync); CAPTCHA typed by you",
-   "feed": "holdings",
-   "feedSlot": "am"
-  },
-  {
-   "id": "pledge-am",
-   "name": "Margin Pledge: 11 Clients",
-   "source": "Office PC Robot",
-   "time": "08:40",
-   "days": "Mon-Fri",
-   "enabled": true,
-   "last": null,
-   "lastBuild": null,
-   "next": null,
-   "delivery": "Back office + client Telegram notice",
-   "note": "All 11 pledge codes; reuses today's 08:30 DP files, downloads the rest; CAPTCHA only if a file is missing or a request goes in"
-  },
-  {
-   "id": "push-am3",
-   "name": "Client Holdings Push: S1MU010 + S1MU026",
-   "source": "JCGG-Sync Push",
-   "time": "09:05",
-   "days": "Mon-Fri",
-   "enabled": true,
-   "last": null,
-   "lastBuild": null,
-   "next": null,
-   "pushCode": "S1MU010",
-   "delivery": "Telegram chat of S1MU010",
-   "note": "Morning report only - no 14:30 push, no margin pledge. Starts once S1MU010 has linked Telegram and the robot is set"
-  },
-  {
-   "id": "push-am",
-   "name": "Client Holdings Push: S1MU058 + S1MU045",
-   "source": "JCGG-Sync Push",
-   "time": "09:05",
-   "days": "Mon-Fri",
-   "enabled": true,
-   "last": null,
-   "lastBuild": null,
-   "next": null,
-   "delivery": "Telegram chat of S1MU058",
-   "note": "Live from 9 Dec morning",
-   "pushCode": "S1MU058"
-  },
-  {
-   "id": "push-am2",
-   "name": "Client Holdings Push: S1MY004 + S1MU048",
-   "source": "JCGG-Sync Push",
-   "time": "09:05",
-   "days": "Mon-Fri",
-   "enabled": true,
-   "last": null,
-   "lastBuild": null,
-   "next": null,
-   "pushCode": "S1MY004",
-   "delivery": "Telegram chat of S1MY004",
-   "note": "Morning report only - no 14:30 push, no margin pledge. Starts once S1MY004 has linked Telegram and the robot is set"
-  },
-  {
-   "id": "trig_01SVYC91Jku71w6MwxFcQ9HY",
-   "name": "Daily RM reminder - AP compliance",
-   "time": "09:45",
-   "days": "Daily",
-   "enabled": true,
-   "last": {
-    "status": "sent",
-    "fired": "2026-12-15T04:15:19Z",
-    "finished": "2026-12-15T04:15:33Z"
-   },
-   "next": "2026-12-16T04:15:00Z",
-   "note": "Reminder mail sent 15 Dec 09:45 IST to Durgesh (Cc Joshi); no reply from Durgesh in last 2 days",
-   "source": "Claude Task",
-   "delivery": "Mail to RM (Durgesh Yadav)"
-  },
-  {
-   "id": "trig_01Bh9AynYZqeK5oDqbqMXQ9R",
-   "name": "JCGG daily update (Petpooja sales, cash, GPay, report)",
-   "time": "09:45",
-   "days": "Daily",
-   "enabled": true,
-   "last": null,
-   "next": "2026-12-11T04:15:00Z",
-   "note": "Needs the office PC browser; created 10 Dec; no run yet",
-   "source": "Claude Task",
-   "delivery": "Report to Joshi"
-  },
-  {
-   "id": "push-pm",
-   "name": "Client Holdings Push: DP Only",
-   "source": "JCGG-Sync Push",
-   "time": "14:30",
-   "days": "Mon-Fri",
-   "enabled": true,
-   "last": null,
-   "lastBuild": null,
-   "next": null,
-   "delivery": "Telegram chat of S1MU058",
-   "note": "Live from 8 Dec 14:30 run; adds news and pivot levels",
-   "pushCode": "S1MU058"
-  },
-  {
-   "id": "sync-pm",
-   "name": "JCGG-Sync Afternoon: DP (net-buy clients)",
-   "source": "Office PC Robot",
-   "time": "14:30",
-   "days": "Mon-Fri",
-   "enabled": true,
-   "last": null,
-   "lastBuild": null,
-   "next": null,
-   "delivery": "Uploads to Portfolio app",
-   "note": "DP only, for clients with a net buy the previous day; margin pledge moved to its own 08:40 / 15:35 run (21-12-2026)",
-   "feed": "holdings",
-   "feedSlot": "pm"
-  },
-  {
-   "id": "pledge-pm",
-   "name": "Margin Pledge: 11 Clients",
-   "source": "Office PC Robot",
-   "time": "15:35",
-   "days": "Mon-Fri",
-   "enabled": true,
-   "last": null,
-   "lastBuild": null,
-   "next": null,
-   "delivery": "Back office + client Telegram notice",
-   "note": "All 11 pledge codes; reuses DP files from 14:00 on; manual any time: Run_Pledge_Now.bat"
-  },
-  {
-   "id": "evening-breeze",
-   "name": "Evening Breeze (Booklet)",
-   "source": "GitHub Actions",
-   "time": "16:30",
-   "days": "Mon-Fri",
-   "enabled": true,
-   "last": null,
-   "lastBuild": "2026-12-15",
-   "next": null,
-   "delivery": "Telegram channel; clients 16:30-18:30 (Closing Bell)",
-   "note": "Built by GitHub by 16:30; last build is from the report log",
-   "feed": "closing"
-  },
-  {
-   "id": "sector-digest",
-   "name": "Sector Digest (Booklet)",
-   "source": "GitHub Actions",
-   "time": "20:15",
-   "days": "Mon-Fri",
-   "enabled": true,
-   "last": null,
-   "lastBuild": "2026-12-15",
-   "next": null,
-   "delivery": "Telegram channel only",
-   "note": "Built from NSE end-of-day files; not sent to clients"
+  "asOf": "2026-12-21T21:55:00+05:30",
+  "note": "Seven old Claude report tasks were deleted on 8 Dec 2026. The JCGG-Sync robot and its client push run on the office PC and Apps Script; their logs are not visible here. Telegram chat ids are kept private.",
+  "tasks": [
+    {
+      "id": "morning-pulse",
+      "name": "Morning Sunrise (Booklet)",
+      "source": "GitHub Actions",
+      "time": "08:15",
+      "days": "Mon-Fri",
+      "enabled": true,
+      "last": null,
+      "lastBuild": "2026-12-21",
+      "next": null,
+      "delivery": "Telegram channel 08:45; clients from 08:20",
+      "note": "Built by GitHub; last build is from the report log",
+      "feed": "morning"
+    },
+    {
+      "id": "sync-am",
+      "name": "JCGG-Sync Morning: Ledger + DP",
+      "source": "Office PC Robot",
+      "time": "08:30",
+      "days": "Mon-Fri",
+      "enabled": true,
+      "last": null,
+      "lastBuild": null,
+      "next": null,
+      "delivery": "Uploads to Portfolio app",
+      "note": "Log stays on the office PC (C:\\JCGG-Sync); CAPTCHA typed by you",
+      "feed": "holdings",
+      "feedSlot": "am"
+    },
+    {
+      "id": "pledge-am",
+      "name": "Margin Pledge: 11 Clients",
+      "source": "Office PC Robot",
+      "time": "08:40",
+      "days": "Mon-Fri",
+      "enabled": true,
+      "last": null,
+      "lastBuild": null,
+      "next": null,
+      "delivery": "Back office + client Telegram notice",
+      "note": "All 11 pledge codes; reuses today's 08:30 DP files, downloads the rest; CAPTCHA only if a file is missing or a request goes in"
+    },
+    {
+      "id": "push-am3",
+      "name": "Client Holdings Push: S1MU010 + S1MU026",
+      "source": "JCGG-Sync Push",
+      "time": "09:05",
+      "days": "Mon-Fri",
+      "enabled": true,
+      "last": null,
+      "lastBuild": null,
+      "next": null,
+      "pushCode": "S1MU010",
+      "delivery": "Telegram chat of S1MU010",
+      "note": "Morning report only - no 14:30 push, no margin pledge. Starts once S1MU010 has linked Telegram and the robot is set"
+    },
+    {
+      "id": "push-am",
+      "name": "Client Holdings Push: S1MU058 + S1MU045",
+      "source": "JCGG-Sync Push",
+      "time": "09:05",
+      "days": "Mon-Fri",
+      "enabled": true,
+      "last": null,
+      "lastBuild": null,
+      "next": null,
+      "delivery": "Telegram chat of S1MU058",
+      "note": "Live from 9 Dec morning",
+      "pushCode": "S1MU058"
+    },
+    {
+      "id": "push-am2",
+      "name": "Client Holdings Push: S1MY004 + S1MU048",
+      "source": "JCGG-Sync Push",
+      "time": "09:05",
+      "days": "Mon-Fri",
+      "enabled": true,
+      "last": null,
+      "lastBuild": null,
+      "next": null,
+      "pushCode": "S1MY004",
+      "delivery": "Telegram chat of S1MY004",
+      "note": "Morning report only - no 14:30 push, no margin pledge. Starts once S1MY004 has linked Telegram and the robot is set"
+    },
+    {
+      "id": "trig_01SVYC91Jku71w6MwxFcQ9HY",
+      "name": "Daily RM reminder - AP compliance",
+      "time": "09:45",
+      "days": "Daily",
+      "enabled": true,
+      "last": {
+        "status": "sent",
+        "fired": "2026-12-21T04:15:26Z",
+        "finished": "2026-12-21T04:15:42Z"
+      },
+      "next": "2026-12-22T04:15:00Z",
+      "note": "Reminder mail sent 21 Dec 09:45 IST to Durgesh (Cc Joshi); no reply from Durgesh in last 2 days",
+      "source": "Claude Task",
+      "delivery": "Mail to RM (Durgesh Yadav)"
+    },
+    {
+      "id": "trig_01Bh9AynYZqeK5oDqbqMXQ9R",
+      "name": "JCGG daily update (Petpooja sales, cash, GPay, report)",
+      "time": "09:45",
+      "days": "Daily",
+      "enabled": true,
+      "last": null,
+      "next": "2026-12-11T04:15:00Z",
+      "note": "Needs the office PC browser; created 10 Dec; no run yet",
+      "source": "Claude Task",
+      "delivery": "Report to Joshi"
+    },
+    {
+      "id": "push-pm",
+      "name": "Client Holdings Push: DP Only",
+      "source": "JCGG-Sync Push",
+      "time": "14:30",
+      "days": "Mon-Fri",
+      "enabled": true,
+      "last": null,
+      "lastBuild": null,
+      "next": null,
+      "delivery": "Telegram chat of S1MU058",
+      "note": "Live from 8 Dec 14:30 run; adds news and pivot levels",
+      "pushCode": "S1MU058"
+    },
+    {
+      "id": "sync-pm",
+      "name": "JCGG-Sync Afternoon: DP (net-buy clients)",
+      "source": "Office PC Robot",
+      "time": "14:30",
+      "days": "Mon-Fri",
+      "enabled": true,
+      "last": null,
+      "lastBuild": null,
+      "next": null,
+      "delivery": "Uploads to Portfolio app",
+      "note": "DP only, for clients with a net buy the previous day; margin pledge moved to its own 08:40 / 15:35 run (21-12-2026)",
+      "feed": "holdings",
+      "feedSlot": "pm"
+    },
+    {
+      "id": "pledge-pm",
+      "name": "Margin Pledge: 11 Clients",
+      "source": "Office PC Robot",
+      "time": "15:35",
+      "days": "Mon-Fri",
+      "enabled": true,
+      "last": null,
+      "lastBuild": null,
+      "next": null,
+      "delivery": "Back office + client Telegram notice",
+      "note": "All 11 pledge codes; reuses DP files from 14:00 on; manual any time: Run_Pledge_Now.bat"
+    },
+    {
+      "id": "evening-breeze",
+      "name": "Evening Breeze (Booklet)",
+      "source": "GitHub Actions",
+      "time": "16:30",
+      "days": "Mon-Fri",
+      "enabled": true,
+      "last": null,
+      "lastBuild": "2026-12-21",
+      "next": null,
+      "delivery": "Telegram channel; clients 16:30-18:30 (Closing Bell)",
+      "note": "Built by GitHub by 16:30; last build is from the report log",
+      "feed": "closing"
+    },
+    {
+      "id": "sector-digest",
+      "name": "Sector Digest (Booklet)",
+      "source": "GitHub Actions",
+      "time": "20:15",
+      "days": "Mon-Fri",
+      "enabled": true,
+      "last": null,
+      "lastBuild": "2026-12-21",
+      "next": null,
+      "delivery": "Telegram channel only",
+      "note": "Built from NSE end-of-day files; not sent to clients"
+    }
+  ],
+  "clients": {
+    "source": "Client Reports watchlist (JC_Clients.json)",
+    "note": "A client gets the Telegram push once a chat is linked. 39 records: 3 linked, 4 invited and waiting, 32 without a chat. Rows 1 and 3 share one chat.",
+    "rows": [
+      {
+        "code": "Manoj",
+        "list": "My Watchlist",
+        "stocks": 29,
+        "linked": true,
+        "gets": "Sunrise dashboard 08:20+; Closing Bell after Evening Breeze"
+      },
+      {
+        "code": "Deepak (S1MU058)",
+        "list": "Deepak A",
+        "stocks": 42,
+        "linked": true,
+        "gets": "Sunrise dashboard 08:20+; Closing Bell after Evening Breeze"
+      },
+      {
+        "code": "Darsha",
+        "list": "Darsha",
+        "stocks": 19,
+        "linked": true,
+        "gets": "Sunrise dashboard 08:20+; Closing Bell after Evening Breeze"
+      },
+      {
+        "code": "Dipesh",
+        "list": "Dipesh",
+        "stocks": 17,
+        "linked": false,
+        "gets": "Invite sent; waiting for Start"
+      },
+      {
+        "code": "Gyan_Uncle",
+        "list": "Gyan Uncle",
+        "stocks": 13,
+        "linked": false,
+        "gets": "Invite sent; waiting for Start"
+      },
+      {
+        "code": "Cmack",
+        "list": "Cmack",
+        "stocks": 13,
+        "linked": false,
+        "gets": "Invite sent; waiting for Start"
+      },
+      {
+        "code": "S1MY004",
+        "list": "S1MY004",
+        "stocks": 59,
+        "linked": false,
+        "gets": "Invite sent; waiting for Start"
+      }
+    ]
   }
- ],
- "clients": {
-  "source": "Client Reports watchlist (JC_Clients.json)",
-  "note": "A client gets the Telegram push once a chat is linked. 39 records: 3 linked, 4 invited and waiting, 32 without a chat. Rows 1 and 3 share one chat.",
-  "rows": [
-   {
-    "code": "Manoj",
-    "list": "My Watchlist",
-    "stocks": 29,
-    "linked": true,
-    "gets": "Sunrise dashboard 08:20+; Closing Bell after Evening Breeze"
-   },
-   {
-    "code": "Deepak (S1MU058)",
-    "list": "Deepak A",
-    "stocks": 42,
-    "linked": true,
-    "gets": "Sunrise dashboard 08:20+; Closing Bell after Evening Breeze"
-   },
-   {
-    "code": "Darsha",
-    "list": "Darsha",
-    "stocks": 19,
-    "linked": true,
-    "gets": "Sunrise dashboard 08:20+; Closing Bell after Evening Breeze"
-   },
-   {
-    "code": "Dipesh",
-    "list": "Dipesh",
-    "stocks": 17,
-    "linked": false,
-    "gets": "Invite sent; waiting for Start"
-   },
-   {
-    "code": "Gyan_Uncle",
-    "list": "Gyan Uncle",
-    "stocks": 13,
-    "linked": false,
-    "gets": "Invite sent; waiting for Start"
-   },
-   {
-    "code": "Cmack",
-    "list": "Cmack",
-    "stocks": 13,
-    "linked": false,
-    "gets": "Invite sent; waiting for Start"
-   },
-   {
-    "code": "S1MY004",
-    "list": "S1MY004",
-    "stocks": 59,
-    "linked": false,
-    "gets": "Invite sent; waiting for Start"
-   }
-  ]
- }
 }
