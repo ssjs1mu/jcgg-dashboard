@@ -1,11 +1,12 @@
-# F&O build-up ticker (Buzzer + office PC)
+# F&O build-up ticker + office-PC ticker window
 
 Status: built 2026-12-21. Asked by Joshi: build-up ticker both on the Buzzer page and on the office PC.
 
 | Part | Where | State |
 | --- | --- | --- |
 | Live OI robot | C:\JCGG-Sync\jcgg_sync\fnolive.py (task "JCGG FnO Live", 09:10) | NSE 403 fixed 21-12 (curl_cffi -> hidden Chrome -> urllib); all F&O stocks via OI-spurts + EOD close; posts backend `fno_live_set` |
-| Office-PC window | C:\JCGG-Sync\jcgg_sync\fnoticker.py, FnO_Ticker.bat | Always-on-top scrolling strip; reads logs\fno_ticker.json; auto-opened by the 09:10 task; header red when data > 7 min old |
+| Office-PC window | C:\JCGG-Sync\jcgg_sync\fnoticker.py, FnO_Ticker.bat | Chrome app window (own profile ticker_profile) on buzzer.html?strip=1, pinned always-on-top across the screen top; auto-opened by the 09:10 task (21-12: replaced the first tkinter F&O-only window) |
+| Strip view | buzzer.html?strip=1 | Market Alerts, Stock Alerts, Live Calls, F&O Build-Up; clicks open buzzer.html?open=SYM / Pivot in a normal window; no signals.js |
 | Buzzer strip | buzzer.html (`foTk`) | Reads backend `?action=fno_live` every 2.5 min, trading days 09:10-15:45 |
 
 Open / next

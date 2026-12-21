@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>Joshi's Corner - Buzzer</title>
+<script>/* ?strip=1: ticker-only view for the office-PC always-on-top window (FnO_Ticker.bat) - four alert lines, clicks open the call pop-up in its own window */ window.JC_STRIP=/[?&]strip=1/.test(location.search); if(window.JC_STRIP){ document.documentElement.classList.add('strip'); document.title='JC Ticker'; }</script>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#F4F1E4;color:#2E2C14;font:600 12.5px Inter,"Segoe UI",system-ui,Arial,sans-serif}
 .top{display:flex;align-items:center;gap:10px;padding:6px 10px}.top h1{font:400 34px "Brush Script MT",cursive;color:#a8873a;margin:0}
@@ -20,6 +21,10 @@
 /* F&O build-up strip: live OI from the office-PC robot (backend fno_live) */
 .tk.fo{background:#1d2b22}.tk.fo .tl{background:#0F9A72;flex-direction:column;justify-content:center;line-height:1.15}.tk.fo .tl small{font:700 9.5px Inter;opacity:.9}.tk.fo.stale .tl{background:#C0345F}
 .tt .fc{display:inline-flex;gap:6px;align-items:center;padding:1px 9px;border-radius:6px;cursor:pointer;color:#fff}.tt .fc:hover{outline:2px solid #FFE58A}.tt .fc b{font:900 12px Inter}.tt .fc i{font-style:normal;font:700 11px ui-monospace,Consolas,monospace;opacity:.95}
+/* live calls line (strip view only) */
+.tk.lc{display:none;background:#2a1f3d}.tk.lc .tl{background:#7b2ff7;flex-direction:column;justify-content:center;line-height:1.15}.tk.lc .tl small{font:700 9.5px Inter;opacity:.9}
+.tt .lcc{display:inline-flex;gap:6px;align-items:center;padding:1px 9px;border-radius:6px;cursor:pointer;color:#fff;background:#3d2f5c}.tt .lcc:hover{outline:2px solid #FFE58A}.tt .lcc b{font:900 12px Inter}.tt .lcc em{font-style:normal;padding:0 6px;border-radius:5px;font:900 10.5px Inter}.tt .lcc em.B{background:#0F9A72}.tt .lcc em.S{background:#C0345F}.tt .lcc i{font-style:normal;font:700 11px ui-monospace,Consolas,monospace}
+html.strip body{background:#14213d}html.strip .top,html.strip #mode,html.strip #gno,html.strip #nxc,html.strip .note,html.strip #bzTabs,html.strip #bzFrame,html.strip #jcAppBar,html.strip .appbar{display:none!important}html.strip .wrap{padding:3px 4px;max-width:none}html.strip .tk{margin-bottom:3px;min-height:30px;border-radius:6px}html.strip .tk.lc{display:flex}html.strip .tk .tl{min-width:150px}html.strip #bzSk span{cursor:pointer}
 .fc.LB{background:#1b9e5a}.fc.SB{background:#e63946}.fc.SC{background:#2f6fdd}.fc.LU{background:#e08600}
 .leg_old{display:flex;flex-direction:column;gap:4px;margin:0 0 6px}.leg .lr1,.leg .lr2{display:flex;flex-wrap:wrap;gap:4px}.leg .lr1 .lg{border-color:#c9a24a;background:#FFF8DC;font-weight:900}.leg .lr2 .lg{opacity:.9}.leg .lg{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid #E5DFC0;border-radius:999px;padding:1px 8px 1px 1px;font:700 10.5px Inter;cursor:pointer;user-select:none}.leg .lg:hover{background:#FFF4CC}.leg .lg.on{background:#3f3c00;color:#fff;border-color:#3f3c00}
 .bar2{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}.bar2 .sum{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 100%}.bar2 .sum div{white-space:nowrap}.bar2 .sum div{background:#fff;border:1px solid #E5DFC0;border-radius:8px;padding:3px 9px;cursor:help}.bar2 .sum span{font:800 10px Inter;color:#7a775c;text-transform:uppercase;margin-right:5px}.bar2 .sum b{font:900 15px ui-monospace,Consolas,monospace}
@@ -67,6 +72,7 @@ details.pf{margin-top:10px;background:#fff;border:1px solid #CFC9A3;border-radiu
  <div class="mode" id="mode"></div>
  <div class="tk"><div class="tl">📣 MARKET ALERTS</div><div class="tw"><div class="tt" id="bzTk">reading Nifty, Bank Nifty, VIX, crude, USD/INR, dollar index, US 10-year, FII / DII …</div></div></div>
  <div class="tk sk"><div class="tl">📈 STOCK ALERTS</div><div class="tw"><div class="tt" id="bzSk">Big Fish, Tail Fish, stock news and target hits appear here …</div></div></div>
+ <div class="tk lc" id="lcTk"><div class="tl" id="lcL">🔔 LIVE CALLS<small>today's genuine calls</small></div><div class="tw"><div class="tt" id="bzLc">today's calls appear here, newest first …</div></div></div>
  <div class="tk fo" id="foTk"><div class="tl" id="foL" data-tip="Live futures build-up of every F&O stock, read every 5 min by the office-PC robot. Green = long build-up (price up, OI up) · Red = short build-up (price down, OI up) · Blue = short covering (price up, OI down) · Amber = profit booking (price down, OI down). Biggest OI change first. Click a stock = its call chart, or its Pivot report.">⚡ F&amp;O BUILD-UP<small>waiting for the robot</small></div><div class="tw"><div class="tt" id="bzFo">live futures open interest from the office PC appears here every 5 minutes …</div></div></div>
  <div class="in" id="gno"></div>
  <div id="nxc"></div>
@@ -134,7 +140,18 @@ async function foTk(){ let j=null; try{ j=await J(BACKEND+'?action=fno_live',200
   box.classList.toggle('stale',old);
   const C=R.map(([_,s,v,st])=>`<span class="fc ${st[0]}" data-s="${esc(s)}"><b>${esc(s)}</b>${st[1]} <i>${pc(v.px_chg)} · OI ${pc(v.oi_chg_pct)}${v.pcr!=null?' · PCR '+v.pcr.toFixed(2):''}</i></span>`);
   if(C.length) tkSet('bzFo',C,70); else $('bzFo').textContent='no clear futures build-up in this round'; }
-document.addEventListener('click',e=>{ const c=e.target.closest&&e.target.closest('#bzFo .fc'); if(!c) return; const s=c.dataset.s; if(!(window.bzChart&&window.bzChart(s))) window.open('calculator.html#'+encodeURIComponent(s)+':NSE','_blank'); });
+/* strip view: the pop-up opens in its own normal-size window (the ticker window is too slim); a stock with a call opens its Buzzer call pop-up, any other its Pivot report */
+function stripOpen(s){ const has=(window.__GG||[]).some(z=>z.s===s); window.open(has?'buzzer.html?open='+encodeURIComponent(s):'calculator.html#'+encodeURIComponent(s)+':NSE','jcbzpop','width=1200,height=760,left=60,top=160'); }
+document.addEventListener('click',e=>{ const t=e.target.closest&&e.target, c=t&&t.closest('#bzFo .fc,#bzLc .lcc'); let s=c&&c.dataset.s;
+  if(!s&&window.JC_STRIP&&t&&t.closest('#bzSk span')){ const m=(t.closest('#bzSk span').textContent||'').match(/\b([A-Z][A-Z0-9&-]{1,19})\b/); if(m&&!/^(BUY|SELL|T1|T2|SL|NSE|BSE)$/.test(m[1])) s=m[1]; }
+  if(!s) return; if(window.JC_STRIP) return stripOpen(s); if(!(window.bzChart&&window.bzChart(s))) window.open('calculator.html#'+encodeURIComponent(s)+':NSE','_blank'); });
+let LCK='';
+function lcTk(){ if(!window.JC_STRIP) return; const td=today(), L=(window.__GG||[]).filter(x=>x.g!=='N'&&(x.date===td||x.status==='OPEN')).sort((a,b)=>String(b.date+b.time).localeCompare(a.date+a.time)).slice(0,30);
+  const lp=x=>{ const p=(typeof LTP!=='undefined'&&LTP[x.s])||x.last; return p&&x.entry?(x.side==='BUY'?1:-1)*(p/x.entry-1)*100:null; };
+  const C=L.map(x=>{ const r=x.status==='OPEN'?lp(x):null, st=x.status==='OPEN'?(r!=null?'live '+pc(r):'open'):(x.status||'').toLowerCase()+(x.ret!=null?' '+pc(x.ret):''); return `<span class="lcc" data-s="${esc(x.s)}"><i>${esc(String(x.time||'').slice(0,5))}${x.date!==td?' '+esc(x.date.slice(8,10)+'-'+x.date.slice(5,7)):''}</i><b>${esc(x.s)}</b><em class="${x.side==='BUY'?'B':'S'}">${esc(x.side)}</em><i>@ ${fx(x.entry)} · ${st}</i></span>`; });
+  const k=C.join(''); if(k===LCK) return; LCK=k; const last=L[0];
+  $('lcL').innerHTML=`🔔 LIVE CALLS<small>${L.length} · latest ${last?esc(String(last.time||'').slice(0,5))+' '+esc(last.s):'none'}</small>`;
+  if(C.length) tkSet('bzLc',C,70); else $('bzLc').textContent='no genuine call yet today'; }
 /* tickers move at a steady reading speed (pixels per second) whatever their length */
 function tkSet(id,L,pps){ const el=$(id); if(!el||!L.length) return; el.innerHTML=L.join('')+L.join(''); requestAnimationFrame(()=>{ const w=el.scrollWidth/2; el.style.animationDuration=Math.max(18,Math.round(w/pps))+'s'; }); }
 function agg(B,k){ const o=[]; B.forEach(b=>{ const x=o[o.length-1]; if(!x||x.n>=k||x.d!==b.d) o.push({t:b.t,d:b.d,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v,n:1}); else { x.h=Math.max(x.h,b.h); x.l=Math.min(x.l,b.l); x.c=b.c; x.v+=b.v; x.n++; } }); return o; }
@@ -241,10 +258,11 @@ function modeBar(){ const n=(window.__GG||[]).filter(x=>x.g!=='N'&&(x.date===tod
   setInterval(async()=>{ if(document.hidden||!(mktOpen()||mins()<1000)) return; await loadHN(); try{ FEED.heat=await J(GH+'heat/heat.json?x='+Math.floor(Date.now()/120000),20000); }catch(e){} await hnBars(); baroB(); genPaint(); },60000);
   setInterval(()=>{ if(!document.hidden) macro(); },180000);
   foTk(); setInterval(()=>{ if(!document.hidden&&wkday()&&mins()>=550&&mins()<=945) foTk(); },150000);
+  if(window.JC_STRIP){ lcTk(); setInterval(lcTk,15000); }
 })();
 </script>
 <script src="nextcalls-view.js?v=1"></script>
 <script src="buzzer-tabs.js?v=1"></script>
-<script src="signals.js?v=21"></script>
+<script>if(!window.JC_STRIP) document.write('<script src="signals.js?v=21"><\/script>');</script>
 <script src="appbar.js?v=36"></script>
 </body></html>
