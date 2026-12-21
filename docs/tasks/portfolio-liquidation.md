@@ -12,5 +12,6 @@ Rules (Joshi): the list is a slate for live positioning only - not trade-book en
 | 2026-12-15 | Compact columns; covered client locks (🔒, 🔓 Edit / 🔒 Lock, slate key `uf`); Add / Swap picker table with qty, buy price, CMP, value, P&L, P&L %, last buy | Done (build 2026-12-15n) |
 | 2026-12-15 | Sell order: signal-weak (daily SELL / STBT / next-day SELL / Wk ↓ below 10-week avg) first → max profit → min loss → BUY / BTST last; LIFO tie-break; tags shown; sold shares kept on list | Done (build 2026-12-15o) |
 | 2026-12-15 | ◀ Back between pop-ups (Today's List ↔ Clients Holding It ↔ live chart & call); signal tags / 📈 open the live chart and call | Done (build 2026-12-15p) |
+| 2026-12-21 | ⚠ Liquidation - Clients list (`lqMini`): only oldest unpaid debit T+5 and older by default, sorted T+5 first then older; header filter T+5 & Older / T+4 & Older (`LQMIN`, not saved - opens on T+5); ☑ Overdue ticks only the clients shown | Done (build 2026-12-21a) |
 
 Open: none.
