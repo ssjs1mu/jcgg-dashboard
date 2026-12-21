@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>Joshi's Corner - Buzzer</title>
+<script>/* opened from the office-PC ticker (window jcbzpop): fill the screen below the ticker, whatever size Chrome remembers */ (function(){ if(window.name!=='jcbzpop') return; function fit(){ try{ var t=0; try{ if(window.opener&&window.opener.JC_STRIP) t=(window.opener.screenY||0)+window.opener.outerHeight; }catch(e){} var L=screen.availLeft||0, T=Math.max(screen.availTop||0,t); window.moveTo(L,T); window.resizeTo(screen.availWidth,screen.availHeight-(T-(screen.availTop||0))); }catch(e){} } fit(); setTimeout(fit,400); window.addEventListener('load',fit); })();</script>
 <script>/* ?strip=1: ticker-only view for the office-PC always-on-top window (FnO_Ticker.bat) - four alert lines, clicks open the call pop-up in its own window */ window.JC_STRIP=/[?&]strip=1/.test(location.search); if(window.JC_STRIP){ document.documentElement.classList.add('strip'); document.title='JC Ticker'; }</script>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#F4F1E4;color:#2E2C14;font:600 12.5px Inter,"Segoe UI",system-ui,Arial,sans-serif}
@@ -108,6 +109,10 @@ const NM={}; function names(s){ if(NM[s]) return NM[s]; const n=[s.toLowerCase()
 function newsOf(s){ const N=FEED.news; if(!N) return {n:[],c:[]}; const ns=names(s), hit=x=>{ const t=String(x.title||'').toLowerCase().replace(/[^a-z0-9]/g,''); return ns.some(n=>t.indexOf(n)>=0); }, fresh=x=>Date.now()/1000-(x.t||0)<86400;
   return {n:(N.news||[]).filter(x=>fresh(x)&&hit(x)),c:(N.calls||[]).filter(x=>fresh(x)&&hit(x))}; }
 const MK=[['^NSEI','Nifty'],['^NSEBANK','Bank Nifty'],['^INDIAVIX','India VIX'],['CL=F','Crude (WTI)'],['INR=X','USD / INR'],['DX-Y.NYB','Dollar index'],['^TNX','US 10Y'],['GC=F','Gold']];
+/* contra movers (restored 21-12: the old helpers were lost with the retired Buzzer and their absence stopped both alert tickers): large caps moving 1.5%+ against Nifty today, from the heat-map feed */
+function niftyChg(){ const B=FEED['^NSEI']; return B&&B.length>1?(B[B.length-1].c/B[B.length-2].c-1)*100:null; }
+function contraRows(){ const H=FEED.heat, n=niftyChg(); if(!H||!H.rows||n==null||Math.abs(n)<0.15) return []; const td=today();
+  return H.rows.filter(r=>r[9]===td&&r[1]==='L'&&r[3]>0&&r[2]>0).map(r=>{ const ch=(r[2]/r[3]-1)*100, side=ch>0&&n<0?1:ch<0&&n>0?-1:0; return {s:r[0],ch,side,on:side!==0&&Math.abs(ch)>=1.5}; }).sort((a,b)=>Math.abs(b.ch)-Math.abs(a.ch)); }
 async function macro(){ const A=[]; await Promise.all(MK.map(async([y,n])=>{ try{ const B=await yahoo(y,'3mo','1d'); if(B.length<25) return; FEED[y]=B; }catch(e){} }));
   const chg=y=>{ const B=FEED[y]; return B?(B[B.length-1].c/B[B.length-2].c-1)*100:null; }, G=(t,c)=>A.push(`<span><b class="${c}">${t}</b></span>`);
   ['^NSEI','^NSEBANK'].forEach(y=>{ const B=FEED[y]; if(!B) return; const nm=y==='^NSEI'?'Nifty':'Bank Nifty', p=B[B.length-1].c, L=levels(null,B), n=L.slice().sort((a,b)=>Math.abs(a.v-p)-Math.abs(b.v-p))[0], g=(p/n.v-1)*100, sup=/^S|Low|Pivot|Prev L/.test(n.n)&&p>=n.v;
@@ -123,10 +128,11 @@ async function macro(){ const A=[]; await Promise.all(MK.map(async([y,n])=>{ try
   const NW=((FEED.news&&FEED.news.news)||[]).filter(x=>Date.now()/1000-(x.t||0)<6*3600&&/nifty|sensex|market|rbi|repo|fed\b|crude|oil|rupee|fii|fpi|dii|inflation|gdp|tariff|bond yield|global|selloff|rally/i.test(x.title||'')).slice(0,5);
   NW.forEach(x=>G(`🗞 ${esc(String(x.title).slice(0,110))}`,'y'));
   const MA=A.splice(0,A.length);
-  const nc_=niftyChg(); contraRows().filter(r=>r.on).slice(0,6).forEach(r=>G(`${r.side>0?'🛟':'🗡'} ${r.s} ${pc(r.ch)} while Nifty ${pc(nc_)} - ${r.side>0?'supporting the index':'dragging the index'}`,r.side>0?'g':'r'));
+  try{ const nc_=niftyChg(); contraRows().filter(r=>r.on).slice(0,6).forEach(r=>G(`${r.side>0?'🛟':'🗡'} ${r.s} ${pc(r.ch)} while Nifty ${pc(nc_)} - ${r.side>0?'supporting the index':'dragging the index'}`,r.side>0?'g':'r')); }catch(e){ console.warn("contra",e); }
   const HF=FEED.heat; if(HF){ Object.entries(HF.bf||{}).sort((a,b)=>String(b[1][0]).localeCompare(String(a[1][0]))).slice(0,8).forEach(([s,v])=>G(`🐟 ${s} Big Fish ${v[0]} ₹${fx(v[1])}`,'g')); Object.entries(HF.bs||{}).sort((a,b)=>String(b[1][0]).localeCompare(String(a[1][0]))).slice(0,6).forEach(([s,v])=>G(`🐠 ${s} Tail Fish ${v[0]} ₹${fx(v[1])}`,'r')); }
   [...new Set((window.__GG||[]).filter(x=>x.status==='OPEN').map(x=>x.s))].slice(0,25).forEach(s=>{ const nw=newsOf(s); if(nw.n[0]) G(`📰 ${s}: ${esc(nw.n[0].title.slice(0,90))}`,'y'); if(nw.c[0]) G(`📺 ${s} ${nw.c[0].act||''} call on ${esc(nw.c[0].src||'')}`,'y'); });
   (window.__GG||[]).filter(c=>c.status==='OPEN'&&c.t1_hit&&c.date===today()).forEach(c=>G(`🎯 ${c.s} ${c.side} T1 done - stop at cost`,'g'));
+  if(!MA.length) MA.push('<span><b class="y">Index feed not reachable just now - retrying every 3 min</b></span>'); if(!A.length) A.push('<span><b class="y">No stock alert yet today</b></span>');
   tkSet('bzTk',MA,80); tkSet('bzSk',A,85); }
 /* F&O build-up strip: backend fno_live (posted by the office-PC robot every 5 min, 09:15-15:30) */
 const FOST={'LONG BUILD-UP':['LB','Long build-up'],'SHORT BUILD-UP':['SB','Short build-up'],'SHORT COVERING':['SC','Short covering'],'LONG UNWINDING':['LU','Profit booking']};
@@ -141,7 +147,7 @@ async function foTk(){ let j=null; try{ j=await J(BACKEND+'?action=fno_live',200
   const C=R.map(([_,s,v,st])=>`<span class="fc ${st[0]}" data-s="${esc(s)}"><b>${esc(s)}</b>${st[1]} <i>${pc(v.px_chg)} · OI ${pc(v.oi_chg_pct)}${v.pcr!=null?' · PCR '+v.pcr.toFixed(2):''}</i></span>`);
   if(C.length) tkSet('bzFo',C,70); else $('bzFo').textContent='no clear futures build-up in this round'; }
 /* strip view: the pop-up opens in its own normal-size window (the ticker window is too slim); a stock with a call opens its Buzzer call pop-up, any other its Pivot report */
-function stripOpen(s){ const has=(window.__GG||[]).some(z=>z.s===s); window.open(has?'buzzer.html?open='+encodeURIComponent(s):'calculator.html#'+encodeURIComponent(s)+':NSE','jcbzpop','width=1200,height=760,left=60,top=160'); }
+function stripOpen(s){ const has=(window.__GG||[]).some(z=>z.s===s); const T=(window.screenY||0)+window.outerHeight, f='left='+(screen.availLeft||0)+',top='+T+',width='+screen.availWidth+',height='+(screen.availHeight-(T-(screen.availTop||0))); const w=window.open(has?'buzzer.html?open='+encodeURIComponent(s):'calculator.html#'+encodeURIComponent(s)+':NSE','jcbzpop',f); try{ w&&w.focus(); }catch(e){} }
 document.addEventListener('click',e=>{ const t=e.target.closest&&e.target, c=t&&t.closest('#bzFo .fc,#bzLc .lcc'); let s=c&&c.dataset.s;
   if(!s&&window.JC_STRIP&&t&&t.closest('#bzSk span')){ const m=(t.closest('#bzSk span').textContent||'').match(/\b([A-Z][A-Z0-9&-]{1,19})\b/); if(m&&!/^(BUY|SELL|T1|T2|SL|NSE|BSE)$/.test(m[1])) s=m[1]; }
   if(!s) return; if(window.JC_STRIP) return stripOpen(s); if(!(window.bzChart&&window.bzChart(s))) window.open('calculator.html#'+encodeURIComponent(s)+':NSE','_blank'); });

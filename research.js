@@ -162,7 +162,10 @@
       <div class="jCt">${extra||''}${cl&&cl.trig?esc(cl.trig):''}</div></div>`; }
 
   /* ---------- F&O block ---------- */
-  function fnoBlock(sym,cmp){ const E=SH.fno&&SH.fno.stocks&&SH.fno.stocks[sym], L=SH.live&&SH.live.stocks&&SH.live.stocks[sym], R=L||E;
+  /* live reading over the end-of-day one: a live field that is empty (option chain not read this round, OI not given) keeps the EOD value, so PCR and the walls never drop to '–' */
+  function fnoMerge(E,L){ if(!L) return E||null; const R=Object.assign({},E||{}); Object.keys(L).forEach(k=>{ const v=L[k]; if(v==null||v==='NO OPTIONS DATA'||v==='NO FUTURES DATA') return; R[k]=v; });
+    if(L.opt==='NO OPTIONS DATA'&&E){ R.opt=E.opt; R.opt_bias=E.opt_bias; R.pcr=E.pcr; R.ce_wall=E.ce_wall; R.pe_wall=E.pe_wall; R.optEOD=1; } return R; }
+  function fnoBlock(sym,cmp){ const E=SH.fno&&SH.fno.stocks&&SH.fno.stocks[sym], L=SH.live&&SH.live.stocks&&SH.live.stocks[sym], R=fnoMerge(E,L);
     if(!SH.fno) return {html:'<div class="jNo">Loading F&amp;O file…</div>',r:null};
     if(!R) return {html:`<div class="jFo no"><b>Not in F&amp;O</b><span>${esc(sym)} has no futures / options on NSE (cash segment only) — no OI or PCR.</span></div>`,r:null};
     const f=(E&&E.futs)||[], u=E&&E.u, dt=SH.fno.date, src=L?'live · office PC '+new Date(SH.live.at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Kolkata'}):'end of day '+dt;
@@ -175,7 +178,7 @@
     const html=`<div class="jFo"><div class="jFg">
       ${tile('In F&amp;O','✔ Yes',E&&E.lot?'lot '+fx(E.lot,0):'','g')}
       ${tile('Build-up',esc(lab),esc((R.fut||'').toLowerCase())+(R.oi_chg_pct!=null?' · OI '+pctS(R.oi_chg_pct):''),fb>0?'g':fb<0?'r':'a')}
-      ${tile('Options',esc((R.opt||'–').toLowerCase()),(R.ce_chg_pct!=null?'CE OI '+pctS(R.ce_chg_pct):'')+(R.pe_chg_pct!=null?' · PE OI '+pctS(R.pe_chg_pct):''),ob>0?'g':ob<0?'r':'a')}
+      ${tile('Options'+(R.optEOD?' (EOD)':''),esc((R.opt||'–').toLowerCase()),(R.ce_chg_pct!=null?'CE OI '+pctS(R.ce_chg_pct):'')+(R.pe_chg_pct!=null?' · PE OI '+pctS(R.pe_chg_pct):''),ob>0?'g':ob<0?'r':'a')}
       ${tile('PCR',pcr!=null?pcr.toFixed(2):'–',pr,pcr>=1?'g':pcr!=null&&pcr<0.7?'r':'a')}
       ${tile('Call wall · resistance',R.ce_wall?fx(R.ce_wall):'–',R.ce_wall&&cmp?pctS(pct(R.ce_wall,cmp))+' from CMP':'','r')}
       ${tile('Put wall · support',R.pe_wall?fx(R.pe_wall):'–',R.pe_wall&&cmp?pctS(pct(R.pe_wall,cmp))+' from CMP':'','g')}

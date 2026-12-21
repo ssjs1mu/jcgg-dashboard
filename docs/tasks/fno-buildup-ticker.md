@@ -12,3 +12,10 @@ Status: built 2026-12-21. Asked by Joshi: build-up ticker both on the Buzzer pag
 Open / next
 - Confirm on the live log that `futures` count is ~200 after the OI-spurts change (was 17-18 from the most-active list only).
 - OI-spurts OI for non-most-active stocks may include options (futures-equivalent); fine for go / no-go, not identical to futures OI.
+
+21-12 later
+- Fixed: Buzzer Market / Stock Alerts dead (niftyChg / contraRows missing) - restored + guarded.
+- Fixed: OI change -99.9% on the 17 most-active stocks (contracts vs shares) - OI-spurts used for all.
+- Fixed: ticker window narrow on scaled screens (DPI-aware fit); pop-ups now fill the screen below the ticker.
+- Pivot report F&O block: live over EOD merge (PCR / walls keep EOD values when live is empty).
+- Robot task switched to pythonw (Fix_FnO_Live.bat runs fnolive_background.ps1) so no console window can be closed by mistake.
