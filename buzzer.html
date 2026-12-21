@@ -146,7 +146,7 @@ async function foTk(){ let j=null; try{ j=await J(BACKEND+'?action=fno_live',200
   L.innerHTML=`⚡ F&amp;O BUILD-UP<small>${old?'NOT UPDATING · ':''}${new Date(t.getTime()+19800000).toISOString().slice(11,16)} · 🟢${n.LB} 🔴${n.SB} 🔵${n.SC} 🟠${n.LU}</small>`;
   box.classList.toggle('stale',old);
   const C=R.map(([_,s,v,st])=>`<span class="fc ${st[0]}" data-s="${esc(s)}"><b>${esc(s)}</b>${st[1]} <i>${pc(v.px_chg)} · OI ${pc(v.oi_chg_pct)}${v.pcr!=null?' · PCR '+v.pcr.toFixed(2):''}</i></span>`);
-  if(C.length) tkSet('bzFo',C,70); else $('bzFo').textContent='no clear futures build-up in this round'; }
+  if(C.length) tkSet('bzFo',C,32); else $('bzFo').textContent='no clear futures build-up in this round'; }
 /* strip view: the pop-up opens in its own normal-size window (the ticker window is too slim); a stock with a call opens its Buzzer call pop-up, any other its Pivot report */
 function stripOpen(s){ const has=(window.__GG||[]).some(z=>z.s===s); const T=(window.screenY||0)+window.outerHeight, f='left='+(screen.availLeft||0)+',top='+T+',width='+screen.availWidth+',height='+(screen.availHeight-(T-(screen.availTop||0))); const w=window.open(has?'buzzer.html?open='+encodeURIComponent(s):'calculator.html#'+encodeURIComponent(s)+':NSE','jcbzpop',f); try{ w&&w.focus(); }catch(e){} }
 document.addEventListener('click',e=>{ const t=e.target.closest&&e.target, c=t&&t.closest('#bzFo .fc,#bzLc .lcc'); let s=c&&c.dataset.s;
@@ -155,7 +155,7 @@ document.addEventListener('click',e=>{ const t=e.target.closest&&e.target, c=t&&
 /* Full / Ticker-only view of the Buzzer. In ticker view the title carries the height the window needs ("JC Ticker · 330"); the office-PC
    launcher (C:\\JCGG-Sync\\FnO_Ticker.bat) reads it: ticker title = slim always-on-top window of that height, any other title (Full Buzzer
    or any page picked from the menu) = maximised normal window. 🔔 Buzzer in the menu brings the ticker back. */
-function bzTitle(){ if(!window.JC_STRIP) return; const f=$('foTk'); if(!f) return; const t='JC Ticker · '+Math.ceil(f.getBoundingClientRect().bottom+window.scrollY+6);
+function bzTitle(){ if(!window.JC_STRIP) return; const f=$('foTk'); if(!f) return; const t='JC Ticker · '+Math.ceil(f.getBoundingClientRect().bottom+window.scrollY+14);
   window.JCT0=t; if(!document.body.classList.contains('jcSh')) document.title=t; }
 function bzView(strip){ window.JC_STRIP=!!strip; document.documentElement.classList.toggle('strip',!!strip); try{ sessionStorage.setItem('jc_bzv',strip?'strip':'full'); }catch(e){}
   if(strip){ bzTitle(); lcTk(); } else { window.JCT0="Joshi's Corner - Buzzer"; if(!document.body.classList.contains('jcSh')) document.title=window.JCT0; }
@@ -169,7 +169,7 @@ function lcTk(){ if(!window.JC_STRIP) return; const td=today(), L=(window.__GG||
   const C=L.map(x=>{ const r=x.status==='OPEN'?lp(x):null, st=x.status==='OPEN'?(r!=null?'live '+pc(r):'open'):(x.status||'').toLowerCase()+(x.ret!=null?' '+pc(x.ret):''); return `<span class="lcc" data-s="${esc(x.s)}"><i>${esc(String(x.time||'').slice(0,5))}${x.date!==td?' '+esc(x.date.slice(8,10)+'-'+x.date.slice(5,7)):''}</i><b>${esc(x.s)}</b><em class="${x.side==='BUY'?'B':'S'}">${esc(x.side)}</em><i>@ ${fx(x.entry)} · ${st}</i></span>`; });
   const k=C.join(''); if(k===LCK) return; LCK=k; const last=L[0];
   $('lcL').innerHTML=`🔔 LIVE CALLS<small>${L.length} · latest ${last?esc(String(last.time||'').slice(0,5))+' '+esc(last.s):'none'}</small>`;
-  if(C.length) tkSet('bzLc',C,70); else $('bzLc').textContent='no genuine call yet today'; }
+  if(C.length) tkSet('bzLc',C,40); else $('bzLc').textContent='no genuine call yet today'; }
 /* tickers move at a steady reading speed (pixels per second) whatever their length */
 function tkSet(id,L,pps){ const el=$(id); if(!el||!L.length) return; el.innerHTML=L.join('')+L.join(''); requestAnimationFrame(()=>{ const w=el.scrollWidth/2; el.style.animationDuration=Math.max(18,Math.round(w/pps))+'s'; }); }
 function agg(B,k){ const o=[]; B.forEach(b=>{ const x=o[o.length-1]; if(!x||x.n>=k||x.d!==b.d) o.push({t:b.t,d:b.d,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v,n:1}); else { x.h=Math.max(x.h,b.h); x.l=Math.min(x.l,b.l); x.c=b.c; x.v+=b.v; x.n++; } }); return o; }
