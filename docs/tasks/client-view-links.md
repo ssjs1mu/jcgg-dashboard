@@ -31,5 +31,6 @@ Decided: holdings + levels only (no calls / actions, safer for compliance) · se
 | 2026-12-16 | Link update timing assured (push ~3 s after any portfolio change incl. marks / hand edits; page checks every 2 min); feeds ~1-1.5 min; last-refresh stamp on every table; 📖 Guide pop-up (Joshi; build 2026-12-16e) | Done, checked locally (desktop + phone, no errors) |
 
 | 2026-12-16 | 🙈 Hide Amounts / 👁 Show Amounts button: masks rupee amounts and quantities (tiles, ledger, holdings, member table); prices, %, levels stay; remembered per device (Joshi) | Done (build 2026-12-16l, live 16 Dec) |
+| 2026-12-22 | 🏷 Shows per link: tick Trading / Investment / CMAK / Suspended, rest hidden before the push; CMAK Holdings group on the client page; S1MU003 = CMAK only (Joshi; build 2026-12-22p) | Done |
 Open: none (create the first link from Portfolio → Clients → 🔗 Client Link).
 - [x] Live rows inside each market tab; index PCR (EOD) in Indian Indices; GIFT Nifty / India VIX / India bonds: no free real-time source (tested 15 Dec 2026).

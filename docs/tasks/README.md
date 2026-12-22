@@ -10,8 +10,8 @@ One file per piece of work, so any login or session can carry on. Update the fil
 | Merge the two market apps (Dashboard + Stock Analyst) | [merge.md](merge.md) | Step 5 done (Pivot Calculator = single report place) | 2026-12-15 |
 | Portfolio - Today's Liquidation List | [portfolio-liquidation.md](portfolio-liquidation.md) | Client list T+5 default + back-office overdue rule; Joshi to confirm more clients | 2026-12-21 |
 | Pivot Calculator - Client scan | [pivot-client-scan.md](pivot-client-scan.md) | Client dropdown + holdings quick report done | 2026-12-15 |
-| Portfolio - Trading / Investment / Suspended marks | [portfolio-marks.md](portfolio-marks.md) | New-buy pop-up + auto Suspended + 1-min link check done | 2026-12-16 |
-| Client view links | [client-view-links.md](client-view-links.md) | Built; backend installed (v40); DP-based holdings + auto refresh | 2026-12-16 |
+| Portfolio - Trading / Investment / CMAK / Suspended marks | [portfolio-marks.md](portfolio-marks.md) | ISIN-named → Suspended; CMAK mark; per-link marks (S1MU003 = CMAK) | 2026-12-22 |
+| Client view links | [client-view-links.md](client-view-links.md) | Built; backend installed (v40); DP-based holdings + auto refresh; 🏷 marks per link | 2026-12-22 |
 | F&O build-up ticker + office-PC ticker window | [fno-buildup-ticker.md](fno-buildup-ticker.md) | Built; 4-line PC ticker (strip view) | 2026-12-21 |
 | Schedules - today's send status per client | [schedules-send-status.md](schedules-send-status.md) | Built | 2026-12-21 |
 | Back-office uploads - catch-up and missing-file check | [backoffice-upload-check.md](backoffice-upload-check.md) | Built; robot-side check open (laptop) | 2026-12-21 |
