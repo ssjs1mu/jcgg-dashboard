@@ -27,11 +27,11 @@
   if(window.top!==window||window.JCHDR) return; window.JCHDR=1;
   if(document.getElementById('wlNav')) return;   /* the Watchlist builds this header itself */
   var old=document.querySelector('body > .top, body > header, .top, header'); if(!old||!old.querySelector('h1')) return;
-  var PG=[['./','MACRO DASHBOARD'],['indices.html','INDEX MOVERS'],['buzzer.html','🔔 BUZZER'],['calculator.html','PIVOT CALCULATOR'],['review.html','PORTFOLIO AUDIT'],['portfolio.html','PORTFOLIO'],['reports.html','REPORTS'],['compliance.html','AP COMPLIANCE'],['schedules.html','SCHEDULES']];
+  var PG=[['./','MACRO DASHBOARD'],['indices.html','INDEX MOVERS'],['moneyflow.html','🌊 MONEY FLOW'],['buzzer.html','🔔 BUZZER'],['calculator.html','PIVOT CALCULATOR'],['review.html','PORTFOLIO AUDIT'],['portfolio.html','PORTFOLIO'],['reports.html','REPORTS'],['compliance.html','AP COMPLIANCE'],['schedules.html','SCHEDULES']];
   /* 2026-12-14 merge step 1: the ☰ menu shows 6 entries; pages that belong together sit in a group (hover / tap opens its pages) and a small
      tab strip beside the menu switches between the pages of the group on screen. Every page keeps its own file and address (links in Telegram,
      mails, the Android app keep working); Portfolio data and the schedules are not touched. */
-  var GR=[['MARKETS',['./','indices.html']],['buzzer.html'],['calculator.html'],['PORTFOLIO',['portfolio.html','review.html']],['reports.html'],['DESK',['compliance.html','schedules.html']]];
+  var GR=[['MARKETS',['./','indices.html','moneyflow.html']],['buzzer.html'],['calculator.html'],['PORTFOLIO',['portfolio.html','review.html']],['reports.html'],['DESK',['compliance.html','schedules.html']]];
   var NC=[['#2F5D8C','#1F3F63','#12263d'],['#1F7A7A','#145656','#0a3333'],['#3E5C76','#2B4257','#1a2836'],['#7A2E3A','#5A1F29','#341118'],['#4B5563','#343B46','#1f242b'],['#2E6B4F','#1F4D38','#112b1f']];
   var pgOf=function(k){ return PG.find(function(g){ return g[0]===k; }); }, nv=function(i){ var c=NC[i%NC.length]; return '--n1:'+c[0]+';--n2:'+c[1]+';--n3:'+c[2]; };
   var lnk=function(k,i){ return '<a href="'+k+'" style="'+nv(i)+'"'+(k===here?' class="on"':'')+'>'+pgOf(k)[1]+'</a>'; };

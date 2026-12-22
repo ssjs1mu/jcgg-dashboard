@@ -4,6 +4,7 @@ One file per piece of work, so any login or session can carry on. Update the fil
 
 | Task | File | Status | Updated |
 | --- | --- | --- | --- |
+| Live Money Flow page + client button | [moneyflow.md](moneyflow.md) | Built 22 Dec (build 2026-12-22f); backend 60 s cache waits on deploy | 2026-12-22 |
 | Merge the two market apps (Dashboard + Stock Analyst) | [merge.md](merge.md) | Step 5 done (Pivot Calculator = single report place) | 2026-12-15 |
 | Portfolio - Today's Liquidation List | [portfolio-liquidation.md](portfolio-liquidation.md) | Client list T+5 default + back-office overdue rule; Joshi to confirm more clients | 2026-12-21 |
 | Pivot Calculator - Client scan | [pivot-client-scan.md](pivot-client-scan.md) | Client dropdown + holdings quick report done | 2026-12-15 |

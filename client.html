@@ -83,6 +83,16 @@ tr.r{cursor:pointer;transition:background .15s}tr.r:hover td{background:#fff3d6!
 .pvm h4{margin:0;display:flex;justify-content:space-between;align-items:center;padding:9px 14px;background:linear-gradient(90deg,#0b2447,#3b1a6e,#0f766e);color:var(--gold2);font:900 15px Inter,Arial,sans-serif}
 .pvm h4 button{border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;border-radius:9px;padding:5px 12px;font:800 12px Inter,Arial,sans-serif;cursor:pointer}
 .pvm iframe{flex:1;border:0;width:100%;background:#fff}
+.mfb{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:7px;border:0;border-radius:12px;padding:8px 16px;font:900 13.5px Inter,Arial,sans-serif;color:#fff;cursor:pointer;letter-spacing:.02em;background:linear-gradient(110deg,#00c853,#00bfa5,#ffb300,#ff1744,#d500f9,#00c853);background-size:300% 100%;animation:mfbG 6s linear infinite,mfbP 2.2s ease-in-out infinite;box-shadow:0 0 0 2px rgba(255,255,255,.35) inset,0 6px 18px rgba(0,0,0,.35);text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.mfb::after{content:"";position:absolute;top:0;bottom:0;left:-45%;width:35%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.65),transparent);transform:skewX(-20deg);animation:mfbS 3s ease-in-out infinite}
+.mfb .lv{width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 0 0 0 rgba(255,255,255,.9);animation:mfbD 1.4s infinite}
+.mfb em{font-style:normal;font:900 9px Inter,Arial,sans-serif;background:#fff;color:#c2185b;border-radius:6px;padding:2px 5px;letter-spacing:.06em}
+.mfb:hover{filter:brightness(1.12);transform:translateY(-1px)}
+@keyframes mfbG{to{background-position:300% 0}}@keyframes mfbS{0%{left:-45%}60%,100%{left:125%}}@keyframes mfbD{70%{box-shadow:0 0 0 8px rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
+@keyframes mfbP{0%,100%{box-shadow:0 0 0 2px rgba(255,255,255,.35) inset,0 6px 18px rgba(0,0,0,.35)}50%{box-shadow:0 0 0 2px rgba(255,255,255,.5) inset,0 0 22px rgba(0,230,118,.65)}}
+@media(prefers-reduced-motion:reduce){.mfb,.mfb::after,.mfb .lv{animation:none}}
+.pvm.mf>div{background:#04060b;width:min(1500px,98vw);height:95vh}.pvm.mf iframe{background:#04060b}
+
 .led{margin:0 0 10px}.led h3,.sec{margin:12px 0 6px;font:900 14px Inter,Arial,sans-serif;color:var(--navy);text-transform:uppercase;letter-spacing:.03em}.led td.due{color:var(--dn);font-weight:900}.led tr.tot td{background:#f6ecd2;font-weight:900}
 .cm{display:inline-block;border-radius:5px;padding:0 5px;font:800 9.5px Inter,Arial,sans-serif;background:#e8eefc;color:#1d3f8a;margin-left:4px}.by{display:block;font:600 10.5px Inter,Arial,sans-serif;color:var(--mu);white-space:normal}
 .mt th,.mt td{font-size:12px}.mt tr.tot td{background:#f6ecd2;font-weight:900}.nl{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:10px;background:#fff}.nl li{padding:6px 10px;border-bottom:1px solid var(--line);white-space:normal}.nl li:last-child{border-bottom:0}.nl a{color:#1a4fa0;font-weight:700;text-decoration:none}.nl a:hover{text-decoration:underline}.nl small{display:block;color:var(--mu);font-size:11px}
@@ -151,10 +161,10 @@ tr.nidr td{background:#fff8e8;color:#8a5a00;font-size:11.5px}
 <div class="smoke" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
 <div class="top"><form class="srch" id="srch" autocomplete="off"><input id="q" list="syms" placeholder="🔍 Any script for its pivot report — e.g. RELIANCE" spellcheck="false"><datalist id="syms"></datalist><button type="submit">📊 Pivot</button></form>
  <div class="brand" id="brand"><h1>Joshi's Corner</h1><small>My Holdings · view only</small></div>
- <div class="hdr-r"><div id="hol" class="hol" hidden></div><button type="button" id="man" class="rf" title="How to read this page">📖 Guide</button><button type="button" id="rf" class="rf" title="Fetch your latest holdings and prices now (holdings, market panel, alerts)">⟳ Live Refresh</button><div id="clk" class="clk"></div><div id="who"></div></div></div>
+ <div class="hdr-r"><button type="button" id="mfb" class="mfb" title="Live Money Flow: where money is moving across Nifty 500 right now"><span class="lv"></span>🌊 Live Money Flow<em>NEW</em></button><div id="hol" class="hol" hidden></div><button type="button" id="man" class="rf" title="How to read this page">📖 Guide</button><button type="button" id="rf" class="rf" title="Fetch your latest holdings and prices now (holdings, market panel, alerts)">⟳ Live Refresh</button><div id="clk" class="clk"></div><div id="who"></div></div></div>
 <div id="tkr" class="tkw" hidden></div>
 <div class="wrap"><div class="lay solo" id="lay"><main id="app"><div class="card pin"><div class="mu">Loading…</div></div></main><aside id="mkt" hidden></aside></div></div>
-<script src="tree.js?v=5&b=2026-12-22e"></script><script src="jc-chart.js?v=11&b=2026-12-22e"></script><script src="client-mkt.js?v=9&b=2026-12-22e"></script><script src="client-alerts.js?v=1&b=2026-12-22e"></script>
+<script src="tree.js?v=5&b=2026-12-22f"></script><script src="jc-chart.js?v=11&b=2026-12-22f"></script><script src="client-mkt.js?v=9&b=2026-12-22f"></script><script src="client-alerts.js?v=1&b=2026-12-22f"></script>
 <script>
 const BE='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec';
 const $=id=>document.getElementById(id), esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -167,7 +177,7 @@ function privSet(v){ PRIV=v; document.body.classList.toggle('priv',v); try{ loca
 const ist=()=>new Date(Date.now()+19800000), mktOpen=()=>{ const n=ist(), d=n.getUTCDay(), m=n.getUTCHours()*60+n.getUTCMinutes(); return d>0&&d<6&&m>=555&&m<930; };
 const stamp=t=>{ const d=new Date((t||Date.now())+19800000); return String(d.getUTCDate()).padStart(2,'0')+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+d.getUTCFullYear()+' '+String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0'); };
 const K=(new URLSearchParams(location.search).get('k')||'').replace(/[^a-f0-9]/g,'');
-const CVB='2026-12-22e';   /* this page's build - set by bump.sh */
+const CVB='2026-12-22f';   /* this page's build - set by bump.sh */
 /* a newer page build on the site: reload this link once on a fresh address (the browser's cached copy is skipped), so no Ctrl+F5 is needed */
 async function verCheck(){ try{ const j=await fetch('version.json?x='+Date.now(),{cache:'no-store'}).then(r=>r.json()), b=j&&j.build; if(!b||b===CVB) return false;
   const tk='cvrl_'+b; if(sessionStorage.getItem(tk)) return false; sessionStorage.setItem(tk,'1'); location.replace(location.pathname+'?k='+K+'&b='+encodeURIComponent(b)); return true; }catch(e){ return false; } }
@@ -364,6 +374,12 @@ function pivotPop(sym){ sym=String(sym||'').trim().toUpperCase().replace(/\.(NS|
   const m=document.createElement('div'); m.className='pvm'; m.id='pvm'; m.innerHTML=`<div><h4><span>📊 ${esc(sym)} · Pivot Calculator</span><button type="button" id="pvx">✕ Close</button></h4><iframe src="calculator.html?embed=1#${encodeURIComponent(sym)}:NS" title="${esc(sym)} pivot report"></iframe></div>`;
   document.body.appendChild(m); const close=()=>{ m.remove(); document.removeEventListener('keydown',ek); }, ek=e=>{ if(e.key==='Escape') close(); };
   m.querySelector('#pvx').onclick=close; m.addEventListener('click',e=>{ if(e.target===m) close(); }); document.addEventListener('keydown',ek); }
+/* 🌊 Live Money Flow pop-up (moneyflow.html?embed=1 - no menus; the page refreshes every 60 s in market hours and shares one cached quote call with every viewer) */
+function mfPop(){ const o=document.getElementById('mfm'); if(o) o.remove(); const m=document.createElement('div'); m.className='pvm mf'; m.id='mfm';
+  m.innerHTML='<div><h4><span>🌊 Live Money Flow · Nifty 500 · tap a stock for its pivot levels</span><button type="button" id="pvx">✕ Close</button></h4><iframe src="moneyflow.html?embed=1" title="Live Money Flow"></iframe></div>';
+  document.body.appendChild(m); const close=()=>{ m.remove(); document.removeEventListener('keydown',ek); }, ek=e=>{ if(e.key==='Escape'&&!document.getElementById('pvm')) close(); };
+  m.querySelector('#pvx').onclick=close; m.addEventListener('click',e=>{ if(e.target===m) close(); }); document.addEventListener('keydown',ek); }
+$('mfb').onclick=mfPop;
 $('srch').onsubmit=e=>{ e.preventDefault(); const v=$('q').value; if(v.trim()){ pivotPop(v); $('q').value=''; } };
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-pv]'); if(b){ e.stopPropagation(); pivotPop(b.dataset.pv); } });
 fetch('https://raw.githubusercontent.com/ssjs1mu/jcgg-dashboard/heat/heat.json?x='+Math.floor(Date.now()/3600000)).then(r=>r.json()).then(j=>{ $('syms').innerHTML=j.rows.map(r=>r[0]).sort().map(x=>'<option value="'+esc(x)+'">').join(''); }).catch(()=>{});
