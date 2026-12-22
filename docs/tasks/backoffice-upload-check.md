@@ -17,7 +17,10 @@ Rules (Joshi): no single account may slip the upload; flag any account missing o
 | 2026-12-22 | 22c: `pf_load` took 100 s (limit was 60 s) - timer uses `stateSync`, catch-up only when a client is missing, limit 4 min. | Done |
 | 2026-12-22 | 22d: compare-and-save in the backend (`pf_state_head`, `pf_state_save` with `base`), three-way join in the page (`joinPart`, `join3`, `jc_pf_state_b3`), `pf_load` with `types` / `have`. 8 random runs of 5 pages x 20 rounds: no trade, mark or ledger lost. | Done |
 
+**Backend:** Apps Script "Claude · JC_STOCK_URL" version 42 (22 Dec 2026, 11:07). Build 22e relies on its conflict check - never roll the backend back below version 41.
+
 Open:
+- First live robot runs with the Drive check (22 Dec 14:30) and the quiet pledge run (15:35): read logs/2026-12-22.log.
 - Done 22 Dec: robot reads Drive back at the end of each 08:30 / 14:30 run and repairs; the pledge run never touches the Portfolio (quietpage.py) (C:\JCGG-Sync, jcgg_sync/drivecheck.py).
 - Done 22 Dec (22d): the 2-5 s window between a page's read and its save is closed by the backend (`base` / `conflict`).
 - Joshi to confirm on 22a that S1MU055 leaves the liquidation list and the robot's 22-12 uploads stay.
