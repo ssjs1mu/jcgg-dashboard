@@ -14,9 +14,10 @@ Rules (Joshi): no single account may slip the upload; flag any account missing o
 
 | 2026-12-22 | 22a: S1MU055 shown T+6 though the 08:32 ledger is Cr 2,944.10. Whole-app copies of 08:36 / 08:40 (≈4.305 MB) replaced the robot's 08:34 copy (4.329 MB) - a device holding yesterday's data. Fix: catchUp before every automatic save and before saving over a newer Drive copy; older build never saves; catch-up 2 min till 09:30; "old ledger" mark on liquidation rows; no empty client-link pushes (08:40 push had empty S1MU001 / S1MU058). |
 | 2026-12-22 | 22b: `ft` / `entT` true upload times, `stateMerge` / `joinPart` (base hashes `jc_pf_state_kh`), `PF.synced()` gate on client links, `UPBUSY`. Tested on the real 21-12 / 22-12 Drive copies. | Built |
+| 2026-12-22 | 22c: `pf_load` took 100 s (limit was 60 s) - timer uses `stateSync`, catch-up only when a client is missing, limit 4 min. | Done |
 
 Open:
-- Done 22 Dec: robot reads Drive back at the end of each run and at the start of the 08:40 / 15:35 pledge runs, and repairs (C:\JCGG-Sync, jcgg_sync/drivecheck.py).
+- Done 22 Dec: robot reads Drive back at the end of each 08:30 / 14:30 run and repairs; the pledge run never touches the Portfolio (quietpage.py) (C:\JCGG-Sync, jcgg_sync/drivecheck.py).
 - A save landing in the 2-5 s between a page's read and its save can still be lost (robot check + catch-up repair ledgers / DP, not trades). Full cure: backend `pf_state_save` refuses a save whose base t is older than Drive's.
 - Joshi to confirm on 22a that S1MU055 leaves the liquidation list and the robot's 22-12 uploads stay.
 - Done 21 Dec: Joshi confirmed S1MU055 shows 18,588.60 at T+6 on build 2026-12-21c (catch-up loaded the 21-12 ledger).

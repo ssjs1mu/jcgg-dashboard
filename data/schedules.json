@@ -42,7 +42,7 @@
       "lastBuild": null,
       "next": null,
       "delivery": "Back office + client Telegram notice",
-      "note": "All 11 pledge codes; reuses today's 08:30 DP files, downloads the rest; CAPTCHA only if a file is missing or a request goes in"
+      "note": "All 11 pledge codes; reuses today's 08:30 DP files, downloads the rest; CAPTCHA only if a file is missing or a request goes in. Never touches the Portfolio - only its completion shows here"
     },
     {
       "id": "push-am3",
@@ -154,7 +154,7 @@
       "lastBuild": null,
       "next": null,
       "delivery": "Back office + client Telegram notice",
-      "note": "All 11 pledge codes; reuses DP files from 14:00 on; manual any time: Run_Pledge_Now.bat"
+      "note": "All 11 pledge codes; reuses DP files from 14:00 on; manual any time: Run_Pledge_Now.bat. Never touches the Portfolio - only its completion shows here"
     },
     {
       "id": "evening-breeze",

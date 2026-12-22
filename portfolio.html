@@ -141,7 +141,7 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
  <details class="pan" id="rates"><summary>⚙ Brokerage, Charges &amp; Interest (Per Client)</summary><div class="in" id="ratesIn"></div></details>
  <div class="note">Uploads are kept in this browser and a copy (client codes only, no personal details) is saved to Google Drive by type and client code. Intraday = the part of a client's buys and sells in the same symbol on the same day that offsets; the rest is delivery. Net rate includes brokerage and all charges (buy: rate + charges, sell: rate − charges). Holding cost = interest on the net cost of each delivery lot from T+1 to today (open) or to the sale date (closed). Prices: live during market hours, last close otherwise.</div>
 </div>
-<script src="pf-core.js?v=2026-12-22b"></script>
+<script src="pf-core.js?v=2026-12-22c"></script>
 <script>
 'use strict';
 /* header index strip: shared appbar.js (fills #tk) */
@@ -1333,8 +1333,8 @@ function cvMem(c,E){ const D=PF.dp(), dh=(D.H||{})[c], out={}, bk={}, bc={}, bcq
   return {rows:out,dp:m.asOf||''}; }
 let CVBUSY=false;
 async function cvPush(force){ if(CVBUSY||window.PF_OLD||!localStorage.getItem('jc_admin_key')) return; CVBUSY=true;
-  try{ /* 22 Dec 2026: the robot's browser starts empty and pushed blank views (dated today) before its Drive copy had loaded - no push until this page holds the Drive copy and the newest ledger / DP files */
-    if(!PF.synced()){ await PF.catchUp(true); if(!PF.synced()) return; await loadTrades(); }
+  try{ /* 22 Dec 2026: the robot's browser starts empty and pushed blank views (dated today) before its Drive copy had loaded - no push until this page holds the Drive copy */
+    if(!PF.synced()){ for(let i=0;i<60&&!PF.synced();i++) await new Promise(r=>setTimeout(r,1000)); if(!PF.synced()) return; await loadTrades(); }
     if(!cvL().some(x=>x.on)||Date.now()-CVLT>30*60000) await cvLoad(true);   /* the JCGG-Sync robot's browser never opens the Clients tab: fetch the link list here */
     const L=cvL().filter(x=>x.on); if(!L.length) return;
     const E=compute(), snaps={};
@@ -1667,7 +1667,7 @@ document.addEventListener('click',async e=>{ const b=e.target.closest('[data-cun
   alertBox(r.err?'Could not read Drive: '+r.err:'Drive copies checked: '+(r.n||0)+' · Loaded: '+(r.got&&r.got.length?r.got.join(', '):'none needed')+((r.bad||[]).length?' · Would not load: '+r.bad.map(x=>x.type+' '+x.c+' - '+x.err).join(' · '):''),!!(r.err||(r.bad||[]).length)); if(!(r.got&&r.got.length)) render(); });
 window.addEventListener('pf-catchup',async e=>{ const r=e.detail||{}; if(r.got&&r.got.length){ await loadTrades(); render(); prices(); history(); if($('ups').open) uploadsPanel(); clSoon(); cvSoon(); PF.toast('☁ Loaded from Drive (missed upload): '+esc(r.got.join(', ')),false,true); } else render(); });
 { let CUL=0; setInterval(()=>{ const n=new Date(Date.now()+19800000), w=n.getUTCDay(), hm=n.toISOString().slice(11,16); if(!(w>0&&w<6&&hm>='08:25'&&hm<='18:00')) return;
-  const gap=hm<='09:30'?2*60000:15*60000; if(Date.now()-CUL<gap-5000) return; CUL=Date.now(); PF.catchUp(true).catch(()=>0); },60000); }   /* robot's morning run: every 2 min till 09:30, then every 15 min */
+  const gap=hm<='09:30'?2*60000:15*60000; if(Date.now()-CUL<gap-5000) return; CUL=Date.now(); PF.stateSync().then(()=>{ if(PF.ledCheck().length||Object.keys(PF.ledStale()).length) return PF.catchUp(); }).catch(()=>0); },60000); }   /* robot's morning run: every 2 min till 09:30, then every 15 min - the whole-app copy (fast, trades too); the slow file-by-file catch-up only when a client is still missing */
 $('upM').onclick=()=>{ $('ups').open=true; uploadsPanel(); $('ups').scrollIntoView({behavior:'smooth'}); };
 $('ups').addEventListener('toggle',()=>{ if($('ups').open) uploadsPanel(); });
 $('sy').value=SYF; $('mf').value=MF; $('dv').value=DV;

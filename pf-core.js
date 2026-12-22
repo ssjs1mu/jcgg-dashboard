@@ -942,7 +942,7 @@ async function driveSave(type,name,files,again,P){ if(!files.length) return null
 /* ---------- Drive -> this device: newest upload of every client and type, so an upload on the phone app shows on the laptop too.
    A Drive file loads when it is newer than this device's own upload / removal of that client (jc_pf_sync). ---------- */
 /* ---------- upload progress: every upload shows 3 steps - read the file · saved in the app · backed up to Google Drive ---------- */
-const BUILD='2026-12-22b';
+const BUILD='2026-12-22c';
 let PROG=null;
 function progCss(){ if(document.getElementById('pfProgCss')) return; const s=document.createElement('style'); s.id='pfProgCss';
   s.textContent=`#pfProg{position:fixed;inset:0;background:rgba(30,28,10,.45);z-index:10000;display:flex;align-items:center;justify-content:center;font:14px Inter,system-ui,sans-serif}
@@ -1452,9 +1452,9 @@ function stateMerge(st){ const D=(st&&st.data)||{}, B=baseGet(), J0=(()=>{ try{ 
 async function statePush(force){ if(ST_BUSY) return;
   /* 22 Dec 2026: a page left open on an older build, or holding yesterday's data, saved its copy over the robot's 08:31-08:34 uploads
      (08:36 and 08:40) and S1MU055 showed T+6 though its 22-12 ledger is in credit. Now: an older build never saves the whole-app copy,
-     and before an automatic save this device first loads any newer ledger / DP upload kept on Drive (catchUp), so what it saves holds them */
+     and before an automatic save this device joins its copy with a newer Drive copy (stateMerge). Build 22c: no longer waits for catchUp here -
+     that call reads every client's files and can take over a minute, the whole-app copy takes ~6 s */
   if(window.PF_OLD&&!force){ lsRaw('jc_pf_dirty','1'); driveStat({ok:false,why:'older app version - reload to save',dirty:true}); return; }
-  if(!force&&ST_READY&&akey()&&Date.now()-CU_AT>90000){ ST_BUSY=true; try{ await catchUp(true); }catch(e){} finally{ ST_BUSY=false; } }
   const raw=stRaw(), h=hsh(raw); if(h===localStorage.getItem('jc_pf_state_h')){ lsRaw('jc_pf_dirty',null); return; }
   if(!ST_READY&&!force){ if(!akey()){ lsRaw('jc_pf_dirty','1'); driveStat({ok:false,why:'passcode',dirty:true}); } return; }
   const n0=+localStorage.getItem('jc_pf_state_n')||0;
@@ -1517,12 +1517,12 @@ const upAt=(type,c)=>{ const F=type==='ledger'?led().files:dp().files; return Ma
    backend's t in ms / seconds / ISO text - the 21c build trusted t alone and skipped every file (21 Dec 2026) */
 const fT=f=>{ const m=/(\d{4})-(\d\d)-(\d\d) (\d\d)(\d\d)\b/.exec(f.name||''); if(m) return Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5])-19800000;
   const t=f.t; return typeof t==='number'?(t<1e11?t*1000:t):(Date.parse(t)||0); };
-let CU=null, CU_AT=0, CU_OK=false;
-const synced=()=>ST_READY&&CU_OK;   /* this page holds the Drive copy AND has checked it against the newest ledger / DP files */
+let CU=null, CU_AT=0;
+const synced=()=>ST_READY;   /* this page holds the Drive copy (an empty browser is not synced until it has loaded) */
 function catchUp(force){ if(CU) return CU; if(!force&&Date.now()-CU_AT<5*60000) return Promise.resolve(LS.get('jc_pf_cu',null)); const k=akey(); if(!k) return Promise.resolve(null);
   return CU=(async()=>{ try{
     for(let i=0;i<60&&!ST_READY;i++) await new Promise(r=>setTimeout(r,1000));   /* the whole-app copy goes first */
-    const ac=new AbortController(); setTimeout(()=>ac.abort(),60000);
+    const ac=new AbortController(); setTimeout(()=>ac.abort(),240000)   /* reads every client file: 60 s was too short on 22 Dec, so nothing was caught up */;
     const j=await fetch(BE,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'pf_load',key:k}),signal:ac.signal}).then(r=>r.json());
     if(j.error) throw new Error(j.error);
     const F=(j.files||[]).filter(f=>f.type==='ledger'||f.type==='dp').map(f=>Object.assign({},f,{t:fT(f)})).sort((a,b)=>a.t-b.t), SN=LS.get('jc_pf_seen',{}), RM=LS.get('jc_pf_sync',{}), got=[], bad=[], up={};
@@ -1535,7 +1535,7 @@ function catchUp(force){ if(CU) return CU; if(!force&&Date.now()-CU_AT<5*60000) 
         try{ UPT=f.t; if(f.type==='ledger') await importLedger(file); else await importDP(file); if(f.id) SN[f.id]=1; up['up|'+key]=f.t; got.push(f.type+' '+f.client); }
         catch(e){ console.warn('catch-up',key,e); bad.push({type:f.type,c:f.client,err:String(e.message||e)}); } } }
     finally{ UPT=0; LOADING=false; LS.set('jc_pf_seen',SN); LS.set('jc_pf_sync',Object.assign(LS.get('jc_pf_sync',{}),up)); }
-    const r={t:Date.now(),got,bad,n:F.length,files:F.map(f=>({type:f.type,c:f.client,t:f.t}))}; LS.set('jc_pf_cu',r); CU_OK=true;
+    const r={t:Date.now(),got,bad,n:F.length,files:F.map(f=>({type:f.type,c:f.client,t:f.t}))}; LS.set('jc_pf_cu',r);
     try{ window.dispatchEvent(new CustomEvent('pf-catchup',{detail:r})); }catch(e){}
     return r; }
   catch(e){ const r=Object.assign({},LS.get('jc_pf_cu',{})||{},{err:e.name==='AbortError'?'timeout':String(e.message||e),errT:Date.now()}); LS.set('jc_pf_cu',r); return r; }
