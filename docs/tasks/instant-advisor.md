@@ -1,0 +1,26 @@
+# 🧭 Instant Advisor (header badge)
+
+Status: built 2026-12-22 (build 2026-12-22k, appbar v39, advisor.js v1). Asked by Joshi on 22 Dec 2026: a header badge that asks for a scrip and, on submit, scans
+the volume footprint, Call / Put build-up and overall technical levels, says whether the scrip is expected to move up or down, gives support /
+resistance, and helps decide to remain in or exit a call. His case: a sell order in APOLLO at 423.40 filled in part at the day high, price came
+back down - will it return to fill the rest, or modify and sell the rest?
+
+| Part | Where | Notes |
+| --- | --- | --- |
+| Badge | appbar.js (`#jcAdv`, header row 2 after the page tabs) | On every page of the one header; loads advisor.js on first tap |
+| Engine + pop-up | advisor.js (`JCADV.open(sym)`) | Form: Scrip, Position (Hold / Short / None), Order Price (optional), Entry (optional); Enter = Scan; last 8 scrips as chips |
+| Data (on Scan only) | Apps Script backend: `action=fetch` Yahoo 1y daily + 5d 5-min, `action=liveq`, `action=fno_live` (09:10-16:30 trading days); GitHub: `nextcalls/fno.json` (EOD OI), Stock Analyst `stock_stats.json` (delivery %, symbol list) | ≤ 4 backend calls per scan, no timers |
+
+What it shows
+- Verdict card: STAY / HOLD WITH TIGHT STOP / EXIT (or BUY / SELL / WAIT for no position) with price levels; stop moves to cost when 1%+ in profit.
+- Pending order: Likely / Possible / Unlikely to fill today (till 15:30, ATR room left scaled by time left) and in 1-2 sessions; where to modify the rest (highest resistance below a sell order, VWAP otherwise).
+- Support / Resistance: 3 each side; pivots, CPR, weekly pivots, prev / today H-L, VWAP, 5-day volume POC / value area / high-volume nodes, 20-day H-L, EMA 21 / 50 / 200, swing points, 52-week H-L, Call / Put OI walls - merged within ~0.35% (or 0.15 ATR), stars by how many sources agree.
+- Levels: long and short stop (15-min close, never deeper than ~1.2 ATR), T1 (today / 1-2 sessions), T2 (2-5 sessions), likely high / low today and reach in 1-2 sessions.
+- Volume footprint: volume vs 20D average and pace for the time of day, buy / sell volume (5-min bars), VWAP, day high / low with selling / buying since, opening range, POC / value area, accumulation / distribution days, delivery %.
+- F&O: futures and Call / Put build-up, OI changes, PCR, walls, current-month premium, F&O signal (live office-PC reading over EOD). Non-F&O: says cash segment only.
+- Why: each factor's vote and the weighted score (−100 … +100): ≥35 strong up, ≥12 up, ≤−12 down, ≤−35 strong down.
+- Caution notes (never blocks): thin or heavy volume, rejection from the day high, call / put wall close by, F&O against, RSI stretched, delivery %, data missing.
+- Stamp: symbol, scan date-time IST, live quote time. Link: Full Pivot Report ↗.
+
+Open / next
+- Joshi to try it on his live calls and say which readings help or mislead; thresholds (score bands, ATR multiples) are in advisor.js `analyse()`.
