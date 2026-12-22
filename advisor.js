@@ -81,7 +81,7 @@
     const WB=doneW&&wk[doneW], WP=WB?piv({h:Math.max(...WB.map(b=>b.h)),l:Math.min(...WB.map(b=>b.l)),c:WB[WB.length-1].c}):null;
     /* 20-day box, swing points, 52-week */
     const L20=B.slice(n-21,n-1), hi20=Math.max(...L20.map(b=>b.h)), lo20=Math.min(...L20.map(b=>b.l));
-    const sw=[]; for(let i=Math.max(3,n-120);i<n-3;i++){ const h=B[i].h, l=B[i].l, nb=[B[i-3],B[i-2],B[i-1],B[i+1],B[i+2],B[i+3]];
+    const sw=[]; for(let i=Math.max(3,n-80);i<n-3;i++){ const h=B[i].h, l=B[i].l, nb=[B[i-3],B[i-2],B[i-1],B[i+1],B[i+2],B[i+3]];
       if(nb.every(x=>x.h<h)) sw.push({p:h,k:'Swing high '+B[i].d.slice(8)+'-'+B[i].d.slice(5,7)}); if(nb.every(x=>x.l>l)) sw.push({p:l,k:'Swing low '+B[i].d.slice(8)+'-'+B[i].d.slice(5,7)}); }
     const y52=B.slice(-250), h52=Math.max(...y52.map(b=>b.h)), l52=Math.min(...y52.map(b=>b.l));
     /* ---- volume footprint ---- */
@@ -118,8 +118,8 @@
     add(hi20,'20-day high',1.5); add(lo20,'20-day low',1.5); add(e21[n-1],'EMA 21',1); add(e50[n-1],'EMA 50',1.5); if(e200) add(e200[n-1],'EMA 200',2);
     sw.forEach(s=>add(s.p,s.k,1.5)); add(h52,'52-week high',1.5); add(l52,'52-week low',1.5);
     if(F){ add(F.ce_wall,'Call wall (OI)',2.5); add(F.pe_wall,'Put wall (OI)',2.5); }
-    Lv.sort((a,b)=>a.p-b.p); const tol=Math.max(cmp*0.0035,(A||0)*0.15), CL=[];
-    Lv.forEach(x=>{ const c=CL[CL.length-1]; if(c&&x.p-c.hi<=tol){ c.sw+=x.w; c.sp+=x.p*x.w; c.hi=x.p; c.k.push(x.k); } else CL.push({sw:x.w,sp:x.p*x.w,hi:x.p,k:[x.k]}); });
+    Lv.sort((a,b)=>a.p-b.p); const tol=Math.max(cmp*0.0025,(A||0)*0.08), CL=[];   /* a level spans at most tol from its lowest price (no chaining across a wide band) */
+    Lv.forEach(x=>{ const c=CL[CL.length-1]; if(c&&x.p-c.lo<=tol){ c.sw+=x.w; c.sp+=x.p*x.w; c.k.push(x.k); } else CL.push({sw:x.w,sp:x.p*x.w,lo:x.p,k:[x.k]}); });
     CL.forEach(c=>{ c.p=tk(c.sp/c.sw); c.k=[...new Set(c.k)]; c.st=c.sw>=5?3:c.sw>=3?2:1; });
     const gap=cmp*0.0015, RES=CL.filter(c=>c.p>cmp+gap).sort((a,b)=>a.p-b.p), SUP=CL.filter(c=>c.p<cmp-gap).sort((a,b)=>b.p-a.p);
     /* ---- direction: weighted votes ---- */
@@ -175,6 +175,7 @@
       const ab=Math.abs(ord/cmp-1)<0.0005, lt=lab(reachT), ln=lab(reachN);
       let act;
       if(ab) act='Order price is at CMP - it should fill now.';
+      else if(live&&lt==='Unlikely'&&ln!=='Unlikely'&&ali>-12) act='Unlikely before 15:30, '+ln.toLowerCase()+' in the next 1-2 sessions: carry part of the order at '+fx(ord)+' and '+(up?'sell':'buy')+' the rest at '+(alt?fx(alt):'CMP '+fx(cmp))+(alt?'':' (no level left in between)')+'.';
       else if((live?lt:ln)==='Likely') act='Keep the order at '+fx(ord)+'.';
       else if((live?lt:ln)==='Possible') act='Keep part at '+fx(ord)+'; modify the rest to '+(alt?fx(alt):'CMP '+fx(cmp))+'.';
       else act=(ali<=-35?'Unlikely to come back: '+(up?'sell':'buy')+' the rest at CMP '+fx(cmp)+' now':'Modify the rest to '+(alt?fx(alt):'CMP '+fx(cmp)))+(alt&&ali>-35?' (nearest '+(up?'resistance':'support')+' it can still reach)':'')+'.';
@@ -230,11 +231,11 @@
     s+='<rect x="0" y="'+y(pf.vah)+'" width="'+W+'" height="'+Math.max(1,y(pf.val)-y(pf.vah))+'" fill="#FFF0C2"/>';
     R.forEach((v,k)=>{ const p=lo+(k+0.5)*st, w=v/mx*(W-110), yy=y(lo+(k+1)*st); const poc=Math.abs(p-pf.poc)<=st/2+pf.step; s+='<rect x="60" y="'+yy+'" width="'+w.toFixed(1)+'" height="'+Math.max(2,(Hh-8)/rows-1.5).toFixed(1)+'" rx="2" fill="'+(poc?'#c2410c':p>a.cmp?'#e8798f':'#5cc79a')+'"/>'; });
     const ln=(p,c,t,dx)=>num(p)&&p>=lo&&p<=hi?'<line x1="56" x2="'+W+'" y1="'+y(p)+'" y2="'+y(p)+'" stroke="'+c+'" stroke-width="1.4" stroke-dasharray="'+(t==='CMP'?'':'4 3')+'"/><text x="'+(W-2-(dx||0))+'" y="'+(y(p)-2)+'" text-anchor="end" fill="'+c+'">'+t+' '+fx(p)+'</text>':'';
-    s+=ln(a.cmp,'#1F3F63','CMP')+ln(a.FP.vwap,'#7c3aed','VWAP',120)+ln(pf.poc,'#c2410c','POC',0);
+    s+=ln(a.cmp,'#1F3F63','CMP')+ln(a.FP.vwap,'#7c3aed','VWAP',180)+ln(pf.poc,'#c2410c','POC',90);
     [hi,(hi+lo)/2,lo].forEach(p=>{ s+='<text x="2" y="'+(y(p)+3)+'" fill="#6b6a50">'+fx(p)+'</text>'; });
     return s+'</svg><div class="mu" style="padding:3px 8px 6px;font-size:10px">Volume by price, last '+a.FP.days+' sessions (5-min bars) · shaded = 70% value area · green below CMP = support volume, pink above = overhead supply</div>'; }
   function render(a){
-    const stamp=new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).replace(',','');
+    const stamp=new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).replace(',','').replace(/\//g,'-');
     const qT=a.qt?new Date(a.qt).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:false}):null;
     const sideTx=a.side==='L'?'You hold / long':a.side==='S'?'You are short':'No position';
     let h=`<div class="ja"><div class="top"><div class="id"><b class="s">${esc(a.sym)}</b> <span class="bp">${a.bias[1]} ${a.bias[0]} · score ${a.sc}</span><div class="px">${fx(a.cmp)} <span style="font-size:14px" class="${a.dayPct>=0?'':''}">${pc(a.dayPct)}</span></div>
