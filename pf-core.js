@@ -942,7 +942,7 @@ async function driveSave(type,name,files,again,P){ if(!files.length) return null
 /* ---------- Drive -> this device: newest upload of every client and type, so an upload on the phone app shows on the laptop too.
    A Drive file loads when it is newer than this device's own upload / removal of that client (jc_pf_sync). ---------- */
 /* ---------- upload progress: every upload shows 3 steps - read the file · saved in the app · backed up to Google Drive ---------- */
-const BUILD='2026-12-22c';
+const BUILD='2026-12-22d';
 let PROG=null;
 function progCss(){ if(document.getElementById('pfProgCss')) return; const s=document.createElement('style'); s.id='pfProgCss';
   s.textContent=`#pfProg{position:fixed;inset:0;background:rgba(30,28,10,.45);z-index:10000;display:flex;align-items:center;justify-content:center;font:14px Inter,system-ui,sans-serif}
@@ -1414,38 +1414,57 @@ const hurdleOf=(days,ST)=>((ST||stat()).hurdle||0)*Math.max(days,1)/365;   /* be
    Everything the Portfolio keeps in this browser (trades incl. hand entries, ledgers, DP, rates, marks, links, settings - never the
    passcode) is saved to Drive as one copy a few seconds after any change, and loaded back when a page opens on any device or after the
    browser data was cleared. Drive keeps the newest copy and 40 earlier ones. */
-const SKIP=new Set(['jc_pf_cu','jc_pf_drive','jc_pf_dstat','jc_pf_seen','jc_pf_sync','jc_pf_state_t','jc_pf_state_h','jc_pf_dirty','jc_pf_state_n','jc_pf_state_kh']);
+const SKIP=new Set(['jc_pf_cu','jc_pf_drive','jc_pf_dstat','jc_pf_seen','jc_pf_sync','jc_pf_state_t','jc_pf_state_h','jc_pf_dirty','jc_pf_state_n','jc_pf_state_kh','jc_pf_state_b3']);
 const stKeys=()=>{ const k=[]; try{ for(let i=0;i<localStorage.length;i++){ const x=localStorage.key(i); if(/^jc_pf_/.test(x)&&!SKIP.has(x)) k.push(x); } }catch(e){} return k.sort(); };
 const stRaw=()=>stKeys().map(k=>k+'\u0001'+lsGetRaw(k)).join('\u0002');
 const hsh=s=>{ let h=5381; for(let i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))|0; return (h>>>0).toString(36)+'.'+s.length; };
 const lsRaw=(k,v)=>{ try{ if(v==null){ localStorage.removeItem(k); delete ZC[k]; return true; } return lsSetRaw(k,v); }catch(e){ return false; } };
-let JOINED=false, ST_BUSY=false, ST_TIMER=null, ST_STARTED=false, ST_READY=false, ST_SHRINK_OK=false;
+let ST_BUSY=false, ST_TIMER=null, ST_STARTED=false, ST_READY=false, ST_SHRINK_OK=false;
 /* safety (2026-11-26): nothing is saved before this page has finished loading the Drive copy, and a copy less than half the size of
    the last Drive copy is never saved without a yes - a fresh / cleared browser once saved its empty defaults over the real data */
 async function stPost(o){ const k=akey(); if(!k) throw new Error('passcode'); const ac=new AbortController(); setTimeout(()=>ac.abort(),60000);
   const j=await fetch(BE,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({key:k},o)),signal:ac.signal}).then(r=>r.json());
   if(j.error){ if(/bad passcode/.test(j.error)) try{ localStorage.removeItem('jc_admin_key'); }catch(e){} throw new Error(j.error); } return j; }
 const stSize=st=>{ const D=(st&&st.data)||{}; return Object.keys(D).filter(k=>/^jc_pf_/.test(k)&&!SKIP.has(k)).reduce((a,k)=>a+k.length+String(D[k]).length+2,0); };
-/* ---------- 22 Dec 2026: two devices never overwrite each other ----------
+/* ---------- 22 Dec 2026: two devices never overwrite each other (three-way join) ----------
    The whole-app copy used to be last-writer-wins: at 09:11 a page holding the 18-12 trade book saved over the newer Drive copy and two trades of
-   21-12 vanished. This device now remembers what each part looked like at its last sync (jc_pf_state_kh). If Drive got a newer copy meanwhile, a part
-   not changed here is taken from Drive, a part changed only here is kept, and a part changed on both sides is joined: trades by id, ledgers and
-   DP holdings client by client (the later upload wins). */
-const baseGet=()=>{ try{ return JSON.parse(localStorage.getItem('jc_pf_state_kh')||'null'); }catch(e){ return null; } };
-const baseSet=get=>{ const o={}; stKeys().forEach(k=>{ const v=get(k); if(v!=null) o[k]=hsh(v); }); lsRaw('jc_pf_state_kh',JSON.stringify(o)); };
-function joinPart(k,loc,drv,common){ let L,D; try{ L=JSON.parse(loc); D=JSON.parse(drv); }catch(e){ return loc; }
-  if(k==='jc_pf_tb'){ const key=t=>t.id||[t.c,t.sym,t.d,t.side,t.q,t.r].join('|'), have=new Set((L.trades||[]).map(key)), add=(D.trades||[]).filter(t=>!have.has(key(t)));
-    const fk=f=>f.name+'|'+f.at+'|'+(f.clients||[]).join(), hf=new Set((L.files||[]).map(fk)); L.trades=(L.trades||[]).concat(add).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0); L.files=(L.files||[]).concat((D.files||[]).filter(f=>!hf.has(fk(f)))); return JSON.stringify(L); }
-  if(k==='jc_pf_led2'||k==='jc_pf_dp'){ const led=k==='jc_pf_led2', M=led?'E':'H', at=(o,c)=>Math.max(0,...(o.files||[]).filter(f=>(f.clients||[]).includes(c)).map(entT));
-    L[M]=L[M]||{}; Object.keys(D[M]||{}).forEach(c=>{ if(L[M][c]?at(L,c)>=at(D,c):common) return; L[M][c]=D[M][c]; if(led){ if(L.bal) delete L.bal[c]; } else if((D.M||{})[c]){ L.M=L.M||{}; L.M[c]=D.M[c]; }
-      L.files=(L.files||[]).map(f=>Object.assign({},f,{clients:(f.clients||[]).filter(x=>x!==c)})).filter(f=>f.clients.length).concat((D.files||[]).filter(f=>(f.clients||[]).includes(c)).map(f=>Object.assign({},f,{clients:[c]}))); });
+   21-12 vanished. This device now remembers what it last had in common with Drive (jc_pf_state_kh: a hash per part; jc_pf_state_b3: a hash per
+   trade, the upload time per client's ledger / DP, and the small settings themselves). When Drive got a newer copy meanwhile:
+     changed only there -> theirs · changed only here -> ours · changed on both sides -> joined piece by piece: trade by trade (an add, edit or
+     delete made on either side stays made), ledger and DP client by client (the later upload wins), settings entry by entry (marks, rates, …).
+   Only when both sides changed the very same entry does this device's own value win. */
+const baseGet=()=>{ try{ return JSON.parse(lsGetRaw('jc_pf_state_kh')||'null'); }catch(e){ return null; } };
+const base3=()=>{ try{ return JSON.parse(lsGetRaw('jc_pf_state_b3')||'null'); }catch(e){ return null; } };
+const tKey=t=>t.id||[t.c,t.sym,t.d,t.side,t.q,t.r].join('|');
+const upsOf=(o,M)=>{ const r={}; Object.keys((o&&o[M])||{}).forEach(c=>r[c]=Math.max(0,...(o.files||[]).filter(f=>(f.clients||[]).includes(c)).map(entT))); return r; };
+const jp=(v,d)=>{ try{ return JSON.parse(v); }catch(e){ return d; } };
+function baseSet(get){ const o={}, b={t:{},l:{},d:{},v:{}}; stKeys().forEach(k=>{ const v=get(k); if(v==null) return; o[k]=hsh(v);
+    if(k==='jc_pf_tb') (jp(v,{}).trades||[]).forEach(t=>b.t[tKey(t)]=hsh(JSON.stringify(t)));
+    else if(k==='jc_pf_led2'){ const L=jp(v,{}); b.l=Object.assign(upsOf(L,'E')); } else if(k==='jc_pf_dp') b.d=upsOf(jp(v,{}),'H');
+    else if(v.length<60000&&/^\s*\{/.test(v)) b.v[k]=v; });
+  lsRaw('jc_pf_state_kh',JSON.stringify(o)); if(lsRaw('jc_pf_state_b3',JSON.stringify(b))===false) lsRaw('jc_pf_state_b3',null); }
+const isObj=x=>x&&typeof x==='object'&&!Array.isArray(x), sameJ=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function join3(b,l,d){ const o={}; new Set(Object.keys(l).concat(Object.keys(d))).forEach(k=>{ const B=b&&b[k], L=l[k], D=d[k]; let v;
+    if(sameJ(L,D)) v=L; else if(sameJ(L,B)) v=D; else if(sameJ(D,B)) v=L; else v=isObj(L)&&isObj(D)?join3(isObj(B)?B:{},L,D):L===undefined?D:L;
+    if(v!==undefined) o[k]=v; }); return o; }
+function joinPart(k,loc,drv,b){ const L=jp(loc,null), D=jp(drv,null); if(!isObj(L)||!isObj(D)) return loc;
+  if(k==='jc_pf_tb'){ const B=(b&&b.t)||null, h=t=>hsh(JSON.stringify(t)), lm=new Map((L.trades||[]).map(t=>[tKey(t),t])), dm=new Map((D.trades||[]).map(t=>[tKey(t),t])), out=[];
+    lm.forEach((t,id)=>{ const d=dm.get(id), was=B&&B[id]; if(d) out.push(was&&h(t)===was?d:t); else if(!(was&&h(t)===was)) out.push(t); });   /* gone on Drive and untouched here = deleted there */
+    dm.forEach((t,id)=>{ if(lm.has(id)) return; const was=B&&B[id]; if(!(was&&h(t)===was)) out.push(t); });                                     /* gone here and untouched there = deleted here */
+    const fk=f=>f.name+'|'+f.at+'|'+(f.clients||[]).join(), hf=new Set((L.files||[]).map(fk));
+    return JSON.stringify(Object.assign({},D,L,{trades:out.sort((a,x)=>String(a.c).localeCompare(String(x.c))||String(a.d).localeCompare(String(x.d))),files:(L.files||[]).concat((D.files||[]).filter(f=>!hf.has(fk(f))))})); }
+  if(k==='jc_pf_led2'||k==='jc_pf_dp'){ const led=k==='jc_pf_led2', M=led?'E':'H', B=(b&&(led?b.l:b.d))||{}, lu=upsOf(L,M), du=upsOf(D,M), dropF=c=>{ L.files=(L.files||[]).map(f=>Object.assign({},f,{clients:(f.clients||[]).filter(x=>x!==c)})).filter(f=>f.clients.length); };
+    L[M]=L[M]||{};
+    Object.keys(du).forEach(c=>{ if(c in lu?lu[c]>=du[c]:c in B&&B[c]===du[c]) return;      /* ours is as new, or it was removed here */
+      dropF(c); L[M][c]=D[M][c]; if(led){ if(L.bal) delete L.bal[c]; } else if((D.M||{})[c]){ L.M=L.M||{}; L.M[c]=D.M[c]; }
+      L.files=(L.files||[]).concat((D.files||[]).filter(f=>(f.clients||[]).includes(c)).map(f=>Object.assign({},f,{clients:[c]}))); });
+    Object.keys(lu).forEach(c=>{ if(c in du||!(c in B)||B[c]!==lu[c]) return; dropF(c); delete L[M][c]; if(L.M) delete L.M[c]; });                /* removed on the other device */
     return JSON.stringify(L); }
-  return loc; }
-function stateMerge(st){ const D=(st&&st.data)||{}, B=baseGet(), J0=(()=>{ try{ return jrnOld(); }catch(e){ return null; } })(); let ok=true, n=0;
+  const bv=b&&b.v&&b.v[k]; return JSON.stringify(join3(bv?jp(bv,{}):{},L,D)); }
+function stateMerge(st){ const D=(st&&st.data)||{}, B=baseGet(), b3=base3(), J0=(()=>{ try{ return jrnOld(); }catch(e){ return null; } })(); let ok=true, n=0;
   [...new Set(stKeys().concat(Object.keys(D).filter(k=>/^jc_pf_/.test(k)&&!SKIP.has(k))))].forEach(k=>{ const loc=lsGetRaw(k), drv=D[k]==null?null:D[k]; if(loc===drv) return;
-    const h=v=>v==null?undefined:hsh(v), here=B?h(loc)!==B[k]:loc!=null, there=B?h(drv)!==B[k]:drv!=null; let v=loc;
-    if(!here) v=(k==='jc_pf_led2'||k==='jc_pf_dp')&&loc!=null&&drv!=null?joinPart(k,drv,loc,true):drv;   /* Drive's part - but never an older upload of a client than the one held here */
-    else if(there&&loc!=null&&drv!=null) v=joinPart(k,loc,drv);
+    const h=v=>v==null?undefined:hsh(v), here=B?h(loc)!==B[k]:loc!=null, there=B?h(drv)!==B[k]:drv!=null, big=k==='jc_pf_led2'||k==='jc_pf_dp'; let v=loc;
+    if(!here&&!big) v=drv; else if(loc!=null&&drv!=null&&(there||!here)) v=joinPart(k,loc,drv,b3); else if(!here) v=drv;
     if(v!==loc){ if(lsRaw(k,v)===false) ok=false; else n++; } });
   try{ if(J0) jrnRec('Joined with the newer Drive copy',J0,jrnOld()); }catch(e){}
   if(!ok) throw new Error('browser storage full - Drive copy not joined'); return n; }
@@ -1462,18 +1481,30 @@ async function statePush(force){ if(ST_BUSY) return;
     if(document.hidden||!confirm('Drive backup check\n\nThe data in this browser is much smaller than the last Drive copy ('+Math.round(raw.length/1024)+' KB vs '+Math.round(n0/1024)+' KB).\nSaving now would replace the fuller copy on every device.\n\nOK = save this smaller copy (only if you deleted data on purpose)\nCancel = do not save (reload the page to bring the Drive copy back)')){ driveStat({ok:false,why:'not saved - much smaller than the Drive copy',dirty:true}); return; }
     ST_SHRINK_OK=true; }
   if(!akey()){ lsRaw('jc_pf_dirty','1'); driveStat({ok:false,why:'passcode',dirty:true}); return; }
-  if(!force){ ST_BUSY=true; let j0=null; try{ j0=await stPost({action:'pf_state_load'}); if(j0.state&&j0.t>(+localStorage.getItem('jc_pf_state_t')||0)){ const s0=JSON.parse(j0.state);
-        if(s0.cleared) stateApply(s0); else stateMerge(s0);
-        lsRaw('jc_pf_state_t',String(j0.t)); lsRaw('jc_pf_state_n',String(stSize(s0))); baseSet(k=>(s0.data||{})[k]==null?null:s0.data[k]); JOINED=true; } }
-    catch(e){ ST_BUSY=false; lsRaw('jc_pf_dirty','1'); driveStat({ok:false,why:e.name==='AbortError'?'timeout':'not saved - '+e.message,dirty:true}); return; }   /* could not see what Drive holds: save later, never blindly */
-    ST_BUSY=false; }
-  const raw1=force?raw:stRaw(), h1=force?h:hsh(raw1);
   if(STORE_FULL){ lsRaw('jc_pf_dirty','1'); driveStat({ok:false,why:'browser storage full - not saved',dirty:true}); return; }
-  ST_BUSY=true; driveStat({busy:true,saving:true});
-  try{ const data={}; stKeys().forEach(k=>data[k]=lsGetRaw(k)); const j=await stPost({action:'pf_state_save',state:JSON.stringify({v:1,t:Date.now(),data})});
-    lsRaw('jc_pf_state_t',String(j.t)); lsRaw('jc_pf_state_h',h1); lsRaw('jc_pf_state_n',String(raw1.length)); lsRaw('jc_pf_dirty',null); baseSet(k=>data[k]); const jn=JOINED; JOINED=false; driveStat(Object.assign({ok:true,saved:j.t,mode:'state'},jn?{loaded:1}:{})); }
-  catch(e){ lsRaw('jc_pf_dirty','1'); driveStat({ok:false,why:e.name==='AbortError'?'timeout':e.message,dirty:true}); }
+  /* 22 Dec 2026, build 22d: a save goes through only on top of the newest Drive copy. This page tells the backend which copy it is based on; if
+     another device saved in between - even in the same second - the backend writes nothing and answers "conflict", and this page joins that
+     copy and tries again. So no save can ever replace something it has not seen */
+  ST_BUSY=true; driveStat({busy:true,saving:true}); const mine=()=>+localStorage.getItem('jc_pf_state_t')||0; let joined=false;
+  try{ let ok=false; for(let k=0;k<6&&!ok;k++){
+      if(k) await new Promise(r=>setTimeout(r,400*k+Math.random()*800));
+      const hd=await stHead(); if(!hd.none&&hd.t!==mine()){ const j0=hd.state?hd:await stPost({action:'pf_state_load'}); if(j0.state){ const s0=JSON.parse(j0.state), d0=s0.data||{};
+          if(s0.cleared) stateApply(s0); else stateMerge(s0);
+          lsRaw('jc_pf_state_t',String(j0.t)); lsRaw('jc_pf_state_n',String(stSize(s0))); baseSet(x=>d0[x]==null?null:d0[x]); joined=true;
+          if(rawOf(d0)===stRaw()){ lsRaw('jc_pf_state_h',hsh(stRaw())); ok=true; driveStat({ok:true,saved:j0.t,mode:'state',loaded:1}); break; } } }   /* nothing of this device's own left to save */
+      const data={}; stKeys().forEach(x=>data[x]=lsGetRaw(x)); const r1=rawOf(data);
+      const o={action:'pf_state_save',base:hd.none?0:mine(),state:JSON.stringify({v:1,t:Date.now(),data})}; if(ST_SHRINK_OK) o.shrink=true;
+      const j=await stPost(o); if(j.conflict) continue;
+      lsRaw('jc_pf_state_t',String(j.t)); lsRaw('jc_pf_state_h',hsh(r1)); lsRaw('jc_pf_state_n',String(r1.length)); baseSet(x=>data[x]); ok=true; ST_SHRINK_OK=false;
+      driveStat(Object.assign({ok:true,saved:j.t,mode:'state'},joined?{loaded:1}:{})); }
+    if(!ok) throw new Error('other devices are saving - trying again shortly');
+    lsRaw('jc_pf_dirty',null); ST_FAIL=0; ST_NEXT=0; }
+  catch(e){ ST_NEXT=Date.now()+Math.min(300000,15000*Math.pow(2,ST_FAIL++)); lsRaw('jc_pf_dirty','1'); driveStat(Object.assign({ok:false,why:e.name==='AbortError'?'timeout':e.message,dirty:true},joined?{loaded:1}:{})); }
   finally{ ST_BUSY=false; } }
+let ST_FAIL=0, ST_NEXT=0;   /* after a failed save: next automatic try in 15 s, 30 s, 1 min ... 5 min (a tap on the Drive chip tries at once) */
+const rawOf=d=>Object.keys(d).filter(k=>/^jc_pf_/.test(k)&&!SKIP.has(k)).sort().map(k=>k+'\u0001'+d[k]).join('\u0002');
+/* time of the newest Drive copy without downloading it; a backend that does not know the question yet: the full copy */
+async function stHead(){ try{ const h=await stPost({action:'pf_state_head'}); if(h.none||h.t) return h; }catch(e){ if(!/unknown action/.test(e.message)) throw e; } return await stPost({action:'pf_state_load'}); }
 function stateApply(st){ const D=(st&&st.data)||{}; let ok=true, J0=null; try{ J0=jrnOld(); }catch(e){} Object.keys(D).forEach(k=>{ if(/^jc_pf_/.test(k)&&!SKIP.has(k)&&!lsRaw(k,D[k])) ok=false; });
   if(ok) stKeys().forEach(k=>{ if(!(k in D)) lsRaw(k,null); });   /* only after every key of the Drive copy is stored */
   try{ if(J0) jrnRec('Drive copy loaded (saved '+new Date((st&&st.t)||0).toLocaleString('en-IN')+')',J0,jrnOld()); }catch(e){}
@@ -1484,18 +1515,21 @@ async function stateSync(){ if(!ST_STARTED){ ST_STARTED=true;
     /* every 2 s: if the data changed since the last save, save once it has been still for 2 s (a burst of changes = one save) */
     let CSIG=null, CSAT=0; const cheap=()=>{ const o=[]; try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(!/^jc_pf_/.test(k)||SKIP.has(k)) continue; const v=localStorage.getItem(k)||''; o.push(k+':'+v.length+':'+v.slice(-64)+':'+v.slice(0,32)); } }catch(e){} return o.sort().join('|'); };
     setInterval(()=>{ if(!ST_READY) return; const cs=cheap(); if(cs===CSIG&&ST_LAST===localStorage.getItem('jc_pf_state_h')&&Date.now()-CSAT<60000) return; CSIG=cs; CSAT=Date.now();   /* nothing changed: skip the full hash (a full check still runs once a minute) */
-      const h=hsh(stRaw()); if(h===localStorage.getItem('jc_pf_state_h')){ ST_LAST=h; return; } if(h!==ST_LAST){ ST_LAST=h; return; } if(!ST_BUSY) statePush(); },2000);
+      const h=hsh(stRaw()); if(h===localStorage.getItem('jc_pf_state_h')){ ST_LAST=h; return; } if(h!==ST_LAST){ ST_LAST=h; return; } if(!ST_BUSY&&Date.now()>=ST_NEXT) statePush(); },2000);
     document.addEventListener('visibilitychange',()=>{ if(!document.hidden) stateSync().catch(()=>0); }); window.addEventListener('beforeunload',()=>{ if(hsh(stRaw())!==localStorage.getItem('jc_pf_state_h')) lsRaw('jc_pf_dirty','1'); }); }
   if(!akey()){ driveStat({ok:false,why:'passcode'}); return {n:0}; }
   const sh=localStorage.getItem('jc_pf_state_h'), dirty=localStorage.getItem('jc_pf_dirty')==='1'||(!!sh&&hsh(stRaw())!==sh);
   driveStat({busy:true});
-  try{ const j=await stPost({action:'pf_state_load'}), mine=+localStorage.getItem('jc_pf_state_t')||0;
+  try{ const mine=+localStorage.getItem('jc_pf_state_t')||0; let j=await stHead();
+    if(mine&&dirty&&!j.none){ if(ST_BUSY) return {n:0}; ST_READY=true; await statePush(); return {n:0}; }   /* unsaved changes here: joined with the newest Drive copy, then saved */
+    if(mine&&j.t===mine&&baseGet()){ ST_READY=true; driveStat({ok:true,saved:mine,mode:'state'}); return {n:0}; }   /* already the newest copy */
+    if(!j.none&&!j.state) j=await stPost({action:'pf_state_load'});
     if(j.none){ ST_READY=true; if(stKeys().length) await statePush(); else { driveStat({ok:true,none:true}); await driveLoad().catch(()=>0); } return {n:0}; }
     const st=JSON.parse(j.state);
     if(st.cleared&&j.t>mine){ /* everything was deleted on another device - deletion wins over unsaved changes here */ }
     ST_READY=true; if(!localStorage.getItem('jc_pf_state_n')||j.t>mine) lsRaw('jc_pf_state_n',String(stSize(st)));
-    if(!(st.cleared&&j.t>mine)&&dirty&&mine){
-      await statePush(); return {n:0}; }   /* unsaved changes here: statePush joins them with a newer Drive copy first */
+    if(ST_BUSY) return {n:0};
+    if(mine&&sh&&hsh(stRaw())!==sh){ await statePush(); return {n:0}; }   /* something was changed here while the copy was downloading: join, never replace */
     if(j.t>mine){ if(!stateApply(st)){ ST_READY=false; driveStat({ok:false,why:'browser storage full - Drive copy not loaded',dirty:false}); return {n:0}; }
       const h=hsh(stRaw()); lsRaw('jc_pf_state_t',String(j.t)); lsRaw('jc_pf_state_h',h); lsRaw('jc_pf_dirty',null); baseSet(lsGetRaw);
       driveStat({ok:true,loaded:1,restored:j.t,cleared:!!st.cleared,mode:'state'}); return {n:1}; }
@@ -1519,11 +1553,13 @@ const fT=f=>{ const m=/(\d{4})-(\d\d)-(\d\d) (\d\d)(\d\d)\b/.exec(f.name||''); i
   const t=f.t; return typeof t==='number'?(t<1e11?t*1000:t):(Date.parse(t)||0); };
 let CU=null, CU_AT=0;
 const synced=()=>ST_READY;   /* this page holds the Drive copy (an empty browser is not synced until it has loaded) */
+/* what this device holds, so the backend sends only newer files */
+const cuHave=()=>{ const o={}, L=led(), D=dp(); new Set(Object.keys(L.E||{}).concat(Object.keys(L.bal||{}))).forEach(c=>o['ledger|'+c]=upAt('ledger',c)); Object.keys(D.H||{}).forEach(c=>o['dp|'+c]=upAt('dp',c)); return o; };
 function catchUp(force){ if(CU) return CU; if(!force&&Date.now()-CU_AT<5*60000) return Promise.resolve(LS.get('jc_pf_cu',null)); const k=akey(); if(!k) return Promise.resolve(null);
   return CU=(async()=>{ try{
     for(let i=0;i<60&&!ST_READY;i++) await new Promise(r=>setTimeout(r,1000));   /* the whole-app copy goes first */
     const ac=new AbortController(); setTimeout(()=>ac.abort(),240000)   /* reads every client file: 60 s was too short on 22 Dec, so nothing was caught up */;
-    const j=await fetch(BE,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'pf_load',key:k}),signal:ac.signal}).then(r=>r.json());
+    const j=await fetch(BE,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'pf_load',key:k,types:['ledger','dp'],have:cuHave()}),signal:ac.signal}).then(r=>r.json());
     if(j.error) throw new Error(j.error);
     const F=(j.files||[]).filter(f=>f.type==='ledger'||f.type==='dp').map(f=>Object.assign({},f,{t:fT(f)})).sort((a,b)=>a.t-b.t), SN=LS.get('jc_pf_seen',{}), RM=LS.get('jc_pf_sync',{}), got=[], bad=[], up={};
     while(UPBUSY) await new Promise(r=>setTimeout(r,200));   /* never in the middle of an upload */
@@ -1531,6 +1567,7 @@ function catchUp(force){ if(CU) return CU; if(!force&&Date.now()-CU_AT<5*60000) 
     try{ for(const f of F){ const key=f.type+'|'+f.client;
         if((RM['rm|'+key]||0)>=f.t) continue;                     /* removed on this device after that upload */
         if(upAt(f.type,f.client)>=f.t-120000){ if(f.id) SN[f.id]=1; continue; }   /* this device already holds that upload or a newer one */
+        if(f.csv==null) continue;
         const file=new File([f.csv],f.name.replace(/^.*\((.*)\)\.csv$/,'$1')+' (Drive).csv',{type:'text/csv'});
         try{ UPT=f.t; if(f.type==='ledger') await importLedger(file); else await importDP(file); if(f.id) SN[f.id]=1; up['up|'+key]=f.t; got.push(f.type+' '+f.client); }
         catch(e){ console.warn('catch-up',key,e); bad.push({type:f.type,c:f.client,err:String(e.message||e)}); } } }
