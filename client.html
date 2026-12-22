@@ -164,7 +164,7 @@ tr.nidr td{background:#fff8e8;color:#8a5a00;font-size:11.5px}
  <div class="hdr-r"><button type="button" id="mfb" class="mfb" title="Live Money Flow: where money is moving across Nifty 500 right now"><span class="lv"></span>🌊 Live Money Flow<em>NEW</em></button><div id="hol" class="hol" hidden></div><button type="button" id="man" class="rf" title="How to read this page">📖 Guide</button><button type="button" id="rf" class="rf" title="Fetch your latest holdings and prices now (holdings, market panel, alerts)">⟳ Live Refresh</button><div id="clk" class="clk"></div><div id="who"></div></div></div>
 <div id="tkr" class="tkw" hidden></div>
 <div class="wrap"><div class="lay solo" id="lay"><main id="app"><div class="card pin"><div class="mu">Loading…</div></div></main><aside id="mkt" hidden></aside></div></div>
-<script src="tree.js?v=5&b=2026-12-22f"></script><script src="jc-chart.js?v=11&b=2026-12-22f"></script><script src="client-mkt.js?v=9&b=2026-12-22f"></script><script src="client-alerts.js?v=1&b=2026-12-22f"></script>
+<script src="tree.js?v=5&b=2026-12-22g"></script><script src="jc-chart.js?v=12&b=2026-12-22g"></script><script src="client-mkt.js?v=9&b=2026-12-22g"></script><script src="client-alerts.js?v=1&b=2026-12-22g"></script>
 <script>
 const BE='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec';
 const $=id=>document.getElementById(id), esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -177,7 +177,7 @@ function privSet(v){ PRIV=v; document.body.classList.toggle('priv',v); try{ loca
 const ist=()=>new Date(Date.now()+19800000), mktOpen=()=>{ const n=ist(), d=n.getUTCDay(), m=n.getUTCHours()*60+n.getUTCMinutes(); return d>0&&d<6&&m>=555&&m<930; };
 const stamp=t=>{ const d=new Date((t||Date.now())+19800000); return String(d.getUTCDate()).padStart(2,'0')+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+d.getUTCFullYear()+' '+String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0'); };
 const K=(new URLSearchParams(location.search).get('k')||'').replace(/[^a-f0-9]/g,'');
-const CVB='2026-12-22f';   /* this page's build - set by bump.sh */
+const CVB='2026-12-22g';   /* this page's build - set by bump.sh */
 /* a newer page build on the site: reload this link once on a fresh address (the browser's cached copy is skipped), so no Ctrl+F5 is needed */
 async function verCheck(){ try{ const j=await fetch('version.json?x='+Date.now(),{cache:'no-store'}).then(r=>r.json()), b=j&&j.build; if(!b||b===CVB) return false;
   const tk='cvrl_'+b; if(sessionStorage.getItem(tk)) return false; sessionStorage.setItem(tk,'1'); location.replace(location.pathname+'?k='+K+'&b='+encodeURIComponent(b)); return true; }catch(e){ return false; } }
@@ -321,7 +321,7 @@ async function drawDetail(sym){ const box=document.getElementById('det_'+sym); i
    <h4 class="sec">📊 Live Chart <small class="mu" style="text-transform:none">drag to pan · scroll to zoom · tick the indicators</small></h4><div class="jcw" id="ch_${esc(sym)}"></div><div id="pv_${esc(sym)}"></div>
    <div id="nw_${esc(sym)}" class="nw"><h4 class="sec">📰 Latest News</h4><div class="mu">Loading news…</div></div>`;
   const chEl=document.getElementById('ch_'+sym);
-  if(window.JCChart) JCChart.mount(chEl,{sym,tf:'D',has5:true,noSignals:true,load:async tf=>tf==='D'?(await bars(sym)).slice(-250):tf==='60'?await intraday(sym,'1mo','60m'):tf==='5'?await intraday(sym,'5d','5m'):await intraday(sym,'5d','15m')}).then(c=>{ if(DRAWN===sym) CH=c; else { try{ c.destroy(); }catch(e){} } }).catch(()=>{ chEl.innerHTML='<div class="mu">Chart not available right now.</div>'; });
+  if(window.JCChart) JCChart.mount(chEl,{sym,tf:'D',has5:true,noSignals:true,live:JCChart.liveq(BE,sym+'.NS'),load:async tf=>tf==='D'?(await bars(sym)).slice(-250):tf==='60'?await intraday(sym,'1mo','60m'):tf==='5'?await intraday(sym,'5d','5m'):await intraday(sym,'5d','15m')}).then(c=>{ if(DRAWN===sym) CH=c; else { try{ c.destroy(); }catch(e){} } }).catch(()=>{ chEl.innerHTML='<div class="mu">Chart not available right now.</div>'; });
   let B=null; try{ B=await bars(sym); }catch(e){}
   if(DRAWN!==sym) return; if(B&&B.length>=30) pivPart(sym,B,curP(sym)); else { const pv=document.getElementById('pv_'+sym); if(pv) pv.innerHTML=detail(h,SNAP.lv[sym],p); }
   try{ const L=await news(sym,(B&&B.name)||sym), nb=document.getElementById('nw_'+sym); if(nb) nb.innerHTML='<h4 class="sec">📰 Latest News <small class="mu" style="text-transform:none">last 7 days</small></h4>'+(L.length?'<ul class="nl">'+L.map(n=>`<li><a href="${esc(n.link)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a><small>${esc(n.src)} · ${ago(n.t)}</small></li>`).join('')+'</ul>':'<div class="mu">No news in the last 7 days.</div>'); }

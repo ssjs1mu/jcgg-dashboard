@@ -4,6 +4,7 @@ One file per piece of work, so any login or session can carry on. Update the fil
 
 | Task | File | Status | Updated |
 | --- | --- | --- | --- |
+| Charts - today's candle matches the exchange high / low | [charts-live-day.md](charts-live-day.md) | Done 22 Dec (build 2026-12-22g) | 2026-12-22 |
 | Live Money Flow page + client button | [moneyflow.md](moneyflow.md) | Done 22 Dec (build 2026-12-22f, backend v43) | 2026-12-22 |
 | Merge the two market apps (Dashboard + Stock Analyst) | [merge.md](merge.md) | Step 5 done (Pivot Calculator = single report place) | 2026-12-15 |
 | Portfolio - Today's Liquidation List | [portfolio-liquidation.md](portfolio-liquidation.md) | Client list T+5 default + back-office overdue rule; Joshi to confirm more clients | 2026-12-21 |

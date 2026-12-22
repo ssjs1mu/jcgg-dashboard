@@ -141,7 +141,7 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
  <details class="pan" id="rates"><summary>⚙ Brokerage, Charges &amp; Interest (Per Client)</summary><div class="in" id="ratesIn"></div></details>
  <div class="note">Uploads are kept in this browser and a copy (client codes only, no personal details) is saved to Google Drive by type and client code. Intraday = the part of a client's buys and sells in the same symbol on the same day that offsets; the rest is delivery. Net rate includes brokerage and all charges (buy: rate + charges, sell: rate − charges). Holding cost = interest on the net cost of each delivery lot from T+1 to today (open) or to the sale date (closed). Prices: live during market hours, last close otherwise.</div>
 </div>
-<script src="pf-core.js?v=2026-12-22f"></script>
+<script src="pf-core.js?v=2026-12-22g"></script><script src="jc-chart.js?v=12"></script>
 <script>
 'use strict';
 /* header index strip: shared appbar.js (fills #tk) */
@@ -561,7 +561,8 @@ function trdView(sym){ const c=CALL[sym]; if(!c) return null; const r=[];
 function emaS(c,n){ const k=2/(n+1), o=[]; let e=null; c.forEach((v,i)=>{ e=e==null?v:v*k+e*(1-k); o.push(i>=n-1?e:null); }); return o; }
 function maS(c,n){ const o=[]; let s=0; c.forEach((v,i)=>{ s+=v; if(i>=n) s-=c[i-n]; o.push(i>=n-1?s/n:null); }); return o; }
 function chartSVG(sym,mode){ const B0=HIST[sym]; if(!B0||B0.length<20) return '<div class="note">Price history not loaded yet.</div>';
-  const B=B0.map(b=>Object.assign({},b)), q=Q[sym]; if(q&&q.p>0){ const t=todayS(); if(B[B.length-1].d===t) B[B.length-1].c=q.p; else if(mktOpen()) B.push({d:t,c:q.p,o:q.p,h:q.p,l:q.p}); }
+  let B=B0.map(b=>Object.assign({},b)); const q=Q[sym], f=QF[sym];   /* today's candle = the live quote's open / high / low / LTP (JCChart.liveDay), not the bar cached at page load */
+  if(f&&f[0]>0&&window.JCChart) B=JCChart.liveDay(B,{c:f[0],o:f[2],h:f[3],l:f[4],v:f[5],t:f[7]},true); else if(q&&q.p>0){ const t=todayS(); if(B[B.length-1].d===t) B[B.length-1].c=q.p; else if(mktOpen()) B.push({d:t,c:q.p,o:q.p,h:q.p,l:q.p}); }
   const c=B.map(b=>b.c), tr=mode==='T', n=tr?Math.min(66,B.length):B.length, off=B.length-n, S=B.slice(off);
   const L=tr?[[emaS(c,9).slice(off),'#2F6FD0','EMA 9'],[emaS(c,21).slice(off),'#D98A00','EMA 21']]:[[maS(c,50).slice(off),'#2F6FD0','50-DMA'],[maS(c,200).slice(off),'#B00000','200-DMA']];
   const k=CALL[sym], lv=tr&&k&&k.lv?[['Entry',k.lv.en,'#12233f'],['SL',k.lv.sl,'#C00000'],['T1',k.lv.t1,'#0F9A72'],['T2',k.lv.t2,'#0F9A72']]:[];

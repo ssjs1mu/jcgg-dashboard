@@ -1,7 +1,7 @@
 /* Joshi's Corner - shared interactive chart (JCChart) for every page.
    Candles + volume with selectable indicators: EMA 9 / 21 / 50, Bollinger (20,2), Supertrend (10,3), VWAP (intraday), previous-bar
    pivots, the frozen call (entry / SL / T1 / T2) and RSI 14 / MACD (12,26,9) panes. Timeframes: 15 m, 1 h, Day (loader supplied by the page).
-   JCChart.mount(el, {sym, load:async tf=>bars, call:{side,en,sl,t1,t2}, tf:'D'})   bars = [{t (unix s) , o,h,l,c,v}] or daily {d:'YYYY-MM-DD',...} */
+   JCChart.mount(el, {sym, load:async tf=>bars, call:{side,en,sl,t1,t2}, tf:'D', live:JCChart.liveq(backend,'SYM.NS')})   bars = [{t (unix s) , o,h,l,c,v}] or daily {d:'YYYY-MM-DD',...} */
 (function(g){
   if(g.JCChart) return;
   const LWC='https://cdn.jsdelivr.net/npm/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js';
@@ -16,6 +16,22 @@
       '.jch .bar b{font:900 13px Inter}.jch .tf button{border:1px solid #CFC9A3;background:#fff;border-radius:6px;padding:2px 9px;font:800 11px Inter;cursor:pointer;margin-right:3px}.jch .tf button.on{background:#3f3c00;color:#fff;border-color:#3f3c00}'+
       '.jch label{display:inline-flex;align-items:center;gap:3px;cursor:pointer;white-space:nowrap}.jch label i{display:inline-block;width:10px;height:3px;border-radius:2px}.jch .box{height:430px}.jch .ft{padding:4px 8px;font:600 11px Inter;color:#5b5a48;background:#FBFAF3;border-top:1px solid #E5DFC0}';
     document.head.appendChild(s); }
+  /* today's candle from the live quote (Joshi, 22 Dec 2026: Apollo high 419.15, chart 418.30). Yahoo's 5 / 15 / 60-minute bars miss the 09:15 opening-auction
+     trade (the first bar opens at the previous close) and a cached daily bar keeps the high / low of the moment it loaded. q = {o,h,l,c,v,t (unix s)} from action=liveq:
+     daily - today's bar takes the exchange open / high / low / LTP (or is added); intraday - first bar of today opens at the real open, last bar closes at the LTP,
+     a day high / low missing from the bars goes on the first bar when nearer the open (auction spike), else on the last bar (latest move not in the bars yet) */
+  const dOf=b=>b.d||new Date((b.t+19800)*1000).toISOString().slice(0,10);
+  function liveDay(B,q,daily){ if(!B||!B.length||!q||!(q.c>0)) return B; const td=new Date(((q.t||Date.now()/1000)+19800)*1000).toISOString().slice(0,10), R=B.map(b=>Object.assign({},b));
+    if(daily){ const L=R[R.length-1];
+      if(dOf(L)===td){ if(q.o>0) L.o=q.o; if(q.h>0) L.h=Math.max(L.h,q.h); if(q.l>0) L.l=Math.min(L.l,q.l); L.c=q.c; L.h=Math.max(L.h,L.c,L.o); L.l=Math.min(L.l,L.c,L.o); }
+      else if(dOf(L)<td&&q.o>0) R.push({d:td,o:q.o,h:Math.max(q.h||0,q.c,q.o),l:Math.min(q.l>0?q.l:q.c,q.c,q.o),c:q.c,v:q.v||0}); return R; }
+    const ix=[]; R.forEach((b,i)=>{ if(b.t!=null&&dOf(b)===td) ix.push(i); }); if(!ix.length) return R; const F=R[ix[0]], L=R[ix[ix.length-1]];
+    if(q.o>0){ F.o=q.o; F.h=Math.max(F.h,q.o); F.l=Math.min(F.l,q.o); } L.c=q.c; L.h=Math.max(L.h,q.c); L.l=Math.min(L.l,q.c);
+    let mh=-Infinity, ml=Infinity; ix.forEach(i=>{ mh=Math.max(mh,R[i].h); ml=Math.min(ml,R[i].l); }); const at=v=>q.o>0&&Math.abs(v-q.o)<=Math.abs(v-q.c)?F:L;
+    if(q.h>mh) at(q.h).h=q.h; if(q.l>0&&q.l<ml) at(q.l).l=q.l; return R; }
+  /* live-quote reader for a chart: JCChart.liveq(backend, 'APOLLO.NS') -> async () => {o,h,l,c,v,t} (liveq row = [ltp, prev close, open, high, low, volume, avg vol, time, 52wH, 52wL]) */
+  const liveq=(be,y)=>async()=>{ const j=await fetch(be+'?action=liveq&symbols='+encodeURIComponent(y)).then(r=>r.json()), q=j&&j.q&&j.q[y]; return q&&q[0]>0?{c:q[0],o:q[2],h:q[3],l:q[4],v:q[5],t:q[7]}:null; };
+  const mktOn=()=>{ const n=new Date(Date.now()+19800000), d=n.getUTCDay(), m=n.getUTCHours()*60+n.getUTCMinutes(); return d>0&&d<6&&m>=555&&m<=935; };
   async function mount(el,o){ css(); const ST={tf:o.tf||'D',on:on(),bars:null,chart:null}, NS=!!o.noSignals; if(NS){ ST.on.sg=0; ST.on.call=0; }   /* noSignals (client page): indicators only - no buy / sell arrows, signal table, MACD signal marks or call levels */
     el.innerHTML=`<div class="jch"><div class="bar"><b>${o.sym}</b><span class="tf">${(o.has5?[['5','5 m']]:[]).concat([['15','15 m'],['60','1 h'],['D','Day']]).map(([k,l])=>`<button type="button" data-tf="${k}" class="${k===ST.tf?'on':''}">${l}</button>`).join('')}</span>`+
       IND.filter(([k])=>!NS||(k!=='sg'&&k!=='call')).map(([k,l,c])=>`<label title="Show / hide ${l}"><input type="checkbox" data-ind="${k}" ${ST.on[k]?'checked':''}><i style="background:${c}"></i>${l}</label>`).join('')+`</div><div class="box"></div><div class="ft">loading…</div></div>`;
@@ -24,7 +40,9 @@
     const xinit=()=>{ if(!g.JCX||xoff) return; JCX.button(el.querySelector('.bar'),{sym:o.sym,bars:()=>ST.bars}); XS=xsig(); xoff=JCX.on(()=>{ const k=xsig(); if(k!==XS){ XS=k; draw(); } }); };   /* ATR / band change -> redraw; footprint on/off repaints by itself */
     el.querySelectorAll('[data-tf]').forEach(b=>b.onclick=async()=>{ ST.tf=b.dataset.tf; el.querySelectorAll('[data-tf]').forEach(x=>x.classList.toggle('on',x===b)); await load(); });
     el.querySelectorAll('[data-ind]').forEach(c=>c.onchange=()=>{ ST.on[c.dataset.ind]=c.checked?1:0; try{ const sv=Object.assign({},ST.on); if(NS){ const o0=on(); sv.sg=o0.sg; sv.call=o0.call; } localStorage.setItem(KEY,JSON.stringify(sv)); }catch(e){} draw(); });   /* the client page never switches the Buzzer's signals off */
-    async function load(){ ft.textContent='loading '+(ST.tf==='D'?'daily':ST.tf+'-minute')+' bars…'; try{ await lib(); xinit(); ST.bars=await o.load(ST.tf); draw(); }catch(e){ ft.textContent='Chart could not load: '+(e.message||e); } }
+    async function load(){ ft.textContent='loading '+(ST.tf==='D'?'daily':ST.tf+'-minute')+' bars…'; try{ await lib(); xinit(); ST.raw=await o.load(ST.tf); ST.bars=ST.raw; await live(); draw(); }catch(e){ ft.textContent='Chart could not load: '+(e.message||e); } }
+    async function live(){ if(!o.live) return false; try{ const q=await o.live(); if(!q) return false; const k=[q.o,q.h,q.l,q.c].join(), ch=k!==ST.qk; ST.qk=k; ST.bars=liveDay(ST.raw,q,ST.tf==='D'); return ch; }catch(e){ return false; } }
+    const tick=o.live?setInterval(async()=>{ if(!el.isConnected){ clearInterval(tick); return; } if(document.hidden||!mktOn()||!ST.raw) return; if(await live()) draw(); },60000):0;   /* today's candle follows the live quote every minute in market hours */
     function draw(){ const L=g.LightweightCharts, B=(ST.bars||[]).filter(b=>b&&b.c!=null); if(!L||B.length<3){ ft.textContent='No bars for this timeframe right now.'; return; }
       const daily=ST.tf==='D', T=B.map(b=>daily?(b.d||new Date((b.t+19800)*1000).toISOString().slice(0,10)):b.t+19800), n=B.length, c=B.map(b=>b.c), on=ST.on;
       let keep=null; try{ if(ST.chart&&ST.n===B.length&&ST.ktf===ST.tf) keep=ST.chart.timeScale().getVisibleLogicalRange(); }catch(e){} ST.n=B.length; ST.ktf=ST.tf;   /* a settings change keeps the zoom / pan */
@@ -73,6 +91,6 @@
       }catch(e){ console.warn('signals',e); } }
       try{ const P=C.panes(); P.forEach((p,i)=>{ if(i) p.setHeight(90); }); }catch(e){}
       if(keep) C.timeScale().setVisibleLogicalRange(keep); else C.timeScale().fitContent(); const last=B[n-1]; ft.innerHTML=`${daily?'Daily':ST.tf+'-minute'} · ${n} bars · last ${daily?(last.d||''):new Date((last.t+19800)*1000).toISOString().slice(0,16).replace('T',' ')} · O ${last.o.toFixed(2)} H ${last.h.toFixed(2)} L ${last.l.toFixed(2)} C ${last.c.toFixed(2)} · ${X?X.atrLabel(o.sym)+' × '+MU+' · ':''}drag to pan, scroll to zoom${ft.dataset.sig?' · '+ft.dataset.sig:''}`; }
-    await load(); return {reload:load,chart:()=>ST.chart,destroy:()=>{ try{ xoff&&xoff(); ST.fp&&ST.fp.remove(); ST.chart&&ST.chart.remove(); }catch(e){} }}; }
-  g.JCChart={mount};
+    await load(); return {reload:load,chart:()=>ST.chart,destroy:()=>{ try{ clearInterval(tick); xoff&&xoff(); ST.fp&&ST.fp.remove(); ST.chart&&ST.chart.remove(); }catch(e){} }}; }
+  g.JCChart={mount,liveDay,liveq};
 })(window);
