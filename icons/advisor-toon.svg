@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<defs>
+<radialGradient id="bg" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="#2f4d80"/><stop offset=".7" stop-color="#132a52"/><stop offset="1" stop-color="#0a1830"/></radialGradient>
+<radialGradient id="glow" cx="50%" cy="35%" r="45%"><stop offset="0" stop-color="#d9b25a" stop-opacity=".45"/><stop offset="1" stop-color="#d9b25a" stop-opacity="0"/></radialGradient>
+<linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0c7a2"/><stop offset="1" stop-color="#dba57e"/></linearGradient>
+<linearGradient id="hr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3528"/><stop offset="1" stop-color="#2a1d16"/></linearGradient>
+<linearGradient id="jk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f3863"/><stop offset="1" stop-color="#0e1d38"/></linearGradient>
+<clipPath id="cc"><circle cx="100" cy="100" r="96"/></clipPath>
+</defs>
+<circle cx="100" cy="100" r="99" fill="#d4a73c"/>
+<g clip-path="url(#cc)">
+<rect width="200" height="200" fill="url(#bg)"/><rect width="200" height="200" fill="url(#glow)"/>
+<!-- neck -->
+<path d="M80 118 L80 150 Q100 160 120 150 L120 118 Z" fill="#d39c76"/>
+<path d="M80 132 Q100 144 120 132 L120 140 Q100 152 80 140 Z" fill="#c38a65" opacity=".6"/>
+<!-- body: navy suit, white shirt, gold tie -->
+<path d="M18 210 Q22 162 60 150 L84 142 L100 168 L116 142 L140 150 Q178 162 182 210 Z" fill="url(#jk)"/>
+<path d="M84 142 L100 168 L116 142 L112 138 L100 152 L88 138 Z" fill="#f7f4ec"/>
+<path d="M96 156 L100 152 L104 156 L102 162 L106 196 L100 204 L94 196 L98 162 Z" fill="#c9962e"/>
+<path d="M96 156 L100 152 L104 156 L102 162 L98 162 Z" fill="#a87a1f"/>
+<path d="M60 150 L84 142 L100 172 L86 160 L80 176 Z" fill="#16294b"/><path d="M140 150 L116 142 L100 172 L114 160 L120 176 Z" fill="#16294b"/>
+<g transform="translate(132 168)"><circle r="4.2" fill="#d4a73c"/><path d="M0 -2.6 C-2.4 -2.6 -2.8 0 -1 0.6 L-0.4 0.6 L-0.4 2.6 L0.4 2.6 L0.4 0.6 L1 0.6 C2.8 0 2.4 -2.6 0 -2.6 Z" fill="#0e1d38"/></g>
+<!-- ears -->
+<ellipse cx="58" cy="86" rx="7.5" ry="11.5" fill="#e3ad86"/><ellipse cx="142" cy="86" rx="7.5" ry="11.5" fill="#e3ad86"/>
+<path d="M56 80 q3 6 0 12" stroke="#c48e69" stroke-width="1.6" fill="none"/><path d="M144 80 q-3 6 0 12" stroke="#c48e69" stroke-width="1.6" fill="none"/>
+<!-- face -->
+<path d="M59 80 C59 44 78 29 100 29 C122 29 141 44 141 80 C141 107 136 123 122 132 C112 138 88 138 78 132 C64 123 59 107 59 80 Z" fill="url(#sk)"/>
+<!-- jaw shading and light stubble -->
+<path d="M64 104 C68 122 82 134 100 135 C118 134 132 122 136 104 C130 120 116 129 100 129 C84 129 70 120 64 104 Z" fill="#c9906b" opacity=".45"/>
+<path d="M76 112 C82 130 118 130 124 112 C120 128 108 134 100 134 C92 134 80 128 76 112 Z" fill="#6b5a52" opacity=".14"/>
+<!-- cheeks -->
+<ellipse cx="74" cy="104" rx="9" ry="6" fill="#e89c86" opacity=".25"/><ellipse cx="126" cy="104" rx="9" ry="6" fill="#e89c86" opacity=".25"/>
+<!-- hair: swept back, receding temples, short sides -->
+<path d="M57.5 80 C54 48 68 18 100 15 C132 18 146 48 142.5 80 L140 80 C140 71 137 64 133 60 C130 55 129 46 125 41 C119 35 110 32 100 32 C90 32 81 35 75 41 C71 46 70 55 67 60 C63 64 60 71 60 80 Z" fill="url(#hr)"/>
+<path d="M76 30 C88 22 108 21 126 27" stroke="#6b4d3a" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".8"/><path d="M72 40 C76 30 82 26 90 24" stroke="#6b4d3a" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".6"/><path d="M128 40 C124 30 118 26 110 24" stroke="#6b4d3a" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".6"/>
+<path d="M76 46 C88 36 108 34 126 40" stroke="#6b4d3a" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".6"/>
+
+<!-- forehead highlight -->
+<ellipse cx="100" cy="48" rx="20" ry="7" fill="#fff3e6" opacity=".3"/><path d="M86 56 Q100 53 114 56" stroke="#d09a76" stroke-width="1" fill="none" opacity=".5"/>
+<!-- brows -->
+<path d="M70 69 C77 64 88 64 95 67 L94 70 C87 68 78 68 71 72 Z" fill="#2a1d16"/>
+<path d="M130 69 C123 64 112 64 105 67 L106 70 C113 68 122 68 129 72 Z" fill="#2a1d16"/>
+<!-- eyes (calm, slightly heavy lids) -->
+<path d="M74 83 Q82 78 90 83 Q82 86 74 83 Z" fill="#fff"/><path d="M110 83 Q118 78 126 83 Q118 86 110 83 Z" fill="#fff"/>
+<circle cx="82" cy="82.6" r="2.9" fill="#3a2a20"/><circle cx="118" cy="82.6" r="2.9" fill="#3a2a20"/>
+<circle cx="83" cy="81.6" r=".9" fill="#fff"/><circle cx="119" cy="81.6" r=".9" fill="#fff"/>
+<path d="M73 82.6 Q82 77 91 82.6" stroke="#2a1d16" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M109 82.6 Q118 77 127 82.6" stroke="#2a1d16" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<path d="M75 87 Q82 89 89 87" stroke="#b9876a" stroke-width="1" fill="none"/><path d="M111 87 Q118 89 125 87" stroke="#b9876a" stroke-width="1" fill="none"/>
+<!-- glasses: large rectangular black frames -->
+<g fill="none" stroke="#151515" stroke-linejoin="round">
+<rect x="63.5" y="72" width="33" height="20" rx="4" stroke-width="2.8" fill="#cfe3ff" fill-opacity=".08"/>
+<rect x="103.5" y="72" width="33" height="20" rx="4" stroke-width="2.8" fill="#cfe3ff" fill-opacity=".08"/>
+<path d="M96.5 78 Q100 75.5 103.5 78" stroke-width="2.6"/>
+<path d="M63.5 77 L57 79" stroke-width="2.4"/><path d="M136.5 77 L143 79" stroke-width="2.4"/>
+</g>
+<path d="M68 75 L76 75" stroke="#fff" stroke-width="1.2" opacity=".55" stroke-linecap="round"/><path d="M107 75 L115 75" stroke="#fff" stroke-width="1.2" opacity=".55" stroke-linecap="round"/>
+<!-- nose: broad -->
+<path d="M97 88 C96 96 94 100 92 103 C92 108 96 110 100 110 C104 110 108 108 108 103 C106 100 104 96 103 88 C102 98 101 101 100 101 C99 101 98 98 97 88 Z" fill="#cf9670" opacity=".55"/><path d="M93 102 C91 104 92 107 95 107" stroke="#a96f4f" stroke-width="1.4" fill="none" stroke-linecap="round"/><path d="M107 102 C109 104 108 107 105 107" stroke="#a96f4f" stroke-width="1.4" fill="none" stroke-linecap="round"/><ellipse cx="96" cy="107" rx="2" ry="1.1" fill="#8e5a40" opacity=".6"/><ellipse cx="104" cy="107" rx="2" ry="1.1" fill="#8e5a40" opacity=".6"/><ellipse cx="100.5" cy="103" rx="2.2" ry="1.6" fill="#fbe0c8" opacity=".6"/>
+
+<path d="M89 106 C85 110 84 114 86 118" stroke="#b77d5c" stroke-width="1.2" fill="none" opacity=".6"/><path d="M111 106 C115 110 116 114 114 118" stroke="#b77d5c" stroke-width="1.2" fill="none" opacity=".6"/><path d="M88 131 Q100 136 112 131" stroke="#b77d5c" stroke-width="1.1" fill="none" opacity=".5"/>
+<!-- mouth: calm confident smile -->
+<path d="M88 117 Q100 121 112 117" stroke="#7e4234" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M90 116.5 Q95 113.5 100 115 Q105 113.5 110 116.5 Q100 117.8 90 116.5 Z" fill="#b8665a" opacity=".75"/>
+<path d="M91 118.5 Q100 124.5 109 118.5 Q100 121 91 118.5 Z" fill="#c9786a" opacity=".8"/>
+<path d="M86 115 q-1.5 1 -1 2.6" stroke="#a8705a" stroke-width="1.2" fill="none"/><path d="M114 115 q1.5 1 1 2.6" stroke="#a8705a" stroke-width="1.2" fill="none"/>
+</g>
+</svg>
