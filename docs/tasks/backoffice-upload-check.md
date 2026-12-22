@@ -12,6 +12,8 @@ Rules (Joshi): no single account may slip the upload; flag any account missing o
 | 2026-12-21 | `ledCheck()`: after 08:50 IST on weekdays, every client that traded on the previous trading day or has a Drive ledger / DP file of today must have a ledger and DP uploaded in the app today; else a red ⛔ notice (client, type, last upload in app, reason) and a chip on the liquidation list header. | Done (build 2026-12-21c) |
 | 2026-12-21 | 21c catch-up loaded nothing (notice flagged 7 of the 8 clients who traded 18-12; all 8 had 08:35-08:38 Drive copies). Upload time now read from the Drive file name (`fT`), backend t only as fallback (ms / s / ISO); ⟳ Load Missing Now button + last-check line in the notice; `jc_pf_cu` in SKIP. | Done (build 2026-12-21d) |
 
+| 2026-12-22 | 22a: S1MU055 shown T+6 though the 08:32 ledger is Cr 2,944.10. Whole-app copies of 08:36 / 08:40 (≈4.305 MB) replaced the robot's 08:34 copy (4.329 MB) - a device holding yesterday's data. Fix: catchUp before every automatic save and before saving over a newer Drive copy; older build never saves; catch-up 2 min till 09:30; "old ledger" mark on liquidation rows; no empty client-link pushes (08:40 push had empty S1MU001 / S1MU058). |
 Open:
 - Robot side (C:\JCGG-Sync, office laptop - not reachable from these sessions): a run-end check comparing the PDFs downloaded that run with the Drive files the app saved, written to the robot log. Needs a session on the laptop.
+- Joshi to confirm on 22a that S1MU055 leaves the liquidation list and the robot's 22-12 uploads stay.
 - Done 21 Dec: Joshi confirmed S1MU055 shows 18,588.60 at T+6 on build 2026-12-21c (catch-up loaded the 21-12 ledger).

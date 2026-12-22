@@ -937,7 +937,7 @@ async function driveSave(type,name,files,again,P){ if(!files.length) return null
 /* ---------- Drive -> this device: newest upload of every client and type, so an upload on the phone app shows on the laptop too.
    A Drive file loads when it is newer than this device's own upload / removal of that client (jc_pf_sync). ---------- */
 /* ---------- upload progress: every upload shows 3 steps - read the file · saved in the app · backed up to Google Drive ---------- */
-const BUILD='2026-12-21e';
+const BUILD='2026-12-22a';
 let PROG=null;
 function progCss(){ if(document.getElementById('pfProgCss')) return; const s=document.createElement('style'); s.id='pfProgCss';
   s.textContent=`#pfProg{position:fixed;inset:0;background:rgba(30,28,10,.45);z-index:10000;display:flex;align-items:center;justify-content:center;font:14px Inter,system-ui,sans-serif}
@@ -1419,7 +1419,13 @@ async function stPost(o){ const k=akey(); if(!k) throw new Error('passcode'); co
   const j=await fetch(BE,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({key:k},o)),signal:ac.signal}).then(r=>r.json());
   if(j.error){ if(/bad passcode/.test(j.error)) try{ localStorage.removeItem('jc_admin_key'); }catch(e){} throw new Error(j.error); } return j; }
 const stSize=st=>{ const D=(st&&st.data)||{}; return Object.keys(D).filter(k=>/^jc_pf_/.test(k)&&!SKIP.has(k)).reduce((a,k)=>a+k.length+String(D[k]).length+2,0); };
-async function statePush(force){ if(ST_BUSY) return; const raw=stRaw(), h=hsh(raw); if(h===localStorage.getItem('jc_pf_state_h')){ lsRaw('jc_pf_dirty',null); return; }
+async function statePush(force){ if(ST_BUSY) return;
+  /* 22 Dec 2026: a page left open on an older build, or holding yesterday's data, saved its copy over the robot's 08:31-08:34 uploads
+     (08:36 and 08:40) and S1MU055 showed T+6 though its 22-12 ledger is in credit. Now: an older build never saves the whole-app copy,
+     and before an automatic save this device first loads any newer ledger / DP upload kept on Drive (catchUp), so what it saves holds them */
+  if(window.PF_OLD&&!force){ lsRaw('jc_pf_dirty','1'); driveStat({ok:false,why:'older app version - reload to save',dirty:true}); return; }
+  if(!force&&ST_READY&&akey()&&Date.now()-CU_AT>90000){ ST_BUSY=true; try{ await catchUp(true); }catch(e){} finally{ ST_BUSY=false; } }
+  const raw=stRaw(), h=hsh(raw); if(h===localStorage.getItem('jc_pf_state_h')){ lsRaw('jc_pf_dirty',null); return; }
   if(!ST_READY&&!force){ if(!akey()){ lsRaw('jc_pf_dirty','1'); driveStat({ok:false,why:'passcode',dirty:true}); } return; }
   const n0=+localStorage.getItem('jc_pf_state_n')||0;
   if(!force&&!ST_SHRINK_OK&&n0>20000&&raw.length<n0*0.5){ lsRaw('jc_pf_dirty','1');
@@ -1458,9 +1464,9 @@ async function stateSync(){ if(!ST_STARTED){ ST_STARTED=true;
       const cnt=get=>{ try{ const t=JSON.parse(get('jc_pf_tb')||'{}').trades||[], L=JSON.parse(get('jc_pf_led2')||'{}'); return {n:t.length,c:new Set(t.map(x=>x.c)).size,m:t.filter(x=>!x.src).length,l:Object.keys(L.E||{}).length}; }catch(e){ return {n:0,c:0,m:0,l:0}; } },
         cd=cnt(k=>(st.data||{})[k]), cl=cnt(lsGetRaw), line=x=>x.n+' trades · '+x.c+' clients · '+x.m+' manual · '+x.l+' ledgers';
       const same=cd.n===cl.n&&cd.c===cl.c&&cd.m===cl.m&&cd.l===cl.l;
-      if(!(j.t>mine)||document.hidden){ await statePush(); if(j.t>mine) catchUp(true).catch(()=>0); return {n:0}; }
+      if(!(j.t>mine)||document.hidden){ if(j.t>mine) await catchUp(true).catch(()=>0); await statePush(); return {n:0}; }
       if(!same||cl.n<cd.n){ if(!confirm('Two different Portfolio copies:\n\nDRIVE   (saved '+new Date(j.t).toLocaleString('en-IN')+'):\n   '+line(cd)+'\nTHIS BROWSER (unsaved changes):\n   '+line(cl)+'\n\nOK = load the Drive copy\nCancel = keep this browser\'s copy and save it over Drive\n\n(the copy with more trades / ledgers is usually the right one)')){ await statePush(); return {n:0}; } }
-      else { await statePush(); catchUp(true).catch(()=>0); return {n:0}; } }   /* same trades / clients / ledgers on both sides: just save this browser's small changes, no question - then reload any ledger / DP upload the newer Drive copy had (catchUp) */
+      else { await catchUp(true).catch(()=>0); await statePush(); return {n:0}; } }   /* same trades / clients / ledgers on both sides: just save this browser's small changes, no question - then reload any ledger / DP upload the newer Drive copy had (catchUp) */
     if(j.t>mine){ if(!stateApply(st)){ ST_READY=false; driveStat({ok:false,why:'browser storage full - Drive copy not loaded',dirty:false}); return {n:0}; }
       const h=hsh(stRaw()); lsRaw('jc_pf_state_t',String(j.t)); lsRaw('jc_pf_state_h',h); lsRaw('jc_pf_dirty',null);
       driveStat({ok:true,loaded:1,restored:j.t,cleared:!!st.cleared,mode:'state'}); return {n:1}; }
@@ -1500,6 +1506,8 @@ function catchUp(force){ if(CU) return CU; if(!force&&Date.now()-CU_AT<5*60000) 
     return r; }
   catch(e){ const r=Object.assign({},LS.get('jc_pf_cu',{})||{},{err:e.name==='AbortError'?'timeout':String(e.message||e),errT:Date.now()}); LS.set('jc_pf_cu',r); return r; }
   finally{ CU_AT=Date.now(); CU=null; } })(); }
+/* clients whose ledger on Drive (last catch-up's list) is newer than the one in this app: their liquidation figures are old */
+function ledStale(){ const cu=LS.get('jc_pf_cu',null)||{}, o={}; (cu.files||[]).forEach(f=>{ if(f.type==='ledger'&&f.t>upAt('ledger',f.c)+120000) o[f.c]=f.t; }); return o; }
 /* clients whose ledger / DP should be in the app with today's upload but are not: [{c,type,last,why}] (empty before 08:50 IST or on weekends) */
 function ledCheck(trades){ const td=todayS(), now=ist(), wd=now.getUTCDay(); if(wd===0||wd===6||now.toISOString().slice(11,16)<'08:50') return [];
   const T=trades||tb().trades||[], prev=T.map(t=>t.d).filter(d=>d<td).sort().pop(), cu=LS.get('jc_pf_cu',null)||{}, t0=Date.parse(td+'T00:00:00Z')-19800000, out=[];
@@ -1583,6 +1591,6 @@ return wlSig; })();
   setBy=W(setBy,(ids,by)=>'Placed By → '+(by==='SELF'?'Self':'S1MY')+' on '+ids.length+' trade'+(ids.length>1?'s':''));
   saveTrade=W(saveTrade,x=>(x.id?'Edit ':'Add ')+tl(Object.assign({},x,{q:Math.abs(+x.q)})));
   deleteTrade=W(deleteTrade,id=>'Delete '+tl(tb().trades.find(y=>y.id===id))); }
-window.PF={catchUp,ledCheck,journal,quarantine:()=>LS.get('jc_pf_quar',[]),addManual,parseCN,readCN,cnDiff,cnApply,cnRemove,cnAll,isETF,stOf,undoAs,undo,redo,undoList,redoList,ask,askKey,memo,cachedJSON,auditIssues,setBy,byOf,liquidateNew,secLoad,secOf,secFill,dmPending,isRE,xlsxLib,wlSig,dpCost,setDpCost,dpOpenRows,withOpening,grp,setGrp,grpOk,grpLabels,ipoData,ipoDet,ipoDetOf,ipoDetAt:()=>(IPOX&&IPOX.asOf)||'',ipoFind,ipoUniq,ipoScripts,listInfo,listings,ipoRows,dmRecords,addDemerger,userDm,DEMERGERS,caRun,caExtra,ledCover,ledFresh,excessReport,sheets,sheetOn,SHEET0,reconWhy,reconFix,reconAll,rateAt,readListing,applyListing,chargeSplit,profitSplit,taxPlan,sectorOf,taxCalc,fyOf,isLT,markOf,lotMark,lotKeys,markSplit,stateSync,statePush,clearAll,canonSym,dpKey,autoAlias,setAlias,aliases,backupClient,fundAdj,hurdleOf,tally,gapHints,histRange,ledgerRecon,brkFromLedgers,corpActs,caAdjust,caRows,caFactor,BUILD,upload,progOpen,driveLoad,syncMark,varMap,isinMap,template,pdfLines,parseDPpdf,parseLedgerPdf,importDP,dp,removeDP,driveSave,driveAll,toast,importTrades,importLedger,tb,addTrades,removeTrades,saveTrade,deleteTrade,editor,led,addLedger,removeLedger,ledBal,kindOf,tdays,ageing,sellNet,liquidate,xirr,ist,todayS,dmy,days,addD,LS,STAT0,stat,rates,rateOfFrom,loadTrades,compute,recovery,roundTrip,qtyFor,marks:()=>new Proxy(LS.get('jc_pf_mark',{}),{get:(o,k)=>typeof k==='string'?(o[k]||'T'):o[k]}) /* every script is Trading unless marked Investment */};
+window.PF={catchUp,ledCheck,ledStale,journal,quarantine:()=>LS.get('jc_pf_quar',[]),addManual,parseCN,readCN,cnDiff,cnApply,cnRemove,cnAll,isETF,stOf,undoAs,undo,redo,undoList,redoList,ask,askKey,memo,cachedJSON,auditIssues,setBy,byOf,liquidateNew,secLoad,secOf,secFill,dmPending,isRE,xlsxLib,wlSig,dpCost,setDpCost,dpOpenRows,withOpening,grp,setGrp,grpOk,grpLabels,ipoData,ipoDet,ipoDetOf,ipoDetAt:()=>(IPOX&&IPOX.asOf)||'',ipoFind,ipoUniq,ipoScripts,listInfo,listings,ipoRows,dmRecords,addDemerger,userDm,DEMERGERS,caRun,caExtra,ledCover,ledFresh,excessReport,sheets,sheetOn,SHEET0,reconWhy,reconFix,reconAll,rateAt,readListing,applyListing,chargeSplit,profitSplit,taxPlan,sectorOf,taxCalc,fyOf,isLT,markOf,lotMark,lotKeys,markSplit,stateSync,statePush,clearAll,canonSym,dpKey,autoAlias,setAlias,aliases,backupClient,fundAdj,hurdleOf,tally,gapHints,histRange,ledgerRecon,brkFromLedgers,corpActs,caAdjust,caRows,caFactor,BUILD,upload,progOpen,driveLoad,syncMark,varMap,isinMap,template,pdfLines,parseDPpdf,parseLedgerPdf,importDP,dp,removeDP,driveSave,driveAll,toast,importTrades,importLedger,tb,addTrades,removeTrades,saveTrade,deleteTrade,editor,led,addLedger,removeLedger,ledBal,kindOf,tdays,ageing,sellNet,liquidate,xirr,ist,todayS,dmy,days,addD,LS,STAT0,stat,rates,rateOfFrom,loadTrades,compute,recovery,roundTrip,qtyFor,marks:()=>new Proxy(LS.get('jc_pf_mark',{}),{get:(o,k)=>typeof k==='string'?(o[k]||'T'):o[k]}) /* every script is Trading unless marked Investment */};
 window.PF.post=stPost;   /* passcode-protected POST to the Portfolio backend (client view links) */
 })();
