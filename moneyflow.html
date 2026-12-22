@@ -124,7 +124,7 @@ async function load() {
     const ch = (q[0] / q[1] - 1) * 100, val = q[0] * (q[5] || 0);
     rows.push({ s, ltp: q[0], pc: q[1], o: q[2], h: q[3], l: q[4], v: q[5] || 0, av: q[6], t: q[7], ch, val, sec: secName(s), rv: q[6] ? (q[5] || 0) / q[6] : null, clv: (q[3] > q[4]) ? ((q[0] - q[4]) - (q[3] - q[0])) / (q[3] - q[4]) : 0 }); rows[rows.length - 1].net = rows[rows.length - 1].clv * val;
   }
-  const keep = CAP === 'all' ? null : new Set(groupSyms(CAP)); const shown = keep ? rows.filter((r) => keep.has(r.s)) : rows; rows.length = 0; rows.push(...shown);
+  const keep = CAP === 'all' ? null : new Set(groupSyms(CAP)); if (keep) { const shown = rows.filter((r) => keep.has(r.s)); rows.length = 0; rows.push(...shown); }
   const n = j.q['^NSEI'];
   DATA = { rows, nifty: n ? { p: n[0], ch: (n[0] / n[1] - 1) * 100, t: n[7] } : null, ts: j.ts || Date.now(), stale, uni };
   render(); paintHeader();
