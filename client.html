@@ -92,6 +92,7 @@ tr.r{cursor:pointer;transition:background .15s}tr.r:hover td{background:#fff3d6!
 @keyframes mfbP{0%,100%{box-shadow:0 0 0 2px rgba(255,255,255,.35) inset,0 6px 18px rgba(0,0,0,.35)}50%{box-shadow:0 0 0 2px rgba(255,255,255,.5) inset,0 0 22px rgba(0,230,118,.65)}}
 @media(prefers-reduced-motion:reduce){.mfb,.mfb::after,.mfb .lv{animation:none}}
 .pvm.mf>div{background:#04060b;width:min(1500px,98vw);height:95vh}.pvm.mf iframe{background:#04060b}
+@media(max-width:760px){.pvm.mf{padding:0}.pvm.mf>div{width:100vw;height:100%;border-radius:0;border:0}.pvm.mf h4{padding:7px 10px;font-size:12.5px}.pvm.mf h4 small{display:none}.mfb{padding:7px 12px;font-size:12.5px}}
 
 .led{margin:0 0 10px}.led h3,.sec{margin:12px 0 6px;font:900 14px Inter,Arial,sans-serif;color:var(--navy);text-transform:uppercase;letter-spacing:.03em}.led td.due{color:var(--dn);font-weight:900}.led tr.tot td{background:#f6ecd2;font-weight:900}
 .cm{display:inline-block;border-radius:5px;padding:0 5px;font:800 9.5px Inter,Arial,sans-serif;background:#e8eefc;color:#1d3f8a;margin-left:4px}.by{display:block;font:600 10.5px Inter,Arial,sans-serif;color:var(--mu);white-space:normal}
@@ -164,7 +165,7 @@ tr.nidr td{background:#fff8e8;color:#8a5a00;font-size:11.5px}
  <div class="hdr-r"><button type="button" id="mfb" class="mfb" title="Live Money Flow: where money is moving across Nifty 500 right now"><span class="lv"></span>🌊 Live Money Flow<em>NEW</em></button><div id="hol" class="hol" hidden></div><button type="button" id="man" class="rf" title="How to read this page">📖 Guide</button><button type="button" id="rf" class="rf" title="Fetch your latest holdings and prices now (holdings, market panel, alerts)">⟳ Live Refresh</button><div id="clk" class="clk"></div><div id="who"></div></div></div>
 <div id="tkr" class="tkw" hidden></div>
 <div class="wrap"><div class="lay solo" id="lay"><main id="app"><div class="card pin"><div class="mu">Loading…</div></div></main><aside id="mkt" hidden></aside></div></div>
-<script src="tree.js?v=5&b=2026-12-22g"></script><script src="jc-chart.js?v=12&b=2026-12-22g"></script><script src="client-mkt.js?v=9&b=2026-12-22g"></script><script src="client-alerts.js?v=1&b=2026-12-22g"></script>
+<script src="tree.js?v=5&b=2026-12-22h"></script><script src="jc-chart.js?v=12&b=2026-12-22h"></script><script src="client-mkt.js?v=9&b=2026-12-22h"></script><script src="client-alerts.js?v=1&b=2026-12-22h"></script>
 <script>
 const BE='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec';
 const $=id=>document.getElementById(id), esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -177,7 +178,7 @@ function privSet(v){ PRIV=v; document.body.classList.toggle('priv',v); try{ loca
 const ist=()=>new Date(Date.now()+19800000), mktOpen=()=>{ const n=ist(), d=n.getUTCDay(), m=n.getUTCHours()*60+n.getUTCMinutes(); return d>0&&d<6&&m>=555&&m<930; };
 const stamp=t=>{ const d=new Date((t||Date.now())+19800000); return String(d.getUTCDate()).padStart(2,'0')+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+d.getUTCFullYear()+' '+String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0'); };
 const K=(new URLSearchParams(location.search).get('k')||'').replace(/[^a-f0-9]/g,'');
-const CVB='2026-12-22g';   /* this page's build - set by bump.sh */
+const CVB='2026-12-22h';   /* this page's build - set by bump.sh */
 /* a newer page build on the site: reload this link once on a fresh address (the browser's cached copy is skipped), so no Ctrl+F5 is needed */
 async function verCheck(){ try{ const j=await fetch('version.json?x='+Date.now(),{cache:'no-store'}).then(r=>r.json()), b=j&&j.build; if(!b||b===CVB) return false;
   const tk='cvrl_'+b; if(sessionStorage.getItem(tk)) return false; sessionStorage.setItem(tk,'1'); location.replace(location.pathname+'?k='+K+'&b='+encodeURIComponent(b)); return true; }catch(e){ return false; } }
@@ -376,7 +377,7 @@ function pivotPop(sym){ sym=String(sym||'').trim().toUpperCase().replace(/\.(NS|
   m.querySelector('#pvx').onclick=close; m.addEventListener('click',e=>{ if(e.target===m) close(); }); document.addEventListener('keydown',ek); }
 /* 🌊 Live Money Flow pop-up (moneyflow.html?embed=1 - no menus; the page refreshes every 60 s in market hours and shares one cached quote call with every viewer) */
 function mfPop(){ const o=document.getElementById('mfm'); if(o) o.remove(); const m=document.createElement('div'); m.className='pvm mf'; m.id='mfm';
-  m.innerHTML='<div><h4><span>🌊 Live Money Flow · Nifty 500 · tap a stock for its pivot levels</span><button type="button" id="pvx">✕ Close</button></h4><iframe src="moneyflow.html?embed=1" title="Live Money Flow"></iframe></div>';
+  m.innerHTML='<div><h4><span>🌊 Live Money Flow<small> · Nifty 500 · tap a stock for pivots and news</small></span><button type="button" id="pvx">✕ Close</button></h4><iframe src="moneyflow.html?embed=1" title="Live Money Flow"></iframe></div>';
   document.body.appendChild(m); const close=()=>{ m.remove(); document.removeEventListener('keydown',ek); }, ek=e=>{ if(e.key==='Escape'&&!document.getElementById('pvm')) close(); };
   m.querySelector('#pvx').onclick=close; m.addEventListener('click',e=>{ if(e.target===m) close(); }); document.addEventListener('keydown',ek); }
 $('mfb').onclick=mfPop;

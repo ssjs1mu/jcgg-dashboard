@@ -33,7 +33,7 @@
   .foot{padding:6px 12px 14px;color:var(--mut);font-size:10.5px;border-top:1px solid var(--line)}
   .foot b{color:#b8c4d8}
   @media (max-width:760px){.chip{min-width:62px;padding:2px 6px}.chip b{font-size:11.5px}.ttl{display:none}}
-@media (max-width:760px){#pv{left:10px;right:10px;width:auto;top:70px}}html.embed .top{display:none}
+#pv .nh{margin:10px 0 4px;font-size:12px;color:#f5c04a;letter-spacing:.3px}#pv a.nw{display:block;padding:5px 0;border-bottom:1px solid #1b2433;text-decoration:none;color:#e6edf7}#pv a.nw b{display:block;font-size:12px;font-weight:600;line-height:1.35}#pv a.nw i{font-style:normal;font-size:10.5px;color:#8593ab}#pv a.nw:hover b{color:#f5c04a}#pv{width:340px;max-height:86vh;right:auto}@media (max-width:760px){#pv{left:0!important;right:0;bottom:0;top:auto!important;width:auto;max-height:72vh;border-radius:14px 14px 0 0;border-width:1px 0 0}.bar{position:static;gap:4px;padding:5px 6px}.chip{min-width:0;flex:1 1 30%}.chip i{font-size:8px}.stamp{text-align:left;flex-basis:100%}.caps{flex-basis:100%;display:flex}.caps b{flex:1;text-align:center;padding:6px 2px;font-size:10.5px}#mode{flex-basis:100%}.mark,.ttl{display:none}.foot{font-size:10px}}html.embed .top{display:none}
 .top{display:flex;align-items:center;gap:8px;padding:4px 10px}.top h1{font:400 28px/1 "Brush Script MT","Segoe Script",cursive;color:var(--gold);margin:0}.st{color:var(--mut);font-size:11px}
 </style>
 </head>
@@ -311,8 +311,27 @@ setInterval(() => { if (!document.hidden && nextAt && Date.now() >= nextAt) { ne
 $('caps').addEventListener('click', (e) => { const b = e.target.closest('b'); if (!b || b.classList.contains('off')) return; [...$('caps').children].forEach((x) => x.classList.toggle('on', x === b)); CAP = b.dataset.g; PIN = null; nextAt = 0; cycle(); });
 $('mode').addEventListener('change', () => DATA && render());
 /* pivot pop-up: previous session H/L/C from the backend (daily bars, cached 30 min per stock) */
+function pvPlace(r) {
+  const pv = $('pv'); if (innerWidth < 760) { pv.style.left = pv.style.top = ''; return; }
+  const b = cv.getBoundingClientRect(), w = pv.offsetWidth || 340, h = pv.offsetHeight || 300, tx = b.left + r.tx, ty = b.top + r.ty;
+  let left = tx - w - 10; if (left < 8) left = tx + r.tw + 10; left = Math.max(8, Math.min(left, innerWidth - w - 8));
+  let top = ty - 40; top = Math.max(8, Math.min(top, innerHeight - h - 8)); pv.style.left = left + 'px'; pv.style.top = top + 'px';
+}
+let PVR = null; addEventListener('scroll', () => { if (PVR && $('pv').style.display === 'block') pvPlace(PVR); }, { passive: true });
+const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
+async function stockNews(sym) {
+  const box = $('pvn'); if (!box) return;
+  try {
+    const u = 'https://news.google.com/rss/search?q=' + encodeURIComponent(sym + ' share when:3d') + '&hl=en-IN&gl=IN&ceid=IN:en';
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 25000); let tx; try { tx = await (await fetch(BE + '?action=fetch&url=' + encodeURIComponent(u), { cache: 'no-store', signal: ctl.signal })).text(); } finally { clearTimeout(t); }
+    const xml = new DOMParser().parseFromString(tx, 'text/xml'), it = [...xml.querySelectorAll('item')].map((x) => ({ t: (x.querySelector('title') || {}).textContent || '', l: (x.querySelector('link') || {}).textContent || '', d: Date.parse((x.querySelector('pubDate') || {}).textContent || ''), s: (x.querySelector('source') || {}).textContent || '' })).filter((x) => x.t && isFinite(x.d)).sort((a, b) => b.d - a.d).slice(0, 5);
+    if (!$('pvn')) return;
+    box.innerHTML = it.length ? it.map((n) => { const ti = n.s && n.t.endsWith(' - ' + n.s) ? n.t.slice(0, -(n.s.length + 3)) : n.t; return '<a class="nw" target="_blank" rel="noopener" href="' + (/^https:\/\//.test(n.l) ? n.l.replace(/"/g, '') : '#') + '"><b>' + ti.replace(/[<>&]/g, '') + '</b><i>' + (n.s || 'News').replace(/[<>&]/g, '') + ' · ' + ago(n.d) + '</i></a>'; }).join('') : '<div class="tg">No news for ' + sym + ' in the last 3 days.</div>';
+  } catch (e) { if ($('pvn')) box.innerHTML = '<div class="tg">News not available right now.</div>'; }
+  if (PVR) pvPlace(PVR);
+}
 async function pivot(r) {
-  const pv = $('pv'); pv.style.display = 'block'; pv.innerHTML = '<span class="x" onclick="this.parentNode.style.display=\'none\'">✕</span><h3>' + r.s + ' · Pivot Levels</h3><div class="tg">Loading previous session…</div>';
+  const pv = $('pv'); PVR = r; pv.style.display = 'block'; pv.innerHTML = '<span class="x" onclick="this.parentNode.style.display=\'none\'">✕</span><h3>' + r.s + ' · Pivot Levels</h3><div class="tg">Loading previous session…</div>'; pvPlace(r);
   try {
     const j = await getJSON(BE + '?action=dailyb&range=1mo&symbols=' + encodeURIComponent(r.s + '.NS'), 30000), b = j.bars[r.s + '.NS'];
     const today = new Date(Date.now() + 19800000).toISOString().slice(0, 10), n = b.t.length, lastDay = new Date((b.t[n - 1] + 19800) * 1000).toISOString().slice(0, 10), i = lastDay === today ? n - 2 : n - 1;
@@ -321,7 +340,7 @@ async function pivot(r) {
     lv.push(['CMP', r.ltp, 0, 'cmp']); lv.sort((a, b) => b[1] - a[1]);
     const ci = lv.findIndex((x) => x[3] === 'cmp'), nr = lv[ci - 1], ns = lv[ci + 1];
     const rows = lv.map((x, k) => { const c = x[3] === 'cmp' ? 'cmp' : (k < ci ? 'R' : 'S') + (x[2] ? ' maj' : '') + (x === nr || x === ns ? ' near' : ''); return '<tr class="' + c + '"><td>' + x[0] + (x === nr ? ' ◀ next resistance' : x === ns ? ' ◀ next support' : '') + '</td><td>' + nf(x[1]) + '</td></tr>'; }).join('');
-    pv.innerHTML = '<span class="x" onclick="this.parentNode.style.display=\'none\'">✕</span><h3 class="' + (r.ch >= 0 ? 'up' : 'dn') + '">' + r.s + ' · ' + nf(r.ltp) + ' · ' + pct(r.ch) + '</h3><div class="tg">Daily pivots from ' + new Date((b.t[i] + 19800) * 1000).toISOString().slice(0, 10).split('-').reverse().join('-') + ' (H ' + nf(H) + ' · L ' + nf(L) + ' · C ' + nf(C) + ') · ' + istStamp(new Date()) + ' IST</div><table>' + rows + '</table><div class="tg">★ Major = 20-day swing high / low and Camarilla H3 / L3. Shaded = nearest level each side of CMP.</div><a class="btn" target="_blank" data-fp="' + r.s + '" href="calculator.html#' + encodeURIComponent(r.s) + ':NS">Full Pivot Report ↗</a>';
+    pv.innerHTML = '<span class="x" onclick="this.parentNode.style.display=\'none\'">✕</span><h3 class="' + (r.ch >= 0 ? 'up' : 'dn') + '">' + r.s + ' · ' + nf(r.ltp) + ' · ' + pct(r.ch) + '</h3><div class="tg">Daily pivots from ' + new Date((b.t[i] + 19800) * 1000).toISOString().slice(0, 10).split('-').reverse().join('-') + ' (H ' + nf(H) + ' · L ' + nf(L) + ' · C ' + nf(C) + ') · ' + istStamp(new Date()) + ' IST</div><table>' + rows + '</table><div class="tg">★ Major = 20-day swing high / low and Camarilla H3 / L3. Shaded = nearest level each side of CMP.</div><a class="btn" target="_blank" data-fp="' + r.s + '" href="calculator.html#' + encodeURIComponent(r.s) + ':NS">Full Pivot Report ↗</a><h4 class="nh">📰 What Is Moving ' + r.s + ' · Last 3 Days</h4><div id="pvn"><div class="tg">Loading news…</div></div><div class="tg">Headlines from Google News (each with its source and time). News is context, not a buy / sell signal.</div>'; pvPlace(r); stockNews(r.s);
   } catch (e) { pv.querySelector('.tg').textContent = 'Pivot data not available right now: ' + (e.message || e); }
 }
 cv.addEventListener('click', (e) => { const b = cv.getBoundingClientRect(), h = hit(e.clientX - b.left, e.clientY - b.top); if (h && h.kind === 'stk') pivot(h.r); });
