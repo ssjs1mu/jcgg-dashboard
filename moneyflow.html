@@ -154,7 +154,7 @@ function bez(p0, p1, p2, p3, t) { const u = 1 - t; return u * u * u * p0 + 3 * u
 function render() {
   const D = DATA, W = Math.max(360, $('wrap').clientWidth - 12), narrow = W < 760;
   const rows = D.rows.slice().sort((a, b) => b.ch - a.ch), up = rows.filter((r) => r.ch >= 0), dn = rows.filter((r) => r.ch < 0);
-  const secW0 = narrow ? 112 : 190, tileW0 = narrow ? 76 : 116, maxC = Math.max(2, Math.floor((W - secW0 - (narrow ? 120 : 320)) / tileW0)), cols = Math.min(maxC, Math.max(narrow ? 2 : 3, Math.ceil(rows.length / 45))), rowH = narrow ? 15 : rows.length > 300 ? 16 : 17, top = 34;
+  const secW0 = narrow ? 96 : 190, tileW0 = narrow ? 92 : 116, maxC = Math.max(2, Math.floor((W - secW0 - (narrow ? 120 : 320)) / tileW0)), cols = Math.min(maxC, Math.max(narrow ? 2 : 3, Math.ceil(rows.length / 45))), rowH = narrow ? 15 : rows.length > 300 ? 16 : 17, top = 34;
   const gRows = Math.ceil(up.length / cols), lRows = Math.ceil(dn.length / cols), gap = 26;
   const H = top + (gRows + lRows) * rowH + gap + 30;
   const secW = secW0, tileW = tileW0, gridX = W - cols * tileW - 4, ax = Math.round(secW + (gridX - secW) * 0.5);
@@ -228,6 +228,7 @@ function drawStatic() {
     c.fillStyle = s.ch >= 0 ? '#19e07a' : '#ff3b4e'; c.fillRect(L.secW, s.y, 3, s.h);
     c.fillStyle = '#e6edf7'; c.font = '700 ' + (L.narrow ? 10 : 11.5) + 'px Segoe UI, Roboto, sans-serif';
     const ty = s.y + Math.min(s.h / 2 + 4, 14);
+    if (L.narrow) { const nm = s.name.toUpperCase(); c.fillText(nm.length > 12 ? nm.slice(0, 11) + '…' : nm, 6, ty); if (s.h >= 26) { c.fillStyle = s.ch >= 0 ? '#19e07a' : '#ff3b4e'; c.fillText(pct(s.ch), 6, ty + 12); } continue; }
     c.fillText(s.name.toUpperCase(), 8, ty);
     c.textAlign = 'right'; c.fillStyle = s.ch >= 0 ? '#19e07a' : '#ff3b4e'; c.fillText(pct(s.ch), L.secW - 5, ty); c.textAlign = 'left';
     if (s.h >= 32 && !L.narrow) { c.fillStyle = '#8593ab'; c.font = '10px Segoe UI, Roboto, sans-serif'; c.fillText(cr(s.val) + ' · ' + s.up + '▲ ' + s.dn + '▼', 8, ty + 13); }
@@ -243,7 +244,7 @@ function drawStatic() {
     c.fillStyle = r.ch >= 0 ? 'rgba(25,224,122,' + (0.1 + 0.55 * k) + ')' : 'rgba(255,59,78,' + (0.1 + 0.55 * k) + ')';
     c.fillRect(r.tx, r.ty, r.tw, r.th);
     c.fillStyle = '#fff'; c.font = '700 ' + (L.narrow ? 9 : 10.5) + 'px Segoe UI, Roboto, sans-serif';
-    c.fillText(r.s.length > (L.narrow ? 9 : 11) ? r.s.slice(0, L.narrow ? 8 : 10) + '…' : r.s, r.tx + 3, r.ty + r.th - 4);
+    c.fillText(r.s.length > (L.narrow ? 8 : 11) ? r.s.slice(0, L.narrow ? 7 : 10) + '…' : r.s, r.tx + 3, r.ty + r.th - 4);
     c.textAlign = 'right'; c.fillStyle = r.ch >= 0 ? '#b7ffd6' : '#ffc4ca'; c.fillText((r.ch >= 0 ? '+' : '') + r.ch.toFixed(L.narrow ? 1 : 2), r.tx + r.tw - 3, r.ty + r.th - 4); c.textAlign = 'left';
   }
   c.globalAlpha = 1;
