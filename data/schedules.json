@@ -1,7 +1,23 @@
 {
-  "asOf": "2026-12-21T21:55:00+05:30",
+  "asOf": "2026-12-22T21:58:00+05:30",
   "note": "Seven old Claude report tasks were deleted on 8 Dec 2026. The JCGG-Sync robot and its client push run on the office PC and Apps Script; their logs are not visible here. Telegram chat ids are kept private.",
   "tasks": [
+    {
+      "id": "trig_01UaudF8tkVA76eAGMPk9Gce",
+      "name": "JCGG bills from Gmail (twice daily)",
+      "time": "06:40",
+      "days": "Daily",
+      "enabled": true,
+      "last": {
+        "status": "fired",
+        "fired": "2026-12-22T12:10:36Z",
+        "finished": "2026-12-22T12:11:28Z"
+      },
+      "next": "2026-12-23T01:10:00Z",
+      "note": "Also runs 17:40; uploads new bills into JCGG Suite",
+      "source": "Claude Task",
+      "delivery": "Report to Joshi"
+    },
     {
       "id": "morning-pulse",
       "name": "Morning Sunrise (Booklet)",
@@ -10,7 +26,7 @@
       "days": "Mon-Fri",
       "enabled": true,
       "last": null,
-      "lastBuild": "2026-12-21",
+      "lastBuild": "2026-12-22",
       "next": null,
       "delivery": "Telegram channel 08:45; clients from 08:20",
       "note": "Built by GitHub; last build is from the report log",
@@ -93,12 +109,12 @@
       "days": "Daily",
       "enabled": true,
       "last": {
-        "status": "sent",
-        "fired": "2026-12-21T04:15:26Z",
-        "finished": "2026-12-21T04:15:42Z"
+        "status": "fired (outcome not recorded)",
+        "fired": "2026-12-22T04:15:22Z",
+        "finished": null
       },
-      "next": "2026-12-22T04:15:00Z",
-      "note": "Reminder mail sent 21 Dec 09:45 IST to Durgesh (Cc Joshi); no reply from Durgesh in last 2 days",
+      "next": "2026-12-23T04:15:00Z",
+      "note": "Fired 22 Dec 09:45 IST; no sent mail to Durgesh found in connected Gmail and no reply from him in last 2 days",
       "source": "Claude Task",
       "delivery": "Mail to RM (Durgesh Yadav)"
     },
@@ -111,6 +127,18 @@
       "last": null,
       "next": "2026-12-11T04:15:00Z",
       "note": "Needs the office PC browser; created 10 Dec; no run yet",
+      "source": "Claude Task",
+      "delivery": "Report to Joshi"
+    },
+    {
+      "id": "trig_01DuyjJAnUai6jTkC1xX8vze",
+      "name": "JCGG daily bills from Gmail",
+      "time": "10:00",
+      "days": "Daily",
+      "enabled": true,
+      "last": null,
+      "next": "2026-12-23T04:33:28Z",
+      "note": "Uploads new bills from 3 mailboxes into JCGG Suite",
       "source": "Claude Task",
       "delivery": "Report to Joshi"
     },
@@ -164,7 +192,7 @@
       "days": "Mon-Fri",
       "enabled": true,
       "last": null,
-      "lastBuild": "2026-12-21",
+      "lastBuild": "2026-12-22",
       "next": null,
       "delivery": "Telegram channel; clients 16:30-18:30 (Closing Bell)",
       "note": "Built by GitHub by 16:30; last build is from the report log",
@@ -178,7 +206,7 @@
       "days": "Mon-Fri",
       "enabled": true,
       "last": null,
-      "lastBuild": "2026-12-21",
+      "lastBuild": "2026-12-22",
       "next": null,
       "delivery": "Telegram channel only",
       "note": "Built from NSE end-of-day files; not sent to clients"
