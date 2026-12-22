@@ -224,7 +224,7 @@
 .ja .ld{padding:30px;text-align:center;font:800 13px Inter,sans-serif;color:#4d4a06}.ja .er{padding:20px;color:#b3123e;font:800 13px Inter,sans-serif}
 .ja svg text{font:700 9px Inter,sans-serif}
 #jaP .tt{display:flex;align-items:center;gap:8px}#jaP .hd h3 small{display:block;font:700 9.5px Inter,sans-serif;color:#EDE8C8;letter-spacing:.4px}
-.jaF{flex:0 0 auto;display:block;filter:drop-shadow(0 3px 6px rgba(0,0,0,.35))}.jaF.think{animation:jaTh 1.6s ease-in-out infinite}@keyframes jaTh{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(-3deg)}}
+.jaF{flex:0 0 auto;display:block;filter:drop-shadow(0 3px 6px rgba(0,0,0,.35))}.jaPh{border-radius:50%!important;border:2px solid #d4a73c!important;object-fit:cover!important;background:#0b2447;box-sizing:border-box!important;max-width:none!important;padding:0!important}.jaF.think{animation:jaTh 1.6s ease-in-out infinite}@keyframes jaTh{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(-3deg)}}
 .ja .ld{display:flex;flex-direction:column;align-items:center;gap:10px}
 .ja .vd{display:flex;gap:12px;align-items:center}.ja .vd .fw{display:flex;flex-direction:column;align-items:center;gap:2px}.ja .vd .fw small{font:800 9.5px Inter,sans-serif;letter-spacing:.4px;opacity:.9;white-space:nowrap}.ja .vd .vt2{min-width:0}
 @media(prefers-reduced-motion:reduce){.jaF.think{animation:none}}
@@ -297,19 +297,10 @@
 
   /* the advisor's face (22 Dec 2026, Joshi: "give an intellectual face to the advisor") - an original Joshi's Corner illustration: a senior
      market mentor with silver hair, trimmed beard, gold-rimmed spectacles and a navy bandhgala with the gold tree pin */
-  function face(sz,cls){ return `<svg class="jaF ${cls||''}" width="${sz}" height="${sz}" viewBox="0 0 100 100" role="img" aria-label="Joshi's Corner Advisor"><defs><radialGradient id="jaBg" cx="50%" cy="30%" r="75%"><stop offset="0" stop-color="#2a5482"/><stop offset="1" stop-color="#0b2447"/></radialGradient><linearGradient id="jaSk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3cda6"/><stop offset="1" stop-color="#d8a274"/></linearGradient><linearGradient id="jaJk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c3150"/><stop offset="1" stop-color="#0a1426"/></linearGradient></defs>
-<circle cx="50" cy="50" r="48" fill="url(#jaBg)" stroke="#d4a73c" stroke-width="3"/>
-<path d="M13 94 Q16 72 37 67 L50 77 L63 67 Q84 72 87 94 Z" fill="url(#jaJk)"/><path d="M41 67 L50 78 L59 67 L56 64 L50 69 L44 64 Z" fill="#f4efe2"/><path d="M50 78 L50 94" stroke="#d4a73c" stroke-width="1"/><circle cx="50" cy="83" r="1.2" fill="#d4a73c"/><circle cx="50" cy="89" r="1.2" fill="#d4a73c"/>
-<path d="M33 80 q3-6 6 0 q-3 -2.5 -6 0Z M36 80 v4" fill="#d4a73c" stroke="#d4a73c" stroke-width="1"/>
-<rect x="43.5" y="57" width="13" height="10" rx="4" fill="#d39c6d"/>
-<ellipse cx="32.5" cy="44" rx="3.2" ry="5.2" fill="#d8a274"/><ellipse cx="67.5" cy="44" rx="3.2" ry="5.2" fill="#d8a274"/>
-<ellipse cx="50" cy="42" rx="17" ry="20" fill="url(#jaSk)"/>
-<path d="M33 41 Q31 21 50 20 Q69 21 67 41 Q66 31 61 28.5 Q56 26.5 50 27.5 Q44 26.5 39 28.5 Q34 31 33 41Z" fill="#d9dde3"/><path d="M39 28.5 Q50 24 61 28.5" stroke="#b9bfc8" stroke-width="1" fill="none"/>
-<path d="M35 47 Q36 63 50 64.5 Q64 63 65 47 Q63 55 57 56.5 Q50 58 43 56.5 Q37 55 35 47Z" fill="#e1e4e8"/><path d="M43 52.5 Q50 49.5 57 52.5 Q50 54.5 43 52.5Z" fill="#c9ced5"/><path d="M46.5 56.6 q3.5 1.6 7 0" stroke="#8a5a3c" stroke-width="1.1" fill="none"/>
-<path d="M38 36.2 q4.5 -2.2 9.5 -.3 M52.5 35.9 q5 -1.9 9.5 .3" stroke="#a7adb6" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-<circle cx="43" cy="43.2" r="1.5" fill="#1d1d1d"/><circle cx="57" cy="43.2" r="1.5" fill="#1d1d1d"/><circle cx="43.5" cy="42.7" r=".45" fill="#fff"/><circle cx="57.5" cy="42.7" r=".45" fill="#fff"/>
-<g fill="rgba(255,255,255,.12)" stroke="#d4a73c" stroke-width="1.5"><circle cx="43" cy="43.3" r="5.6"/><circle cx="57" cy="43.3" r="5.6"/></g><path d="M48.6 43 q1.4 -1 2.8 0 M37.4 42.3 l-4 -1.2 M62.6 42.3 l4 -1.2" stroke="#d4a73c" stroke-width="1.4" fill="none"/>
-<path d="M50 45 q-1.6 4.5 0 5.6" stroke="#c38d62" stroke-width="1" fill="none"/></svg>`; }
+  /* 22 Dec 2026, Joshi: the Advisor's face is his own photo (background removed, navy studio backdrop, gold ring) - icons/advisor-photo.jpg.
+     The drawn mentor (icons/advisor.svg) is only the fallback if the photo cannot load. */
+  const AB=(function(){ try{ const s=document.currentScript&&document.currentScript.src; return s?s.replace(/advisor\.js.*$/,''):''; }catch(e){ return ''; } })();
+  function face(sz,cls){ return `<img class="jaF jaPh ${cls||''}" src="${AB}icons/advisor-photo.jpg?v=1" width="${sz}" height="${sz}" alt="Joshi's Corner Advisor" onerror="this.onerror=null;this.src='${AB}icons/advisor.svg'">`; }
   let busy=false, CLIENT=false;
   function recent(){ try{ return JSON.parse(localStorage.getItem('jc_adv_rc')||'[]'); }catch(e){ return []; } }
   function remember(s){ const r=[s].concat(recent().filter(x=>x!==s)).slice(0,8); try{ localStorage.setItem('jc_adv_rc',JSON.stringify(r)); }catch(e){} paintRc(); }

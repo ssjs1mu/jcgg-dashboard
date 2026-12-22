@@ -1,6 +1,6 @@
 # 🧭 Instant Advisor (header badge)
 
-Status: built 2026-12-22 (build 2026-12-22k, appbar v41, advisor.js v3); client links + face build 2026-12-22l; current build 2026-12-22m, appbar v43, advisor.js v5. Asked by Joshi on 22 Dec 2026: a header badge that asks for a scrip and, on submit, scans
+Status: built 2026-12-22 (build 2026-12-22k, appbar v41, advisor.js v3); client links + face build 2026-12-22l; Joshi's photo as the face build 2026-12-22n, appbar v44, advisor.js v6. Asked by Joshi on 22 Dec 2026: a header badge that asks for a scrip and, on submit, scans
 the volume footprint, Call / Put build-up and overall technical levels, says whether the scrip is expected to move up or down, gives support /
 resistance, and helps decide to remain in or exit a call. It also checks a pending order: a sell filled in part at the day high and the price came
 back down - will it return to fill the rest, or modify and sell the rest? (No real order prices are kept in this public repo.)
@@ -29,3 +29,8 @@ Client links (22 Dec 2026, Joshi: "client link replace pivot calculator with thi
 
 Open / next
 - Joshi to try it on his live calls and say which readings help or mislead; thresholds (score bands, ATR multiples) are in advisor.js `analyse()`.
+
+
+Advisor face (22 Dec 2026, Joshi sent his photo: "remove background and make a professional look and use as advisor"; he confirmed the photo is of himself)
+- `icons/advisor-photo.jpg` (480 px, head and shoulders) and `icons/advisor-photo-96.jpg` (face, header badge). Background cut out (rembg, u2net_human_seg), light grade (brightness +6%, contrast +8%, colour -10%, mild sharpen), navy radial backdrop with a soft gold glow behind the head, round with a #d4a73c ring in CSS. His face is not altered. The original photo is not in this public repo.
+- `face()` in advisor.js returns the photo; `icons/advisor.svg` (drawn mentor) is the fallback on a load error.
