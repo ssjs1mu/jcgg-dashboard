@@ -1,8 +1,8 @@
 /* Joshi's Corner - 🧭 INSTANT ADVISOR (header badge, added by appbar.js; this file loads on the first tap of the badge).
    22 Dec 2026, asked by Joshi: type a scrip, submit, and get in one screen the volume footprint, the Call / Put (F&O OI) build-up, support and
    resistance, the expected direction (up / down / sideways) and a STAY / HOLD TIGHT / EXIT view with price levels - an instant help to decide
-   whether to remain in or exit a call. His case that started it: a sell order in APOLLO at 423.40 filled in part at the day high and the price
-   came back down - "will it come back to fill the rest, or should I modify and sell the rest?". So the form also takes a pending order price and
+   whether to remain in or exit a call. It also answers the pending-order question ("a sell order filled in part at
+   the day high and the price came back down - will it fill the rest, or modify?"), so the form also takes a pending order price and
    says whether it is likely to fill today / in 1-2 sessions, and where to modify it.
    Data (fetched ONLY on Scan, never on a timer - Apps Script quota): 1y daily + 5d 5-min bars from Yahoo through the backend (action=fetch),
    the live quote (action=liveq), the F&O end-of-day file (nextcalls/fno.json, GitHub, no quota) with the office-PC live OI reading over it
@@ -292,7 +292,7 @@
     h+=`<div class="grid"><div class="bx"><h4>🧱 Support / Resistance</h4>${lad}</div><div class="bx"><h4>🎯 Levels · Stops · Targets</h4>${plan}</div><div class="bx"><h4>🌊 Volume Footprint</h4>${foot}</div>
       <div class="bx"><h4>⚡ Call / Put Build-Up (F&amp;O)</h4>${fo}</div><div class="bx"><h4>📊 Volume Profile</h4>${profileSvg(a)}</div><div class="bx"><h4>🧭 Why This Bias</h4>${why}</div></div>`;
     if(a.N.length) h+=`<div class="bx" style="margin-top:10px"><h4>⚠ Caution Notes</h4><ul class="nt">${a.N.map(x=>'<li>'+esc(x)+'</li>').join('')}</ul></div>`;
-    h+=`<div class="ft">${CLIENT?'':`<a href="calculator.html#${encodeURIComponent(a.sym)}:NS" target="_blank">📈 Full Pivot Report ↗</a>`}<span>${CLIENT?'Joshi\'s Corner Instant Advisor · for information and guidance, not an order · ':''}Advice, not orders · levels from NSE prices through the free Yahoo feed (5-min bars leave out the 09:15 auction; day high / low from the live quote) · scanned only when you press Scan.</span></div></div>`;
+    h+=`<div class="ft">${CLIENT?'':`<a href="calculator.html#${encodeURIComponent(a.sym)}:NS" target="_blank">📈 Full Pivot Report ↗</a>`}<span>${CLIENT?'Joshi\'s Corner Instant Advisor · for information and guidance, not an order':'Advice, not orders'} · levels from NSE prices through the free Yahoo feed (5-min bars leave out the 09:15 auction; day high / low from the live quote) · scanned only when you press Scan.</span></div></div>`;
     return h; }
 
   /* the advisor's face (22 Dec 2026, Joshi: "give an intellectual face to the advisor") - an original Joshi's Corner illustration: a senior
@@ -327,7 +327,7 @@
       ov.innerHTML=`<div id="jaP" role="dialog" aria-label="Instant Advisor"><div class="hd"><div class="tt">${face(40)}<h3>Instant Advisor<small>Joshi's Corner · Your Market Mentor</small></h3></div>
         <label>Scrip <input id="jaS" list="jaL" placeholder="e.g. APOLLO" autocomplete="off"><datalist id="jaL"></datalist></label>
         <label>Position <select id="jaSd"><option value="L">I Hold / Long</option><option value="S">I Am Short</option><option value="N">No Position</option></select></label>
-        <label title="A pending order you want checked, e.g. your sell at 423.40 - will it fill, or modify?">Order Price <input id="jaO" class="sm" type="number" step="0.05" placeholder="optional"></label>
+        <label title="A pending order you want checked - will it fill today, or should it be modified?">Order Price <input id="jaO" class="sm" type="number" step="0.05" placeholder="optional"></label>
         <label title="Your buy (or short) price - optional, for P&amp;L and a stop to cost">Entry <input id="jaE" class="sm" type="number" step="0.05" placeholder="optional"></label>
         <button id="jaGo" type="button">🔍 Scan</button><button id="jaX" type="button" title="Close (Esc)">✕</button></div>
         <div class="rc" id="jaRc"></div><div id="jaB"><div class="ja"><div class="ld" style="font-weight:600">${face(78)}<div>Namaste! Type a scrip and press Scan - I'll read its volume, F&amp;O build-up and levels and tell you whether to stay or exit.</div></div></div></div></div>`;

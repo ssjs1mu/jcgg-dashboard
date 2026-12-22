@@ -1,9 +1,9 @@
 # 🧭 Instant Advisor (header badge)
 
-Status: built 2026-12-22 (build 2026-12-22k, appbar v41, advisor.js v3). Asked by Joshi on 22 Dec 2026: a header badge that asks for a scrip and, on submit, scans
+Status: built 2026-12-22 (build 2026-12-22k, appbar v41, advisor.js v3); client links + face build 2026-12-22l; current build 2026-12-22m, appbar v43, advisor.js v5. Asked by Joshi on 22 Dec 2026: a header badge that asks for a scrip and, on submit, scans
 the volume footprint, Call / Put build-up and overall technical levels, says whether the scrip is expected to move up or down, gives support /
-resistance, and helps decide to remain in or exit a call. His case: a sell order in APOLLO at 423.40 filled in part at the day high, price came
-back down - will it return to fill the rest, or modify and sell the rest?
+resistance, and helps decide to remain in or exit a call. It also checks a pending order: a sell filled in part at the day high and the price came
+back down - will it return to fill the rest, or modify and sell the rest? (No real order prices are kept in this public repo.)
 
 | Part | Where | Notes |
 | --- | --- | --- |
@@ -23,7 +23,7 @@ What it shows
 - Stamp: symbol, scan date-time IST, live quote time. Link: Full Pivot Report ↗.
 
 Client links (22 Dec 2026, Joshi: "client link replace pivot calculator with this instant advisor and give an intellectual face to the advisor")
-- client.html: the 🔍 search now asks the Advisor (was 📊 Pivot); the tapped scrip's 🧮 Pivot Calculator section and 📊 Full Pivot Report button became an "Ask The Advisor" card / button, filled with the client's FIFO average cost and Position = I Hold. Client mode: Position is I Hold / Not Holding only, no Full Pivot Report link, footer "for information and guidance, not an order". The client's order price / entry stay on his device.
+- client.html: the 🔍 search now asks the Advisor (was 📊 Pivot); the tapped scrip's 🧮 Pivot Calculator section and 📊 Full Pivot Report button became an "Ask The Advisor" card / button, filled with the client's FIFO average cost and Position = I Hold. Client mode: Position is I Hold / Not Holding only, no Full Pivot Report link, footer "for information and guidance, not an order". The client's order price / entry stay on his device. Checked live 22-12-2026 15:16 IST (client.html search, APOLLO, Not Holding: BUY ON DIP / ABOVE, score 15); build 2026-12-22m removed Joshi's own order price from the Order Price hint. Not checked: a real client link with key + PIN (the holdings card).
 - Face: original illustration (silver hair, gold spectacles, trimmed beard, navy bandhgala with gold tree pin) in advisor.js `face()` and icons/advisor.svg; shown in the pop-up title, beside the verdict ("Advisor's View"), on the welcome and while scanning (gentle nod).
 - Build 2026-12-22l, appbar v42, advisor.js v4.
 
