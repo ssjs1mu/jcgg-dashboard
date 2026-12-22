@@ -141,7 +141,7 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
  <details class="pan" id="rates"><summary>⚙ Brokerage, Charges &amp; Interest (Per Client)</summary><div class="in" id="ratesIn"></div></details>
  <div class="note">Uploads are kept in this browser and a copy (client codes only, no personal details) is saved to Google Drive by type and client code. Intraday = the part of a client's buys and sells in the same symbol on the same day that offsets; the rest is delivery. Net rate includes brokerage and all charges (buy: rate + charges, sell: rate − charges). Holding cost = interest on the net cost of each delivery lot from T+1 to today (open) or to the sale date (closed). Prices: live during market hours, last close otherwise.</div>
 </div>
-<script src="pf-core.js?v=2026-12-22a"></script>
+<script src="pf-core.js?v=2026-12-22b"></script>
 <script>
 'use strict';
 /* header index strip: shared appbar.js (fills #tk) */
@@ -1333,7 +1333,9 @@ function cvMem(c,E){ const D=PF.dp(), dh=(D.H||{})[c], out={}, bk={}, bc={}, bcq
   return {rows:out,dp:m.asOf||''}; }
 let CVBUSY=false;
 async function cvPush(force){ if(CVBUSY||window.PF_OLD||!localStorage.getItem('jc_admin_key')) return; CVBUSY=true;
-  try{ if(!cvL().some(x=>x.on)||Date.now()-CVLT>30*60000) await cvLoad(true);   /* the JCGG-Sync robot's browser never opens the Clients tab: fetch the link list here */
+  try{ /* 22 Dec 2026: the robot's browser starts empty and pushed blank views (dated today) before its Drive copy had loaded - no push until this page holds the Drive copy and the newest ledger / DP files */
+    if(!PF.synced()){ await PF.catchUp(true); if(!PF.synced()) return; await loadTrades(); }
+    if(!cvL().some(x=>x.on)||Date.now()-CVLT>30*60000) await cvLoad(true);   /* the JCGG-Sync robot's browser never opens the Clients tab: fetch the link list here */
     const L=cvL().filter(x=>x.on); if(!L.length) return;
     const E=compute(), snaps={};
     L.forEach(x=>{ const F=cvFamOf(x.code), M=F?F.members:[x.code], G={}, dpAs={};
@@ -1347,10 +1349,10 @@ async function cvPush(force){ if(CVBUSY||window.PF_OLD||!localStorage.getItem('j
       hold.forEach(g=>{ const v=cvLevels(g.s); if(v) lv[g.s]=v; });
       snaps[x.code]={c:x.code,asOf:todayS(),hold,lv,led:M.map(cvLed),fam:F?{name:F.name,members:M}:null,dp:dpAs}; const sl=cvSal()[x.code]; if(sl) snaps[x.code].sal=sl; });
     /* 22 Dec 2026 08:40: a device holding no data for these clients pushed empty views (no holdings, no ledger) - never send a client an empty view */
-    if(Object.values(snaps).some(x=>!x.hold.length&&x.led.every(l=>l.bal==null))) return;
+    Object.keys(snaps).forEach(c=>{ const x=snaps[c]; if(!x.hold.length&&x.led.every(l=>l.bal==null)) delete snaps[c]; }); if(!Object.keys(snaps).length) return;
     const h=String(JSON.stringify(snaps).length)+'|'+JSON.stringify(snaps).split('').reduce((a,ch)=>(a*31+ch.charCodeAt(0))|0,0);
-    if(!force&&h===LS.get('jc_cv_h','')) return;
-    const j=await PF.post({action:'cv_push',snaps}); if(j&&j.ok){ LS.set('jc_cv_h',h); CVLT=0; cvLoad(); } }
+    if(!force&&h===LS.get('jc_cv_h','')&&!L.some(x=>(x.pushed||0)>(LS.get('jc_cv_pt',0)||0)+60000)) return;   /* same view as this device's last push - unless another device pushed after it */
+    const j=await PF.post({action:'cv_push',snaps}); if(j&&j.ok){ LS.set('jc_cv_h',h); LS.set('jc_cv_pt',Date.now()); CVLT=0; cvLoad(); return Object.keys(snaps); } }
   catch(e){ console.warn('client links',e); } finally{ CVBUSY=false; } }
 let cvT=0; const cvSoon=()=>{ clearTimeout(cvT); cvT=setTimeout(()=>cvPush(),3000); };   /* after every upload (trade file, ledger, DP holdings) the client links update by themselves */
 setInterval(()=>{ if(!document.hidden) cvPush(); },30*60000);   /* new trading day / price history refresh -> new levels */
@@ -1663,7 +1665,7 @@ $('clW').onclick=()=>clSync(true);
 document.addEventListener('click',async e=>{ const b=e.target.closest('[data-cunow]'); if(!b) return; e.preventDefault(); e.stopPropagation(); b.disabled=true; b.textContent='⟳ Loading…';
   const r=await PF.catchUp(true).catch(x=>({err:String(x&&x.message||x)})); if(!r){ alertBox('No admin passcode on this device - tap ☁ Drive first.'); render(); return; }
   alertBox(r.err?'Could not read Drive: '+r.err:'Drive copies checked: '+(r.n||0)+' · Loaded: '+(r.got&&r.got.length?r.got.join(', '):'none needed')+((r.bad||[]).length?' · Would not load: '+r.bad.map(x=>x.type+' '+x.c+' - '+x.err).join(' · '):''),!!(r.err||(r.bad||[]).length)); if(!(r.got&&r.got.length)) render(); });
-window.addEventListener('pf-catchup',async e=>{ const r=e.detail||{}; if(r.got&&r.got.length){ await loadTrades(); render(); prices(); history(); if($('ups').open) uploadsPanel(); clSoon(); PF.toast('☁ Loaded from Drive (missed upload): '+esc(r.got.join(', ')),false,true); } else render(); });
+window.addEventListener('pf-catchup',async e=>{ const r=e.detail||{}; if(r.got&&r.got.length){ await loadTrades(); render(); prices(); history(); if($('ups').open) uploadsPanel(); clSoon(); cvSoon(); PF.toast('☁ Loaded from Drive (missed upload): '+esc(r.got.join(', ')),false,true); } else render(); });
 { let CUL=0; setInterval(()=>{ const n=new Date(Date.now()+19800000), w=n.getUTCDay(), hm=n.toISOString().slice(11,16); if(!(w>0&&w<6&&hm>='08:25'&&hm<='18:00')) return;
   const gap=hm<='09:30'?2*60000:15*60000; if(Date.now()-CUL<gap-5000) return; CUL=Date.now(); PF.catchUp(true).catch(()=>0); },60000); }   /* robot's morning run: every 2 min till 09:30, then every 15 min */
 $('upM').onclick=()=>{ $('ups').open=true; uploadsPanel(); $('ups').scrollIntoView({behavior:'smooth'}); };

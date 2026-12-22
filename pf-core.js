@@ -404,6 +404,11 @@ function led(){ const L=LS.get('jc_pf_led2',null)||{files:[],E:{},bal:{}}; if(L.
 /* a ledger upload replaces a client's entries only inside its own period (statement From-To, else first to last entry date);
    statements of other years stay, so two years read as one date-wise ledger. A later year's opening balance is dropped when the
    earlier year is present (it is the same money, carried forward). */
+/* 22 Dec 2026: a ledger / DP copy re-loaded from Drive is stamped with the time it was UPLOADED, never the time it was re-loaded. It used to get
+   "now", so yesterday's file looked like today's upload, the missing-file check stayed quiet and the robot's real file of today was skipped */
+let UPT=0;
+const upNow=()=>{ const s=new Date((UPT||Date.now())+19800000).toISOString(); return dmy(s.slice(0,10))+' '+s.slice(11,16); };
+const upTag=o=>{ if(UPT) o.ft=UPT; return o; };
 function addLedger(name,at,byClient,balOnly,per){ const L=led(), cs=Object.keys(byClient);
   cs.forEach(c=>{ if(balOnly){ L.bal[c]=byClient[c]; delete L.E[c]; return; }
     const E=byClient[c].slice().sort((a,b)=>a.d.localeCompare(b.d)); if(!E.length) return;
@@ -411,7 +416,7 @@ function addLedger(name,at,byClient,balOnly,per){ const L=led(), cs=Object.keys(
     let all=keep.concat(E).sort((a,b)=>a.d.localeCompare(b.d)||(/opening|b\/f|brought f/i.test(b.n||'')-/opening|b\/f|brought f/i.test(a.n||'')));
     all=all.filter((e,i)=>!(i>0&&/^\s*(opening balance|balance b\/f|brought forward)/i.test(e.n||'')));
     L.E[c]=all; delete L.bal[c]; });
-  L.files=L.files.filter(f=>!(f.name===name&&f.clients.join()===cs.join())).concat([{name,at,clients:cs,balOnly:!!balOnly,from:per&&per.from,to:per&&per.to}]);
+  L.files=L.files.filter(f=>!(f.name===name&&f.clients.join()===cs.join())).concat([upTag({name,at,clients:cs,balOnly:!!balOnly,from:per&&per.from,to:per&&per.to})]);
   LS.set('jc_pf_led2',L); try{ localStorage.removeItem('jc_pf_ledger'); }catch(e){} return cs; }
 function removeLedger(c){ const L=led(); syncMark('ledger',c==null?Object.keys(Object.assign({},L.E,L.bal)):[c]); if(c==null){ LS.set('jc_pf_led2',{files:[],E:{},bal:{}}); return; }
   delete L.E[c]; delete L.bal[c]; L.files=L.files.map(f=>Object.assign({},f,{clients:f.clients.filter(x=>x!==c)})).filter(f=>f.clients.length); LS.set('jc_pf_led2',L); }
@@ -670,7 +675,7 @@ async function importNetPos(file,rows,K){ const r0=rows[0], cd=col(r0,/date/i), 
 function varMap(){ const m={}; tb().trades.forEach(t=>{ if(!t.varp) return; const o=m[t.sym]; if(!o||t.d>=o.d) m[t.sym]={p:t.varp,d:t.d}; }); return m; }
 async function importLedger(file){
   if(/\.pdf$/i.test(file.name)){ const P=parseLedgerPdf(await pdfLines(await file.arrayBuffer()));
-    addLedger(file.name,dmy(todayS())+' '+ist().toISOString().slice(11,16),{[P.client]:P.entries},false,{from:P.from,to:P.to});
+    addLedger(file.name,upNow(),{[P.client]:P.entries},false,{from:P.from,to:P.to});
     driveSave('ledger',file.name,[{client:P.client,csv:ledgerCSV(P.client,P.entries)}]);
     const last=P.entries[P.entries.length-1];
     return 'ledger of '+P.client+' · '+P.entries.length+' entries '+dmy(P.from)+' to '+dmy(P.to)+' · closing '+Math.abs(last.bal).toFixed(2)+(last.bal>0?' Dr':' Cr'); }
@@ -683,11 +688,11 @@ async function importLedger(file){
     rows.forEach(r=>{ const c=one||String(r[cc]).trim().toUpperCase(), d=pdate(r[cd]); if(!c||!d) return; const dr=Math.abs(num(r[cdr])), cr=Math.abs(num(r[ccr])), n=cn?String(r[cn]).trim():'';
       if(!dr&&!cr) return; const vo=cvo?String(r[cvo]).trim():''; (by[c]=by[c]||[]).push({d,v:vo,dr,cr,n,k:/opening|b\/f|brought f/i.test(n)?'oth':kindOf(n,dr,cr,vo)}); });
     if(!Object.keys(by).length) throw new Error('no dated debit / credit rows');
-    const cl=addLedger(file.name,dmy(todayS())+' '+ist().toISOString().slice(11,16),by,false);
+    const cl=addLedger(file.name,upNow(),by,false);
     driveSave('ledger',file.name,cl.map(c=>({client:c,csv:ledgerCSV(c,by[c])})));
     return 'ledger entries for '+cl.join(', '); }
   rows.forEach(r=>{ const c=one||String(r[cc]).trim().toUpperCase(); if(!c) return; const d=cd?pdate(r[cd])||'':''; const s2=String(r[cbal]); let v=num(s2); if(/cr/i.test(s2)) v=-Math.abs(v); else if(/dr/i.test(s2)) v=Math.abs(v); if(!last[c]||d>=last[c]){ last[c]=d; by[c]=v; } });
-  const cl=addLedger(file.name,dmy(todayS())+' '+ist().toISOString().slice(11,16),by,true);
+  const cl=addLedger(file.name,upNow(),by,true);
   driveSave('ledger',file.name,cl.map(c=>({client:c,csv:ledgerCSV(c,by[c])})));
   return 'balances for '+cl.join(', ')+' (no entries - debit ageing needs Date / Debit / Credit rows)'; }
 
@@ -872,7 +877,7 @@ async function importDP(file){
   if(/\.pdf$/i.test(file.name)){ const PL=await pdfLines(await file.arrayBuffer()), P=/Transaction\s*\/\s*Holding|Statement\s+of\s+Holding\s+as\s+on/i.test(PL.map(r=>r.text).join(' '))&&!/BackOffice\s*Code/i.test(PL.map(r=>r.text).join(' '))?parseDPtxn(PL):parseDPpdf(PL), M=await isinMap(), miss=[];
     const H=P.rows.map(x=>{ const sym=M.i[x.isin]||'', bb=(M.b||{})[x.isin]; if(!sym) miss.push(x.isin+' '+x.name+(bb?' (BSE '+bb[1]+')':' (not on BSE)')); return {sym:sym||(bb&&bb[1])||x.isin,bse:bb?bb[0]:'',isin:x.isin,sec:x.name,q:x.q,rate:x.rate,value:x.value,type:x.type,nse:!!sym}; });
     const D=dp(); D.H[P.client]=H; D.M=D.M||{}; D.M[P.client]={dpac:P.dpac,asOf:P.asOf,rateDate:P.rateDate};
-    D.files=D.files.map(f=>Object.assign({},f,{clients:f.clients.filter(c=>c!==P.client)})).filter(f=>f.clients.length).concat([{name:file.name,at:dmy(todayS())+' '+ist().toISOString().slice(11,16),clients:[P.client]}]);
+    D.files=D.files.map(f=>Object.assign({},f,{clients:f.clients.filter(c=>c!==P.client)})).filter(f=>f.clients.length).concat([upTag({name:file.name,at:upNow(),clients:[P.client]})]);
     LS.set('jc_pf_dp',D);
     driveSave('dp',file.name,[{client:P.client,csv:dpCSV(P.client,D)}]);
     return 'DP holdings for '+P.client+(P.dpac?' (DP a/c '+P.dpac+')':'')+' · '+H.length+' ISINs as on '+dmy(P.asOf)+(miss.length?' · not on NSE: '+miss.length+' ('+miss.join(', ')+')':''); }
@@ -892,7 +897,7 @@ async function importDP(file){
     const L=by[c]=by[c]||[]; const x=L.find(y=>y.sym===sym); if(x) x.q+=q; else L.push({sym,isin,bse:bb?bb[0]:'',q,rate:crt?num(r[crt])||null:null,type:cty?String(r[cty]).trim():'',nse:!!(M.i[isin]||(cs&&String(r[cs]).trim())),sec:cn?String(r[cn]).trim():''}); });
   if(!Object.keys(by).length) throw new Error('no holdings read'+(miss.size?' (unmatched: '+[...miss].slice(0,5).join(', ')+')':''));
   const D=dp(), cs2=Object.keys(by); D.M=D.M||{}; cs2.forEach(c=>{ D.H[c]=by[c]; D.M[c]=Object.assign({},D.M[c]||{},meta[c]||{}); });
-  D.files=D.files.map(f=>Object.assign({},f,{clients:f.clients.filter(c=>!cs2.includes(c))})).filter(f=>f.clients.length).concat([{name:file.name,at:dmy(todayS())+' '+ist().toISOString().slice(11,16),clients:cs2}]);
+  D.files=D.files.map(f=>Object.assign({},f,{clients:f.clients.filter(c=>!cs2.includes(c))})).filter(f=>f.clients.length).concat([upTag({name:file.name,at:upNow(),clients:cs2})]);
   LS.set('jc_pf_dp',D);
   driveSave('dp',file.name,cs2.map(c=>({client:c,csv:dpCSV(c,D)})));
   return 'DP holdings for '+cs2.join(', ')+(miss.size?' · not on NSE: '+[...miss].join(', '):''); }
@@ -937,7 +942,7 @@ async function driveSave(type,name,files,again,P){ if(!files.length) return null
 /* ---------- Drive -> this device: newest upload of every client and type, so an upload on the phone app shows on the laptop too.
    A Drive file loads when it is newer than this device's own upload / removal of that client (jc_pf_sync). ---------- */
 /* ---------- upload progress: every upload shows 3 steps - read the file · saved in the app · backed up to Google Drive ---------- */
-const BUILD='2026-12-22a';
+const BUILD='2026-12-22b';
 let PROG=null;
 function progCss(){ if(document.getElementById('pfProgCss')) return; const s=document.createElement('style'); s.id='pfProgCss';
   s.textContent=`#pfProg{position:fixed;inset:0;background:rgba(30,28,10,.45);z-index:10000;display:flex;align-items:center;justify-content:center;font:14px Inter,system-ui,sans-serif}
@@ -961,7 +966,9 @@ function progOpen(title,file,steps){ progCss(); const old=document.getElementByI
   d.querySelector('[data-x]').onclick=P.close; PROG=P; return P; }
 const KB=n=>(n/1024).toFixed(1)+' KB';
 /* one entry point for every upload: kind 'trade' | 'ledger' | 'dp' */
-async function upload(kind,file){ const L={trade:'Trade file',ledger:'Ledger',dp:'DP holdings'}[kind];
+let UPBUSY=0;
+async function upload(kind,file){ while(LOADING) await new Promise(r=>setTimeout(r,200)); UPBUSY++; try{ return await upload0(kind,file); } finally{ UPBUSY--; } }
+async function upload0(kind,file){ const L={trade:'Trade file',ledger:'Ledger',dp:'DP holdings'}[kind];
   const P=progOpen('Uploading '+L,file,[['read','Reading the file'],['app','Saving in the app'],['drive','Backing up to Google Drive']]);
   P.set('read','run',/\.pdf$/i.test(file.name)?'reading the PDF statement - only client code and holdings / entries are kept':'reading rows - personal columns are skipped');
   /* same file again? (SHA-256 of its bytes, remembered per kind in jc_pf_fh - synced with the Portfolio Drive copy) */
@@ -1407,18 +1414,41 @@ const hurdleOf=(days,ST)=>((ST||stat()).hurdle||0)*Math.max(days,1)/365;   /* be
    Everything the Portfolio keeps in this browser (trades incl. hand entries, ledgers, DP, rates, marks, links, settings - never the
    passcode) is saved to Drive as one copy a few seconds after any change, and loaded back when a page opens on any device or after the
    browser data was cleared. Drive keeps the newest copy and 40 earlier ones. */
-const SKIP=new Set(['jc_pf_cu','jc_pf_drive','jc_pf_dstat','jc_pf_seen','jc_pf_sync','jc_pf_state_t','jc_pf_state_h','jc_pf_dirty','jc_pf_state_n']);
+const SKIP=new Set(['jc_pf_cu','jc_pf_drive','jc_pf_dstat','jc_pf_seen','jc_pf_sync','jc_pf_state_t','jc_pf_state_h','jc_pf_dirty','jc_pf_state_n','jc_pf_state_kh']);
 const stKeys=()=>{ const k=[]; try{ for(let i=0;i<localStorage.length;i++){ const x=localStorage.key(i); if(/^jc_pf_/.test(x)&&!SKIP.has(x)) k.push(x); } }catch(e){} return k.sort(); };
 const stRaw=()=>stKeys().map(k=>k+'\u0001'+lsGetRaw(k)).join('\u0002');
 const hsh=s=>{ let h=5381; for(let i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))|0; return (h>>>0).toString(36)+'.'+s.length; };
 const lsRaw=(k,v)=>{ try{ if(v==null){ localStorage.removeItem(k); delete ZC[k]; return true; } return lsSetRaw(k,v); }catch(e){ return false; } };
-let ST_BUSY=false, ST_TIMER=null, ST_STARTED=false, ST_READY=false, ST_SHRINK_OK=false;
+let JOINED=false, ST_BUSY=false, ST_TIMER=null, ST_STARTED=false, ST_READY=false, ST_SHRINK_OK=false;
 /* safety (2026-11-26): nothing is saved before this page has finished loading the Drive copy, and a copy less than half the size of
    the last Drive copy is never saved without a yes - a fresh / cleared browser once saved its empty defaults over the real data */
 async function stPost(o){ const k=akey(); if(!k) throw new Error('passcode'); const ac=new AbortController(); setTimeout(()=>ac.abort(),60000);
   const j=await fetch(BE,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({key:k},o)),signal:ac.signal}).then(r=>r.json());
   if(j.error){ if(/bad passcode/.test(j.error)) try{ localStorage.removeItem('jc_admin_key'); }catch(e){} throw new Error(j.error); } return j; }
 const stSize=st=>{ const D=(st&&st.data)||{}; return Object.keys(D).filter(k=>/^jc_pf_/.test(k)&&!SKIP.has(k)).reduce((a,k)=>a+k.length+String(D[k]).length+2,0); };
+/* ---------- 22 Dec 2026: two devices never overwrite each other ----------
+   The whole-app copy used to be last-writer-wins: at 09:11 a page holding the 18-12 trade book saved over the newer Drive copy and two trades of
+   21-12 vanished. This device now remembers what each part looked like at its last sync (jc_pf_state_kh). If Drive got a newer copy meanwhile, a part
+   not changed here is taken from Drive, a part changed only here is kept, and a part changed on both sides is joined: trades by id, ledgers and
+   DP holdings client by client (the later upload wins). */
+const baseGet=()=>{ try{ return JSON.parse(localStorage.getItem('jc_pf_state_kh')||'null'); }catch(e){ return null; } };
+const baseSet=get=>{ const o={}; stKeys().forEach(k=>{ const v=get(k); if(v!=null) o[k]=hsh(v); }); lsRaw('jc_pf_state_kh',JSON.stringify(o)); };
+function joinPart(k,loc,drv,common){ let L,D; try{ L=JSON.parse(loc); D=JSON.parse(drv); }catch(e){ return loc; }
+  if(k==='jc_pf_tb'){ const key=t=>t.id||[t.c,t.sym,t.d,t.side,t.q,t.r].join('|'), have=new Set((L.trades||[]).map(key)), add=(D.trades||[]).filter(t=>!have.has(key(t)));
+    const fk=f=>f.name+'|'+f.at+'|'+(f.clients||[]).join(), hf=new Set((L.files||[]).map(fk)); L.trades=(L.trades||[]).concat(add).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0); L.files=(L.files||[]).concat((D.files||[]).filter(f=>!hf.has(fk(f)))); return JSON.stringify(L); }
+  if(k==='jc_pf_led2'||k==='jc_pf_dp'){ const led=k==='jc_pf_led2', M=led?'E':'H', at=(o,c)=>Math.max(0,...(o.files||[]).filter(f=>(f.clients||[]).includes(c)).map(entT));
+    L[M]=L[M]||{}; Object.keys(D[M]||{}).forEach(c=>{ if(L[M][c]?at(L,c)>=at(D,c):common) return; L[M][c]=D[M][c]; if(led){ if(L.bal) delete L.bal[c]; } else if((D.M||{})[c]){ L.M=L.M||{}; L.M[c]=D.M[c]; }
+      L.files=(L.files||[]).map(f=>Object.assign({},f,{clients:(f.clients||[]).filter(x=>x!==c)})).filter(f=>f.clients.length).concat((D.files||[]).filter(f=>(f.clients||[]).includes(c)).map(f=>Object.assign({},f,{clients:[c]}))); });
+    return JSON.stringify(L); }
+  return loc; }
+function stateMerge(st){ const D=(st&&st.data)||{}, B=baseGet(), J0=(()=>{ try{ return jrnOld(); }catch(e){ return null; } })(); let ok=true, n=0;
+  [...new Set(stKeys().concat(Object.keys(D).filter(k=>/^jc_pf_/.test(k)&&!SKIP.has(k))))].forEach(k=>{ const loc=lsGetRaw(k), drv=D[k]==null?null:D[k]; if(loc===drv) return;
+    const h=v=>v==null?undefined:hsh(v), here=B?h(loc)!==B[k]:loc!=null, there=B?h(drv)!==B[k]:drv!=null; let v=loc;
+    if(!here) v=(k==='jc_pf_led2'||k==='jc_pf_dp')&&loc!=null&&drv!=null?joinPart(k,drv,loc,true):drv;   /* Drive's part - but never an older upload of a client than the one held here */
+    else if(there&&loc!=null&&drv!=null) v=joinPart(k,loc,drv);
+    if(v!==loc){ if(lsRaw(k,v)===false) ok=false; else n++; } });
+  try{ if(J0) jrnRec('Joined with the newer Drive copy',J0,jrnOld()); }catch(e){}
+  if(!ok) throw new Error('browser storage full - Drive copy not joined'); return n; }
 async function statePush(force){ if(ST_BUSY) return;
   /* 22 Dec 2026: a page left open on an older build, or holding yesterday's data, saved its copy over the robot's 08:31-08:34 uploads
      (08:36 and 08:40) and S1MU055 showed T+6 though its 22-12 ledger is in credit. Now: an older build never saves the whole-app copy,
@@ -1432,10 +1462,16 @@ async function statePush(force){ if(ST_BUSY) return;
     if(document.hidden||!confirm('Drive backup check\n\nThe data in this browser is much smaller than the last Drive copy ('+Math.round(raw.length/1024)+' KB vs '+Math.round(n0/1024)+' KB).\nSaving now would replace the fuller copy on every device.\n\nOK = save this smaller copy (only if you deleted data on purpose)\nCancel = do not save (reload the page to bring the Drive copy back)')){ driveStat({ok:false,why:'not saved - much smaller than the Drive copy',dirty:true}); return; }
     ST_SHRINK_OK=true; }
   if(!akey()){ lsRaw('jc_pf_dirty','1'); driveStat({ok:false,why:'passcode',dirty:true}); return; }
-  ST_BUSY=true; driveStat({busy:true,saving:true});
+  if(!force){ ST_BUSY=true; let j0=null; try{ j0=await stPost({action:'pf_state_load'}); if(j0.state&&j0.t>(+localStorage.getItem('jc_pf_state_t')||0)){ const s0=JSON.parse(j0.state);
+        if(s0.cleared) stateApply(s0); else stateMerge(s0);
+        lsRaw('jc_pf_state_t',String(j0.t)); lsRaw('jc_pf_state_n',String(stSize(s0))); baseSet(k=>(s0.data||{})[k]==null?null:s0.data[k]); JOINED=true; } }
+    catch(e){ ST_BUSY=false; lsRaw('jc_pf_dirty','1'); driveStat({ok:false,why:e.name==='AbortError'?'timeout':'not saved - '+e.message,dirty:true}); return; }   /* could not see what Drive holds: save later, never blindly */
+    ST_BUSY=false; }
+  const raw1=force?raw:stRaw(), h1=force?h:hsh(raw1);
   if(STORE_FULL){ lsRaw('jc_pf_dirty','1'); driveStat({ok:false,why:'browser storage full - not saved',dirty:true}); return; }
+  ST_BUSY=true; driveStat({busy:true,saving:true});
   try{ const data={}; stKeys().forEach(k=>data[k]=lsGetRaw(k)); const j=await stPost({action:'pf_state_save',state:JSON.stringify({v:1,t:Date.now(),data})});
-    lsRaw('jc_pf_state_t',String(j.t)); lsRaw('jc_pf_state_h',h); lsRaw('jc_pf_state_n',String(raw.length)); lsRaw('jc_pf_dirty',null); driveStat({ok:true,saved:j.t,mode:'state'}); }
+    lsRaw('jc_pf_state_t',String(j.t)); lsRaw('jc_pf_state_h',h1); lsRaw('jc_pf_state_n',String(raw1.length)); lsRaw('jc_pf_dirty',null); baseSet(k=>data[k]); const jn=JOINED; JOINED=false; driveStat(Object.assign({ok:true,saved:j.t,mode:'state'},jn?{loaded:1}:{})); }
   catch(e){ lsRaw('jc_pf_dirty','1'); driveStat({ok:false,why:e.name==='AbortError'?'timeout':e.message,dirty:true}); }
   finally{ ST_BUSY=false; } }
 function stateApply(st){ const D=(st&&st.data)||{}; let ok=true, J0=null; try{ J0=jrnOld(); }catch(e){} Object.keys(D).forEach(k=>{ if(/^jc_pf_/.test(k)&&!SKIP.has(k)&&!lsRaw(k,D[k])) ok=false; });
@@ -1459,18 +1495,11 @@ async function stateSync(){ if(!ST_STARTED){ ST_STARTED=true;
     if(st.cleared&&j.t>mine){ /* everything was deleted on another device - deletion wins over unsaved changes here */ }
     ST_READY=true; if(!localStorage.getItem('jc_pf_state_n')||j.t>mine) lsRaw('jc_pf_state_n',String(stSize(st)));
     if(!(st.cleared&&j.t>mine)&&dirty&&mine){
-      /* this browser has unsaved changes. If Drive also got a newer copy from another device meanwhile, ask which one wins instead of
-         silently overwriting the newer Drive copy */
-      const cnt=get=>{ try{ const t=JSON.parse(get('jc_pf_tb')||'{}').trades||[], L=JSON.parse(get('jc_pf_led2')||'{}'); return {n:t.length,c:new Set(t.map(x=>x.c)).size,m:t.filter(x=>!x.src).length,l:Object.keys(L.E||{}).length}; }catch(e){ return {n:0,c:0,m:0,l:0}; } },
-        cd=cnt(k=>(st.data||{})[k]), cl=cnt(lsGetRaw), line=x=>x.n+' trades · '+x.c+' clients · '+x.m+' manual · '+x.l+' ledgers';
-      const same=cd.n===cl.n&&cd.c===cl.c&&cd.m===cl.m&&cd.l===cl.l;
-      if(!(j.t>mine)||document.hidden){ if(j.t>mine) await catchUp(true).catch(()=>0); await statePush(); return {n:0}; }
-      if(!same||cl.n<cd.n){ if(!confirm('Two different Portfolio copies:\n\nDRIVE   (saved '+new Date(j.t).toLocaleString('en-IN')+'):\n   '+line(cd)+'\nTHIS BROWSER (unsaved changes):\n   '+line(cl)+'\n\nOK = load the Drive copy\nCancel = keep this browser\'s copy and save it over Drive\n\n(the copy with more trades / ledgers is usually the right one)')){ await statePush(); return {n:0}; } }
-      else { await catchUp(true).catch(()=>0); await statePush(); return {n:0}; } }   /* same trades / clients / ledgers on both sides: just save this browser's small changes, no question - then reload any ledger / DP upload the newer Drive copy had (catchUp) */
+      await statePush(); return {n:0}; }   /* unsaved changes here: statePush joins them with a newer Drive copy first */
     if(j.t>mine){ if(!stateApply(st)){ ST_READY=false; driveStat({ok:false,why:'browser storage full - Drive copy not loaded',dirty:false}); return {n:0}; }
-      const h=hsh(stRaw()); lsRaw('jc_pf_state_t',String(j.t)); lsRaw('jc_pf_state_h',h); lsRaw('jc_pf_dirty',null);
+      const h=hsh(stRaw()); lsRaw('jc_pf_state_t',String(j.t)); lsRaw('jc_pf_state_h',h); lsRaw('jc_pf_dirty',null); baseSet(lsGetRaw);
       driveStat({ok:true,loaded:1,restored:j.t,cleared:!!st.cleared,mode:'state'}); return {n:1}; }
-    driveStat({ok:true,saved:mine,mode:'state'}); return {n:0}; }
+    if(!baseGet()) baseSet(lsGetRaw); driveStat({ok:true,saved:mine,mode:'state'}); return {n:0}; }
   catch(e){ driveStat({ok:false,why:e.name==='AbortError'?'timeout':e.message}); return {n:0}; } }
 /* ---------- ledger / DP catch-up and check (21 Dec 2026, Joshi: "no single a/c slips upload").
    The whole-app Drive copy is last-writer-wins: a device holding unsaved changes saved over the robot's 08:38 upload, and S1MU055's
@@ -1480,12 +1509,16 @@ async function stateSync(){ if(!ST_STARTED){ ST_STARTED=true;
    and right after this browser saves over a newer Drive copy. ledCheck() then lists every client whose ledger / DP should have come
    today (traded on the previous trading day, or has a Drive file of today) but is not in this app with today's upload. */
 const atMs=s=>{ const m=/^(\d\d)-(\d\d)-(\d{4})\s+(\d\d):(\d\d)/.exec(s||''); return m?Date.UTC(+m[3],+m[2]-1,+m[1],+m[4],+m[5])-19800000:0; };
-const upAt=(type,c)=>{ const F=type==='ledger'?led().files:dp().files; return Math.max(0,...(F||[]).filter(f=>(f.clients||[]).includes(c)).map(f=>atMs(f.at))); };
+/* ft = the Drive file's own upload time. A "(Drive).csv" entry without it was stamped by an older build with its load time: use the time in the robot's
+   file name, else 0 = load it once more (loading the same copy again changes nothing) */
+const entT=f=>{ if(f.ft) return f.ft; if(!/ \(Drive\)\.csv$/.test(f.name||'')) return atMs(f.at); const m=/_(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)\.pdf \(Drive\)\.csv$/.exec(f.name); return m?Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5])-19800000:0; };
+const upAt=(type,c)=>{ const F=type==='ledger'?led().files:dp().files; return Math.max(0,...(F||[]).filter(f=>(f.clients||[]).includes(c)).map(entT)); };
 /* a Drive file's upload time: from its name ("S1MU001 Ledger 2026-12-21 0835 (...)", IST - the app names every copy so), else the
    backend's t in ms / seconds / ISO text - the 21c build trusted t alone and skipped every file (21 Dec 2026) */
 const fT=f=>{ const m=/(\d{4})-(\d\d)-(\d\d) (\d\d)(\d\d)\b/.exec(f.name||''); if(m) return Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5])-19800000;
   const t=f.t; return typeof t==='number'?(t<1e11?t*1000:t):(Date.parse(t)||0); };
-let CU=null, CU_AT=0;
+let CU=null, CU_AT=0, CU_OK=false;
+const synced=()=>ST_READY&&CU_OK;   /* this page holds the Drive copy AND has checked it against the newest ledger / DP files */
 function catchUp(force){ if(CU) return CU; if(!force&&Date.now()-CU_AT<5*60000) return Promise.resolve(LS.get('jc_pf_cu',null)); const k=akey(); if(!k) return Promise.resolve(null);
   return CU=(async()=>{ try{
     for(let i=0;i<60&&!ST_READY;i++) await new Promise(r=>setTimeout(r,1000));   /* the whole-app copy goes first */
@@ -1493,15 +1526,16 @@ function catchUp(force){ if(CU) return CU; if(!force&&Date.now()-CU_AT<5*60000) 
     const j=await fetch(BE,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'pf_load',key:k}),signal:ac.signal}).then(r=>r.json());
     if(j.error) throw new Error(j.error);
     const F=(j.files||[]).filter(f=>f.type==='ledger'||f.type==='dp').map(f=>Object.assign({},f,{t:fT(f)})).sort((a,b)=>a.t-b.t), SN=LS.get('jc_pf_seen',{}), RM=LS.get('jc_pf_sync',{}), got=[], bad=[], up={};
+    while(UPBUSY) await new Promise(r=>setTimeout(r,200));   /* never in the middle of an upload */
     LOADING=true;
     try{ for(const f of F){ const key=f.type+'|'+f.client;
         if((RM['rm|'+key]||0)>=f.t) continue;                     /* removed on this device after that upload */
         if(upAt(f.type,f.client)>=f.t-120000){ if(f.id) SN[f.id]=1; continue; }   /* this device already holds that upload or a newer one */
         const file=new File([f.csv],f.name.replace(/^.*\((.*)\)\.csv$/,'$1')+' (Drive).csv',{type:'text/csv'});
-        try{ if(f.type==='ledger') await importLedger(file); else await importDP(file); if(f.id) SN[f.id]=1; up['up|'+key]=f.t; got.push(f.type+' '+f.client); }
+        try{ UPT=f.t; if(f.type==='ledger') await importLedger(file); else await importDP(file); if(f.id) SN[f.id]=1; up['up|'+key]=f.t; got.push(f.type+' '+f.client); }
         catch(e){ console.warn('catch-up',key,e); bad.push({type:f.type,c:f.client,err:String(e.message||e)}); } } }
-    finally{ LOADING=false; LS.set('jc_pf_seen',SN); LS.set('jc_pf_sync',Object.assign(LS.get('jc_pf_sync',{}),up)); }
-    const r={t:Date.now(),got,bad,n:F.length,files:F.map(f=>({type:f.type,c:f.client,t:f.t}))}; LS.set('jc_pf_cu',r);
+    finally{ UPT=0; LOADING=false; LS.set('jc_pf_seen',SN); LS.set('jc_pf_sync',Object.assign(LS.get('jc_pf_sync',{}),up)); }
+    const r={t:Date.now(),got,bad,n:F.length,files:F.map(f=>({type:f.type,c:f.client,t:f.t}))}; LS.set('jc_pf_cu',r); CU_OK=true;
     try{ window.dispatchEvent(new CustomEvent('pf-catchup',{detail:r})); }catch(e){}
     return r; }
   catch(e){ const r=Object.assign({},LS.get('jc_pf_cu',{})||{},{err:e.name==='AbortError'?'timeout':String(e.message||e),errT:Date.now()}); LS.set('jc_pf_cu',r); return r; }
@@ -1534,8 +1568,8 @@ function driveLoad(force){ if(LOADED&&!force) return LOADED; return LOADED=(asyn
   const S=LS.get('jc_pf_sync',{}), SN=LS.get('jc_pf_seen',{}), done=[], bad=[]; LOADING=true;   /* S = when this device removed a client's data; SN = Drive files already merged here */
   try{ for(const f of (j.files||[]).sort((a,b)=>a.t-b.t)){ const key=f.type+'|'+f.client; if((S['rm|'+key]||0)>=f.t) continue; if(!force&&f.id&&SN[f.id]) continue; if(!force&&!f.id&&(S['up|'+key]||0)>=f.t) continue;
       const file=new File([f.csv],f.name.replace(/^.*\((.*)\)\.csv$/,'$1')+' (Drive).csv',{type:'text/csv'});
-      try{ if(f.type==='trade') await importTrades(file); else if(f.type==='ledger') await importLedger(file); else if(f.type==='dp') await importDP(file); if(f.id) SN[f.id]=1; else S['up|'+key]=f.t; LS.set('jc_pf_seen',SN); LS.set('jc_pf_sync',Object.assign(LS.get('jc_pf_sync',{}),{['up|'+key]:Math.max(f.t,S['up|'+key]||0)})); done.push(f.type+' '+f.client+(f.name?' ('+f.name.replace(/^.*\((.*)\)\.csv$/,'$1')+')':'')); }catch(e){ console.warn('drive load',key,e); bad.push(f.type+' '+f.client+': '+e.message); } } }
-  finally{ LOADING=false; }
+      try{ UPT=f.type==='trade'?0:fT(f); if(f.type==='trade') await importTrades(file); else if(f.type==='ledger') await importLedger(file); else if(f.type==='dp') await importDP(file); if(f.id) SN[f.id]=1; else S['up|'+key]=f.t; LS.set('jc_pf_seen',SN); LS.set('jc_pf_sync',Object.assign(LS.get('jc_pf_sync',{}),{['up|'+key]:Math.max(f.t,S['up|'+key]||0)})); done.push(f.type+' '+f.client+(f.name?' ('+f.name.replace(/^.*\((.*)\)\.csv$/,'$1')+')':'')); }catch(e){ console.warn('drive load',key,e); bad.push(f.type+' '+f.client+': '+e.message); } } }
+  finally{ UPT=0; LOADING=false; }
   if(force&&B0){ try{ const key=x=>[x.c,x.sym,x.d,x.side,+x.q,+x.r].join('|'), cnt=a=>{ const m=new Map(); a.forEach(x=>m.set(key(x),(m.get(key(x))||0)+1)); return m; }, o=cnt((JSON.parse(B0).trades)||[]), n=cnt(tb().trades), add=[], rm=[];
       n.forEach((v,k)=>{ for(let i=0;i<v-(o.get(k)||0);i++) add.push(k); }); o.forEach((v,k)=>{ for(let i=0;i<v-(n.get(k)||0);i++) rm.push(k); });
       if((add.length||rm.length)&&!confirm('☁ Load from Drive would change the trade book:\n\n+ '+add.length+' trade(s) added'+(add.length?'\n   e.g. '+add.slice(0,6).join('\n        '):'')+'\n− '+rm.length+' trade(s) removed'+(rm.length?'\n   e.g. '+rm.slice(0,6).join('\n        '):'')+'\n\n(client | symbol | date | B/S | qty | rate)\n\nOK = apply these changes\nCancel = keep the trade book exactly as it was')){ lsRaw('jc_pf_tb',B0); bad.push('trade book change declined - book restored'); } }catch(e){ console.warn('drive-load check',e); } }
@@ -1591,6 +1625,6 @@ return wlSig; })();
   setBy=W(setBy,(ids,by)=>'Placed By → '+(by==='SELF'?'Self':'S1MY')+' on '+ids.length+' trade'+(ids.length>1?'s':''));
   saveTrade=W(saveTrade,x=>(x.id?'Edit ':'Add ')+tl(Object.assign({},x,{q:Math.abs(+x.q)})));
   deleteTrade=W(deleteTrade,id=>'Delete '+tl(tb().trades.find(y=>y.id===id))); }
-window.PF={catchUp,ledCheck,ledStale,journal,quarantine:()=>LS.get('jc_pf_quar',[]),addManual,parseCN,readCN,cnDiff,cnApply,cnRemove,cnAll,isETF,stOf,undoAs,undo,redo,undoList,redoList,ask,askKey,memo,cachedJSON,auditIssues,setBy,byOf,liquidateNew,secLoad,secOf,secFill,dmPending,isRE,xlsxLib,wlSig,dpCost,setDpCost,dpOpenRows,withOpening,grp,setGrp,grpOk,grpLabels,ipoData,ipoDet,ipoDetOf,ipoDetAt:()=>(IPOX&&IPOX.asOf)||'',ipoFind,ipoUniq,ipoScripts,listInfo,listings,ipoRows,dmRecords,addDemerger,userDm,DEMERGERS,caRun,caExtra,ledCover,ledFresh,excessReport,sheets,sheetOn,SHEET0,reconWhy,reconFix,reconAll,rateAt,readListing,applyListing,chargeSplit,profitSplit,taxPlan,sectorOf,taxCalc,fyOf,isLT,markOf,lotMark,lotKeys,markSplit,stateSync,statePush,clearAll,canonSym,dpKey,autoAlias,setAlias,aliases,backupClient,fundAdj,hurdleOf,tally,gapHints,histRange,ledgerRecon,brkFromLedgers,corpActs,caAdjust,caRows,caFactor,BUILD,upload,progOpen,driveLoad,syncMark,varMap,isinMap,template,pdfLines,parseDPpdf,parseLedgerPdf,importDP,dp,removeDP,driveSave,driveAll,toast,importTrades,importLedger,tb,addTrades,removeTrades,saveTrade,deleteTrade,editor,led,addLedger,removeLedger,ledBal,kindOf,tdays,ageing,sellNet,liquidate,xirr,ist,todayS,dmy,days,addD,LS,STAT0,stat,rates,rateOfFrom,loadTrades,compute,recovery,roundTrip,qtyFor,marks:()=>new Proxy(LS.get('jc_pf_mark',{}),{get:(o,k)=>typeof k==='string'?(o[k]||'T'):o[k]}) /* every script is Trading unless marked Investment */};
+window.PF={synced,catchUp,ledCheck,ledStale,journal,quarantine:()=>LS.get('jc_pf_quar',[]),addManual,parseCN,readCN,cnDiff,cnApply,cnRemove,cnAll,isETF,stOf,undoAs,undo,redo,undoList,redoList,ask,askKey,memo,cachedJSON,auditIssues,setBy,byOf,liquidateNew,secLoad,secOf,secFill,dmPending,isRE,xlsxLib,wlSig,dpCost,setDpCost,dpOpenRows,withOpening,grp,setGrp,grpOk,grpLabels,ipoData,ipoDet,ipoDetOf,ipoDetAt:()=>(IPOX&&IPOX.asOf)||'',ipoFind,ipoUniq,ipoScripts,listInfo,listings,ipoRows,dmRecords,addDemerger,userDm,DEMERGERS,caRun,caExtra,ledCover,ledFresh,excessReport,sheets,sheetOn,SHEET0,reconWhy,reconFix,reconAll,rateAt,readListing,applyListing,chargeSplit,profitSplit,taxPlan,sectorOf,taxCalc,fyOf,isLT,markOf,lotMark,lotKeys,markSplit,stateSync,statePush,clearAll,canonSym,dpKey,autoAlias,setAlias,aliases,backupClient,fundAdj,hurdleOf,tally,gapHints,histRange,ledgerRecon,brkFromLedgers,corpActs,caAdjust,caRows,caFactor,BUILD,upload,progOpen,driveLoad,syncMark,varMap,isinMap,template,pdfLines,parseDPpdf,parseLedgerPdf,importDP,dp,removeDP,driveSave,driveAll,toast,importTrades,importLedger,tb,addTrades,removeTrades,saveTrade,deleteTrade,editor,led,addLedger,removeLedger,ledBal,kindOf,tdays,ageing,sellNet,liquidate,xirr,ist,todayS,dmy,days,addD,LS,STAT0,stat,rates,rateOfFrom,loadTrades,compute,recovery,roundTrip,qtyFor,marks:()=>new Proxy(LS.get('jc_pf_mark',{}),{get:(o,k)=>typeof k==='string'?(o[k]||'T'):o[k]}) /* every script is Trading unless marked Investment */};
 window.PF.post=stPost;   /* passcode-protected POST to the Portfolio backend (client view links) */
 })();
