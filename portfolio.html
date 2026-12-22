@@ -46,6 +46,7 @@ select,input[type=number],input[type=text]{border:1px solid #CFC9A3;border-radiu
 .k b{display:block;font:900 17px Inter,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums;margin-top:2px}.k small{font:700 11px Inter,sans-serif;color:var(--mu)}
 h3.sec{font:900 12.5px Inter,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--ol);margin:14px 2px 6px;display:flex;align-items:center;gap:8px}
 h3.sec small{font-weight:700;letter-spacing:0;text-transform:none;color:var(--mu)}
+h3.sec.lfh{flex-wrap:wrap;row-gap:4px}h3.sec.lfh small{flex:1 1 320px}h3.sec.lfh:after{display:none}
 h3.sec:after{content:"";flex:1;height:2px;background:linear-gradient(90deg,var(--kh),transparent)}
 .sx{overflow:auto;background:#fff;border:1px solid var(--line);border-radius:10px;max-height:70vh}
 table.x{border-collapse:collapse;width:100%;font:600 12px Inter,sans-serif;font-variant-numeric:tabular-nums}
@@ -141,7 +142,7 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
  <details class="pan" id="rates"><summary>⚙ Brokerage, Charges &amp; Interest (Per Client)</summary><div class="in" id="ratesIn"></div></details>
  <div class="note">Uploads are kept in this browser and a copy (client codes only, no personal details) is saved to Google Drive by type and client code. Intraday = the part of a client's buys and sells in the same symbol on the same day that offsets; the rest is delivery. Net rate includes brokerage and all charges (buy: rate + charges, sell: rate − charges). Holding cost = interest on the net cost of each delivery lot from T+1 to today (open) or to the sale date (closed). Prices: live during market hours, last close otherwise.</div>
 </div>
-<script src="pf-core.js?v=2026-12-22h"></script><script src="jc-chart.js?v=12"></script>
+<script src="pf-core.js?v=2026-12-22i"></script><script src="jc-chart.js?v=12"></script>
 <script>
 'use strict';
 /* header index strip: shared appbar.js (fills #tk) */
@@ -432,7 +433,7 @@ function render0(){
   sortables($('body')); document.querySelectorAll('select.mfH').forEach(sl=>sl.onchange=()=>{ MF=sl.value; $('mf').value=MF; LS.set('jc_pf_mf',MF); render(); });
   if($('swSort')) $('swSort').onchange=()=>{ SWS=$('swSort').value; LS.set('jc_pf_swsort',SWS); render(); };
   document.querySelectorAll('.hvSel').forEach(x=>x.onchange=()=>{ HV=x.value; LS.set('jc_pf_hv',HV); render(); });
-  if($('lfN')) $('lfN').onchange=e=>{ LFN=+e.target.value||5; LS.set('jc_pf_lfn',LFN); render(); }; if($('lfS')) $('lfS').onchange=e=>{ LFS=e.target.value; LS.set('jc_pf_lfs',LFS); render(); };
+  if($('lfN')) $('lfN').onchange=e=>{ LFN=+e.target.value; if(!(LFN>=0)) LFN=5; LS.set('jc_pf_lfn',LFN); render(); }; if($('lfS')) $('lfS').onchange=e=>{ LFS=e.target.value; LS.set('jc_pf_lfs',LFS); render(); };
   document.querySelectorAll('a.lfC').forEach(a=>a.onclick=e=>{ e.preventDefault(); const g=(window.__lf||[])[+a.dataset.lf]; if(g) lifoPop(g); });
   document.querySelectorAll('a.swl').forEach(a=>a.onclick=e=>{ e.preventDefault(); swPop(E,inC,a.dataset.sw2); document.querySelectorAll('#pfPop [data-popc]').forEach(t=>t.onclick=()=>{ CL=t.dataset.popc; LS.set('jc_pf_client',CL); document.getElementById('pfPop').remove(); render(); }); });
   document.querySelectorAll('tr[data-sw]').forEach(tr=>tr.onclick=()=>{ swPop(E,inC,tr.dataset.sw); document.querySelectorAll('#pfPop [data-popc]').forEach(t=>t.onclick=()=>{ CL=t.dataset.popc; LS.set('jc_pf_client',CL); document.getElementById('pfPop').remove(); render(); scrollTo(0,0); }); });
@@ -466,58 +467,73 @@ function render0(){
 /* ---------- holdings script-wise: one row per script across the clients shown, shaded by return (split when some clients gain and some lose) ---------- */
 let SWS=LS.get('jc_pf_swsort','pl'), HV=LS.get('jc_pf_hv','script');   /* Holdings view: script-wise or client-wise */
 const hvSel=()=>`<select class="hvSel" style="margin-left:6px;font-weight:800">${[['script','View: Script-Wise'],['client','View: Client-Wise'],['lifo','View: Recent Trades (LIFO)']].map(o=>`<option value="${o[0]}"${HV===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select>`;
-/* ---------- Recent Trades (LIFO) - Joshi, 21 Dec 2026: the trades of the last few days that are still open, newest first.
+/* ---------- Recent Trades (LIFO) - Joshi, 21-22 Dec 2026: open trades newest first, with an instant course of action.
    Bought → Exit: a delivery buy still held (a later sell takes the newest buy first = LIFO).
    Sold → Buy Back: the part of a recent sell that came out of older holdings (e.g. a liquidation sale) or had no holding, not yet bought back
    (a later buy covers the newest open sell first). A sell that only closed a recent buy is a finished trade, not a buy-back.
-   Advice levels are advisory only (not orders): Watchlist daily call (EMA 9/21 trend, score, its entry / SL / targets), ATR 14, RSI 14, 10-day low / high.
-   Contract notes, capital gains and every other view stay FIFO. */
-let LFN=+LS.get('jc_pf_lfn',5)||5, LFS=LS.get('jc_pf_lfs','all');
+   Trend per script: Strong / Normal / Weak from the Watchlist daily call (EMA 9/21, score), EMA 21, RSI 14. Course of action (advice, never a block):
+   weak = exit now + re-entry level; strong = ride with targets and a trailing stop; normal = book a handsome 2-3% on net cost (charges included),
+   so positions are not carried for long and holding interest does not build up. Books, contract notes and capital gains stay FIFO. */
+let LFN=+LS.get('jc_pf_lfn',5), LFS=LS.get('jc_pf_lfs','all'); if(!(LFN>=0)) LFN=5;
 const t5=v=>v==null||!isFinite(v)?null:Math.round(v*20)/20;
-function lifoData(E,inC){ const td=todayS(), recent=d=>PF.tdays(d,td)<=LFN, G={};
+function lifoData(E,inC){ const td=todayS(), W=LFN||10, recent=d=>!LFN||PF.tdays(d,td)<=LFN, recentS=d=>PF.tdays(d,td)<=W, G={};
   E.parts.filter(p=>p.type==='D'&&p.tag!=='TIN'&&p.tag!=='TOUT'&&p.tag!=='DPO'&&inC(p)).forEach(p=>{ (G[p.c+'|'+p.sym]=G[p.c+'|'+p.sym]||[]).push(p); });
   const out=[];
   Object.values(G).forEach(P=>{ const L=[], S=[];
     P.forEach(p=>{ if(p.side!=='S'){ let q=p.q; for(let i=S.length-1;i>=0&&q>1e-9;i--){ const m=Math.min(q,S[i].rem); S[i].rem-=m; q-=m; }   /* buy-back of the newest open sell */
         L.push({p,rem:p.q}); return; }
-      let q=p.q, old=0; for(let i=L.length-1;i>=0&&q>1e-9;i--){ const l=L[i]; if(l.rem<=1e-9) continue; const m=Math.min(q,l.rem); l.rem-=m; q-=m; if(!recent(l.p.d)) old+=m; }
-      const bb=old+Math.max(0,q); if(recent(p.d)&&bb>1e-9) S.push({p,rem:bb}); });
+      let q=p.q, old=0; for(let i=L.length-1;i>=0&&q>1e-9;i--){ const l=L[i]; if(l.rem<=1e-9) continue; const m=Math.min(q,l.rem); l.rem-=m; q-=m; if(!recentS(l.p.d)) old+=m; }
+      const bb=old+Math.max(0,q); if(recentS(p.d)&&bb>1e-9) S.push({p,rem:bb}); });
     L.forEach(l=>{ if(l.rem>1e-9&&recent(l.p.d)&&(MF==='all'||MF==='trig'||(PF.lotMark(MARK,l.p.c,l.p.sym,l.p.d)||'T')===MF)) out.push({p:l.p,open:l.rem,side:'B'}); });
     S.forEach(s=>{ if(s.rem>1e-9) out.push({p:s.p,open:s.rem,side:'S'}); }); });
   const R={}; out.filter(o=>LFS==='all'||LFS===o.side).forEach(o=>{ const p=o.p, k=p.d+'|'+p.sym+'|'+o.side+'|'+(Math.round(p.r*100)/100);
     const g=R[k]=R[k]||{d:p.d,sym:p.sym,side:o.side,cl:{}}, c=g.cl[p.c]=g.cl[p.c]||{c:p.c,q:0,open:0,v:0,nv:0}; c.q+=p.q; c.open+=o.open; c.v+=o.open*p.r; c.nv+=o.open*p.nr; });
+  const IR=(+STAT.int||0)/100;
   return Object.values(R).map(g=>{ const C=Object.values(g.cl).sort((a,b)=>a.c.localeCompare(b.c)), open=C.reduce((a,c)=>a+c.open,0), r=C.reduce((a,c)=>a+c.v,0)/open, nr=C.reduce((a,c)=>a+c.nv,0)/open;
-    const qs=[...new Set(C.map(c=>Math.round(c.q*1e4)/1e4))], q=Q[g.sym], ltp=q&&q.p>0?q.p:null;
-    return Object.assign(g,{C,open,r,nr,qpc:qs.length===1?qs[0]:null,t:PF.tdays(g.d,todayS()),ltp,mv:ltp?(ltp/r-1)*100:null,pl:ltp?(g.side==='B'?ltp-nr:nr-ltp)*open:null,adv:lifoAdv(g.sym,g.side,nr,ltp)}); })
+    const qs=[...new Set(C.map(c=>Math.round(c.q*1e4)/1e4))], q=Q[g.sym], ltp=q&&q.p>0?q.p:null, t=PF.tdays(g.d,todayS());
+    return Object.assign(g,{C,open,r,nr,qpc:qs.length===1?qs[0]:null,t,ltp,mv:ltp?(ltp/r-1)*100:null,pl:ltp?(g.side==='B'?ltp-nr:nr-ltp)*open:null,plp:ltp?(g.side==='B'?ltp/nr-1:nr/ltp-1)*100:null,
+      ipd:g.side==='B'?open*nr*IR/365:null,adv:lifoAdv(g.sym,g.side,nr,ltp,t)}); })
     .sort((a,b)=>b.d.localeCompare(a.d)||(a.side==='S'?0:1)-(b.side==='S'?0:1)||a.sym.localeCompare(b.sym)); }
-/* advisory levels for one row: side B = how to exit a recent buy (net cost nr); side S = where to buy back a recent sale (net sale nr) */
-function lifoAdv(sym,side,nr,ltp){ const c=CALL[sym], B=HIST[sym]; if(!ltp||!c||!c.atr||!B||B.length<10) return null;
-  const A=c.atr, R=1.5*A, lv=c.lv, K=B.slice(-10), lo=Math.min(...K.map(b=>b.l!=null?b.l:b.c)), hi=Math.max(...K.map(b=>b.h!=null?b.h:b.c)), rsi=c.rsi, up=c.bull&&c.call!=='SELL', e21=c.e21;
-  const why=`Watchlist call ${c.call} ${c.score>0?'+':''}${c.score} · EMA 9/21 ${c.bull?'up':'down'} · EMA 21 ${fx(e21)} · RSI 14 ${rsi!=null?rsi.toFixed(0):'–'} · ATR 14 ${fx(A)} · 10-day low ${fx(lo)} / high ${fx(hi)}`+(lv?` · call levels E ${fx(lv.en)} SL ${fx(lv.sl)} T1 ${fx(lv.t1)} T2 ${fx(lv.t2)}`:'');
-  let k, cl, at, t1, t2, sl;
-  if(side==='B'){ const inP=ltp>=nr;
-    if(inP&&rsi!=null&&rsi>=75){ k='Book Profit Now'; cl='up'; at=ltp; sl=ltp-A; t1=ltp+0.5*A; t2=null; }
-    else if(up){ k=inP?'Hold · Trail SL':'Hold For Recovery'; cl=inP?'up':'mu'; const L=c.call==='BUY'&&lv; t1=L?lv.t1:Math.max(ltp+R,hi); t2=L?lv.t2:ltp+2*R; sl=L?lv.sl:Math.max(e21-0.25*A,ltp-R); at=t1; }
-    else if(inP){ k='Exit Now · Book Profit'; cl='dn'; at=ltp; sl=ltp-0.5*A; t1=null; t2=null; }
-    else { k='Exit On Rise'; cl='dn'; at=e21>ltp?Math.min(e21,ltp+A):ltp+0.5*A; t1=at; t2=nr>at?nr:null; sl=lo<ltp?lo:ltp-A; } }
-  else { const L=c.call==='BUY'&&lv;
-    if(rsi!=null&&rsi<=30){ k='Buy Back Now · Oversold'; cl='up'; at=ltp; }
-    else if(!up){ k='Buy Back Lower'; cl='mu'; at=Math.max(lo,ltp-A); if(at>=ltp) at=ltp-0.5*A; }
-    else { k='Buy Back Now'; cl='up'; at=L?lv.en:ltp; }
-    sl=L&&!(rsi!=null&&rsi<=30)&&up?lv.sl:at-R; t1=L&&up?lv.t1:at+R; t2=L&&up?lv.t2:at+2*R; }
-  return {k,cl,at:t5(at),t1:t5(t1),t2:t5(t2),sl:t5(sl),why}; }
+/* trend of a script: Strong = EMA 9 over 21, price over EMA 21, RSI 55+, call BUY or score 30+ · Weak = call SELL, or EMA 9 under 21 with price under EMA 21, or RSI under 40 under EMA 21 */
+function lifoTrend(c,ltp){ const up=c.bull, rs=c.rsi, e=c.e21;
+  if(c.call==='SELL'||(!up&&ltp<e)||(rs!=null&&rs<40&&ltp<e)) return 'Weak';
+  if(up&&ltp>e&&rs!=null&&rs>=55&&(c.call==='BUY'||c.score>=30)) return 'Strong'; return 'Normal'; }
+/* course of action for one row: side B = how to exit a buy (net cost nr), side S = where to buy back a sale (net sale nr) */
+function lifoAdv(sym,side,nr,ltp,t){ const c=CALL[sym], B=HIST[sym]; if(!ltp||!c||!c.atr||!B||B.length<10) return null;
+  const A=c.atr, R=1.5*A, lv=c.call==='BUY'&&c.lv?c.lv:null, K=B.slice(-10), lo=Math.min(...K.map(b=>b.l!=null?b.l:b.c)), hi=Math.max(...K.map(b=>b.h!=null?b.h:b.c)), rsi=c.rsi, e21=c.e21, tr=lifoTrend(c,ltp);
+  const why=`${tr} trend · Watchlist call ${c.call} ${c.score>0?'+':''}${c.score} · EMA 9/21 ${c.bull?'up':'down'} · EMA 21 ${fx(e21)} · RSI 14 ${rsi!=null?rsi.toFixed(0):'–'} · ATR 14 ${fx(A)} · 10-day low ${fx(lo)} / high ${fx(hi)}`+(lv?` · call levels E ${fx(lv.en)} SL ${fx(lv.sl)} T1 ${fx(lv.t1)} T2 ${fx(lv.t2)}`:'');
+  const dip=Math.min(lo,ltp-A)>0?Math.min(lo,ltp-A):ltp-A;   /* re-entry / buy-back on a dip: the lower of the 10-day low and CMP − 1 ATR */
+  let k, cl, at=null, t1=null, t2=null, sl=null, re=null, rn='';
+  if(side==='B'){ const g=(ltp/nr-1)*100, inP=g>=0;
+    if(tr==='Weak'){ k=inP?'Weak · Exit Now, Book '+pc(g):'Weak · Exit Now, Re-Enter Lower'; cl='dn'; at=ltp; sl=lo<ltp?lo:ltp-0.5*A; re=dip; rn=e21>ltp?'or on close above EMA 21 '+fx(e21):''; }
+    else if(tr==='Strong'){
+      if(inP&&rsi!=null&&rsi>=75){ k='Strong · Book Profit Now (RSI '+rsi.toFixed(0)+')'; cl='up'; at=ltp; sl=ltp-A; re=e21; rn='re-buy near EMA 21'; }
+      else { k='Strong · Ride, Exit At T1 / T2'; cl='up'; t1=Math.max(lv?lv.t1:0,nr*1.04,ltp+R); t2=Math.max(lv?lv.t2:0,nr*1.06,ltp+2*R); at=t1; sl=Math.max(lv?lv.sl:ltp-R,e21-0.25*A); if(g>=2&&sl<nr) sl=nr;   /* 2% up: stop at cost, no loss */
+        if(sl>=ltp) sl=ltp-0.5*A; } }
+    else { const tg=nr*1.025;
+      if(ltp>=tg){ k='Book Profit Now · '+pc(g); cl='up'; at=ltp; sl=Math.max(nr,ltp-0.5*A); }
+      else if(t>=10&&!inP){ k='Exit At Cost · Held '+t+' Days'; cl='dn'; at=nr; t1=tg; sl=lo<ltp?lo:ltp-R; rn='interest is building up'; }
+      else { k='Book At +2.5% / +3%'; cl='mu'; at=tg; t1=tg; t2=nr*1.03; sl=lo<ltp?Math.max(lo,ltp-R):ltp-R; } } }
+  else {
+    if(rsi!=null&&rsi<=30){ k='Buy Back Now · Oversold'; cl='up'; at=ltp; t1=at*1.025; t2=at*1.03; sl=at-R; }
+    else if(tr==='Weak'){ k='Weak · Buy Back Lower'; cl='mu'; at=dip; t1=at*1.025; t2=at*1.03; sl=at-R; rn=e21>ltp?'or on close above EMA 21 '+fx(e21):''; }
+    else if(tr==='Strong'){ k='Strong · Buy Back Now'; cl='up'; at=lv?lv.en:ltp; t1=Math.max(lv?lv.t1:0,at*1.03,at+R); t2=Math.max(lv?lv.t2:0,at*1.05,at+2*R); sl=lv?lv.sl:at-R; }
+    else { k='Buy Back On Dip'; cl='mu'; at=ltp-0.5*A; t1=at*1.025; t2=at*1.03; sl=at-R; } }
+  return {tr,k,cl,at:t5(at),t1:t5(t1),t2:t5(t2),sl:t5(sl),re:t5(re),rn,why}; }
 function lifoHtml(E,inC,mfSel){ const D=lifoData(E,inC), ds=[...new Set(D.map(g=>g.d))].slice(0,2);
-  const sel=(id,cur,o)=>`<select id="${id}" style="margin-left:6px">${o.map(x=>`<option value="${x[0]}"${String(cur)===String(x[0])?' selected':''}>${x[1]}</option>`).join('')}</select>`;
-  const nB=D.filter(g=>g.side==='B').length, nS=D.length-nB, tot=D.reduce((a,g)=>a+(g.pl||0),0);
-  let h=`<h3 class="sec">Holdings ${hvSel()} ${sel('lfN',LFN,[[1,'Last 1 Trading Day'],[3,'Last 3 Trading Days'],[5,'Last 5 Trading Days'],[10,'Last 10 Trading Days']])}${sel('lfS',LFS,[['all','Buys + Sells'],['B','Buys To Exit'],['S','Sells To Buy Back']])} ${mfSel} <small>${nB} to exit · ${nS} to buy back · P&amp;L now <b class="${cls(tot)}">${sgn(tot,0)}</b> · newest trade first (LIFO) · levels are advice, not orders · books stay FIFO</small></h3>`;
-  h+=`<div class="sx"><table class="x"><thead><tr><th class="l">Trade Date</th><th>T+</th><th class="l">Side</th><th class="l">Script</th><th class="l">Clients</th><th>Qty / Client</th><th>Open Qty</th><th>Trade Price</th><th>CMP</th><th>Move %</th><th>P&amp;L Now</th><th class="l">Advice</th><th title="Bought rows: suggested sell price · Sold rows: suggested buy-back price">Sell / Buy At</th><th>T1</th><th>T2</th><th>Stop-Loss</th></tr></thead><tbody>`+
+  const sel=(id,cur,o)=>`<select id="${id}">${o.map(x=>`<option value="${x[0]}"${String(cur)===String(x[0])?' selected':''}>${x[1]}</option>`).join('')}</select>`;
+  const nB=D.filter(g=>g.side==='B').length, nS=D.length-nB, tot=D.reduce((a,g)=>a+(g.pl||0),0), ipd=D.reduce((a,g)=>a+(g.ipd||0),0), nT=k=>D.filter(g=>g.adv&&g.adv.tr===k).length;
+  const trC={Strong:'up',Normal:'mu',Weak:'dn'}, lvl=v=>v!=null?fx(v):'–';
+  let h=`<h3 class="sec lfh">Holdings ${hvSel()} ${sel('lfN',LFN,[[1,'Last 1 Trading Day'],[3,'Last 3 Trading Days'],[5,'Last 5 Trading Days'],[10,'Last 10 Trading Days'],[0,'All Open Holdings']])}${sel('lfS',LFS,[['all','Buys + Sells'],['B','Buys To Exit'],['S','Sells To Buy Back']])} ${mfSel} <small>${nB} to exit · ${nS} to buy back · P&amp;L now <b class="${cls(tot)}">${sgn(tot,0)}</b> · <span class="up">${nT('Strong')} strong</span> · ${nT('Normal')} normal · <span class="dn">${nT('Weak')} weak</span> · interest ${fx(ipd,0)}/day @ ${STAT.int}% · newest first (LIFO) · advice, not orders · books stay FIFO</small></h3>`;
+  h+=`<div class="sx"><table class="x lft"><thead><tr><th class="l">Trade Date</th><th>T+</th><th class="l">Side</th><th class="l">Script</th><th class="l">Clients</th><th>Qty / Client</th><th>Open Qty</th><th>Trade Price</th><th>CMP</th><th>P&amp;L Now</th><th title="Interest at ${STAT.int}% p.a. on the net cost of the open qty, if funded by ledger debit">Int. / Day</th><th class="l">Trend</th><th class="l">Course Of Action</th><th title="Bought rows: exit price · Sold rows: buy-back price">Exit / Buy At</th><th>T1</th><th>T2</th><th>Stop-Loss</th><th title="Weak scripts: where to buy again after exiting">Re-Entry</th></tr></thead><tbody>`+
   (D.length?D.map((g,i)=>{ const a=g.adv, few=g.C.length<=2, cs=few?g.C.map(c=>esc(c.c)).join(', '):`${g.C.length} clients`, sold=g.side==='S';
     const hl=ds.includes(g.d)?' style="background:#FFF8D6"':'';
     return `<tr${hl}><td class="l"><b>${dmy(g.d)}</b></td><td>${g.t}</td><td class="l"><b style="color:${sold?'#1f5fa8':'#676300'}">${sold?'Sold → Buy Back':'Bought → Exit'}</b></td><td class="l"><a href="#" class="swl" data-sw2="${esc(g.sym)}" title="All clients holding ${esc(g.sym)} + call"><b>${esc(g.sym)}</b></a></td>`+
-      `<td class="l"><a href="#" class="lfC" data-lf="${i}" style="color:#1f5fa8;font-weight:800" title="${esc(g.C.map(c=>c.c+' '+fx(c.open,0)).join(' · '))}">${cs}</a></td><td>${g.qpc!=null?fx(g.qpc,0):'Mixed'}</td><td>${fx(g.open,0)}</td><td>${fx(g.r)}</td><td>${g.ltp?fx(g.ltp):'–'}</td><td class="${cls(g.mv)}">${pc(g.mv)}</td><td class="${cls(g.pl)}"><b>${g.pl!=null?sgn(g.pl,0):'–'}</b></td>`+
-      `<td class="l" title="${a?esc(a.why):'needs the price chart - loads with prices'}">${a?`<b class="${a.cl}">${a.k}</b>`:'<span class="mu">–</span>'}${sold?`<div class="mu" style="font-size:10px">below ${fx(g.nr)} gains vs the sale</div>`:''}</td><td><b>${a&&a.at!=null?fx(a.at):'–'}</b></td><td class="up">${a&&a.t1!=null?fx(a.t1):'–'}</td><td class="up">${a&&a.t2!=null?fx(a.t2):'–'}</td><td class="dn">${a&&a.sl!=null?fx(a.sl):'–'}</td></tr>`; }).join('')
-   :`<tr><td class="l mu" colspan="16">No open trades in the last ${LFN} trading day${LFN>1?'s':''}.</td></tr>`)+`</tbody></table></div>`+
-  `<div class="note">Open Qty: a buy shows what is still held (a later sell takes the newest buy first). A sell shows what came out of older holdings and is not yet bought back. P&amp;L Now: bought = (CMP − net buy) × open qty; sold = (net sale − CMP) × qty, so plus means buying back now is cheaper. Sell / Buy At, T1, T2 and Stop-Loss come from the Watchlist daily call, EMA 21, ATR 14, RSI 14 and the 10-day low / high (hover the advice for the inputs) - advice only, not orders.</div>`;
+      `<td class="l"><a href="#" class="lfC" data-lf="${i}" style="color:#1f5fa8;font-weight:800" title="${esc(g.C.map(c=>c.c+' '+fx(c.open,0)).join(' · '))}">${cs}</a></td><td>${g.qpc!=null?fx(g.qpc,0):'Mixed'}</td><td>${fx(g.open,0)}</td><td>${fx(g.r)}</td><td>${g.ltp?fx(g.ltp):'–'}<div class="${cls(g.mv)}" style="font-size:10px">${pc(g.mv)}</div></td><td class="${cls(g.pl)}"><b>${g.pl!=null?sgn(g.pl,0):'–'}</b><div style="font-size:10px">${pc(g.plp)}</div></td>`+
+      `<td class="${g.ipd?'dn':'mu'}" title="${g.ipd?'carried '+g.t+' trading days ≈ '+fx(g.ipd*g.t*7/5,0)+' so far':''}">${g.ipd?fx(g.ipd,0):'–'}</td><td class="l"><b class="${a?trC[a.tr]:'mu'}">${a?a.tr:'–'}</b></td>`+
+      `<td class="l" title="${a?esc(a.why):'needs the price chart - loads with prices'}">${a?`<b class="${a.cl}">${esc(a.k)}</b>`:'<span class="mu">–</span>'}${a&&a.rn?`<div class="mu" style="font-size:10px">${esc(a.rn)}</div>`:''}${sold?`<div class="mu" style="font-size:10px">below ${fx(g.nr)} gains vs the sale</div>`:''}</td><td><b>${a?lvl(a.at):'–'}</b></td><td class="up">${a?lvl(a.t1):'–'}</td><td class="up">${a?lvl(a.t2):'–'}</td><td class="dn">${a?lvl(a.sl):'–'}</td><td class="${a&&a.re!=null?'up':'mu'}"><b>${a?lvl(a.re):'–'}</b></td></tr>`; }).join('')
+   :`<tr><td class="l mu" colspan="18">No open trades ${LFN?'in the last '+LFN+' trading day'+(LFN>1?'s':''):''}.</td></tr>`)+`</tbody></table></div>`+
+  `<div class="note">Open Qty: a buy shows what is still held (a later sell takes the newest buy first); a sell shows what came out of older holdings and is not yet bought back. Trend from the Watchlist daily call, EMA 9 / 21, RSI 14. Weak: exit now, buy again at Re-Entry (10-day low or CMP − 1 ATR) or on a close above EMA 21. Strong: ride to T1 / T2 with a trailing stop (moved to cost once 2% up). Normal: book +2.5% / +3% on net cost; a loss carried 10+ trading days is advised out at cost. Hover the action for the inputs - advice only, not orders.</div>`;
   window.__lf=D; return h; }
 function lifoPop(g){ const m=popBox(`${esc(g.sym)} · ${g.side==='S'?'Sold → Buy Back':'Bought → Exit'} · ${dmy(g.d)}`,`<div class="sx"><table class="x"><thead><tr><th class="l">Client</th><th>Traded Qty</th><th>Open Qty</th><th>Price</th><th>Net Price</th><th>P&amp;L Now</th></tr></thead><tbody>`+
     g.C.map(c=>{ const r=c.v/c.open, n=c.nv/c.open, pl=g.ltp?(g.side==='B'?g.ltp-n:n-g.ltp)*c.open:null; return `<tr class="clk" data-popc="${esc(c.c)}"><td class="l"><b>${esc(c.c)}</b></td><td>${fx(c.q,0)}</td><td>${fx(c.open,0)}</td><td>${fx(r)}</td><td>${fx(n)}</td><td class="${cls(pl)}">${pl!=null?sgn(pl,0):'–'}</td></tr>`; }).join('')+`</tbody></table></div><div class="note">Click a client to open that client.</div>`);

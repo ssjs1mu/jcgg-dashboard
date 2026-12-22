@@ -14,4 +14,4 @@ One file per piece of work, so any login or session can carry on. Update the fil
 | F&O build-up ticker + office-PC ticker window | [fno-buildup-ticker.md](fno-buildup-ticker.md) | Built; 4-line PC ticker (strip view) | 2026-12-21 |
 | Schedules - today's send status per client | [schedules-send-status.md](schedules-send-status.md) | Built | 2026-12-21 |
 | Back-office uploads - catch-up and missing-file check | [backoffice-upload-check.md](backoffice-upload-check.md) | Built; robot-side check open (laptop) | 2026-12-21 |
-| Portfolio - Recent Trades (LIFO): exit / buy-back advice | [portfolio-recent-trades-lifo.md](portfolio-recent-trades-lifo.md) | Built; Joshi to check with his data | 2026-12-21 |
+| Portfolio - Recent Trades (LIFO): exit / buy-back advice | [portfolio-recent-trades-lifo.md](portfolio-recent-trades-lifo.md) | Course of action + re-entry + interest/day added; Joshi to check with his data | 2026-12-22 |

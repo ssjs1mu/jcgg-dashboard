@@ -26,6 +26,15 @@ Inputs: Watchlist daily call (`PF.wlSig`: EMA 9/21 trend, score, call entry / SL
 
 Books, contract notes, capital gains and every other view stay FIFO.
 
+## Course of action (22 Dec 2026, Joshi: "advise instantly course of action... weak: exit and re-entry levels, strong: where to exit, normal: book profits... handsome 2-3% gain, more in up trends, so interest burden is not there")
+- New window choice **All Open Holdings** (every open buy lot, newest first; sells still listed for the last 10 trading days).
+- **Trend** per script (`lifoTrend`): Strong = EMA 9 > 21, CMP > EMA 21, RSI ≥ 55 and call BUY or score ≥ 30 · Weak = call SELL, or EMA 9 < 21 with CMP < EMA 21, or RSI < 40 under EMA 21 · else Normal.
+- Bought rows: **Weak** → Exit Now (book % if in profit), Re-Entry = lower of 10-day low and CMP − 1 ATR, or on a close above EMA 21. **Strong** → ride to T1 = max(call T1, net cost +4%, CMP + 1.5 ATR), T2 = max(call T2, +6%, CMP + 3 ATR), stop = max(call SL / CMP − 1.5 ATR, EMA 21 − 0.25 ATR), moved up to cost once 2% up; RSI ≥ 75 in profit → Book Profit Now. **Normal** → Book At +2.5% / +3% on net cost (charges included); already +2.5% → Book Profit Now; in loss and carried 10+ trading days → Exit At Cost (interest building up).
+- Sold rows: oversold (RSI ≤ 30) → Buy Back Now; Weak → Buy Back Lower at the re-entry dip; Strong → Buy Back Now at the call entry / CMP; Normal → Buy Back On Dip (CMP − 0.5 ATR). Targets +2.5% / +3% (strong: +3% / +5% or 1R / 2R).
+- **Int. / Day** column: net cost of the open qty × interest % p.a. / 365 (hover: approx. carried so far); header shows the total per day and the strong / normal / weak counts. P&L % shown under P&L Now, Move % under CMP.
+- Phone: the view's header wraps onto two lines; the table scrolls sideways inside its box (mobile.js) with the first column pinned.
+
 ## Status
 - 21 Dec 2026: built (build 2026-12-21e). Tested with sample trades in node (LIFO matching, buy-back cover, grouping, advice). Live page checked on the new build without client data (needs the Drive passcode).
+- 22 Dec 2026: course of action, re-entry, interest per day, All Open Holdings (build 2026-12-22i). Tested with sample trades in node.
 - Open: Joshi to look at it with his data and say if the advice rules need tuning.
