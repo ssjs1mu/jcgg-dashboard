@@ -1,6 +1,6 @@
 # 🧭 Instant Advisor (header badge)
 
-Status: built 2026-12-22 (build 2026-12-22k, appbar v40, advisor.js v2). Asked by Joshi on 22 Dec 2026: a header badge that asks for a scrip and, on submit, scans
+Status: built 2026-12-22 (build 2026-12-22k, appbar v41, advisor.js v3). Asked by Joshi on 22 Dec 2026: a header badge that asks for a scrip and, on submit, scans
 the volume footprint, Call / Put build-up and overall technical levels, says whether the scrip is expected to move up or down, gives support /
 resistance, and helps decide to remain in or exit a call. His case: a sell order in APOLLO at 423.40 filled in part at the day high, price came
 back down - will it return to fill the rest, or modify and sell the rest?
