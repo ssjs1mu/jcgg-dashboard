@@ -37,4 +37,5 @@ Books, contract notes, capital gains and every other view stay FIFO.
 ## Status
 - 21 Dec 2026: built (build 2026-12-21e). Tested with sample trades in node (LIFO matching, buy-back cover, grouping, advice). Live page checked on the new build without client data (needs the Drive passcode).
 - 22 Dec 2026: course of action, re-entry, interest per day, All Open Holdings (build 2026-12-22i). Tested with sample trades in node.
+- 22 Dec 2026: phone layout - Portfolio section headings wrap under 820 px (build 2026-12-22j). Client link checked at 500 px header only (data needs a client key + PIN).
 - Open: Joshi to look at it with his data and say if the advice rules need tuning.
