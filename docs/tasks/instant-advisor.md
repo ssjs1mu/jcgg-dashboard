@@ -22,5 +22,10 @@ What it shows
 - Caution notes (never blocks): thin or heavy volume, rejection from the day high, call / put wall close by, F&O against, RSI stretched, delivery %, data missing.
 - Stamp: symbol, scan date-time IST, live quote time. Link: Full Pivot Report ↗.
 
+Client links (22 Dec 2026, Joshi: "client link replace pivot calculator with this instant advisor and give an intellectual face to the advisor")
+- client.html: the 🔍 search now asks the Advisor (was 📊 Pivot); the tapped scrip's 🧮 Pivot Calculator section and 📊 Full Pivot Report button became an "Ask The Advisor" card / button, filled with the client's FIFO average cost and Position = I Hold. Client mode: Position is I Hold / Not Holding only, no Full Pivot Report link, footer "for information and guidance, not an order". The client's order price / entry stay on his device.
+- Face: original illustration (silver hair, gold spectacles, trimmed beard, navy bandhgala with gold tree pin) in advisor.js `face()` and icons/advisor.svg; shown in the pop-up title, beside the verdict ("Advisor's View"), on the welcome and while scanning (gentle nod).
+- Build 2026-12-22l, appbar v42, advisor.js v4.
+
 Open / next
 - Joshi to try it on his live calls and say which readings help or mislead; thresholds (score bands, ATR multiples) are in advisor.js `analyse()`.

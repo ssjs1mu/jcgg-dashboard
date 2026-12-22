@@ -223,6 +223,11 @@
 .ja ul.nt{margin:0;padding:6px 9px 6px 24px;font:600 11.5px/1.45 Inter,sans-serif}.ja .ft{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px;font:600 10.5px Inter,sans-serif;color:#6b6a50}.ja .ft a{font:900 11.5px Inter,sans-serif;color:#1d4ed8;text-decoration:none;border:1px solid #93c5fd;border-radius:8px;padding:3px 10px;background:#eff6ff}
 .ja .ld{padding:30px;text-align:center;font:800 13px Inter,sans-serif;color:#4d4a06}.ja .er{padding:20px;color:#b3123e;font:800 13px Inter,sans-serif}
 .ja svg text{font:700 9px Inter,sans-serif}
+#jaP .tt{display:flex;align-items:center;gap:8px}#jaP .hd h3 small{display:block;font:700 9.5px Inter,sans-serif;color:#EDE8C8;letter-spacing:.4px}
+.jaF{flex:0 0 auto;display:block;filter:drop-shadow(0 3px 6px rgba(0,0,0,.35))}.jaF.think{animation:jaTh 1.6s ease-in-out infinite}@keyframes jaTh{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(-3deg)}}
+.ja .ld{display:flex;flex-direction:column;align-items:center;gap:10px}
+.ja .vd{display:flex;gap:12px;align-items:center}.ja .vd .fw{display:flex;flex-direction:column;align-items:center;gap:2px}.ja .vd .fw small{font:800 9.5px Inter,sans-serif;letter-spacing:.4px;opacity:.9;white-space:nowrap}.ja .vd .vt2{min-width:0}
+@media(prefers-reduced-motion:reduce){.jaF.think{animation:none}}
 .ja table{table-layout:auto!important;width:100%!important}.ja th,.ja td{text-align:left!important;text-transform:none!important;width:auto!important;min-width:0!important;max-width:none!important;white-space:normal!important;letter-spacing:0!important;overflow:visible!important;text-overflow:clip!important}.ja td.n,.ja th.n{text-align:right!important;white-space:nowrap!important}.ja .bx{min-width:0}
 @media(max-width:980px){.ja .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:700px){.ja .top,.ja .grid{grid-template-columns:1fr}#jaP .hd input#jaS{width:120px}}`;
   function profileSvg(a){ const pf=a.FP.pf; if(!pf) return '<div class="mu" style="padding:8px">No 5-minute data for the volume profile.</div>';
@@ -241,7 +246,7 @@
     const sideTx=a.side==='L'?'You hold / long':a.side==='S'?'You are short':'No position';
     let h=`<div class="ja"><div class="top"><div class="id"><b class="s">${esc(a.sym)}</b> <span class="bp">${a.bias[1]} ${a.bias[0]} · score ${a.sc}</span><div class="px">${fx(a.cmp)} <span style="font-size:14px" class="${a.dayPct>=0?'':''}">${pc(a.dayPct)}</span></div>
       <small>${a.live?'Live':'Last close'}${qT?' · quote '+qT+' IST':''} · Day H / L ${fx(a.T.h)} / ${fx(a.T.l)} · ATR 14 ${fx(a.A)} (${pc(a.A/a.cmp*100).replace('+','')})</small><small>${esc(a.sym)} · Instant Advisor · ${stamp} IST · ${sideTx}${num(a.ent)?' · entry '+fx(a.ent)+(num(a.X.pnl)?' ('+pc(a.X.pnl)+')':''):''}</small></div>
-      <div class="vd ${a.X.c}"><div class="v">${a.X.v}</div><div class="h">${esc(a.X.h)}</div><div class="s">${esc(a.X.s)}</div></div></div>`;
+      <div class="vd ${a.X.c}"><div class="fw">${face(62)}<small>Advisor's View</small></div><div class="vt2"><div class="v">${a.X.v}</div><div class="h">${esc(a.X.h)}</div><div class="s">${esc(a.X.s)}</div></div></div></div>`;
     if(a.O){ const o=a.O; h+=`<div class="ord">📝 <b>Pending ${o.up?'sell / target':'buy / stop'} order ${fx(o.ord)}</b> (${pc(o.need)} from CMP) · ${a.live?`Today till 15:30: <span class="lk ${o.lt}">${o.lt}</span> <small class="mu">(likely reach ${fx(o.tH)})</small> · `:''}Next 1-2 sessions: <span class="lk ${o.ln}">${o.ln}</span> <small class="mu">(reach ${fx(o.nH)})</small><br>👉 <b>${esc(o.act)}</b></div>`; }
     /* levels ladder */
     const lr=(c,t)=>`<tr class="${t}"><td>${t==='r'?'R':'S'}${c.i}</td><td class="n"><b>${fx(c.p)}</b></td><td class="n ${t==='r'?'up':'dn'}">${pc(pct(c.p,a.cmp))}</td><td>${'★'.repeat(c.st)}<br><small>${esc(c.k.join(' · '))}</small></td></tr>`;
@@ -287,36 +292,53 @@
     h+=`<div class="grid"><div class="bx"><h4>🧱 Support / Resistance</h4>${lad}</div><div class="bx"><h4>🎯 Levels · Stops · Targets</h4>${plan}</div><div class="bx"><h4>🌊 Volume Footprint</h4>${foot}</div>
       <div class="bx"><h4>⚡ Call / Put Build-Up (F&amp;O)</h4>${fo}</div><div class="bx"><h4>📊 Volume Profile</h4>${profileSvg(a)}</div><div class="bx"><h4>🧭 Why This Bias</h4>${why}</div></div>`;
     if(a.N.length) h+=`<div class="bx" style="margin-top:10px"><h4>⚠ Caution Notes</h4><ul class="nt">${a.N.map(x=>'<li>'+esc(x)+'</li>').join('')}</ul></div>`;
-    h+=`<div class="ft"><a href="calculator.html#${encodeURIComponent(a.sym)}:NS" target="_blank">📈 Full Pivot Report ↗</a><span>Advice, not orders · levels from NSE prices through the free Yahoo feed (5-min bars leave out the 09:15 auction; day high / low from the live quote) · scanned only when you press Scan.</span></div></div>`;
+    h+=`<div class="ft">${CLIENT?'':`<a href="calculator.html#${encodeURIComponent(a.sym)}:NS" target="_blank">📈 Full Pivot Report ↗</a>`}<span>${CLIENT?'Joshi\'s Corner Instant Advisor · for information and guidance, not an order · ':''}Advice, not orders · levels from NSE prices through the free Yahoo feed (5-min bars leave out the 09:15 auction; day high / low from the live quote) · scanned only when you press Scan.</span></div></div>`;
     return h; }
 
-  let busy=false;
+  /* the advisor's face (22 Dec 2026, Joshi: "give an intellectual face to the advisor") - an original Joshi's Corner illustration: a senior
+     market mentor with silver hair, trimmed beard, gold-rimmed spectacles and a navy bandhgala with the gold tree pin */
+  function face(sz,cls){ return `<svg class="jaF ${cls||''}" width="${sz}" height="${sz}" viewBox="0 0 100 100" role="img" aria-label="Joshi's Corner Advisor"><defs><radialGradient id="jaBg" cx="50%" cy="30%" r="75%"><stop offset="0" stop-color="#2a5482"/><stop offset="1" stop-color="#0b2447"/></radialGradient><linearGradient id="jaSk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3cda6"/><stop offset="1" stop-color="#d8a274"/></linearGradient><linearGradient id="jaJk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c3150"/><stop offset="1" stop-color="#0a1426"/></linearGradient></defs>
+<circle cx="50" cy="50" r="48" fill="url(#jaBg)" stroke="#d4a73c" stroke-width="3"/>
+<path d="M13 94 Q16 72 37 67 L50 77 L63 67 Q84 72 87 94 Z" fill="url(#jaJk)"/><path d="M41 67 L50 78 L59 67 L56 64 L50 69 L44 64 Z" fill="#f4efe2"/><path d="M50 78 L50 94" stroke="#d4a73c" stroke-width="1"/><circle cx="50" cy="83" r="1.2" fill="#d4a73c"/><circle cx="50" cy="89" r="1.2" fill="#d4a73c"/>
+<path d="M33 80 q3-6 6 0 q-3 -2.5 -6 0Z M36 80 v4" fill="#d4a73c" stroke="#d4a73c" stroke-width="1"/>
+<rect x="43.5" y="57" width="13" height="10" rx="4" fill="#d39c6d"/>
+<ellipse cx="32.5" cy="44" rx="3.2" ry="5.2" fill="#d8a274"/><ellipse cx="67.5" cy="44" rx="3.2" ry="5.2" fill="#d8a274"/>
+<ellipse cx="50" cy="42" rx="17" ry="20" fill="url(#jaSk)"/>
+<path d="M33 41 Q31 21 50 20 Q69 21 67 41 Q66 31 61 28.5 Q56 26.5 50 27.5 Q44 26.5 39 28.5 Q34 31 33 41Z" fill="#d9dde3"/><path d="M39 28.5 Q50 24 61 28.5" stroke="#b9bfc8" stroke-width="1" fill="none"/>
+<path d="M35 47 Q36 63 50 64.5 Q64 63 65 47 Q63 55 57 56.5 Q50 58 43 56.5 Q37 55 35 47Z" fill="#e1e4e8"/><path d="M43 52.5 Q50 49.5 57 52.5 Q50 54.5 43 52.5Z" fill="#c9ced5"/><path d="M46.5 56.6 q3.5 1.6 7 0" stroke="#8a5a3c" stroke-width="1.1" fill="none"/>
+<path d="M38 36.2 q4.5 -2.2 9.5 -.3 M52.5 35.9 q5 -1.9 9.5 .3" stroke="#a7adb6" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+<circle cx="43" cy="43.2" r="1.5" fill="#1d1d1d"/><circle cx="57" cy="43.2" r="1.5" fill="#1d1d1d"/><circle cx="43.5" cy="42.7" r=".45" fill="#fff"/><circle cx="57.5" cy="42.7" r=".45" fill="#fff"/>
+<g fill="rgba(255,255,255,.12)" stroke="#d4a73c" stroke-width="1.5"><circle cx="43" cy="43.3" r="5.6"/><circle cx="57" cy="43.3" r="5.6"/></g><path d="M48.6 43 q1.4 -1 2.8 0 M37.4 42.3 l-4 -1.2 M62.6 42.3 l4 -1.2" stroke="#d4a73c" stroke-width="1.4" fill="none"/>
+<path d="M50 45 q-1.6 4.5 0 5.6" stroke="#c38d62" stroke-width="1" fill="none"/></svg>`; }
+  let busy=false, CLIENT=false;
   function recent(){ try{ return JSON.parse(localStorage.getItem('jc_adv_rc')||'[]'); }catch(e){ return []; } }
   function remember(s){ const r=[s].concat(recent().filter(x=>x!==s)).slice(0,8); try{ localStorage.setItem('jc_adv_rc',JSON.stringify(r)); }catch(e){} paintRc(); }
   function paintRc(){ const el=document.getElementById('jaRc'); if(!el) return; const r=recent(); el.innerHTML=r.length?'<span class="mu" style="font:800 10px Inter;color:#6b6a50">Recent:</span>'+r.map(s=>'<button data-s="'+esc(s)+'">'+esc(s)+'</button>').join(''):''; el.style.display=r.length?'':'none'; }
   async function scan(){ if(busy) return; const s=(document.getElementById('jaS').value||'').trim().toUpperCase().replace(/\.(NS|BO)$/,'').replace(/\s+/g,''); if(!s) return;
     const side=document.getElementById('jaSd').value, ord=parseFloat(document.getElementById('jaO').value), ent=parseFloat(document.getElementById('jaE').value), out=document.getElementById('jaB'), go=document.getElementById('jaGo');
-    busy=true; go.disabled=true; go.textContent='Scanning…'; out.innerHTML='<div class="ja"><div class="ld">🧭 Scanning '+esc(s)+' - volume footprint, Call / Put build-up, levels…</div></div>';
+    busy=true; go.disabled=true; go.textContent='Scanning…'; out.innerHTML='<div class="ja"><div class="ld">'+face(78,'think')+'<div>The Advisor is reading '+esc(s)+' - volume footprint, Call / Put build-up, levels…</div></div></div>';
     try{ const R=await load(s); const a=analyse(R,side,num(ord)?ord:null,num(ent)?ent:null); out.innerHTML=render(a); remember(s); }
     catch(e){ out.innerHTML='<div class="ja"><div class="er">Could not scan '+esc(s)+': '+esc(e.message||e)+'</div></div>'; }
     finally{ busy=false; go.disabled=false; go.textContent='🔍 Scan'; } }
-  function open(sym){
+  function open(sym,opt){ opt=opt||{};
     if(!document.getElementById('jaCss')){ const st=document.createElement('style'); st.id='jaCss'; st.textContent=CSS; document.head.appendChild(st); }
     let ov=document.getElementById('jaOv');
     if(!ov){ ov=document.createElement('div'); ov.id='jaOv';
-      ov.innerHTML=`<div id="jaP" role="dialog" aria-label="Instant Advisor"><div class="hd"><h3>🧭 Instant Advisor</h3>
+      ov.innerHTML=`<div id="jaP" role="dialog" aria-label="Instant Advisor"><div class="hd"><div class="tt">${face(40)}<h3>Instant Advisor<small>Joshi's Corner · Your Market Mentor</small></h3></div>
         <label>Scrip <input id="jaS" list="jaL" placeholder="e.g. APOLLO" autocomplete="off"><datalist id="jaL"></datalist></label>
         <label>Position <select id="jaSd"><option value="L">I Hold / Long</option><option value="S">I Am Short</option><option value="N">No Position</option></select></label>
         <label title="A pending order you want checked, e.g. your sell at 423.40 - will it fill, or modify?">Order Price <input id="jaO" class="sm" type="number" step="0.05" placeholder="optional"></label>
         <label title="Your buy (or short) price - optional, for P&amp;L and a stop to cost">Entry <input id="jaE" class="sm" type="number" step="0.05" placeholder="optional"></label>
         <button id="jaGo" type="button">🔍 Scan</button><button id="jaX" type="button" title="Close (Esc)">✕</button></div>
-        <div class="rc" id="jaRc"></div><div id="jaB"><div class="ja"><div class="ld" style="font-weight:600">Type a scrip and press Scan. Nothing is fetched until then.</div></div></div></div>`;
+        <div class="rc" id="jaRc"></div><div id="jaB"><div class="ja"><div class="ld" style="font-weight:600">${face(78)}<div>Namaste! Type a scrip and press Scan - I'll read its volume, F&amp;O build-up and levels and tell you whether to stay or exit.</div></div></div></div></div>`;
       document.body.appendChild(ov);
       ov.addEventListener('click',e=>{ if(e.target===ov) close(); const b=e.target.closest&&e.target.closest('#jaRc button'); if(b){ document.getElementById('jaS').value=b.dataset.s; scan(); } });
       document.getElementById('jaX').onclick=close; document.getElementById('jaGo').onclick=scan;
       ['jaS','jaO','jaE'].forEach(id=>document.getElementById(id).addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); scan(); } }));
       document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&document.getElementById('jaOv')&&document.getElementById('jaOv').style.display!=='none') close(); });
       stats().then(ss=>{ if(!ss) return; const dl=document.getElementById('jaL'); if(dl&&!dl.options.length) dl.innerHTML=Object.keys(ss.stocks).sort().map(s=>'<option value="'+esc(s)+'">').join(''); }); }
+    if(opt.client&&!CLIENT){ CLIENT=true; const sd=document.getElementById('jaSd'); sd.innerHTML='<option value="L">I Hold</option><option value="N">Not Holding</option>'; }
+    if(opt.side) document.getElementById('jaSd').value=opt.side; if(sym||opt.ent!=null){ document.getElementById('jaE').value=num(opt.ent)&&opt.ent>0?(+opt.ent).toFixed(2):''; document.getElementById('jaO').value=''; }
     ov.style.display='flex'; paintRc(); if(sym){ document.getElementById('jaS').value=sym; scan(); } setTimeout(()=>{ try{ document.getElementById('jaS').focus(); }catch(e){} },50); }
   function close(){ const ov=document.getElementById('jaOv'); if(ov) ov.style.display='none'; }
   g.JCADV={open,close,_analyse:analyse,_load:load};

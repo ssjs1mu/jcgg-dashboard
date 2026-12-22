@@ -86,7 +86,7 @@
      stay / hold-tight / exit view, plus a pending-order check. advisor.js loads on the first tap; nothing is fetched until a scrip is scanned. */
   (function(){ var b=document.createElement('button'); b.type='button'; b.id='jcAdv'; b.title='Instant Advisor - type a scrip: volume footprint, Call / Put build-up, support / resistance, expected move and a stay / modify / exit view'; b.innerHTML='🧭 <span>Instant Advisor</span>';
     H.querySelector('#jcR2').insertBefore(b,H.querySelector('#jcBelt'));
-    b.onclick=function(){ if(window.JCADV){ JCADV.open(); return; } b.disabled=true; var s=document.createElement('script'); s.src='advisor.js?v=3'; s.onload=function(){ b.disabled=false; JCADV.open(); }; s.onerror=function(){ b.disabled=false; b.innerHTML='🧭 <span>Advisor: no connection - tap again</span>'; }; document.head.appendChild(s); }; })();
+    b.onclick=function(){ if(window.JCADV){ JCADV.open(); return; } b.disabled=true; var s=document.createElement('script'); s.src='advisor.js?v=4'; s.onload=function(){ b.disabled=false; JCADV.open(); }; s.onerror=function(){ b.disabled=false; b.innerHTML='🧭 <span>Advisor: no connection - tap again</span>'; }; document.head.appendChild(s); }; })();
   (function(){ var Q=document.createElement('div'); Q.id='jcQ'; Q.style.cssText='font:800 10.5px Inter,Arial,sans-serif;border-radius:999px;padding:2px 10px;white-space:nowrap;cursor:help;border:1px solid rgba(255,255,255,.25)'; hr.insertBefore(Q,hr.firstChild);
     function paintQ(){ var o={}; try{ o=JSON.parse(localStorage.getItem('jc_q')||'{}'); }catch(e){}
       var pd=new Date().toLocaleDateString('en-CA',{timeZone:'America/Los_Angeles'}); if(o.day!==pd) o={day:pd,n:0,out:0};

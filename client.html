@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <title>Joshi's Corner · My Holdings</title><meta name="theme-color" content="#0b2447"><link rel="icon" href="icons/apple-touch-icon.png">
 <!-- Client view (Joshi, 15 Dec 2026): client.html?k=<key> + 4-digit PIN shows ONLY that client's holdings and the pivot levels of his scrips.
-     Data comes from the Portfolio backend (cv_get, key + PIN checked there); this page holds no client data. View only - no calls, no advice. -->
+     Data comes from the Portfolio backend (cv_get, key + PIN checked there); this page holds no client data. View only - no calls. 22 Dec 2026: Joshi replaced the Pivot Calculator with the Instant Advisor (advisor.js), so the client can ask the advisor about any scrip. -->
 <style>
 :root{--navy:#0b2447;--gold:#d4a73c;--gold2:#f1d58a;--tx:#12233f;--mu:#5d6b82;--line:#e3e7ee;--up:#0e8a5f;--dn:#c0392b;--teal:#14b8a6;--violet:#7c3aed;--amber:#f59e0b;--rose:#e11d48;--sky:#0ea5e9}
 *{box-sizing:border-box}html,body{min-height:100%}
@@ -77,7 +77,8 @@ tr.r{cursor:pointer;transition:background .15s}tr.r:hover td{background:#fff3d6!
 .foot{margin:12px 0 22px;color:#c9d3e3;font-size:11.5px;line-height:1.5}
 .lo{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:10px;padding:6px 12px;font:700 12px Inter,Arial,sans-serif;cursor:pointer}
 .led h3,.sec{color:#fff!important;text-shadow:0 2px 10px rgba(0,0,0,.35)}tr.det .sec,.card .sec{color:var(--navy)!important;text-shadow:none}
-/* Pivot Calculator pop-up */
+.advc{display:flex;align-items:center;gap:12px;margin:8px 0;padding:10px 12px;border-radius:14px;background:linear-gradient(120deg,#0b2447,#3b1a6e 60%,#0f766e);color:#fff;box-shadow:0 8px 22px rgba(0,0,0,.25)}.advc img{width:64px;height:64px;flex:0 0 auto}.advc b{display:block;color:var(--gold2);font:900 14px Inter,Arial,sans-serif}.advc span{font:600 12px/1.35 Inter,Arial,sans-serif;opacity:.9}.advc .pvb{margin-left:auto;white-space:nowrap}
+/* Pivot Calculator pop-up (kept for Money Flow) */
 .pvm{position:fixed;inset:0;z-index:50;background:rgba(5,8,20,.72);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:2vh 2vw}
 .pvm>div{width:min(1200px,96vw);height:94vh;background:#fff;border-radius:18px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 30px 80px rgba(0,0,0,.6);border:1px solid rgba(241,213,138,.5)}
 .pvm h4{margin:0;display:flex;justify-content:space-between;align-items:center;padding:9px 14px;background:linear-gradient(90deg,#0b2447,#3b1a6e,#0f766e);color:var(--gold2);font:900 15px Inter,Arial,sans-serif}
@@ -160,12 +161,12 @@ tr.nidr td{background:#fff8e8;color:#8a5a00;font-size:11.5px}
 .hd .hr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.pvt.on{background:linear-gradient(135deg,rgba(244,63,94,.45),rgba(124,58,237,.45));border-color:rgba(253,164,175,.8)}
 </style></head><body>
 <div class="smoke" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-<div class="top"><form class="srch" id="srch" autocomplete="off"><input id="q" list="syms" placeholder="🔍 Any script for its pivot report — e.g. RELIANCE" spellcheck="false"><datalist id="syms"></datalist><button type="submit">📊 Pivot</button></form>
+<div class="top"><form class="srch" id="srch" autocomplete="off"><input id="q" list="syms" placeholder="🔍 Ask the Advisor about any scrip — e.g. RELIANCE" spellcheck="false"><datalist id="syms"></datalist><button type="submit" title="Instant Advisor: stay or exit, support / resistance, volume and F&amp;O build-up"><img src="icons/advisor.svg" alt="" style="width:18px;height:18px;vertical-align:-4px;margin-right:4px">Advisor</button></form>
  <div class="brand" id="brand"><h1>Joshi's Corner</h1><small>My Holdings · view only</small></div>
  <div class="hdr-r"><button type="button" id="mfb" class="mfb" title="Live Money Flow: where money is moving across Nifty 500 right now"><span class="lv"></span>🌊 Live Money Flow<em>NEW</em></button><div id="hol" class="hol" hidden></div><button type="button" id="man" class="rf" title="How to read this page">📖 Guide</button><button type="button" id="rf" class="rf" title="Fetch your latest holdings and prices now (holdings, market panel, alerts)">⟳ Live Refresh</button><div id="clk" class="clk"></div><div id="who"></div></div></div>
 <div id="tkr" class="tkw" hidden></div>
 <div class="wrap"><div class="lay solo" id="lay"><main id="app"><div class="card pin"><div class="mu">Loading…</div></div></main><aside id="mkt" hidden></aside></div></div>
-<script src="tree.js?v=5&b=2026-12-22k"></script><script src="jc-chart.js?v=12&b=2026-12-22k"></script><script src="client-mkt.js?v=9&b=2026-12-22k"></script><script src="client-alerts.js?v=1&b=2026-12-22k"></script>
+<script src="tree.js?v=5&b=2026-12-22l"></script><script src="jc-chart.js?v=12&b=2026-12-22l"></script><script src="client-mkt.js?v=9&b=2026-12-22l"></script><script src="client-alerts.js?v=1&b=2026-12-22l"></script>
 <script>
 const BE='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec';
 const $=id=>document.getElementById(id), esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -178,7 +179,7 @@ function privSet(v){ PRIV=v; document.body.classList.toggle('priv',v); try{ loca
 const ist=()=>new Date(Date.now()+19800000), mktOpen=()=>{ const n=ist(), d=n.getUTCDay(), m=n.getUTCHours()*60+n.getUTCMinutes(); return d>0&&d<6&&m>=555&&m<930; };
 const stamp=t=>{ const d=new Date((t||Date.now())+19800000); return String(d.getUTCDate()).padStart(2,'0')+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+d.getUTCFullYear()+' '+String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0'); };
 const K=(new URLSearchParams(location.search).get('k')||'').replace(/[^a-f0-9]/g,'');
-const CVB='2026-12-22k';   /* this page's build - set by bump.sh */
+const CVB='2026-12-22l';   /* this page's build - set by bump.sh */
 /* a newer page build on the site: reload this link once on a fresh address (the browser's cached copy is skipped), so no Ctrl+F5 is needed */
 async function verCheck(){ try{ const j=await fetch('version.json?x='+Date.now(),{cache:'no-store'}).then(r=>r.json()), b=j&&j.build; if(!b||b===CVB) return false;
   const tk='cvrl_'+b; if(sessionStorage.getItem(tk)) return false; sessionStorage.setItem(tk,'1'); location.replace(location.pathname+'?k='+K+'&b='+encodeURIComponent(b)); return true; }catch(e){ return false; } }
@@ -250,11 +251,11 @@ let RFAT=0; $('rf').onclick=async()=>{ if(!SNAP) return; const b=$('rf'); if(Dat
 /* 📖 Guide: how to read the page, its advantages and a daily tracking routine (Joshi, 16 Dec 2026) */
 $('man').onclick=()=>{ if(document.getElementById('gd')) return; const d=document.createElement('div'); d.id='gd'; d.className='gd';
   d.innerHTML=`<div class="gb" role="dialog" aria-label="Guide"><button class="gx" id="gx">✕ Close</button><h2>📖 How to read your dashboard</h2><div class="mu" style="color:#5b6785">Your family holdings, dues, live P&amp;L and market picture on one page - view only, nothing can be traded from here.</div>
-  <h4>1 · Top bar</h4><ul><li><b>🔍 Pivot</b> - type any NSE scrip for its support / resistance report.</li><li><b>⟳ Live Refresh</b> - fetches your latest holdings, prices and market panel right now.</li><li><b>🙈 Hide Amounts</b> (beside the price line) masks rupee amounts and quantities as ••••• for privacy in the office; prices, % and levels stay. 👁 Show Amounts brings them back; the choice is kept on this device.</li><li><b>LIVE</b> dot green = market open · <b>🔒 Lock</b> closes the page (PIN needed again).</li></ul>
+  <h4>1 · Top bar</h4><ul><li><b>🔍 Advisor</b> - type any NSE scrip and the Instant Advisor reads it live: stay or exit, support / resistance, volume footprint and Call / Put build-up. Add a pending order price to see if it is likely to fill.</li><li><b>⟳ Live Refresh</b> - fetches your latest holdings, prices and market panel right now.</li><li><b>🙈 Hide Amounts</b> (beside the price line) masks rupee amounts and quantities as ••••• for privacy in the office; prices, % and levels stay. 👁 Show Amounts brings them back; the choice is kept on this device.</li><li><b>LIVE</b> dot green = market open · <b>🔒 Lock</b> closes the page (PIN needed again).</li></ul>
   <h4>2 · Summary tiles</h4><ul><li><b>Holding Value</b> at today's price (cost below) · <b>Unrealised P&amp;L</b> vs your average cost · <b>Today</b> = today's move on your holdings.</li></ul>
   <h4>3 · 📒 Ledger Balance</h4><ul><li><b>Dr</b> = payable by you. Amounts under <b>T+4</b> and older (red) are due and may be met by sale of shares - confirm or call your advisor if it differs.</li></ul>
   <h4>4 · 📈 Holdings</h4><div class="gk"><ul><li>Grouped <b>Trading</b> / <b>Investment</b>, A–Z.</li><li><b>Qty</b> = shares in your DP account.</li><li><b>⏳ Not In DP</b> row = bought, reaches DP after settlement (buy date, qty, rate).</li><li><b>Avg Rate</b> = FIFO cost (DP + Not In DP together) - your cost for an exit decision.</li></ul>
-  <ul><li><b>CMP</b> with day % · <b>P&amp;L</b> and <b>%</b> vs Avg Rate.</li><li><b>Trend</b>: ▲▲ above R1 · ▲ above pivot · ◆ at pivot · ▼ below pivot · ▼▼ below S1.</li><li><b>S1 · R1</b> = nearest support / resistance today. Price above <b>50 · 200-DMA</b> = healthy trend.</li><li><b>Tap a scrip</b> for chart, daily / weekly levels, family split and news.</li></ul></div>
+  <ul><li><b>CMP</b> with day % · <b>P&amp;L</b> and <b>%</b> vs Avg Rate.</li><li><b>Trend</b>: ▲▲ above R1 · ▲ above pivot · ◆ at pivot · ▼ below pivot · ▼▼ below S1.</li><li><b>S1 · R1</b> = nearest support / resistance today. Price above <b>50 · 200-DMA</b> = healthy trend.</li><li><b>Tap a scrip</b> for chart, family split, news and <b>Ask The Advisor</b> (filled with your average cost).</li></ul></div>
   <h4>5 · 📅 Market Events</h4><ul><li>High-impact data and policy dates in IST; red rows are within 24 h - expect bigger moves.</li></ul>
   <h4>6 · 📡 Market Pulse</h4><ul><li><b>Mood 0-100</b> (Nifty, breadth, VIX, global, rupee, crude, US yields): below 40 bearish, above 60 bullish.</li><li><b>Heat map</b>: green up / red down; tap a tile for the stocks moving it. <b>Top / Bottom sectors</b> and <b>Index Draggers</b> (points) show who drives the market.</li><li><b>Global · Commodities · Currency · Bonds</b>: ⚡ rows are real-time; exchange rows are delayed as marked.</li></ul>
   <h4>7 · ⟳ How fresh is the data</h4><ul><li>Every table shows its last refresh time (IST). Prices every 30 s and market panel every minute in market hours; holdings &amp; ledger checked every minute (trading days 8:35 AM-6:30 PM) and as soon as you return to the page; events every 30 min.</li><li>A change made by your advisor reaches this page within about 2 minutes - or at once with <b>⟳ Live Refresh</b>.</li></ul>
@@ -287,7 +288,7 @@ function members(h,p){ const B=(h.by&&h.by.length?h.by:[{c:SNAP.c,q:h.q,a:h.a,hc
   const rows=B.map(b=>{ const N=b.nd||[], nq=N.reduce((a,n)=>a+n[1],0), nk=N.reduce((a,n)=>a+(n[2]?n[1]*n[2]:0),0), q0=b.q-nq, k0=b.a?b.q*b.a-nk:0, a0=b.a;   /* avg cost: FIFO over the DP shares and the Not In DP shares together (Joshi, 16 Dec 2026) */
     T.q+=b.q; T.k+=b.a?b.q*b.a:0; T.hc+=b.hc||0; if(p) T.v+=b.q*p;
     return (q0>1e-9?row(esc(b.c)+(N.length?' <small>in DP</small>':''),q0,a0,a0?q0*a0:0,b.hc||0,p?q0*p:null):'')+N.map(n=>row(esc(b.c)+' ⏳ Not In DP<small>bought '+esc(dmy2(n[0]))+'</small>',n[1],n[2],n[2]?n[1]*n[2]:0,0,p?n[1]*p:null,'nidr')).join(''); }).join('');
-  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h4 class="sec" style="margin:2px 0">👥 ${SNAP.fam?'Family Members Holding '+esc(h.s):'My Holding In '+esc(h.s)}</h4><button type="button" class="pvb" data-pv="${esc(h.s)}">📊 Full Pivot Report</button></div><div style="overflow-x:auto"><table class="mt"><thead><tr><th class="l">Client</th><th>Qty</th><th>Avg Cost</th><th>Cost</th><th>Holding Cost<small>interest on funds</small></th><th>CMP</th><th>Value</th><th>P&amp;L<small>on cost</small></th><th>%</th><th>Net P&amp;L<small>after holding cost</small></th><th>%</th></tr></thead><tbody>${rows}${B.length>1||B.some(b=>b.nd&&b.nd.length)?row('Total',T.q,T.q&&T.k?T.k/T.q:null,T.k,T.hc,p?T.v:null,'tot'):''}</tbody></table></div>`; }
+  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h4 class="sec" style="margin:2px 0">👥 ${SNAP.fam?'Family Members Holding '+esc(h.s):'My Holding In '+esc(h.s)}</h4><button type="button" class="pvb" data-pv="${esc(h.s)}" data-pe="${T.q&&T.k?(T.k/T.q).toFixed(2):''}"><img src="icons/advisor.svg" alt="" style="width:18px;height:18px;vertical-align:-4px;margin-right:4px">Ask The Advisor</button></div><div style="overflow-x:auto"><table class="mt"><thead><tr><th class="l">Client</th><th>Qty</th><th>Avg Cost</th><th>Cost</th><th>Holding Cost<small>interest on funds</small></th><th>CMP</th><th>Value</th><th>P&amp;L<small>on cost</small></th><th>%</th><th>Net P&amp;L<small>after holding cost</small></th><th>%</th></tr></thead><tbody>${rows}${B.length>1||B.some(b=>b.nd&&b.nd.length)?row('Total',T.q,T.q&&T.k?T.k/T.q:null,T.k,T.hc,p?T.v:null,'tot'):''}</tbody></table></div>`; }
 function prevPeriod(B,tf){ const td=ist().toISOString().slice(0,10), n=ist(), wd=n.getUTCDay(), mm=n.getUTCHours()*60+n.getUTCMinutes();
   const done=B.length&&!(B[B.length-1].d===td&&wd>0&&wd<6&&mm<930), C=done?B:B.slice(0,-1);
   if(tf==='D') { const b=C[C.length-1]; return b?{h:b.h,l:b.l,c:b.c,lab:'session '+b.d}:null; }
@@ -309,12 +310,9 @@ function chartSVG(B,x,p){ const S=B.slice(-66); if(S.length<10) return ''; const
 async function intraday(sym,range,iv){ const u='https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(sym+'.NS')+'?range='+range+'&interval='+iv+'&includePrePost=false';
   const j=await fetch(BE+'?action=fetch&url='+encodeURIComponent(u)).then(r=>r.json()), x=j&&j.chart&&j.chart.result&&j.chart.result[0]; if(!x) return [];
   const q=x.indicators.quote[0]; return (x.timestamp||[]).map((t,i)=>({t,o:q.open[i],h:q.high[i],l:q.low[i],c:q.close[i],v:q.volume[i]||0})).filter(b=>b.o!=null&&b.c!=null); }
-function pivPart(sym,B,p){ const el=document.getElementById('pv_'+sym); if(!el) return; const pp=prevPeriod(B,TF); if(!pp){ el.innerHTML=''; return; } const x=piv(pp.h,pp.l,pp.c), r=pp.h-pp.l;
-  const fib=[['R3',x.P+r],['R2',x.P+.618*r],['R1',x.P+.382*r],['P',x.P],['S1',x.P-.382*r],['S2',x.P-.618*r],['S3',x.P-r]], cc=B.map(b=>b.c), sm=n=>cc.length>=n?cc.slice(-n).reduce((a,y)=>a+y,0)/n:null;
-  el.innerHTML=`<h4 class="sec">🧮 Pivot Calculator</h4><div class="tfs">${[['D','Daily'],['W','Weekly'],['M','Monthly']].map(([k,l])=>`<button type="button" data-tf="${k}" class="${TF===k?'on':''}">${l}</button>`).join('')}<span class="mu" style="align-self:center;font-size:12px">from the previous ${esc(pp.lab)}: H ${fx(pp.h)} · L ${fx(pp.l)} · C ${fx(pp.c)}</span></div>
-   <div class="cmp">CMP ${fx(p)} · 20-DMA ${fx(sm(20))} · 50-DMA ${fx(sm(50))} · 200-DMA ${fx(sm(200))} · 52-week H ${fx(Math.max(...B.map(b=>b.h)))} · L ${fx(Math.min(...B.map(b=>b.l)))}</div>
-   <div class="lv">${lvTable('Classic',x.cl,p)}${lvTable('Camarilla',x.cam,p)}${lvTable('CPR',x.cpr,p)}${lvTable('Fibonacci',fib,p)}</div><div class="mu" style="font-size:11px;margin-top:5px">Levels above the live price are resistance (pink), below it support (green). Mechanical price levels for information - not a recommendation.</div>`;
-  el.querySelectorAll('[data-tf]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); TF=b.dataset.tf; pivPart(sym,B,curP(sym)); }); }
+/* 22 Dec 2026 (Joshi): the Pivot Calculator in the client link is replaced by the Instant Advisor (advisor.js) - this card opens it for the tapped scrip */
+function pivPart(sym,B,p){ const el=document.getElementById('pv_'+sym); if(!el) return; const h=(SNAP.hold||[]).find(x=>x.s===sym), ae=avgOf(h);
+  el.innerHTML=`<div class="advc"><img src="icons/advisor.svg" alt="Joshi's Corner Advisor"><div><b>Instant Advisor · ${esc(sym)}</b><span>Stay or exit, support and resistance, volume footprint and Call / Put build-up - read live for you.</span></div><button type="button" class="pvb" data-pv="${esc(sym)}" data-pe="${ae?ae.toFixed(2):''}">Ask The Advisor</button></div>`; }
 const curP=sym=>{ const q=Q[sym], v=SNAP.lv[sym]; return q?q.p:(v?v.c:null); };
 async function drawDetail(sym){ const box=document.getElementById('det_'+sym); if(!box) return; const h=(SNAP.hold||[]).find(x=>x.s===sym), p=curP(sym);
   try{ CH&&CH.destroy&&CH.destroy(); }catch(e){} CH=null; DRAWN=sym;
@@ -324,7 +322,7 @@ async function drawDetail(sym){ const box=document.getElementById('det_'+sym); i
   const chEl=document.getElementById('ch_'+sym);
   if(window.JCChart) JCChart.mount(chEl,{sym,tf:'D',has5:true,noSignals:true,live:JCChart.liveq(BE,sym+'.NS'),load:async tf=>tf==='D'?(await bars(sym)).slice(-250):tf==='60'?await intraday(sym,'1mo','60m'):tf==='5'?await intraday(sym,'5d','5m'):await intraday(sym,'5d','15m')}).then(c=>{ if(DRAWN===sym) CH=c; else { try{ c.destroy(); }catch(e){} } }).catch(()=>{ chEl.innerHTML='<div class="mu">Chart not available right now.</div>'; });
   let B=null; try{ B=await bars(sym); }catch(e){}
-  if(DRAWN!==sym) return; if(B&&B.length>=30) pivPart(sym,B,curP(sym)); else { const pv=document.getElementById('pv_'+sym); if(pv) pv.innerHTML=detail(h,SNAP.lv[sym],p); }
+  if(DRAWN!==sym) return; pivPart(sym,B,curP(sym));
   try{ const L=await news(sym,(B&&B.name)||sym), nb=document.getElementById('nw_'+sym); if(nb) nb.innerHTML='<h4 class="sec">📰 Latest News <small class="mu" style="text-transform:none">last 7 days</small></h4>'+(L.length?'<ul class="nl">'+L.map(n=>`<li><a href="${esc(n.link)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a><small>${esc(n.src)} · ${ago(n.t)}</small></li>`).join('')+'</ul>':'<div class="mu">No news in the last 7 days.</div>'); }
   catch(e){ const nb=document.getElementById('nw_'+sym); if(nb) nb.innerHTML='<h4 class="sec">📰 Latest News</h4><div class="mu">News not available right now.</div>'; } }
 const GRP=[['T','Trading Holdings','🔵'],['I','Investment Holdings','🟢'],['N','Non-Trading Holdings','⚪']];   /* as marked in the Portfolio; N = suspended or not marked */
@@ -370,11 +368,12 @@ function paint(){ const S=SNAP, H=(S.hold||[]).slice().sort((a,b)=>a.s.localeCom
     else drawDetail(OPEN); }
   const pb=document.getElementById('pvt'); if(pb) pb.onclick=()=>privSet(!PRIV);
   $('lo').onclick=()=>{ try{ sessionStorage.removeItem('cvp_'+K); }catch(e){} clearInterval(TMR); SNAP=null; SRAT=0; try{ jcAlerts.reset(); }catch(_){} $('lay').classList.add('solo'); try{ jcMkt.stop(); }catch(_){} pinView(); }; }
-/* ---------- 📊 Pivot Calculator pop-up: the same stock report as the dashboard (calculator.html?embed=1 - no menus), for any script ---------- */
-function pivotPop(sym){ sym=String(sym||'').trim().toUpperCase().replace(/\.(NS|BO)$/,''); if(!sym) return; const o=document.getElementById('pvm'); if(o) o.remove();
-  const m=document.createElement('div'); m.className='pvm'; m.id='pvm'; m.innerHTML=`<div><h4><span>📊 ${esc(sym)} · Pivot Calculator</span><button type="button" id="pvx">✕ Close</button></h4><iframe src="calculator.html?embed=1#${encodeURIComponent(sym)}:NS" title="${esc(sym)} pivot report"></iframe></div>`;
-  document.body.appendChild(m); const close=()=>{ m.remove(); document.removeEventListener('keydown',ek); }, ek=e=>{ if(e.key==='Escape') close(); };
-  m.querySelector('#pvx').onclick=close; m.addEventListener('click',e=>{ if(e.target===m) close(); }); document.addEventListener('keydown',ek); }
+/* ---------- 🧭 Instant Advisor (22 Dec 2026, Joshi: replaces the Pivot Calculator pop-up in the client link). advisor.js loads on the first ask;
+   the client's own entry (FIFO avg) is filled in for a scrip he holds; nothing he types leaves his device except the scrip to the price feed ---------- */
+function avgOf(h){ if(!h) return null; const B=h.by&&h.by.length?h.by:[{q:h.q,a:h.a}]; let q=0,k=0; B.forEach(b=>{ if(b.a){ q+=b.q; k+=b.q*b.a; } }); return q?k/q:null; }
+function pivotPop(sym,pe){ sym=String(sym||'').trim().toUpperCase().replace(/\.(NS|BO)$/,''); if(!sym) return; const h=(SNAP&&SNAP.hold||[]).find(x=>x.s===sym), ent=pe!=null&&pe!==''?+pe:avgOf(h);
+  const go=()=>JCADV.open(sym,{client:true,side:h?'L':'N',ent:h?ent:null});
+  if(window.JCADV) return go(); const sc=document.createElement('script'); sc.src='advisor.js?v=4&b=2026-12-22l'+CVB; sc.onload=go; document.head.appendChild(sc); }
 /* 🌊 Live Money Flow pop-up (moneyflow.html?embed=1 - no menus; the page refreshes every 60 s in market hours and shares one cached quote call with every viewer) */
 function mfPop(){ const o=document.getElementById('mfm'); if(o) o.remove(); const m=document.createElement('div'); m.className='pvm mf'; m.id='mfm';
   m.innerHTML='<div><h4><span>🌊 Live Money Flow<small> · Nifty 500 · tap a stock for pivots and news</small></span><button type="button" id="pvx">✕ Close</button></h4><iframe src="moneyflow.html?embed=1" title="Live Money Flow"></iframe></div>';
@@ -382,7 +381,7 @@ function mfPop(){ const o=document.getElementById('mfm'); if(o) o.remove(); cons
   m.querySelector('#pvx').onclick=close; m.addEventListener('click',e=>{ if(e.target===m) close(); }); document.addEventListener('keydown',ek); }
 $('mfb').onclick=mfPop;
 $('srch').onsubmit=e=>{ e.preventDefault(); const v=$('q').value; if(v.trim()){ pivotPop(v); $('q').value=''; } };
-document.addEventListener('click',e=>{ const b=e.target.closest('[data-pv]'); if(b){ e.stopPropagation(); pivotPop(b.dataset.pv); } });
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-pv]'); if(b){ e.stopPropagation(); pivotPop(b.dataset.pv,b.dataset.pe); } });
 fetch('https://raw.githubusercontent.com/ssjs1mu/jcgg-dashboard/heat/heat.json?x='+Math.floor(Date.now()/3600000)).then(r=>r.json()).then(j=>{ $('syms').innerHTML=j.rows.map(r=>r[0]).sort().map(x=>'<option value="'+esc(x)+'">').join(''); }).catch(()=>{});
 if(!K){ $('app').innerHTML='<div class="card pin"><h2>Link not valid</h2><p>Please use the link your advisor sent you.</p></div>'; }
 else { let p=''; try{ p=sessionStorage.getItem('cvp_'+K)||''; }catch(e){} if(p) { pinView(); cvOpen(p); } else pinView(); }
