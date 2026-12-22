@@ -10,7 +10,11 @@
      pf_load {key, types, have}        -> as before without types / have (every file); with them only the asked types, and the text of a file
                                           only when it is newer than have['ledger|S1MU003'] (ms) - the rest come as name and time
    The newest copy is remembered in the script property PF_STATE_HEAD {id, t, n}, read and written under the script lock. */
-function pfStateFolder_() { return pfFolder_(pfRoot_(), 'App state'); }
+function pfStateFolder_() {   // folder id remembered: saves two Drive look-ups on every save
+  var P = PropertiesService.getScriptProperties(), id = P.getProperty('PF_STATE_DIR');
+  if (id) { try { var f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) { } }
+  var d = pfFolder_(pfRoot_(), 'App state'); P.setProperty('PF_STATE_DIR', d.getId()); return d;
+}
 function pfHead_() {
   var P = PropertiesService.getScriptProperties(), h = null;
   try { h = JSON.parse(P.getProperty('PF_STATE_HEAD') || 'null'); } catch (e) { }
@@ -31,7 +35,8 @@ function pfStateSave_(b) {
     var f = pfStateFolder_().createFile('portfolio state ' + Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyy-MM-dd HHmmss') + '.json', s, MimeType.PLAIN_TEXT), n = pfHeadSet_(f, s.length);
     return { ok: true, t: n.t, id: n.id };
   });
-  if (out.ok) { try { pfStatePrune_(out.id); } catch (e) { } }   // old copies: outside the lock, never fails a save
+  if (out.ok) { try { var P = PropertiesService.getScriptProperties(), last = +P.getProperty('PF_STATE_PRUNE') || 0;   // old copies: once an hour, outside the lock, never fails a save
+    if (Date.now() - last > 36e5) { P.setProperty('PF_STATE_PRUNE', String(Date.now())); pfStatePrune_(out.id); } } catch (e) { } }
   return JSON.stringify(out);
 }
 function pfStatePrune_(keepId) {

@@ -942,7 +942,7 @@ async function driveSave(type,name,files,again,P){ if(!files.length) return null
 /* ---------- Drive -> this device: newest upload of every client and type, so an upload on the phone app shows on the laptop too.
    A Drive file loads when it is newer than this device's own upload / removal of that client (jc_pf_sync). ---------- */
 /* ---------- upload progress: every upload shows 3 steps - read the file · saved in the app · backed up to Google Drive ---------- */
-const BUILD='2026-12-22d';
+const BUILD='2026-12-22e';
 let PROG=null;
 function progCss(){ if(document.getElementById('pfProgCss')) return; const s=document.createElement('style'); s.id='pfProgCss';
   s.textContent=`#pfProg{position:fixed;inset:0;background:rgba(30,28,10,.45);z-index:10000;display:flex;align-items:center;justify-content:center;font:14px Inter,system-ui,sans-serif}
@@ -1487,8 +1487,9 @@ async function statePush(force){ if(ST_BUSY) return;
      copy and tries again. So no save can ever replace something it has not seen */
   ST_BUSY=true; driveStat({busy:true,saving:true}); const mine=()=>+localStorage.getItem('jc_pf_state_t')||0; let joined=false;
   try{ let ok=false; for(let k=0;k<6&&!ok;k++){
-      if(k) await new Promise(r=>setTimeout(r,400*k+Math.random()*800));
-      const hd=await stHead(); if(!hd.none&&hd.t!==mine()){ const j0=hd.state?hd:await stPost({action:'pf_state_load'}); if(j0.state){ const s0=JSON.parse(j0.state), d0=s0.data||{};
+      if(k>1) await new Promise(r=>setTimeout(r,400*k+Math.random()*800));
+      const hd=!k&&mine()&&baseGet()?{t:mine()}:await stHead();   /* first try: straight on top of the copy this page holds - the backend says so if it is not the newest */
+      if(!hd.none&&hd.t!==mine()){ const j0=hd.state?hd:await stPost({action:'pf_state_load'}); if(j0.state){ const s0=JSON.parse(j0.state), d0=s0.data||{};
           if(s0.cleared) stateApply(s0); else stateMerge(s0);
           lsRaw('jc_pf_state_t',String(j0.t)); lsRaw('jc_pf_state_n',String(stSize(s0))); baseSet(x=>d0[x]==null?null:d0[x]); joined=true;
           if(rawOf(d0)===stRaw()){ lsRaw('jc_pf_state_h',hsh(stRaw())); ok=true; driveStat({ok:true,saved:j0.t,mode:'state',loaded:1}); break; } } }   /* nothing of this device's own left to save */
