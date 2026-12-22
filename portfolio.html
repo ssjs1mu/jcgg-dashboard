@@ -143,7 +143,7 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
  <details class="pan" id="rates"><summary>⚙ Brokerage, Charges &amp; Interest (Per Client)</summary><div class="in" id="ratesIn"></div></details>
  <div class="note">Uploads are kept in this browser and a copy (client codes only, no personal details) is saved to Google Drive by type and client code. Intraday = the part of a client's buys and sells in the same symbol on the same day that offsets; the rest is delivery. Net rate includes brokerage and all charges (buy: rate + charges, sell: rate − charges). Holding cost = interest on the net cost of each delivery lot from T+1 to today (open) or to the sale date (closed). Prices: live during market hours, last close otherwise.</div>
 </div>
-<script src="pf-core.js?v=2026-12-22p"></script><script src="jc-chart.js?v=12"></script>
+<script src="pf-core.js?v=2026-12-22q"></script><script src="jc-chart.js?v=12"></script>
 <script>
 'use strict';
 /* header index strip: shared appbar.js (fills #tk) */
@@ -1290,12 +1290,14 @@ function cvCell(c,inner){ const x=cvL().find(y=>y.code===c&&y.on), pu=x&&x.pushe
    a link with no choice shows every mark, as before. The filter is applied before the push, so hidden holdings never reach the link's file. */
 const cvTyp=c=>{ const v=(LS.get('jc_pf_cvtypes',{})||{})[c]; return Array.isArray(v)&&v.length?v:null; },
       cvTypLab=c=>{ const v=cvTyp(c); return !v?'Shows: All':'Shows: '+MKO.filter(([k])=>v.includes(k)).map(x=>x[1]).join(', '); };
+const cvTypTbl=v=>`<table class="x" id="cvtT"><thead><tr>${MKO.map(([k,l])=>`<th class="l">${l}</th>`).join('')}</tr></thead><tbody><tr>${MKO.map(([k,l])=>`<td class="l"><label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-mk="${k}" value="${k}"${v.includes(k)?' checked':''}> Show</label></td>`).join('')}</tr></tbody></table>`,
+      cvTypSave=(c,sel)=>{ const T=LS.get('jc_pf_cvtypes',{})||{}; if(sel.length===MKO.length) delete T[c]; else T[c]=MKO.map(x=>x[0]).filter(k=>sel.includes(k)); LS.set('jc_pf_cvtypes',T); };
 function cvTypDlg(c){ const v=cvTyp(c)||MKO.map(x=>x[0]);
   const m=popBox('🏷 Marks Shown On The Link · '+esc(c),`<div class="note" style="margin-bottom:6px">Ticked marks show on ${esc(c)}'s link (and its family members' holdings on it); unticked holdings stay hidden. The ledger balance shows as before.</div>
-    <table class="x"><thead><tr>${MKO.map(([k,l])=>`<th class="l">${l}</th>`).join('')}</tr></thead><tbody><tr>${MKO.map(([k,l])=>`<td class="l"><label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" value="${k}"${v.includes(k)?' checked':''}> Show</label></td>`).join('')}</tr></tbody></table>
+    ${cvTypTbl(v)}
     <div style="margin-top:10px;display:flex;gap:8px;align-items:center"><button class="btn" type="button" id="cvtGo" style="background:#12233f;color:#f1d58a">💾 Save</button><span id="cvtSt" class="mu"></span></div>`);
-  m.querySelector('#cvtGo').onclick=async()=>{ const sel=[...m.querySelectorAll('input:checked')].map(i=>i.value), st=m.querySelector('#cvtSt'); if(!sel.length){ st.textContent='Tick at least one mark.'; return; }
-    const T=LS.get('jc_pf_cvtypes',{})||{}; if(sel.length===MKO.length) delete T[c]; else T[c]=MKO.map(x=>x[0]).filter(k=>sel.includes(k)); LS.set('jc_pf_cvtypes',T);
+  m.querySelector('#cvtGo').onclick=async()=>{ const sel=[...m.querySelectorAll('#cvtT input:checked')].map(i=>i.value), st=m.querySelector('#cvtSt'); if(!sel.length){ st.textContent='Tick at least one mark.'; return; }
+    cvTypSave(c,sel);
     st.textContent='Updating the link…'; LS.set('jc_cv_h',''); await cvPush(true); m.remove(); if(TAB==='cl') document.querySelectorAll('[data-cvc]').forEach(td=>td.innerHTML=cvCell(td.dataset.cvc,1)); alertBox(esc(c)+' link: '+esc(cvTypLab(c))+'.'); }; }
 /* 🔗 link window: family head = this client; tick the family members (pre-ticked from its Family label); 4-digit PIN (new link / new PIN) */
 function cvDlg(c,mode){ const ex=cvFamOf(c), pre=new Set(ex?ex.members.slice(1):cvGrpMembers(c)), all=(CLIST||[]).filter(x=>x!==c);
@@ -1304,6 +1306,7 @@ function cvDlg(c,mode){ const ex=cvFamOf(c), pre=new Set(ex?ex.members.slice(1):
    (withFam?`<div class="note" style="margin-bottom:6px"><b>${esc(c)}</b> is the family head. Tick the other clients of this family - the link then shows every member's holdings (common scrips once, with each member's quantity) and each member's ledger balance with T+4 / T+5 / T+6. Tick none for ${esc(c)} alone.</div>
      <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><input id="cvfQ" placeholder="🔍 Filter codes" style="width:160px"><button class="btn lqtb" type="button" id="cvfN">Clear All</button><span class="mu" id="cvfC"></span></div>
      <div id="cvfL" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:4px;max-height:46vh;overflow:auto;border:1px solid var(--line,#ddd);border-radius:8px;padding:6px">${all.map(x=>`<label style="display:flex;gap:5px;align-items:center;padding:3px 6px;border-radius:6px;background:${pre.has(x)?'#E3F1DF':'#fff'};cursor:pointer" data-x="${esc(x)}"><input type="checkbox" value="${esc(x)}"${pre.has(x)?' checked':''}> <b>${esc(x)}</b>${cvFamName(x)?`<small class="mu">${esc(cvFamName(x))}</small>`:''}</label>`).join('')}</div>`:'')
+   +(mode==='new'?`<div style="margin-top:10px"><b>Marks Shown On The Link</b> <span class="mu">tick what this client sees - unticked holdings stay hidden (change later from 🏷 Shows)</span><div style="margin-top:4px">${cvTypTbl(cvTyp(c)||MKO.map(x=>x[0]))}</div></div>`:'')   /* Joshi, 22 Dec 2026: every new link asks which marks it shows */
    +`<div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>Greet As</b> <input id="cvfS" value="${esc(cvSal()[c]||'')}" placeholder="e.g. Mr. Sharma ji" style="width:200px"> <span class="mu">shown as "Joshi's Corner presents …" and "🙏 Good Morning, …" when the client opens the link (saved with the portfolio, so every device and the robot keep it)</span></div>`
    +(withPin?`<div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>4-digit PIN</b> <input id="cvfP" value="${pin}" maxlength="4" inputmode="numeric" style="width:80px;font:900 16px Inter;letter-spacing:.2em;text-align:center"> <span class="mu">give it to the client separately - stored only as a hash, it cannot be shown again</span></div>`:'')
    +`<div style="margin-top:12px;display:flex;gap:8px"><button class="btn" type="button" id="cvfGo" style="background:#12233f;color:#f1d58a">${mode==='new'?'🔗 Create Link':mode==='pin'?'🔑 Set PIN':'💾 Save Family'}</button><span id="cvfSt" class="mu"></span></div>`);
@@ -1313,12 +1316,14 @@ function cvDlg(c,mode){ const ex=cvFamOf(c), pre=new Set(ex?ex.members.slice(1):
     m.querySelector('#cvfN').onclick=()=>{ m.querySelectorAll('#cvfL input').forEach(i=>{ i.checked=false; i.closest('label').style.background='#fff'; }); cnt(); }; }
   m.querySelector('#cvfGo').onclick=async()=>{ const st=m.querySelector('#cvfSt'); try{
       let P=''; if(withPin){ P=m.querySelector('#cvfP').value.trim(); if(!/^\d{4}$/.test(P)){ st.textContent='PIN must be exactly 4 digits.'; return; } }
+      if(mode==='new'){ const sel=[...m.querySelectorAll('#cvtT input:checked')].map(i=>i.value); if(!sel.length){ st.textContent='Tick at least one mark to show.'; return; } cvTypSave(c,sel); }
       { const v=(m.querySelector('#cvfS').value||'').trim().slice(0,40), S=cvSal(); if(v) S[c]=v; else delete S[c]; LS.set('jc_pf_cvsal',S); }
       if(withFam){ const sel=[...m.querySelectorAll('#cvfL input:checked')].map(i=>i.value), F=cvFamOn(); if(sel.length) F[c]=sel; else delete F[c]; LS.set('jc_pf_cvfam',F); }
       st.textContent='Saving…'; let k='';
       if(withPin){ const j=await PF.post({action:'cv_set',code:c,pin:P}); k=j.k; }
       await cvLoad(true); LS.set('jc_cv_h',''); await cvPush(true); const x=cvL().find(y=>y.code===c&&y.on), url=x?CVU+x.k:(k?CVU+k:''), F2=cvFamOf(c);
       m.remove(); popBox('🔗 '+esc(c)+(mode==='fam'?' · Family Saved':mode==='pin'?' · New PIN':' · Link Ready'),`<table class="x"><tbody>
+        <tr><td class="l"><b>Marks</b></td><td class="l">${esc(cvTypLab(c).replace('Shows: ',''))}</td></tr>
         <tr><td class="l"><b>Shows</b></td><td class="l">${F2?'Family of '+F2.members.length+': '+esc(F2.members.join(', ')):esc(c)+' only'}</td></tr>
         ${withPin?`<tr><td class="l"><b>PIN</b></td><td class="l"><b style="font-size:18px;letter-spacing:.2em">${P}</b> <span class="mu">note it now - it cannot be shown again</span></td></tr>`:''}
         ${url?`<tr><td class="l"><b>Link</b></td><td class="l"><a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a></td></tr>`:''}</tbody></table>
