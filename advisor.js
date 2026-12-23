@@ -7,7 +7,10 @@
    Data (fetched ONLY on Scan, never on a timer - Apps Script quota): 1y daily + 5d 5-min bars from Yahoo through the backend (action=fetch),
    the live quote (action=liveq), the F&O end-of-day file (nextcalls/fno.json, GitHub, no quota) with the office-PC live OI reading over it
    (action=fno_live, market hours only), delivery % from the Stock Analyst stock_stats.json (GitHub). 4 backend calls per scan at most.
-   Everything shown is computed from those; a block whose data is missing says so. Advice, not orders. */
+   Everything shown is computed from those; a block whose data is missing says so. Advice, not orders.
+   23 Dec 2026 (Joshi): the Order Price box moved after Entry as "Desired Exit Price"; only the advisor badge changed - it now reads whether the
+   desired exit looks reachable, the time frame, the trigger needed, the levels in the way, strong above / weak below with the next levels, and
+   the market at the time of asking (Nifty and India VIX come in the same liveq call, so still 4 backend calls). Every table below it is unchanged. */
 (function(g){
   if(g.JCADV) return;
   const BE='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec',
@@ -34,9 +37,10 @@
   async function load(sym){
     const ys=sym+'.NS', yh=(r,i)=>'action=fetch&url='+encodeURIComponent('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(ys)+'?range='+r+'&interval='+i+'&includePrePost=false');
     const m=minsI(), fnoHrs=tradingDay()&&m>=550&&m<=990;
-    const [d,i5,lq,fe,fl,ss]=await Promise.all([be(yh('1y','1d')),be(yh('5d','5m')),be('action=liveq&symbols='+encodeURIComponent(ys)),fnoEod(),fnoHrs?be('action=fno_live'):Promise.resolve(null),stats()]);
+    const [d,i5,lq,fe,fl,ss]=await Promise.all([be(yh('1y','1d')),be(yh('5d','5m')),be('action=liveq&symbols='+encodeURIComponent(ys+',^NSEI,^INDIAVIX')),fnoEod(),fnoHrs?be('action=fno_live'):Promise.resolve(null),stats()]);
     const B=chart(d,false), M=chart(i5,true), q=lq&&lq.q&&lq.q[ys];
-    return {sym,B,M,Q:q&&q[0]>0?q:null,FE:fe,FL:fl&&fl.at&&isoI(new Date(fl.at).getTime())===isoI()?fl:null,SS:ss&&ss.stocks&&ss.stocks[sym]||null,ssDate:ss&&ss.date};
+    const qn=lq&&lq.q&&lq.q['^NSEI'], qv=lq&&lq.q&&lq.q['^INDIAVIX'];
+    return {sym,B,M,Q:q&&q[0]>0?q:null,MK:{n:qn&&qn[0]>0?qn:null,vx:qv&&qv[0]>0?qv:null},FE:fe,FL:fl&&fl.at&&isoI(new Date(fl.at).getTime())===isoI()?fl:null,SS:ss&&ss.stocks&&ss.stocks[sym]||null,ssDate:ss&&ss.date};
   }
 
   /* ---------- indicators ---------- */
@@ -180,6 +184,28 @@
       else if((live?lt:ln)==='Possible') act='Keep part at '+fx(ord)+'; modify the rest to '+(alt?fx(alt):'CMP '+fx(cmp))+'.';
       else act=(ali<=-35?'Unlikely to come back: '+(up?'sell':'buy')+' the rest at CMP '+fx(cmp)+' now':'Modify the rest to '+(alt?fx(alt):'CMP '+fx(cmp)))+(alt&&ali>-35?' (nearest '+(up?'resistance':'support')+' it can still reach)':'')+'.';
       O={ord,up,need,lt,ln,alt,act,tH:live?(up?todayHi:todayLo):null,nH:up?nxtHi:nxtLo}; }
+    /* ---- desired exit price (23 Dec 2026, Joshi: the Order Price box became "Desired Exit Price" after Entry; the advisor badge says
+       whether it looks reachable, in what time frame, what trigger it needs, and the weak-below / strong-above levels with the market now) ---- */
+    const MK={n:R.MK&&R.MK.n?{p:R.MK.n[0],c:pct(R.MK.n[0],R.MK.n[1])}:null,vx:R.MK&&R.MK.vx?R.MK.vx[0]:null};
+    let DX=null; if(num(ord)&&ord>0){ const up=ord>cmp, k=A?Math.abs(ord-cmp)/A:null, ali=up?sc:-sc, ab=Math.abs(ord/cmp-1)<0.0005;
+      const way=up?RES.filter(c=>c.p<ord-gap):SUP.filter(c=>c.p>ord+gap), big=way.filter(c=>c.st>=2);
+      const wall=F&&(up?num(F.ce_wall)&&F.ce_wall>cmp&&F.ce_wall<ord:num(F.pe_wall)&&F.pe_wall<cmp&&F.pe_wall>ord)?(up?F.ce_wall:F.pe_wall):null;
+      const reachT=live&&(up?ord<=todayHi:ord>=todayLo), reachN=up?ord<=nxtHi:ord>=nxtLo, beyond=up?ord>h52:ord<l52;
+      const rate=ali>=35?0.7:ali>=12?0.55:ali>-12?0.35:0.2, ses=num(k)?Math.max(1,Math.ceil(k/rate)):null;   /* net ATR covered per session in the move's direction */
+      const tf=ab?'Now - it is at CMP':reachT?'Today, till 15:30':reachN?'1-2 sessions':ses<=5?'2-5 sessions (short swing)':ses<=15?'1-3 weeks (swing)':'Over 3 weeks (positional)';
+      const mAg=MK.n&&num(MK.n.c)&&(up?MK.n.c<=-0.5:MK.n.c>=0.5);
+      let v; if(ab) v='At CMP'; else if(ali<=-35&&!reachT) v='Unlikely Now'; else if(reachT||reachN) v=ali>-12?'Reachable':'Stretch';
+      else if(ali>=12&&k<=4&&big.length<=1&&!beyond) v='Reachable'; else if(ali>-12&&k<=6) v='Stretch'; else v='Unlikely Now';
+      if(v==='Reachable'&&mAg&&!reachT) v='Stretch';
+      const key=way.reduce((b,c)=>!b||c.st>b.st?c:b,null),   /* the strongest level in the way (nearest on a tie) */
+         cw=up?'above ':'below ', TG=[];
+      if(!ab){ TG.push(key?'15-min close '+cw+fx(key.p)+' ('+key.k.slice(0,2).join(' · ')+')':'No level in the way - momentum alone');
+        if(ali<12) TG.push('bias turning '+(up?'up':'down')+' (score now '+sc+')');
+        if(num(FP.pace)&&FP.pace<1.3) TG.push('volume ≥ 1.3× normal (now '+FP.pace.toFixed(2)+'×)');
+        if(wall) TG.push((up?'call':'put')+' writers at '+fx(wall)+' giving way');
+        if(beyond) TG.push('a new 52-week '+(up?'high (above ':'low (below ')+fx(up?h52:l52)+')');
+        if(mAg) TG.push('Nifty steadying (now '+pc(MK.n.c)+')'); }
+      DX={ord,up,k,need:pct(ord,cmp),v,tf,trig:TG,way,big,wall,ses,stop:side==='L'&&!up||side==='S'&&up}; }
     /* ---- cautions (never block, only warn) ---- */
     const N=[];
     if(num(FP.pace)&&FP.pace<0.7) N.push('Volume '+FP.pace.toFixed(2)+'× normal - the move lacks conviction; avoid adding.');
@@ -194,7 +220,7 @@
     if(!FP.ok) N.push('5-minute data missing - intraday footprint (VWAP, buy / sell volume) not available.');
     if(!F) N.push('Not in F&O - cash segment only; no OI / Call-Put build-up.');
     if(!R.Q) N.push('Live quote not received - CMP is the last bar of the price history.');
-    return {sym:R.sym,cmp,dayPct,prevC,T,live,P,WP,A,R14,ST,e9:e9[n-1],e21:e21[n-1],e50:e50[n-1],e200:e200?e200[n-1]:null,FP,F,RES,SUP,V,sc,bias,X,O,N,PL,PS,todayHi,todayLo,nxtHi,nxtLo,pb,side,ent,h52,l52,hi20,lo20,pv:B[n-2],ssDate:R.ssDate,qt:R.Q&&num(R.Q[7])?(R.Q[7]>1e12?R.Q[7]:R.Q[7]*1000):null}; }
+    return {DX,MK,sym:R.sym,cmp,dayPct,prevC,T,live,P,WP,A,R14,ST,e9:e9[n-1],e21:e21[n-1],e50:e50[n-1],e200:e200?e200[n-1]:null,FP,F,RES,SUP,V,sc,bias,X,O,N,PL,PS,todayHi,todayLo,nxtHi,nxtLo,pb,side,ent,h52,l52,hi20,lo20,pv:B[n-2],ssDate:R.ssDate,qt:R.Q&&num(R.Q[7])?(R.Q[7]>1e12?R.Q[7]:R.Q[7]*1000):null}; }
 
   /* ---------- UI ---------- */
   const CSS=`#jaOv{position:fixed;inset:0;z-index:9800;background:rgba(20,18,4,.55);display:flex;align-items:flex-start;justify-content:center;padding:14px 10px;overflow:auto}
@@ -228,6 +254,8 @@
 .ja .ld{display:flex;flex-direction:column;align-items:center;gap:10px}
 .ja .vd{display:flex;gap:12px;align-items:center}.ja .vd .fw{display:flex;flex-direction:column;align-items:center;gap:2px}.ja .vd .fw small{font:800 9.5px Inter,sans-serif;letter-spacing:.4px;opacity:.9;white-space:nowrap}.ja .vd .vt2{min-width:0}
 @media(prefers-reduced-motion:reduce){.jaF.think{animation:none}}
+.ja .vd .vt2{flex:1}.ja .vd table.bt{margin-top:4px;font:600 11.5px/1.35 Inter,sans-serif}.ja .vd table.bt td{color:#fff;border-bottom:1px solid rgba(255,255,255,.16);padding:2px 6px}.ja .vd table.bt td:first-child{font:800 10.5px Inter,sans-serif;color:#FFE9A8;white-space:nowrap!important}.ja .vd table.bt td small{color:rgba(255,255,255,.85)}.ja .vd table.bt td b{color:#fff}
+.ja .pl{display:inline-block;padding:0 8px;border-radius:999px;font:900 10.5px Inter,sans-serif;color:#fff;border:1px solid rgba(255,255,255,.55)}.ja .pl.g{background:#0c7a4f}.ja .pl.a{background:#b06d00}.ja .pl.r{background:#b3123e}
 .ja table{table-layout:auto!important;width:100%!important}.ja th,.ja td{text-align:left!important;text-transform:none!important;width:auto!important;min-width:0!important;max-width:none!important;white-space:normal!important;letter-spacing:0!important;overflow:visible!important;text-overflow:clip!important}.ja td.n,.ja th.n{text-align:right!important;white-space:nowrap!important}.ja .bx{min-width:0}
 #jaP.cl .hd label.adv{display:none!important}
 .ja .kl{display:flex;gap:12px;align-items:flex-start;border-radius:12px;padding:8px 12px;background:linear-gradient(135deg,#123566,#0b2447);color:#fff}.ja .kl .kh{font:900 15px Inter,sans-serif;color:#FFD76A}.ja .kl ul{margin:4px 0 2px;padding-left:18px;font:600 12.5px/1.45 Inter,sans-serif}.ja .kl .kn{font:600 10.5px Inter,sans-serif;color:#b9c8e6}
@@ -273,6 +301,24 @@
       <div class="grid g2"><div class="bx"><h4>🧱 Support &amp; Resistance Levels</h4>${lad}</div><div class="bx"><h4>📋 Price &amp; Volume</h4>${t1}<h4 style="margin-top:8px">⚡ F&amp;O Open Interest</h4>${t3}</div></div>
       <div class="disc"><b>Disclaimer</b><br>The levels shown are technical levels worked out from past prices, volume and open interest. They are meant for reading the trend and are not a call or recommendation to buy, sell, hold, avoid or exit, or to trade or invest in any security. For that, please contact your advisor. Joshi's Corner is not registered with SEBI as an Investment Adviser or Research Analyst, and markets can move through any level.</div>
       <div class="ft"><span>Joshi's Corner Instant Advisor · technical levels from NSE prices through the free Yahoo feed (5-min bars leave out the 09:15 auction; day high / low from the live quote) · read only when you press Scan.</span></div></div>`; }
+  /* the advisor badge (23 Dec 2026, Joshi: "in advisor badge with levels explain the desire price is achievable or not and if yes then duration
+     or any special trigger required. explain technically which below which levels stock becomes weak and above which becomes strong according
+     to scrip price and market that time of asking"). A technical reading of levels, not a guarantee. The old pending-order strip is folded in here. */
+  function badge(a){ const D=a.DX, X=a.X, M=a.MK, S=a.SUP, R=a.RES, made=c=>c.k.slice(0,2).join(' · ');
+    const col=D?(D.v==='Reachable'||D.v==='At CMP'?'g':D.v==='Stretch'?'a':'r'):a.bias[2];
+    const row=(k,v,s)=>`<tr><td>${k}</td><td>${v}</td>${s!=null?`<td><small>${s}</small></td>`:'<td></td>'}</tr>`;
+    let t='';
+    if(D) t+=row('Desired Exit',`<b>${fx(D.ord)}</b> <small>${pc(D.need)} · ${num(D.k)?D.k.toFixed(1)+' ATR':''}</small>`,`<span class="pl ${col}">${D.v}</span>${D.stop?' · below CMP for a holder: fills on a fall':D.up?' · price must rise':' · price must fall'}`);
+    if(D) t+=row('Time Frame',`<b>${esc(D.tf)}</b>`,a.live&&num(D.up?a.todayHi:a.todayLo)?'likely '+(D.up?'high':'low')+' today '+fx(D.up?a.todayHi:a.todayLo)+' · 1-2 sessions '+fx(D.up?a.nxtHi:a.nxtLo):'reach in 1-2 sessions '+fx(D.up?a.nxtHi:a.nxtLo));
+    if(D&&D.trig.length) t+=row('Trigger Needed',esc(D.trig[0]),D.trig.length>1?'and '+esc(D.trig.slice(1).join(' · ')):'');
+    if(D&&D.way.length) t+=row('In The Way',D.way.slice(0,3).map(c=>fx(c.p)+' '+'★'.repeat(c.st)).join(' · '),D.way.length+' level'+(D.way.length>1?'s':'')+' before '+fx(D.ord));
+    t+=row('🔺 Strong Above',R[0]?`<b>${fx(R[0].p)}</b>`:'–',R[0]?esc(made(R[0]))+(R[1]?' · next '+fx(R[1].p)+(R[2]?', '+fx(R[2].p):''):''):'no resistance within 12%');
+    t+=row('🔻 Weak Below',S[0]?`<b>${fx(S[0].p)}</b>`:'–',S[0]?esc(made(S[0]))+(S[1]?' · next '+fx(S[1].p)+(S[2]?', '+fx(S[2].p):''):''):'no support within 12%');
+    t+=row('Market Now',M&&M.n?`Nifty ${fx(M.n.p)} <small>${pc(M.n.c)}</small>`:'Nifty –',(M&&num(M.vx)?'India VIX '+M.vx.toFixed(2)+' · ':'')+'stock bias '+a.bias[1]+' '+a.bias[0]+' (score '+a.sc+')');
+    t+=row(a.side==='N'?'Fresh View':'Your Position',`<b>${esc(X.v)}</b>`,esc(X.h));
+    const head=D?`Desired Exit ${fx(D.ord)} · ${D.v}`:`${a.bias[1]} ${a.bias[0]} · Score ${a.sc}`;
+    return `<div class="vd ${col}"><div class="fw">${face(62)}<small>Advisor's View</small></div><div class="vt2"><div class="v">${esc(head)}</div><table class="bt"><tbody>${t}</tbody></table>
+      <div class="s">${D?'':'Type a Desired Exit Price to check if it is reachable, in what time and on what trigger. '}Technical reading of levels at ${new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:false})} IST - not a guarantee; price can move through any level.</div></div></div>`; }
   function render(a){
     if(CLIENT) return renderClient(a);
     const stamp=new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).replace(',','').replace(/\//g,'-');
@@ -280,8 +326,8 @@
     const sideTx=a.side==='L'?'You hold / long':a.side==='S'?'You are short':'No position';
     let h=`<div class="ja"><div class="top"><div class="id"><b class="s">${esc(a.sym)}</b> <span class="bp">${a.bias[1]} ${a.bias[0]} · score ${a.sc}</span><div class="px">${fx(a.cmp)} <span style="font-size:14px" class="${a.dayPct>=0?'':''}">${pc(a.dayPct)}</span></div>
       <small>${a.live?'Live':'Last close'}${qT?' · quote '+qT+' IST':''} · Day H / L ${fx(a.T.h)} / ${fx(a.T.l)} · ATR 14 ${fx(a.A)} (${pc(a.A/a.cmp*100).replace('+','')})</small><small>${esc(a.sym)} · Instant Advisor · ${stamp} IST · ${sideTx}${num(a.ent)?' · entry '+fx(a.ent)+(num(a.X.pnl)?' ('+pc(a.X.pnl)+')':''):''}</small></div>
-      <div class="vd ${a.X.c}"><div class="fw">${face(62)}<small>Advisor's View</small></div><div class="vt2"><div class="v">${a.X.v}</div><div class="h">${esc(a.X.h)}</div><div class="s">${esc(a.X.s)}</div></div></div></div>`;
-    if(a.O){ const o=a.O; h+=`<div class="ord">📝 <b>Pending ${o.up?'sell / target':'buy / stop'} order ${fx(o.ord)}</b> (${pc(o.need)} from CMP) · ${a.live?`Today till 15:30: <span class="lk ${o.lt}">${o.lt}</span> <small class="mu">(likely reach ${fx(o.tH)})</small> · `:''}Next 1-2 sessions: <span class="lk ${o.ln}">${o.ln}</span> <small class="mu">(reach ${fx(o.nH)})</small><br>👉 <b>${esc(o.act)}</b></div>`; }
+      ${badge(a)}</div>`;
+    /* the pending-order strip (a.O) is folded into the advisor badge as the Desired Exit Price reading (23 Dec 2026) */
     /* levels ladder */
     const lr=(c,t)=>`<tr class="${t}"><td>${t==='r'?'R':'S'}${c.i}</td><td class="n"><b>${fx(c.p)}</b></td><td class="n ${t==='r'?'up':'dn'}">${pc(pct(c.p,a.cmp))}</td><td>${'★'.repeat(c.st)}<br><small>${esc(c.k.join(' · '))}</small></td></tr>`;
     const R3=a.RES.slice(0,3).map((c,i)=>Object.assign({i:i+1},c)).reverse(), S3=a.SUP.slice(0,3).map((c,i)=>Object.assign({i:i+1},c));
@@ -352,8 +398,8 @@
       ov.innerHTML=`<div id="jaP" role="dialog" aria-label="Instant Advisor"><div class="hd"><div class="tt">${face(40)}<h3 id="jaT">Instant Advisor<small>Joshi's Corner · Your Market Mentor</small></h3></div>
         <label>Scrip <input id="jaS" list="jaL" placeholder="e.g. APOLLO" autocomplete="off"><datalist id="jaL"></datalist></label>
         <label class="adv">Position <select id="jaSd"><option value="L">I Hold / Long</option><option value="S">I Am Short</option><option value="N">No Position</option></select></label>
-        <label class="adv" title="A pending order you want checked - will it fill today, or should it be modified?">Order Price <input id="jaO" class="sm" type="number" step="0.05" placeholder="optional"></label>
         <label class="adv" title="Your buy (or short) price - optional, for P&amp;L and a stop to cost">Entry <input id="jaE" class="sm" type="number" step="0.05" placeholder="optional"></label>
+        <label class="adv" title="The price you want to exit at - the Advisor reads whether it looks reachable, in what time frame and on what trigger">Desired Exit Price <input id="jaO" class="sm" type="number" step="0.05" placeholder="optional"></label>
         <button id="jaGo" type="button">🔍 Scan</button><button id="jaX" type="button" title="Close (Esc)">✕</button></div>
         <div class="rc" id="jaRc"></div><div id="jaB"><div class="ja"><div class="ld" id="jaW" style="font-weight:600">${face(78)}<div>Namaste! Type a scrip and press Scan - I'll read its volume, F&amp;O build-up and levels and tell you whether to stay or exit.</div></div></div></div></div>`;
       document.body.appendChild(ov);
