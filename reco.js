@@ -13,7 +13,8 @@
      Adj Rate = rate / shares            Price P&L % = exit or CMP x shares / rate - 1      Total Return % = (value + dividends) / rate - 1
      XIRR = the yearly rate that makes the cash flows (buy, each dividend on its ex-date, value at exit / today) add to zero
    Combined: every pick weighted equally (Rs 1,00,000 notional each), all cash flows together -> Return % and XIRR. Under 30 days is not annualised.
-   Rights, buy-backs and other actions are listed, not counted. */
+   Rights, buy-backs and other actions are listed, not counted.
+   High / Low After Buy: Yahoo daily highs / lows (split and bonus adjusted) from the day after the buy date to the exit / today, % against the Adj Rate. */
 (function(g){
   const NOTION=100000, RAW='https://raw.githubusercontent.com/ssjs1mu/jcgg-dashboard/';
   const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -37,6 +38,20 @@
       Object.values(ev.splits||{}).forEach(e=>{ const n=+e.numerator, m=+e.denominator; if(n>0&&m>0&&n!==m) out.push({s:sym,ex:d(e.date),t:'ysplit',f:n/m,sub:'Bonus / split - '+m+' share'+(m>1?'s':'')+' became '+n,src:'Yahoo'}); });
       Object.values(ev.dividends||{}).forEach(e=>{ if(+e.amount>0) out.push({s:sym,ex:d(e.date),t:'div',amt:+e.amount,sub:'Dividend Rs '+(+e.amount)+' per share',src:'Yahoo'}); });
       C[sym]={at:Date.now(),a:out}; lsS('jc_reco_yca',C); return out; }catch(e){ return c?c.a:[]; } }
+  /* highest high / lowest low after the buy date (day after it, to the exit date or today) from Yahoo daily bars, which are adjusted for
+     splits and bonus issues - so they compare with the Adj Rate. Kept on this device: a closed pick for 30 days, an open one for 3 hours
+     (today's live CMP is laid over it, so a new high / low today shows at once). Joshi, 23 Dec 2026: "low made after buy and life time high after purchase". */
+  let HL=lsG('jc_reco_hl',{});
+  const hlKey=x=>x.s+'|'+x.d+'|'+(x.xd&&x.xr>0?x.xd:'open'), nextDay=d=>{ const t=new Date(d+'T00:00:00Z'); t.setUTCDate(t.getUTCDate()+1); return t.toISOString().slice(0,10); };
+  async function hiLo(x){ const k=hlKey(x), c=HL[k], closed=!!(x.xd&&x.xr>0); if(c&&Date.now()-c.at<(closed?30*864e5:3*36e5)) return c; if(!BE) return c||null;
+    const from=nextDay(x.d), to=closed?x.xd:today(); if(from>to){ HL[k]={at:Date.now(),none:1}; return HL[k]; }
+    try{ const p1=Math.floor(Date.parse(from+'T00:00:00+05:30')/1000), p2=Math.floor(Date.parse(nextDay(to)+'T00:00:00+05:30')/1000);
+      const u='https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(x.s+'.NS')+'?period1='+p1+'&period2='+p2+'&interval=1d&includePrePost=false';
+      const j=await fetch(BE+'?action=fetch&url='+encodeURIComponent(u)).then(r=>r.json()), r=j&&j.chart&&j.chart.result&&j.chart.result[0], q=r&&r.indicators&&r.indicators.quote&&r.indicators.quote[0];
+      if(!r||!q||!r.timestamp) return c||null; let h=null, hd='', l=null, ld='';
+      r.timestamp.forEach((t,i)=>{ const d=new Date((t+19800)*1000).toISOString().slice(0,10); if(d<from||d>to) return; const H=q.high[i], L=q.low[i]; if(H>0&&(h==null||H>h)){ h=H; hd=d; } if(L>0&&(l==null||L<l)){ l=L; ld=d; } });
+      HL[k]=h==null?{at:Date.now(),none:1}:{at:Date.now(),h:Math.round(h*100)/100,hd,l:Math.round(l*100)/100,ld};
+      const K=Object.keys(HL); if(K.length>300) K.sort((a,b)=>HL[a].at-HL[b].at).slice(0,K.length-300).forEach(z=>delete HL[z]); lsS('jc_reco_hl',HL); return HL[k]; }catch(e){ return c||null; } }
   async function prices(syms,force){ syms=[...new Set(syms)]; if(!syms.length) return;
     if(force||Date.now()-PAT>(mktOpen()?55000:6e5)){ try{ const j=await fetch(RAW+'heat/heat.json?x='+Math.floor(Date.now()/30000),{cache:'no-store'}).then(r=>r.json()), ts=Date.parse(j.ts)||Date.now();
         (j.rows||[]).forEach(r=>{ if(r[2]>0) P[r[0]]={p:r[2],pc:r[3],at:ts,src:'NSE'}; }); PAT=Date.now(); }catch(e){} }
@@ -62,8 +77,11 @@
       else if(a.t==='div'&&a.amt>0){ const c=a.amt*f; dv+=c; fl.push([a.ex,c/x.r]); e='₹'+fx(c,2)+' on 1 share bought'; }
       a.eff=e; });
     const n=days(x.d,end), val=px!=null?px*f:null, adj=x.r/f, prPct=val!=null?(val/x.r-1)*100:null, totPct=val!=null?((val+dv)/x.r-1)*100:null;
+    let hl=HL[hlKey(x)]; hl=hl&&!hl.none?Object.assign({},hl):null; const td2=today();
+    if(!closed&&q&&q.p>0&&x.d<td2){ if(!hl) hl={h:q.p,hd:td2,l:q.p,ld:td2}; else { if(q.p>hl.h){ hl.h=q.p; hl.hd=td2; } if(q.p<hl.l){ hl.l=q.p; hl.ld=td2; } } }
+    const hiPct=hl?(hl.h/adj-1)*100:null, loPct=hl?(hl.l/adj-1)*100:null;
     if(val!=null) fl.push([end,val/x.r]); const xi=val!=null&&n>=30?xirr(fl):null;
-    return {x,i,closed,end,px,pc:!closed&&q?q.pc:null,src:closed?'exit':q?q.src:'',f,adj,dv,n,prPct,totPct,xi:xi!=null?xi*100:null,acts:A,flows:fl}; }
+    return {x,i,hl,hiPct,loPct,closed,end,px,pc:!closed&&q?q.pc:null,src:closed?'exit':q?q.src:'',f,adj,dv,n,prPct,totPct,xi:xi!=null?xi*100:null,acts:A,flows:fl}; }
   function calc(list){ const R=(list||[]).map((x,i)=>[x,i]).filter(([x])=>x&&x.s&&x.d&&x.r>0).map(([x,i])=>row(x,i)), ok=R.filter(r=>r.totPct!=null);
     const inv=ok.length*NOTION, val=ok.reduce((a,r)=>a+NOTION*(r.px*r.f)/r.x.r,0), dvT=ok.reduce((a,r)=>a+NOTION*r.dv/r.x.r,0);
     const F=[]; ok.forEach(r=>r.flows.forEach(f=>F.push([f[0],f[1]*NOTION]))); F.sort((a,b)=>a[0].localeCompare(b[0]));
@@ -75,6 +93,7 @@
   async function refresh0(list,force){ list=(list||[]).filter(x=>x&&x.s); BUSY=true;
     try{ await Promise.all([caLoad(),prices(list.filter(x=>!(x.xd&&x.xr>0)).map(x=>x.s),force)]);
       const old=[...new Set(list.filter(x=>CA&&x.d<CA.from).map(x=>x.s))]; for(const s of old){ if(!YCA[s]) YCA[s]=await yca(s,list.filter(x=>x.s===s).map(x=>x.d).sort()[0]); }
+      const need=list.filter(x=>x.d&&x.r>0), Q=need.slice(); await Promise.all([0,1,2,3].map(async()=>{ while(Q.length){ await hiLo(Q.shift()); } }));
       LAST=calc(list); return LAST; } finally{ BUSY=false; } }
 
   /* ---------- drawing ---------- */
@@ -95,7 +114,8 @@
       <div style="padding:8px 14px;font-size:11px;color:#6b7280">Shares now for 1 bought: <b>${fx(r.f,4)}</b> · dividends received: <b>₹${fx(r.dv,2)}</b> per share bought · adjusted buy rate <b>${fx(r.adj)}</b>. Source: NSE corporate actions${CA&&CA.asOf?' (file of '+esc(stamp(Date.parse(CA.asOf)))+' IST)':''}${CA&&r.x.d<CA.from?'; before '+dmy(CA.from)+' from Yahoo':''}.</div></div>`;
     document.body.appendChild(m); const close=()=>m.remove(); m.querySelector('h4 button').onclick=close; m.addEventListener('click',e=>{ if(e.target===m) close(); }); }
   let SORT={k:'d',dir:-1};
-  const SK={d:r=>r.x.d,s:r=>r.x.s,r:r=>r.x.r,p:r=>r.px,pp:r=>r.prPct,dv:r=>r.dv/r.x.r,ca:r=>r.acts.filter(a=>!a.up).length,t:r=>r.totPct,n:r=>r.n,xi:r=>r.xi};
+  const hlCell=(v,p,d)=>v!=null?`<td><b>${fx(v)}</b><small class="${cl(p)}">${pc(p)} · ${d?d.slice(8,10)+'-'+d.slice(5,7)+'-'+d.slice(2,4):''}</small></td>`:'<td>–</td>';
+  const SK={hi:r=>r.hiPct,lo:r=>r.loPct,d:r=>r.x.d,s:r=>r.x.s,r:r=>r.x.r,p:r=>r.px,pp:r=>r.prPct,dv:r=>r.dv/r.x.r,ca:r=>r.acts.filter(a=>!a.up).length,t:r=>r.totPct,n:r=>r.n,xi:r=>r.xi};
   /* el: container; o: {list, editable, tableClass, title, onEdit(i), onDel(i), onChange} */
   function draw(el,o,R){ if(!el) return; css(); R=R||calc(o.list); const rows=R.rows.slice(), f=SK[SORT.k]||SK.d;
     rows.sort((a,b)=>{ const x=f(a), y=f(b); if(x==null&&y==null) return 0; if(x==null) return 1; if(y==null) return -1; return (x<y?-1:x>y?1:0)*SORT.dir; });
@@ -104,15 +124,15 @@
     el.innerHTML=`<div class="rcW">
       <div class="rcT">${ti('Picks',R.n,R.open+' open · '+(R.n-R.open)+' closed')}${ti('Invested',fx(R.inv,0),'₹1,00,000 each (equal)')}${ti('Value Now',fx(R.val,0),'at CMP / exit rate')}${ti('Dividends',fx(R.dv,0),'after the buy dates')}
         ${ti('Total Gain',(R.gain>=0?'+':'')+fx(R.gain,0),'value + dividends','rc'+(R.gain>=0?'U':'D'))}${ti('Return %',pc(R.ret),'combined, absolute',cl(R.ret))}${ti('XIRR %',pc(R.xi),'combined, yearly',cl(R.xi))}${ti('Winners',R.win+' / '+R.priced,'avg tenure '+tenure(R.avgN))}</div>
-      <div style="overflow-x:auto"><table class="${o.tableClass||''}"><thead><tr>${th('d','Date','buy',1)}${th('s','Scrip','',1)}${th('r','Rate','adj. for bonus / split')}${th('p','CMP','or exit rate')}${th('pp','Price P&amp;L %','adjusted')}${th('dv','Dividends','₹ per share bought')}${th('ca','Corp Actions','after buy date')}${th('t','Return %','price + dividends')}${th('n','Tenure','')}${th('xi','XIRR %','yearly')}${o.editable?'<th class="l">Edit</th>':''}</tr></thead><tbody>`+
+      <div style="overflow-x:auto"><table class="${o.tableClass||''}"><thead><tr>${th('d','Date','buy',1)}${th('s','Scrip','',1)}${th('r','Rate','adj. for bonus / split')}${th('p','CMP','or exit rate')}${th('pp','Price P&amp;L %','adjusted')}${th('hi','High After Buy','% vs adj rate · date')}${th('lo','Low After Buy','% vs adj rate · date')}${th('dv','Dividends','₹ per share bought')}${th('ca','Corp Actions','after buy date')}${th('t','Return %','price + dividends')}${th('n','Tenure','')}${th('xi','XIRR %','yearly')}${o.editable?'<th class="l">Edit</th>':''}</tr></thead><tbody>`+
       (rows.length?rows.map(r=>{ const na=r.acts.filter(a=>!a.up).length, nu=r.acts.length-na, dy=r.pc?(r.px/r.pc-1)*100:null;
         return `<tr><td class="l">${dmy(r.x.d)}</td><td class="l"><b>${esc(r.x.s)}</b>${r.closed?' <span class="rcX">Closed '+dmy(r.x.xd)+'</span>':''}</td><td>${fx(r.x.r)}${r.f!==1?'<small>adj '+fx(r.adj)+'</small>':''}</td>
-          <td><b>${fx(r.px)}</b>${r.closed?'<small>exit</small>':dy!=null?'<small class="'+cl(dy)+'">'+pc(dy)+' today</small>':''}</td><td class="${cl(r.prPct)}"><b>${pc(r.prPct)}</b></td><td>${r.dv>0?fx(r.dv):'–'}</td>
+          <td><b>${fx(r.px)}</b>${r.closed?'<small>exit</small>':dy!=null?'<small class="'+cl(dy)+'">'+pc(dy)+' today</small>':''}</td><td class="${cl(r.prPct)}"><b>${pc(r.prPct)}</b></td>${hlCell(r.hl&&r.hl.h,r.hiPct,r.hl&&r.hl.hd)}${hlCell(r.hl&&r.hl.l,r.loPct,r.hl&&r.hl.ld)}<td>${r.dv>0?fx(r.dv):'–'}</td>
           <td><button type="button" class="rcCa${r.acts.length?'':' z'}" data-rca="${r.i}"${r.acts.length?'':' disabled'}>🎁 ${na}${nu?' +'+nu+' upcoming':''}</button></td><td class="${cl(r.totPct)}"><b>${pc(r.totPct)}</b></td>
           <td title="${r.n} days">${tenure(r.n)}</td><td class="${cl(r.xi)}"${r.xi==null&&r.n<30?' title="under 30 days - not annualised"':''}><b>${r.xi!=null?pc(r.xi):r.n<30?'<span style="color:#9ca3af">&lt; 30 D</span>':'–'}</b></td>
           ${o.editable?`<td class="l" style="white-space:nowrap"><button type="button" class="btn lqtb" data-red="${r.i}" title="Edit this pick (exit date / rate closes it)">✎</button> <button type="button" class="btn lqtb" data-rdl="${r.i}" title="Remove this pick">🗑</button></td>`:''}</tr>`; }).join('')
-        :`<tr><td class="l" colspan="${o.editable?11:10}">No picks yet${o.editable?' - add the first one above (date, scrip, rate)':''}.</td></tr>`)+
-      (R.priced>1?`<tr class="tot"><td class="l" colspan="4">All ${R.priced} Picks · equal weight</td><td class="${cl(R.ret)}"></td><td>${fx(R.dv,0)}</td><td></td><td class="${cl(R.ret)}"><b>${pc(R.ret)}</b></td><td>${tenure(R.avgN)}<small>average</small></td><td class="${cl(R.xi)}"><b>${pc(R.xi)}</b></td>${o.editable?'<td></td>':''}</tr>`:'')+
+        :`<tr><td class="l" colspan="${o.editable?13:12}">No picks yet${o.editable?' - add the first one above (date, scrip, rate)':''}.</td></tr>`)+
+      (R.priced>1?`<tr class="tot"><td class="l" colspan="4">All ${R.priced} Picks · equal weight</td><td class="${cl(R.ret)}"></td><td></td><td></td><td>${fx(R.dv,0)}</td><td></td><td class="${cl(R.ret)}"><b>${pc(R.ret)}</b></td><td>${tenure(R.avgN)}<small>average</small></td><td class="${cl(R.xi)}"><b>${pc(R.xi)}</b></td>${o.editable?'<td></td>':''}</tr>`:'')+
       `</tbody></table></div><div class="rcSt">⟳ ${o.title?esc(o.title)+' · ':''}as on ${stamp()} IST · CMP ${mktOpen()?'live (every minute)':'at last close'}${R.pAt?' · prices '+stamp(R.pAt).slice(11)+' IST':''} · corporate actions: NSE${CA&&CA.asOf?' file '+esc(stamp(Date.parse(CA.asOf)))+' IST':''}${R.priced<R.n?' · '+(R.n-R.priced)+' pick'+(R.n-R.priced>1?'s':'')+' without a price left out of the totals':''}</div></div>`;
     el.querySelectorAll('[data-rca]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const r=R.rows.find(z=>z.i===+b.dataset.rca); if(r) caPop(r); });
     el.querySelectorAll('th[data-rs]').forEach(h=>h.onclick=()=>{ const k=h.dataset.rs; SORT=SORT.k===k?{k,dir:-SORT.dir}:{k,dir:k==='s'?1:-1}; draw(el,o,R); });

@@ -18,13 +18,16 @@ Asked (Joshi, 23 Dec 2026): "a recommendation page where stocks i recommended wi
 | Return % | (CMP or exit × shares + dividends) ÷ rate − 1 |
 | XIRR | cash flows: buy, each dividend on its ex-date, value today / at exit; not shown under 30 days |
 | Combined | equal Rs 1,00,000 notional per pick; Return % and XIRR on all cash flows together; Winners, average tenure |
+| High / Low After Buy | Yahoo daily highs / lows (split and bonus adjusted) from the day after the buy date to the exit date / today, with date and % against the Adj Rate; today's live CMP laid over it; cached on the device (open 3 h, closed 30 days) |
 | Rights / buy-back / other | listed in the 🎁 pop-up, not counted |
 
 | Date | Change | Status |
 | --- | --- | --- |
+| 2026-12-23 | High After Buy / Low After Buy columns (Joshi). The list is kept apart from portfolio holdings; the dummy link is only to show anyone who asks how a client view looks, not for real clients (Joshi) | Done (reco.js v5) |
 | 2026-12-23 | Built: tab, maths, dummy link RECODEMO, preview, client view (build 2026-12-23g, reco.js v4) | Done; dummy link to be created by Joshi (needs his passcode) |
 
 Open:
 - Create the dummy link (🔗 Create Dummy Link) and check it on a phone.
+- Joshi (23 Dec): the dummy link is only for showing what a client view looks like; it will not be shared with clients.
 - Compliance: a client-visible list of recommended stocks with returns may count as research / advice; confirm with SSJ Finance compliance before real clients get it. Title is editable (e.g. "Watchlist").
 - Not built (offer): a per-link tick to add the list to real client links; quantity / amount per pick instead of equal weight.
