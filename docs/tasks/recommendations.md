@@ -1,0 +1,30 @@
+# ⭐ Recommendations (Portfolio → Reports → ⭐ Recommendations)
+
+Asked (Joshi, 23 Dec 2026): "a recommendation page where stocks i recommended will be added with date, script, rate and the app should automatically feed CMP, P&L %, tenure, all corporate actions after buy date and with all combined the return % and XIRR value ... this data should be shared as link for dummy as client link ... for client views".
+
+| Part | File |
+| --- | --- |
+| Maths, feeds, table, tiles, 🎁 pop-up (shared by both pages) | `reco.js` (`JCReco.mount / refresh / calc / quote / xirr`) |
+| Entry (Date, Scrip, Rate, optional Exit Date / Exit Rate), edit, remove, dummy link box, 👁 Preview | `portfolio.html` → `rcTab` / `rcBind`; list `jc_pf_reco`, title `jc_pf_recot` (both travel with the Drive copy) |
+| Dummy link push | `portfolio.html` → `cvPush`: link code `RECODEMO` gets `{demo:1, reco:{t,l}}` only (no holdings, no ledger) |
+| Client view | `client.html` → `paintReco` (list-only link / `?preview=reco`), `recoSec` / `recoMount` (a link that has holdings and a list) |
+
+| Rule | Detail |
+| --- | --- |
+| CMP | Free GitHub price file (heat branch, Nifty 500); backend `liveq` only for scrips missing there (max once a minute); exit rate for a closed pick |
+| Corporate actions | `data/corpact.json` (NSE, ex-dates from 01-04-2022); counted when ex-date is after the buy date and on or before exit / today; upcoming ones listed, not counted; picks dated before the file also get Yahoo split / dividend events (cached a day) |
+| Bonus a:b / split FV x→y | shares × (a+b)/b / × x/y; Adj Rate = rate ÷ shares |
+| Dividend | Rs per share × shares held on the ex-date |
+| Return % | (CMP or exit × shares + dividends) ÷ rate − 1 |
+| XIRR | cash flows: buy, each dividend on its ex-date, value today / at exit; not shown under 30 days |
+| Combined | equal Rs 1,00,000 notional per pick; Return % and XIRR on all cash flows together; Winners, average tenure |
+| Rights / buy-back / other | listed in the 🎁 pop-up, not counted |
+
+| Date | Change | Status |
+| --- | --- | --- |
+| 2026-12-23 | Built: tab, maths, dummy link RECODEMO, preview, client view (build 2026-12-23g) | Done; dummy link to be created by Joshi (needs his passcode) |
+
+Open:
+- Create the dummy link (🔗 Create Dummy Link) and check it on a phone.
+- Compliance: a client-visible list of recommended stocks with returns may count as research / advice; confirm with SSJ Finance compliance before real clients get it. Title is editable (e.g. "Watchlist").
+- Not built (offer): a per-link tick to add the list to real client links; quantity / amount per pick instead of equal weight.

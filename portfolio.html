@@ -123,7 +123,7 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
    <button id="upM" title="See and remove uploaded trade books and ledgers, client-wise">🗂 Manage Uploads</button>
    <button id="clW" title="Every stock each client has traded (held now or sold out) and every DP holding is added to that client's watchlist in the Stock Analyst (Client reports) for the daily Telegram report. Runs by itself after uploads; this forces it now. Only client codes and symbols are sent.">📱 Sync Client Watchlists</button></div></div><input type="file" id="fD" accept=".pdf,.csv,.xlsx,.xls" multiple hidden>
   <div class="dd" id="ddR"><button class="btn p" id="rpB">📊 Reports · Portfolio</button><div class="ddm">
-   <button data-tab="pf">💼 Portfolio</button><button data-tab="cl">👥 Clients</button><button data-tab="dp">🏦 DP Holdings</button><button data-tab="led">📒 Ledger</button><button data-tab="ca">🎁 Corporate Actions</button><button data-tab="tax">🧾 Taxation &amp; Returns</button><button data-tab="xs" title="For you only - never in the client report">🕵 Broker Billing Check</button><button data-tab="rec">🔁 Reconciliation</button><button data-tab="tal">🧩 Tally</button><hr>
+   <button data-tab="pf">💼 Portfolio</button><button data-tab="cl">👥 Clients</button><button data-tab="dp">🏦 DP Holdings</button><button data-tab="led">📒 Ledger</button><button data-tab="ca">🎁 Corporate Actions</button><button data-tab="tax">🧾 Taxation &amp; Returns</button><button data-tab="xs" title="For you only - never in the client report">🕵 Broker Billing Check</button><button data-tab="rec">🔁 Reconciliation</button><button data-tab="tal">🧩 Tally</button><button data-tab="rc" title="Stocks you recommended: date, scrip, rate - CMP, P&amp;L %, tenure, corporate actions, combined return % and XIRR; dummy client link">⭐ Recommendations</button><hr>
    <div class="sub" id="crSub"><button id="crep" title="Colourful PDF report for the selected client: investment, return since start, dividends, costs, view and 1-2 yr outlook on each stock, comparison with Nifty 50, Sensex, bank FD and savings">📄 Client Report <span>▸</span></button><div class="ddm" style="min-width:150px">
     <button data-lg="en" class="on">English <span class="def">default</span></button><button data-lg="hi">हिंदी (Hindi)</button><button data-lg="bn">বাংলা (Bengali)</button></div></div></div></div>
   <span class="fl" id="tabs">
@@ -143,7 +143,7 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
  <details class="pan" id="rates"><summary>⚙ Brokerage, Charges &amp; Interest (Per Client)</summary><div class="in" id="ratesIn"></div></details>
  <div class="note">Uploads are kept in this browser and a copy (client codes only, no personal details) is saved to Google Drive by type and client code. Intraday = the part of a client's buys and sells in the same symbol on the same day that offsets; the rest is delivery. Net rate includes brokerage and all charges (buy: rate + charges, sell: rate − charges). Holding cost = interest on the net cost of each delivery lot from T+1 to today (open) or to the sale date (closed). Prices: live during market hours, last close otherwise.</div>
 </div>
-<script src="pf-core.js?v=2026-12-23f"></script><script src="jc-chart.js?v=12"></script>
+<script src="pf-core.js?v=2026-12-23g"></script><script src="reco.js?v=1&b=2026-12-23g"></script><script src="jc-chart.js?v=12"></script>
 <script>
 'use strict';
 /* header index strip: shared appbar.js (fills #tk) */
@@ -344,7 +344,7 @@ function render0(){
     return {bal,lossB,recd,inv,val,priced,unr,rel,ipl,hc,hcOpen,tot,net:val-led,led,ledSrc,bought,chg,pct:inv?unr/inv*100:null,totPct:bought?tot/bought*100:null,after:tot-hc}; };
   const S=sum(CL); LASTE=E; LASTC=clients; tabBar(); VM=PF.varMap();
   if(!SECK){ SECK=1; PF.secLoad().then(()=>{ const ss=[...new Set(E.hold.map(h=>h.sym).concat(dpRows(E,clients).map(r=>r.sy)))]; render(); PF.secFill(ss).then(n=>{ if(n) render(); }); }); } if(MF==='U'){ MF='all'; $('mf').value='all'; }
-  if(TAB!=='pf'){ $('warn').innerHTML=''; $('body').innerHTML=TAB==='cl'?clTab():TAB==='rec'?recTab():TAB==='xs'?xsTab():TAB==='tax'?taxTab(E,inC):TAB==='dp'?dpTab(E,clients):TAB==='ca'?caTab(clients):TAB==='tal'?talTab(clients):ledTab(clients);
+  if(TAB!=='pf'){ $('warn').innerHTML=''; $('body').innerHTML=TAB==='cl'?clTab():TAB==='rec'?recTab():TAB==='xs'?xsTab():TAB==='tax'?taxTab(E,inC):TAB==='dp'?dpTab(E,clients):TAB==='ca'?caTab(clients):TAB==='tal'?talTab(clients):TAB==='rc'?rcTab():ledTab(clients); if(TAB==='rc') rcBind();
     if($('ledK')) $('ledK').onchange=()=>{ $('lk').value=$('ledK').value; render(); };
     if($('recNow')) $('recNow').onclick=()=>{ recon(); alertBox('Charges reconciled - see the table'); };
     document.querySelectorAll('[data-run]').forEach(b=>b.onclick=()=>runStep(b.dataset.run)); sortables($('body')); colFilters($('body')); if(TAB==='cl') cvLoad();
@@ -356,7 +356,7 @@ function render0(){
     document.querySelectorAll('a[data-st]').forEach(a=>a.onclick=e=>{ e.preventDefault(); e.stopPropagation(); stockTrades(a.dataset.st); });
     document.querySelectorAll('tr[data-stk]').forEach(tr=>tr.onclick=()=>{ SYF=tr.dataset.stk; $('sy').value=SYF; LS.set('jc_pf_sym',SYF); DV='client'; $('dv').value=DV; LS.set('jc_pf_dv',DV); render(); scrollTo(0,0); });
     document.querySelectorAll('tr[data-c]').forEach(tr=>tr.onclick=()=>{ CL=tr.dataset.c; LS.set('jc_pf_client',CL); render(); scrollTo(0,0); });
-    $('st').innerHTML='<b>●</b> '+(CL==='ALL'?'All Clients':'Client '+esc(CL))+' · '+(TAB==='cl'?'client list':TAB==='dp'?'DP holdings':TAB==='ca'?'corporate actions':TAB==='tal'?'tally':TAB==='tax'?'taxation & returns':TAB==='xs'?'broker billing check':TAB==='rec'?'reconciliation':'ledger'); ratesPanel(clients); return; }
+    $('st').innerHTML='<b>●</b> '+(CL==='ALL'?'All Clients':'Client '+esc(CL))+' · '+(TAB==='cl'?'client list':TAB==='dp'?'DP holdings':TAB==='ca'?'corporate actions':TAB==='tal'?'tally':TAB==='rc'?'recommendations':TAB==='tax'?'taxation & returns':TAB==='xs'?'broker billing check':TAB==='rec'?'reconciliation':'ledger'); ratesPanel(clients); return; }
   const w=[]; { const BL=PF.LS.get('jc_pf_brkled',{})||{}, noR=[...new Set(TR.concat(OPEN).filter(inC).map(t=>t.c))].filter(c=>!(rateOf(c).bd>0)); if(noR.length) w.push('Brokerage not known for '+esc(noR.join(', '))+' - upload the client\'s ledger (the rate is read from its bills) or enter it in ⚙ Brokerage, charges & interest below. Taxes and exchange charges are already included.'); }
   { const pd=TR.filter(t=>t.tag==='TIN'&&!(t.r>0)&&inC(t)); if(pd.length) w.push(`Transfer In - original buy rate not given for ${pd.length} (${esc([...new Set(pd.map(t=>t.c+' '+t.sym))].slice(0,12).join(', '))}${pd.length>12?' …':''}): the DP statement rate is used for now, so P&amp;L on them shows ~0. Enter the real cost with ✎ in the Trade Book.`); }
   E.warn.filter((x,i)=>{ const o=(E.short||[])[i]; return o?inC(o):(CL==='ALL'||x.startsWith(CL+' '))&&(!SYF||x.toUpperCase().includes(SYF.toUpperCase())); }).forEach(x=>w.push(esc(x)));   /* sold without a holding: follows the client and scrip filters */
@@ -1372,6 +1372,7 @@ async function cvPush(force){ if(CVBUSY||window.PF_OLD||!localStorage.getItem('j
     const L=cvL().filter(x=>x.on); if(!L.length) return;
     const E=compute(), snaps={};
     L.forEach(x=>{ const F=cvFamOf(x.code), M=F?F.members:[x.code], G={}, dpAs={}, TY=cvTyp(x.code);
+      if(x.code===RCD){ snaps[x.code]={c:RCD,asOf:todayS(),hold:[],lv:{},led:[],fam:null,dp:{},demo:1,reco:rcSnap()}; return; }   /* ⭐ dummy client link: the Recommendations list only (Joshi, 23 Dec 2026) */
       const mkOf=(c,sy)=>{ const L=E.hold.filter(h=>h.c===c&&h.sym===sy); return L.length?[...new Set(L.map(h=>PF.lotMark(MARK,c,sy,h.d)||'T'))]:[PF.markOf(MARK,c,sy)||'T']; };   /* not marked = Trading */
       /* holdings of every member merged: one row per scrip (common scrips once), with each member's qty / avg cost */
       M.forEach(c=>{ const R=cvMem(c,E); if(R.dp) dpAs[c]=R.dp; Object.entries(R.rows).forEach(([sy,r])=>{ let mm=mkOf(c,sy); if(TY){ mm=mm.filter(k=>TY.includes(k)); if(!mm.length) return; }   /* a mark not ticked for this link: the holding is left out */
@@ -1384,13 +1385,56 @@ async function cvPush(force){ if(CVBUSY||window.PF_OLD||!localStorage.getItem('j
       hold.forEach(g=>{ const v=cvLevels(g.s); if(v) lv[g.s]=v; });
       snaps[x.code]={c:x.code,asOf:todayS(),hold,lv,led:M.map(cvLed),fam:F?{name:F.name,members:M}:null,dp:dpAs}; const sl=cvSal()[x.code]; if(sl) snaps[x.code].sal=sl; });
     /* 22 Dec 2026 08:40: a device holding no data for these clients pushed empty views (no holdings, no ledger) - never send a client an empty view */
-    Object.keys(snaps).forEach(c=>{ const x=snaps[c]; if(!x.hold.length&&x.led.every(l=>l.bal==null)) delete snaps[c]; }); if(!Object.keys(snaps).length) return;
+    Object.keys(snaps).forEach(c=>{ const x=snaps[c]; if(!x.reco&&!x.hold.length&&x.led.every(l=>l.bal==null)) delete snaps[c]; }); if(!Object.keys(snaps).length) return;
     const h=String(JSON.stringify(snaps).length)+'|'+JSON.stringify(snaps).split('').reduce((a,ch)=>(a*31+ch.charCodeAt(0))|0,0);
     if(!force&&h===LS.get('jc_cv_h','')&&!L.some(x=>(x.pushed||0)>(LS.get('jc_cv_pt',0)||0)+60000)) return;   /* same view as this device's last push - unless another device pushed after it */
     const j=await PF.post({action:'cv_push',snaps}); if(j&&j.ok){ LS.set('jc_cv_h',h); LS.set('jc_cv_pt',Date.now()); CVLT=0; cvLoad(); return Object.keys(snaps); } }
   catch(e){ console.warn('client links',e); } finally{ CVBUSY=false; } }
 let cvT=0; const cvSoon=()=>{ clearTimeout(cvT); cvT=setTimeout(()=>cvPush(),3000); };   /* after every upload (trade file, ledger, DP holdings) the client links update by themselves */
 setInterval(()=>{ if(!document.hidden) cvPush(); },30*60000);   /* new trading day / price history refresh -> new levels */
+/* ---------- ⭐ Recommendations (Joshi, 23 Dec 2026): stocks recommended with date, scrip and rate; CMP, P&L %, tenure, corporate actions after the
+   buy date, combined return % and XIRR are worked out by reco.js. The list is jc_pf_reco (a jc_pf_ key, so it travels with the Drive copy);
+   the dummy client link RECODEMO shows only this list (client.html), pushed with the other links by cvPush. ---------- */
+const RCD='RECODEMO', rcL=()=>{ const v=LS.get('jc_pf_reco',[]); return Array.isArray(v)?v:[]; }, rcTitle=()=>LS.get('jc_pf_recot','')||'Recommendations';
+const rcSnap=()=>({t:rcTitle(),l:rcL().map(x=>{ const o={d:x.d,s:x.s,r:+x.r}; if(x.xd&&+x.xr>0){ o.xd=x.xd; o.xr=+x.xr; } return o; })});
+let RCED=-1;
+function rcTab(){ const L=rcL(), e=RCED>=0?L[RCED]:null, lk=cvL().find(y=>y.code===RCD&&y.on), url=lk?CVU+lk.k:'', pu=lk&&lk.pushed?new Date(lk.pushed+19800000).toISOString().slice(11,16):'';
+  const inp=(id,t,v,w,ph)=>`<input id="${id}" type="${t}" value="${esc(v==null?'':v)}" style="width:${w}px"${ph?` placeholder="${ph}"`:''}${t==='number'?' step="0.05" min="0"':''}>`;
+  return `<div class="note" style="margin:4px 0 6px">⭐ <b>Recommendations</b> · ${L.length} pick${L.length===1?'':'s'} · enter the date, scrip and rate; CMP, P&amp;L %, tenure, corporate actions (NSE, after the buy date) and the combined Return % / XIRR (equal ₹1,00,000 per pick) fill in by themselves. Exit date + rate closes a pick.</div>
+   <table class="x" style="width:auto;margin-bottom:8px"><thead><tr><th class="l">Date</th><th class="l">Scrip</th><th>Rate</th><th class="l">Exit Date<small style="display:block;text-transform:none">optional</small></th><th>Exit Rate<small style="display:block;text-transform:none">optional</small></th><th class="l">${e?'Edit Pick':'Add Pick'}</th></tr></thead><tbody><tr>
+    <td class="l">${inp('rcD','date',e?e.d:todayS(),140)}</td><td class="l">${inp('rcS','text',e?e.s:'',130,'NSE symbol')}<datalist id="rcSyl"></datalist></td><td>${inp('rcR','number',e?e.r:'',90)}</td><td class="l">${inp('rcXD','date',e?e.xd:'',140)}</td><td>${inp('rcXR','number',e?e.xr:'',90)}</td>
+    <td class="l"><button class="btn" type="button" id="rcGo" style="background:#12233f;color:#f1d58a">${e?'💾 Save':'➕ Add'}</button>${e?' <button class="btn" type="button" id="rcNo">✕ Cancel</button>':''} <span id="rcMs" class="mu"></span></td></tr></tbody></table>
+   <div id="rcBox"></div>
+   <h3 style="margin:14px 0 4px;font:800 13px Inter,sans-serif">🔗 Dummy Client Link <span class="mu" style="font-weight:600">shows only this list, view only, updates by itself after every change</span></h3>
+   <table class="x" style="width:auto"><thead><tr><th class="l">Link Code</th><th class="l">Title On Link</th><th class="l">Status</th><th class="l">Actions</th></tr></thead><tbody><tr>
+    <td class="l"><b>${RCD}</b></td><td class="l"><input id="rcTi" value="${esc(rcTitle())}" style="width:170px" maxlength="40"> <button class="btn lqtb" type="button" id="rcTs">💾</button></td>
+    <td class="l">${lk?`<a href="${esc(url)}" target="_blank" rel="noopener">${esc(url.replace(/^https:\/\//,'').slice(0,60))}…</a>${pu?' <span class="mu">⟳ '+pu+'</span>':''}`:'<span class="mu">not created</span>'}</td>
+    <td class="l" style="white-space:nowrap">${lk?`<button class="btn lqtb" data-cv="copy|${RCD}">📋 Copy</button> <button class="btn lqtb" type="button" id="rcWa">🟢 WA</button> <button class="btn lqtb" type="button" id="rcPn">🔑 PIN</button> <button class="btn lqtb" data-cv="off|${RCD}">⛔ Off</button>`
+      :`PIN <input id="rcPi" value="${String(Math.floor(1000+Math.random()*9000))}" maxlength="4" inputmode="numeric" style="width:58px;text-align:center;font-weight:900;letter-spacing:.15em"> <button class="btn lqtb" type="button" id="rcMk">🔗 Create Dummy Link</button>`} <button class="btn lqtb" type="button" id="rcPv" title="Open the client view of this list on this device (no link, no PIN)">👁 Preview</button> <span id="rcLs" class="mu"></span></td></tr></tbody></table>`; }
+function rcBind(){ JCReco.setBE(BACKEND);
+  const save=L=>{ LS.set('jc_pf_reco',L); RCED=-1; render(); cvSoon(); };
+  setTimeout(()=>{ if($('rcBox')) JCReco.mount($('rcBox'),{list:rcL(),editable:true,tableClass:'x',title:'Recommendations',
+    onEdit:i=>{ RCED=i; render(); const s=$('rcS'); if(s) s.focus(); },
+    onDel:i=>{ const L=rcL(), x=L[i]; if(!x||!confirm('Remove '+x.s+' ('+dmy(x.d)+' at '+x.r+') from Recommendations?')) return; L.splice(i,1); save(L); }}); },0);   /* after the page's own sort / filter set-up, which would otherwise take over this table's headers */
+  PF.cachedJSON('universe.json',864e5).then(u=>{ const S=[...new Set([].concat(...Object.values(u||{}).filter(Array.isArray)))].sort(), dl=$('rcSyl'); if(dl) dl.innerHTML=S.map(x=>'<option value="'+esc(x)+'">').join(''); const i=$('rcS'); if(i) i.setAttribute('list','rcSyl'); }).catch(()=>{});
+  const ms=t=>{ const e=$('rcMs'); if(e) e.innerHTML=t; };
+  $('rcGo').onclick=async()=>{ const d=$('rcD').value, s=$('rcS').value.trim().toUpperCase().replace(/\.(NS|BO)$/,''), r=+$('rcR').value, xd=$('rcXD').value, xr=+$('rcXR').value;
+    if(!d||d>todayS()){ ms('⚠ enter the buy date (today or earlier)'); return; } if(!/^[A-Z0-9&\-]{1,20}$/.test(s)){ ms('⚠ enter the NSE symbol'); return; } if(!(r>0)){ ms('⚠ enter the rate'); return; }
+    if((xd||xr)&&!(xd&&xr>0)){ ms('⚠ an exit needs both the date and the rate'); return; } if(xd&&(xd<d||xd>todayS())){ ms('⚠ exit date must be on or after the buy date and not later than today'); return; }
+    ms('checking '+esc(s)+'…'); const q=await JCReco.quote(s); if(!q&&!confirm('No NSE price found for '+s+'. Add it anyway?')){ ms(''); return; }
+    const L=rcL(), o={d,s,r:Math.round(r*100)/100,at:Date.now()}; if(xd){ o.xd=xd; o.xr=Math.round(xr*100)/100; }
+    if(RCED>=0&&L[RCED]) L[RCED]=Object.assign({},L[RCED],o); else L.push(o); save(L); };
+  if($('rcNo')) $('rcNo').onclick=()=>{ RCED=-1; render(); };
+  $('rcTs').onclick=()=>{ LS.set('jc_pf_recot',($('rcTi').value||'').trim().slice(0,40)); render(); cvSoon(); alertBox('Title on the dummy link: '+esc(rcTitle())); };
+  const ls=t=>{ const e=$('rcLs'); if(e) e.innerHTML=t; };
+  const mk=async pin=>{ if(!/^\d{4}$/.test(pin)){ ls('⚠ PIN must be 4 digits'); return; } ls('saving…');
+    try{ await PF.post({action:'cv_set',code:RCD,pin}); await cvLoad(true); LS.set('jc_cv_h',''); await cvPush(true); render(); const x=cvL().find(y=>y.code===RCD&&y.on);
+      popBox('🔗 '+RCD+' · Dummy Link Ready',`<table class="x"><tbody><tr><td class="l"><b>Shows</b></td><td class="l">${esc(rcTitle())} (${rcL().length} picks), view only</td></tr><tr><td class="l"><b>PIN</b></td><td class="l"><b style="font-size:18px;letter-spacing:.2em">${pin}</b> <span class="mu">note it now - it cannot be shown again</span></td></tr>${x?`<tr><td class="l"><b>Link</b></td><td class="l"><a href="${esc(CVU+x.k)}" target="_blank" rel="noopener">${esc(CVU+x.k)}</a></td></tr>`:''}</tbody></table>`); }
+    catch(err){ ls('⚠ '+(err.message==='passcode'?'enter the Portfolio passcode first (Drive sync).':esc(err.message))); } };
+  if($('rcMk')) $('rcMk').onclick=()=>mk($('rcPi').value.trim());
+  if($('rcPn')) $('rcPn').onclick=()=>{ const p=prompt('New 4-digit PIN for the dummy link',String(Math.floor(1000+Math.random()*9000))); if(p!=null) mk(p.trim()); };
+  if($('rcWa')) $('rcWa').onclick=()=>{ const x=cvL().find(y=>y.code===RCD&&y.on); if(x) window.open('https://wa.me/?text='+encodeURIComponent('⭐ '+rcTitle()+' - Joshi\'s Corner (view only, live prices):\n'+CVU+x.k+'\n\nOpen it and enter the 4-digit PIN.'),'_blank','noopener'); };
+  $('rcPv').onclick=()=>{ try{ localStorage.setItem('jc_reco_prev',JSON.stringify(Object.assign(rcSnap(),{at:Date.now()}))); }catch(e){} window.open('client.html?preview=reco','_blank','noopener'); }; }
 function clTab(){ const tb=PF.tb(), L=PF.led(), D=PF.dp(), RT=PF.LS.get('jc_pf_rates',{}), td=todayS();
   const up=s=>{ const m=String(s||'').match(/(\d{2})-(\d{2})-(\d{4})/); return m?m[3]+'-'+m[2]+'-'+m[1]:''; };
   const lastUp=(files,c)=>files.filter(f=>(f.clients||[]).includes(c)).map(f=>up(f.at)).filter(Boolean).sort().pop()||'';
