@@ -78,7 +78,7 @@
       a.eff=e; });
     const n=days(x.d,end), val=px!=null?px*f:null, adj=x.r/f, prPct=val!=null?(val/x.r-1)*100:null, totPct=val!=null?((val+dv)/x.r-1)*100:null;
     let hl=HL[hlKey(x)]; hl=hl&&!hl.none?Object.assign({},hl):null; const td2=today();
-    if(!closed&&q&&q.p>0&&x.d<td2){ if(!hl) hl={h:q.p,hd:td2,l:q.p,ld:td2}; else { if(q.p>hl.h){ hl.h=q.p; hl.hd=td2; } if(q.p<hl.l){ hl.l=q.p; hl.ld=td2; } } }
+    if(!closed&&q&&q.p>0&&x.d<td2){ if(hl){ if(q.p>hl.h){ hl.h=q.p; hl.hd=td2; } if(q.p<hl.l){ hl.l=q.p; hl.ld=td2; } }   /* history not loaded yet: show – rather than today's price */ }
     const hiPct=hl?(hl.h/adj-1)*100:null, loPct=hl?(hl.l/adj-1)*100:null;
     if(val!=null) fl.push([end,val/x.r]); const xi=val!=null&&n>=30?xirr(fl):null;
     return {x,i,hl,hiPct,loPct,closed,end,px,pc:!closed&&q?q.pc:null,src:closed?'exit':q?q.src:'',f,adj,dv,n,prPct,totPct,xi:xi!=null?xi*100:null,acts:A,flows:fl}; }

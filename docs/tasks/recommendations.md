@@ -23,7 +23,7 @@ Asked (Joshi, 23 Dec 2026): "a recommendation page where stocks i recommended wi
 
 | Date | Change | Status |
 | --- | --- | --- |
-| 2026-12-23 | High After Buy / Low After Buy columns (Joshi). The list is kept apart from portfolio holdings; the dummy link is only to show anyone who asks how a client view looks, not for real clients (Joshi) | Done (reco.js v5) |
+| 2026-12-23 | High After Buy / Low After Buy columns (Joshi). The list is kept apart from portfolio holdings; the dummy link is only to show anyone who asks how a client view looks, not for real clients (Joshi) | Done (reco.js v6) |
 | 2026-12-23 | Built: tab, maths, dummy link RECODEMO, preview, client view (build 2026-12-23g, reco.js v4) | Done; dummy link to be created by Joshi (needs his passcode) |
 
 Open:
