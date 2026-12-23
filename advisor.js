@@ -231,7 +231,7 @@
 .ja table{table-layout:auto!important;width:100%!important}.ja th,.ja td{text-align:left!important;text-transform:none!important;width:auto!important;min-width:0!important;max-width:none!important;white-space:normal!important;letter-spacing:0!important;overflow:visible!important;text-overflow:clip!important}.ja td.n,.ja th.n{text-align:right!important;white-space:nowrap!important}.ja .bx{min-width:0}
 #jaP.cl .hd label.adv{display:none!important}
 .ja .kl{display:flex;gap:12px;align-items:flex-start;border-radius:12px;padding:8px 12px;background:linear-gradient(135deg,#123566,#0b2447);color:#fff}.ja .kl .kh{font:900 15px Inter,sans-serif;color:#FFD76A}.ja .kl ul{margin:4px 0 2px;padding-left:18px;font:600 12.5px/1.45 Inter,sans-serif}.ja .kl .kn{font:600 10.5px Inter,sans-serif;color:#b9c8e6}
-.ja .disc{margin-top:10px;border:1px solid #E0B25A;background:#FFF4E0;border-radius:12px;padding:8px 12px;font:600 11.5px/1.5 Inter,sans-serif;color:#3a2a00}.ja .disc b{color:#8a5a00}
+.ja .disc{margin-top:10px;border:1px solid #E0B25A;background:#FFF4E0;border-radius:12px;padding:8px 12px;font:600 11.5px/1.5 Inter,sans-serif;color:#3a2a00}.ja .disc b{color:#8a5a00}.ja .grid.g2{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}.ja .kl ul b{color:#FFE9A8}@media(max-width:700px){.ja .grid.g2{grid-template-columns:1fr}}
 @media(max-width:980px){.ja .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:700px){.ja .top,.ja .grid{grid-template-columns:1fr}#jaP .hd input#jaS{width:120px}}`;
   function profileSvg(a){ const pf=a.FP.pf; if(!pf) return '<div class="mu" style="padding:8px">No 5-minute data for the volume profile.</div>';
     const rows=26, lo=pf.lo, hi=pf.lo+pf.step*(pf.V.length-1), st=(hi-lo)/rows||pf.step, R=new Array(rows).fill(0);
@@ -243,38 +243,36 @@
     s+=ln(a.cmp,'#1F3F63','CMP')+ln(a.FP.vwap,'#7c3aed','VWAP',180)+ln(pf.poc,'#c2410c','POC',90);
     [hi,(hi+lo)/2,lo].forEach(p=>{ s+='<text x="2" y="'+(y(p)+3)+'" fill="#6b6a50">'+fx(p)+'</text>'; });
     return s+'</svg><div class="mu" style="padding:3px 8px 6px;font-size:10px">Volume by price, last '+a.FP.days+' sessions (5-min bars) · shaded = 70% value area · green below CMP = support volume, pink above = overhead supply</div>'; }
-  /* ---------- client links (23 Dec 2026, Joshi: "I am not a SEBI-registered adviser and I don't believe in giving calls, but the client's first query
-     is 'kya lagta hai' - redesign so it meets client queries and doesn't neglect SEBI regulations"). SEBI's RA FAQs (Jul 2025) treat buy / sell / hold
-     or target views on a named stock - by any method, technical analysis included - as research; statistical summaries are exempt. So client mode
-     shows only statistical facts about past prices: no verdict, no up / down bias, no stop, target, likely range, Hold / Exit or order check, and
-     no support / resistance wording. Joshi's own header badge keeps the full view (his choice, 23 Dec 2026). ---------- */
+  /* ---------- client links (23 Dec 2026, Joshi: not a SEBI-registered adviser, gives no calls; the client's first query is "kya lagta hai".
+     His correction the same day: only the Advisor part changes, the client page stays as it was. The Advisor gives no buy, sell, avoid or exit
+     advice - it explains the trend with technical levels: weak below X (next supports), strong above Y (next resistances), with a disclaimer that
+     the levels are technical, for trend reading, not a call to trade or invest - for that, contact your advisor. No stop, target, likely range,
+     Hold / Exit, bias score or order check in client mode. Joshi's own header badge keeps the full view. ---------- */
   function renderClient(a){
     const stamp=new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).replace(',','').replace(/\//g,'-');
     const qT=a.qt?new Date(a.qt).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:false}):null, FP=a.FP;
     const rel=(v,base)=>num(v)&&num(base)&&base>0?Math.abs(pct(v,base)).toFixed(1)+'% '+(v>=base?'above':'below'):'';
+    const S=a.SUP.slice(0,3), R=a.RES.slice(0,3), lv=c=>'<b>'+fx(c.p)+'</b>';
     const L=[];
-    L.push((a.live?'Trading at ':'Closed at ')+fx(a.cmp)+' ('+pc(a.dayPct)+')'+(a.live?' so far today, ':' ')+'after a range of '+fx(a.T.l)+' to '+fx(a.T.h)+'.');
-    const av=[]; if(num(a.e50)) av.push(rel(a.cmp,a.e50)+' its 50-day average'); if(num(a.e200)) av.push(rel(a.cmp,a.e200)+' its 200-day average'); if(av.length) L.push('Price is '+av.join(' and ')+'.');
-    const vr=[]; if(num(FP.rel)) vr.push('Volume '+(a.live?'so far is ':'was ')+FP.rel.toFixed(2)+'× the 20-day average'); if(num(a.R14)) vr.push('RSI 14 is '+a.R14.toFixed(1)+' on its 0-100 scale'); if(vr.length) L.push(vr.join('; ')+'.');
-    if(num(a.h52)&&num(a.l52)) L.push('Over 52 weeks it traded between '+fx(a.l52)+' and '+fx(a.h52)+'; today it is '+rel(a.cmp,a.l52)+' the low and '+rel(a.cmp,a.h52)+' the high.');
+    L.push(S.length?`🔻 <b>Weak below ${fx(S[0].p)}</b> (${esc(S[0].k.slice(0,2).join(' · '))})${S.length>1?' · next supports '+S.slice(1).map(lv).join(', '):''}`:'🔻 No support level within 12% below the price.');
+    L.push(R.length?`🔺 <b>Strong above ${fx(R[0].p)}</b> (${esc(R[0].k.slice(0,2).join(' · '))})${R.length>1?' · next resistances '+R.slice(1).map(lv).join(', '):''}`:'🔺 No resistance level within 12% above the price.');
+    if(S.length&&R.length) L.push(`Now ${fx(a.cmp)} (${pc(a.dayPct)}), between ${fx(S[0].p)} and ${fx(R[0].p)}.`);
+    const ctx=[]; if(num(a.e50)) ctx.push(rel(a.cmp,a.e50)+' the 50-day average'); if(num(a.e200)) ctx.push(rel(a.cmp,a.e200)+' the 200-day average'); if(num(a.R14)) ctx.push('RSI 14 at '+a.R14.toFixed(1));
+    if(ctx.length) L.push('Price is '+ctx.join(', ')+'.');
+    const lr=(c,t,i)=>`<tr class="${t}"><td>${t==='r'?'Resistance '+i:'Support '+i}</td><td class="n"><b>${fx(c.p)}</b></td><td class="n ${t==='r'?'up':'dn'}">${pc(pct(c.p,a.cmp))}</td><td>${'★'.repeat(c.st)}<br><small>${esc(c.k.join(' · '))}</small></td></tr>`;
+    const lad=`<table><thead><tr><th>Level</th><th class="n">Price</th><th class="n">From Now</th><th>Strength · Made Of</th></tr></thead><tbody>${R.map((c,i)=>lr(c,'r',i+1)).reverse().join('')}<tr class="cmp"><td>Now</td><td class="n">${fx(a.cmp)}</td><td class="n">${pc(a.dayPct)}</td><td>${a.live?'live':'last close'}</td></tr>${S.map((c,i)=>lr(c,'s',i+1)).join('')}</tbody></table>`;
     const fr=(k,v,s)=>`<tr><td>${k}</td><td class="n"><b>${v}</b></td><td><small>${s||''}</small></td></tr>`;
-    const t1=`<table><tbody>${fr(a.live?'Last Price':'Close',fx(a.cmp),pc(a.dayPct)+' vs previous close '+fx(a.prevC))}${fr('Day Range',fx(a.T.l)+' – '+fx(a.T.h),'')}${fr('Volume',fv(FP.vol),num(FP.rel)?FP.rel.toFixed(2)+'× 20-day average '+fv(FP.avg20):'')}${num(FP.dp)?fr('Delivery',FP.dp.toFixed(1)+'%',a.ssDate?'on '+esc(String(a.ssDate).split('-').reverse().join('-')):'last session'):''}${FP.pf?fr(FP.days+'-Day Busiest Price',fx(FP.pf.poc),'70% of volume traded '+fx(FP.pf.val)+' – '+fx(FP.pf.vah)):''}</tbody></table>`;
-    const t2=`<table><tbody>${num(a.e50)?fr('50-Day Average',fx(a.e50),'price '+rel(a.cmp,a.e50)):''}${num(a.e200)?fr('200-Day Average',fx(a.e200),'price '+rel(a.cmp,a.e200)):''}${num(a.R14)?fr('RSI 14',a.R14.toFixed(1),'scale 0-100 · 30 low · 70 high'):''}${num(FP.vwap)?fr(a.live?"Today's VWAP":'Last Session VWAP',fx(FP.vwap),'price '+rel(a.cmp,FP.vwap)):''}${fr('20-Day Range',fx(a.lo20)+' – '+fx(a.hi20),'')}</tbody></table>`;
+    const t1=`<table><tbody>${fr(a.live?'Last Price':'Close',fx(a.cmp),pc(a.dayPct)+' vs previous close '+fx(a.prevC))}${fr('Day Range',fx(a.T.l)+' – '+fx(a.T.h),'')}${fr('Volume',fv(FP.vol),num(FP.rel)?FP.rel.toFixed(2)+'× 20-day average '+fv(FP.avg20):'')}${num(FP.dp)?fr('Delivery',FP.dp.toFixed(1)+'%',a.ssDate?'on '+esc(String(a.ssDate).split('-').reverse().join('-')):'last session'):''}${num(FP.vwap)?fr(a.live?"Today's VWAP":'Last Session VWAP',fx(FP.vwap),'price '+rel(a.cmp,FP.vwap)):''}${fr('52-Week Range',fx(a.l52)+' – '+fx(a.h52),'')}</tbody></table>`;
     const F=a.F; let t3;
     if(!F) t3=`<div style="padding:10px 9px">${esc(a.sym)} is not in F&amp;O - cash segment only, so there is no futures or options open-interest data.</div>`;
     else { const E=F.E, f0=E&&E.futs&&E.futs[0];
-      t3=`<table><tbody>${num(F.oi_chg_pct)?fr('Futures Open Interest',pc(F.oi_chg_pct),'change'):''}${f0?fr('Current Month Future',fx(f0[1]),'expiry '+esc(String(f0[0]).split('-').reverse().join('-'))):''}${num(F.pcr)?fr('Put-Call Ratio (OI)',F.pcr.toFixed(2),''):''}${num(F.ce_chg_pct)?fr('Call OI Change',pc(F.ce_chg_pct),''):''}${num(F.pe_chg_pct)?fr('Put OI Change',pc(F.pe_chg_pct),''):''}${num(F.ce_wall)?fr('Highest Call OI Strike',fx(F.ce_wall),''):''}${num(F.pe_wall)?fr('Highest Put OI Strike',fx(F.pe_wall),''):''}</tbody></table><div class="mu" style="padding:3px 8px 6px;font-size:10px">Source: ${esc(F.src)}</div>`; }
-    const hist=[]; if(FP.hi) hist.push([a.live?"Today's High":"Day's High",FP.hi.p,FP.hi.t]); else hist.push(["Day's High",a.T.h,'']); if(FP.lo) hist.push([a.live?"Today's Low":"Day's Low",FP.lo.p,FP.lo.t]); else hist.push(["Day's Low",a.T.l,'']);
-    if(a.pv&&a.pv.d!==a.T.d){ hist.push(['Previous Session High',a.pv.h,a.pv.d.split('-').reverse().join('-')]); hist.push(['Previous Session Low',a.pv.l,a.pv.d.split('-').reverse().join('-')]); }
-    hist.push(['20-Day High',a.hi20,'']); hist.push(['20-Day Low',a.lo20,'']); if(num(a.h52)) hist.push(['52-Week High',a.h52,'']); if(num(a.l52)) hist.push(['52-Week Low',a.l52,'']);
-    const t4=`<table><thead><tr><th>Price Point</th><th class="n">Price</th><th class="n">From Now</th><th>When</th></tr></thead><tbody>${hist.map(r=>`<tr><td>${r[0]}</td><td class="n"><b>${fx(r[1])}</b></td><td class="n">${pc(pct(r[1],a.cmp))}</td><td><small>${esc(r[2]||'')}</small></td></tr>`).join('')}</tbody></table>`;
+      t3=`<table><tbody>${num(F.oi_chg_pct)?fr('Futures Open Interest',pc(F.oi_chg_pct),'change'):''}${f0?fr('Current Month Future',fx(f0[1]),'expiry '+esc(String(f0[0]).split('-').reverse().join('-'))):''}${num(F.pcr)?fr('Put-Call Ratio (OI)',F.pcr.toFixed(2),''):''}${num(F.ce_wall)?fr('Highest Call OI Strike',fx(F.ce_wall),''):''}${num(F.pe_wall)?fr('Highest Put OI Strike',fx(F.pe_wall),''):''}</tbody></table><div class="mu" style="padding:3px 8px 6px;font-size:10px">Source: ${esc(F.src)}</div>`; }
     return `<div class="ja jac"><div class="top"><div class="id"><b class="s">${esc(a.sym)}</b><div class="px">${fx(a.cmp)} <span style="font-size:14px">${pc(a.dayPct)}</span></div>
-      <small>${a.live?'Live':'Last close'}${qT?' · quote '+qT+' IST':''} · Day H / L ${fx(a.T.h)} / ${fx(a.T.l)}</small><small>${esc(a.sym)} · Stock Snapshot · ${stamp} IST</small></div>
-      <div class="kl"><div class="fw">${face(62)}</div><div><div class="kh">Kya Lagta Hai? What The Chart Shows Today</div><ul>${L.map(x=>'<li>'+esc(x)+'</li>').join('')}</ul><div class="kn">These are facts about past prices. They do not say where the price will go.</div></div></div></div>
-      <div class="grid"><div class="bx"><h4>📋 Price &amp; Volume Facts</h4>${t1}</div><div class="bx"><h4>📐 Averages &amp; Momentum (Facts)</h4>${t2}</div><div class="bx"><h4>⚡ F&amp;O Open Interest (Facts)</h4>${t3}</div></div>
-      <div class="bx" style="margin-top:10px"><h4>🕰 Prices Traded Before (History, Not Targets)</h4>${t4}</div>
-      <div class="disc"><b>Please Read</b><br>This is an educational snapshot of public price data. It is not investment advice, a research report or a recommendation to buy, sell or hold any security. Joshi's Corner is not registered with SEBI as an Investment Adviser or Research Analyst. Decide with your own judgement or a SEBI-registered adviser.<br><b>No price targets, stop-losses or Hold / Exit views are shown here.</b></div>
-      <div class="ft"><span>Joshi's Corner Stock Snapshot · public NSE prices through the free Yahoo feed (5-min bars leave out the 09:15 auction; day high / low from the live quote) · read only when you press Scan.</span></div></div>`; }
+      <small>${a.live?'Live':'Last close'}${qT?' · quote '+qT+' IST':''} · Day H / L ${fx(a.T.h)} / ${fx(a.T.l)}</small><small>${esc(a.sym)} · Instant Advisor · ${stamp} IST</small></div>
+      <div class="kl"><div class="fw">${face(62)}</div><div><div class="kh">Kya Lagta Hai? The Technical Levels</div><ul>${L.map(x=>'<li>'+x+'</li>').join('')}</ul><div class="kn">Technical levels for reading the trend - not a call to trade or invest.</div></div></div></div>
+      <div class="grid g2"><div class="bx"><h4>🧱 Support &amp; Resistance Levels</h4>${lad}</div><div class="bx"><h4>📋 Price &amp; Volume</h4>${t1}<h4 style="margin-top:8px">⚡ F&amp;O Open Interest</h4>${t3}</div></div>
+      <div class="disc"><b>Disclaimer</b><br>The levels shown are technical levels worked out from past prices, volume and open interest. They are meant for reading the trend and are not a call or recommendation to buy, sell, hold, avoid or exit, or to trade or invest in any security. For that, please contact your advisor. Joshi's Corner is not registered with SEBI as an Investment Adviser or Research Analyst, and markets can move through any level.</div>
+      <div class="ft"><span>Joshi's Corner Instant Advisor · technical levels from NSE prices through the free Yahoo feed (5-min bars leave out the 09:15 auction; day high / low from the live quote) · read only when you press Scan.</span></div></div>`; }
   function render(a){
     if(CLIENT) return renderClient(a);
     const stamp=new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).replace(',','').replace(/\//g,'-');
@@ -343,7 +341,7 @@
   function paintRc(){ const el=document.getElementById('jaRc'); if(!el) return; const r=recent(); el.innerHTML=r.length?'<span class="mu" style="font:800 10px Inter;color:#6b6a50">Recent:</span>'+r.map(s=>'<button data-s="'+esc(s)+'">'+esc(s)+'</button>').join(''):''; el.style.display=r.length?'':'none'; }
   async function scan(){ if(busy) return; const s=(document.getElementById('jaS').value||'').trim().toUpperCase().replace(/\.(NS|BO)$/,'').replace(/\s+/g,''); if(!s) return;
     const side=document.getElementById('jaSd').value, ord=parseFloat(document.getElementById('jaO').value), ent=parseFloat(document.getElementById('jaE').value), out=document.getElementById('jaB'), go=document.getElementById('jaGo');
-    busy=true; go.disabled=true; go.textContent='Scanning…'; out.innerHTML='<div class="ja"><div class="ld">'+face(78,'think')+'<div>'+(CLIENT?'Reading the price facts of '+esc(s)+'…':'The Advisor is reading '+esc(s)+' - volume footprint, Call / Put build-up, levels…')+'</div></div></div>';
+    busy=true; go.disabled=true; go.textContent='Scanning…'; out.innerHTML='<div class="ja"><div class="ld">'+face(78,'think')+'<div>'+(CLIENT?'The Advisor is reading the levels of '+esc(s)+'…':'The Advisor is reading '+esc(s)+' - volume footprint, Call / Put build-up, levels…')+'</div></div></div>';
     try{ const R=await load(s); const a=analyse(R,side,num(ord)?ord:null,num(ent)?ent:null); out.innerHTML=render(a); remember(s); }
     catch(e){ out.innerHTML='<div class="ja"><div class="er">Could not scan '+esc(s)+': '+esc(e.message||e)+'</div></div>'; }
     finally{ busy=false; go.disabled=false; go.textContent='🔍 Scan'; } }
@@ -364,8 +362,8 @@
       ['jaS','jaO','jaE'].forEach(id=>document.getElementById(id).addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); scan(); } }));
       document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&document.getElementById('jaOv')&&document.getElementById('jaOv').style.display!=='none') close(); });
       stats().then(ss=>{ if(!ss) return; const dl=document.getElementById('jaL'); if(dl&&!dl.options.length) dl.innerHTML=Object.keys(ss.stocks).sort().map(s=>'<option value="'+esc(s)+'">').join(''); }); }
-    if(opt.client&&!CLIENT){ CLIENT=true; document.getElementById('jaP').classList.add('cl'); document.getElementById('jaP').setAttribute('aria-label','Stock Snapshot');
-      document.getElementById('jaT').innerHTML="Stock Snapshot<small>Joshi's Corner · Chart Facts, Not Advice</small>"; const w=document.getElementById('jaW'); if(w) w.lastElementChild.textContent="Namaste! Type a scrip and press Scan to see today's price facts - where it closed, volume, averages and past price points. Facts only, not advice.";
+    if(opt.client&&!CLIENT){ CLIENT=true; document.getElementById('jaP').classList.add('cl');
+      document.getElementById('jaT').innerHTML="Instant Advisor<small>Joshi's Corner · Technical Levels, Not A Call</small>"; const w=document.getElementById('jaW'); if(w) w.lastElementChild.textContent="Namaste! Type a scrip and press Scan - I'll read its technical levels: where it turns weak, where it turns strong, and the next supports and resistances.";
       const sd=document.getElementById('jaSd'); sd.innerHTML='<option value="N">Not Holding</option>'; sd.value='N'; }
     if(CLIENT){ opt.side='N'; opt.ent=null; }
     if(opt.side) document.getElementById('jaSd').value=opt.side; if(sym||opt.ent!=null){ document.getElementById('jaE').value=num(opt.ent)&&opt.ent>0?(+opt.ent).toFixed(2):''; document.getElementById('jaO').value=''; }
