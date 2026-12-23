@@ -68,6 +68,8 @@
   function actsFor(x,end){ const A=((CA&&CA.by[x.s])||[]).slice(), old=CA&&x.d<CA.from;
     if(old) (YCA[x.s]||[]).forEach(a=>{ if(a.ex<CA.from) A.push(a); });   /* Yahoo only for the years before the NSE file starts */
     return A.filter(a=>a.ex>x.d&&!(x.xd&&x.xr>0&&a.ex>end)).sort((a,b)=>a.ex.localeCompare(b.ex)||(a.t==='div'?1:-1)).map(a=>Object.assign({},a,{up:a.ex>end})); }
+  function postF(x,end){ let m=1; const A=((CA&&CA.by[x.s])||[]).concat((YCA[x.s]||[]).filter(a=>!CA||a.ex<CA.from));
+    A.forEach(a=>{ if(!(a.ex>end)) return; if(a.t==='bonus'&&a.r&&a.r[1]>0) m*=(a.r[0]+a.r[1])/a.r[1]; else if(a.t==='split'&&a.fv&&a.fv[1]>0) m*=a.fv[0]/a.fv[1]; else if(a.t==='ysplit'&&a.f>0) m*=a.f; }); return m; }
   function row(x,i){ const td=today(), closed=!!(x.xd&&x.xr>0), end=closed?x.xd:td, q=P[x.s], px=closed?+x.xr:(q?q.p:null);
     const A=actsFor(x,end); let f=1, dv=0; const fl=[[x.d,-1]];
     A.forEach(a=>{ if(a.up) return; let e='';
@@ -78,6 +80,7 @@
       a.eff=e; });
     const n=days(x.d,end), val=px!=null?px*f:null, adj=x.r/f, prPct=val!=null?(val/x.r-1)*100:null, totPct=val!=null?((val+dv)/x.r-1)*100:null;
     let hl=HL[hlKey(x)]; hl=hl&&!hl.none?Object.assign({},hl):null; const td2=today();
+    if(hl&&closed){ const pf=postF(x,end); if(pf!==1){ hl.h*=pf; hl.l*=pf; } }   /* Yahoo history is adjusted for bonus/split after the exit: put it back in exit-day rupees */
     if(!closed&&q&&q.p>0&&x.d<td2){ if(hl){ if(q.p>hl.h){ hl.h=q.p; hl.hd=td2; } if(q.p<hl.l){ hl.l=q.p; hl.ld=td2; } }   /* history not loaded yet: show – rather than today's price */ }
     const hiPct=hl?(hl.h/adj-1)*100:null, loPct=hl?(hl.l/adj-1)*100:null;
     if(val!=null) fl.push([end,val/x.r]); const xi=val!=null&&n>=30?xirr(fl):null;
