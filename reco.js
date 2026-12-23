@@ -78,7 +78,7 @@
       LAST=calc(list); return LAST; } finally{ BUSY=false; } }
 
   /* ---------- drawing ---------- */
-  const CSS=`.rcW{font-variant-numeric:tabular-nums}.rcW .rcU{color:#0a7a32}.rcW .rcD{color:#c0262d}.rcT{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px;margin:6px 0 8px}
+  const CSS=`.rcW{font-variant-numeric:tabular-nums}.rcW .rcU{color:#0a7a32}.rcW .rcD{color:#c0262d}.rcT{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px;margin:6px 0 8px}
 .rcT>div{border:1px solid #e3dcc0;border-radius:10px;padding:6px 9px;background:linear-gradient(135deg,#fffdf4,#f6f0dc)}.rcT b{display:block;font:800 10px Inter,Arial,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:#5b5440}
 .rcT i{display:block;font:900 17px Inter,Arial,sans-serif;font-style:normal;color:#12233f}.rcT small{font-size:10.5px;color:#6b7280}.rcW table th small{display:block;font-size:8.5px;opacity:.85;letter-spacing:0}.rcW table td small{display:block;font-size:10px;color:#6b7280;font-weight:600}
 .rcW .rcCa{border:1px solid #d6c68e;background:#fff8e1;border-radius:999px;padding:1px 8px;font:800 11px Inter,Arial,sans-serif;cursor:pointer;color:#5b4300}.rcW .rcCa.z{opacity:.45;cursor:default}
@@ -86,7 +86,7 @@
 .rcM{position:fixed;inset:0;background:rgba(10,15,30,.55);z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:10px}.rcM>div{background:#fff;border-radius:14px;max-width:760px;width:100%;max-height:88vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.4)}
 .rcM h4{margin:0;padding:10px 14px;background:linear-gradient(90deg,#0b2447,#3b1a6e);color:#f1d58a;font:800 14px Inter,Arial,sans-serif;display:flex;justify-content:space-between;gap:8px;position:sticky;top:0}
 .rcM h4 button{border:0;background:rgba(255,255,255,.15);color:#fff;border-radius:8px;padding:3px 10px;font:800 12px Inter;cursor:pointer}.rcM table{width:100%;border-collapse:collapse;font:600 12px Inter,Arial,sans-serif}
-.rcM th{background:#12233f;color:#f1d58a;font:800 10.5px Inter;text-transform:uppercase;padding:6px 8px;text-align:left}.rcM td{padding:5px 8px;border-bottom:1px solid #eee;text-align:left;vertical-align:top}.rcM .up td{color:#6b7280;font-style:italic}`;
+.rcM th{background:#12233f;color:#f1d58a;font:800 10.5px Inter;text-transform:uppercase;padding:6px 8px;text-align:left}.rcM td:first-child{white-space:nowrap}.rcM td{padding:5px 8px;border-bottom:1px solid #eee;text-align:left;vertical-align:top}.rcM .up td{color:#6b7280;font-style:italic}`;
   function css(){ if(document.getElementById('rcCss')) return; const s=document.createElement('style'); s.id='rcCss'; s.textContent=CSS; document.head.appendChild(s); }
   const TYP={div:'Dividend',bonus:'Bonus',split:'Split',ysplit:'Bonus / Split',rights:'Rights',other:'Other'};
   function caPop(r){ css(); const o=document.getElementById('rcM'); if(o) o.remove(); const m=document.createElement('div'); m.className='rcM'; m.id='rcM';
