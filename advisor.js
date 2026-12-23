@@ -39,7 +39,8 @@
     const m=minsI(), fnoHrs=tradingDay()&&m>=550&&m<=990;
     const [d,i5,lq,fe,fl,ss]=await Promise.all([be(yh('1y','1d')),be(yh('5d','5m')),be('action=liveq&symbols='+encodeURIComponent(ys+',^NSEI,^INDIAVIX')),fnoEod(),fnoHrs?be('action=fno_live'):Promise.resolve(null),stats()]);
     const B=chart(d,false), M=chart(i5,true), q=lq&&lq.q&&lq.q[ys];
-    const qn=lq&&lq.q&&lq.q['^NSEI'], qv=lq&&lq.q&&lq.q['^INDIAVIX'];
+    if(lq&&lq.q&&g.JCPCFIX) try{ g.JCPCFIX(lq.q); }catch(e){}   /* the header's previous-close check (the feed can give an older close) */
+    const hq=g.JCQ&&g.JCQ['^NSEI']&&g.JCQ['^NSEI'][0]>0&&g.JCQ['^NSEI'][1]>0?g.JCQ:null, qn=(hq||(lq&&lq.q)||{})['^NSEI'], qv=((hq&&hq['^INDIAVIX'])||(lq&&lq.q&&lq.q['^INDIAVIX']));
     return {sym,B,M,Q:q&&q[0]>0?q:null,MK:{n:qn&&qn[0]>0?qn:null,vx:qv&&qv[0]>0?qv:null},FE:fe,FL:fl&&fl.at&&isoI(new Date(fl.at).getTime())===isoI()?fl:null,SS:ss&&ss.stocks&&ss.stocks[sym]||null,ssDate:ss&&ss.date};
   }
 
