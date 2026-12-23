@@ -22,7 +22,7 @@ Asked (Joshi, 23 Dec 2026): "a recommendation page where stocks i recommended wi
 
 | Date | Change | Status |
 | --- | --- | --- |
-| 2026-12-23 | Built: tab, maths, dummy link RECODEMO, preview, client view (build 2026-12-23g, reco.js v2) | Done; dummy link to be created by Joshi (needs his passcode) |
+| 2026-12-23 | Built: tab, maths, dummy link RECODEMO, preview, client view (build 2026-12-23g, reco.js v3) | Done; dummy link to be created by Joshi (needs his passcode) |
 
 Open:
 - Create the dummy link (🔗 Create Dummy Link) and check it on a phone.

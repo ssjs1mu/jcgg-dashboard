@@ -70,7 +70,9 @@
     const span=F.length?days(F[0][0],F[F.length-1][0]):0, xi=span>=30?xirr(F):null;
     return {rows:R,n:R.length,priced:ok.length,open:R.filter(r=>!r.closed).length,inv,val,dv:dvT,gain:val+dvT-inv,ret:inv?(val+dvT-inv)/inv*100:null,xi:xi!=null?xi*100:null,
       win:ok.filter(r=>r.totPct>0).length,avgN:ok.length?Math.round(ok.reduce((a,r)=>a+r.n,0)/ok.length):null,pAt:PAT}; }
-  async function refresh(list,force){ list=(list||[]).filter(x=>x&&x.s); if(BUSY) return LAST; BUSY=true;
+  let INF=null;   /* one fetch at a time: a page that redraws while prices load waits for the same fetch and then draws */
+  function refresh(list,force){ if(INF) return INF; INF=refresh0(list,force).finally(()=>{ INF=null; }); return INF; }
+  async function refresh0(list,force){ list=(list||[]).filter(x=>x&&x.s); BUSY=true;
     try{ await Promise.all([caLoad(),prices(list.filter(x=>!(x.xd&&x.xr>0)).map(x=>x.s),force)]);
       const old=[...new Set(list.filter(x=>CA&&x.d<CA.from).map(x=>x.s))]; for(const s of old){ if(!YCA[s]) YCA[s]=await yca(s,list.filter(x=>x.s===s).map(x=>x.d).sort()[0]); }
       LAST=calc(list); return LAST; } finally{ BUSY=false; } }
