@@ -297,11 +297,11 @@
     else { const E=F.E, f0=E&&E.futs&&E.futs[0];
       t3=`<table><tbody>${num(F.oi_chg_pct)?fr('Futures Open Interest',pc(F.oi_chg_pct),'change'):''}${f0?fr('Current Month Future',fx(f0[1]),'expiry '+esc(String(f0[0]).split('-').reverse().join('-'))):''}${num(F.pcr)?fr('Put-Call Ratio (OI)',F.pcr.toFixed(2),''):''}${num(F.ce_wall)?fr('Highest Call OI Strike',fx(F.ce_wall),''):''}${num(F.pe_wall)?fr('Highest Put OI Strike',fx(F.pe_wall),''):''}</tbody></table><div class="mu" style="padding:3px 8px 6px;font-size:10px">Source: ${esc(F.src)}</div>`; }
     return `<div class="ja jac"><div class="top"><div class="id"><b class="s">${esc(a.sym)}</b><div class="px">${fx(a.cmp)} <span style="font-size:14px">${pc(a.dayPct)}</span></div>
-      <small>${a.live?'Live':'Last close'}${qT?' · quote '+qT+' IST':''} · Day H / L ${fx(a.T.h)} / ${fx(a.T.l)}</small><small>${esc(a.sym)} · Instant Advisor · ${stamp} IST</small></div>
+      <small>${a.live?'Live':'Last close'}${qT?' · quote '+qT+' IST':''} · Day H / L ${fx(a.T.h)} / ${fx(a.T.l)}</small><small>${esc(a.sym)} · AI - Analysis Insight · ${stamp} IST</small></div>
       <div class="kl"><div class="fw">${face(62)}</div><div><div class="kh">Kya Lagta Hai? The Technical Levels</div><ul>${L.map(x=>'<li>'+x+'</li>').join('')}</ul><div class="kn">Technical levels for reading the trend - not a call to trade or invest.</div></div></div></div>
       <div class="grid g2"><div class="bx"><h4>🧱 Support &amp; Resistance Levels</h4>${lad}</div><div class="bx"><h4>📋 Price &amp; Volume</h4>${t1}<h4 style="margin-top:8px">⚡ F&amp;O Open Interest</h4>${t3}</div></div>
       <div class="disc"><b>Disclaimer</b><br>The levels shown are technical levels worked out from past prices, volume and open interest. They are meant for reading the trend and are not a call or recommendation to buy, sell, hold, avoid or exit, or to trade or invest in any security. For that, please contact your advisor. Joshi's Corner is not registered with SEBI as an Investment Adviser or Research Analyst, and markets can move through any level.</div>
-      <div class="ft"><span>Joshi's Corner Instant Advisor · technical levels from NSE prices through the free Yahoo feed (5-min bars leave out the 09:15 auction; day high / low from the live quote) · read only when you press Scan.</span></div></div>`; }
+      <div class="ft"><span>Joshi's Corner AI - Analysis Insight · technical levels from NSE prices through the free Yahoo feed (5-min bars leave out the 09:15 auction; day high / low from the live quote) · read only when you press Scan.</span></div></div>`; }
   /* the advisor badge (23 Dec 2026, Joshi: "in advisor badge with levels explain the desire price is achievable or not and if yes then duration
      or any special trigger required. explain technically which below which levels stock becomes weak and above which becomes strong according
      to scrip price and market that time of asking"). A technical reading of levels, not a guarantee. The old pending-order strip is folded in here. */
@@ -318,7 +318,7 @@
     t+=row('Market Now',M&&M.n?`Nifty ${fx(M.n.p)} <small>${pc(M.n.c)}</small>`:'Nifty –',(M&&num(M.vx)?'India VIX '+M.vx.toFixed(2)+' · ':'')+'stock bias '+a.bias[1]+' '+a.bias[0]+' (score '+a.sc+')');
     if(!CLIENT) t+=row(a.side==='N'?'Fresh View':'Your Position',`<b>${esc(X.v)}</b>`,esc(X.h));   /* never on client links (Joshi, 23 Dec 2026) */
     const head=D?`Desired Exit ${fx(D.ord)} · ${D.v}`:`${a.bias[1]} ${a.bias[0]} · Score ${a.sc}`;
-    return `<div class="vd ${col}"><div class="fw">${face(62)}<small>Advisor's View</small></div><div class="vt2"><div class="v">${esc(head)}</div><table class="bt"><tbody>${t}</tbody></table>
+    return `<div class="vd ${col}"><div class="fw">${face(62)}<small>${CLIENT?'Analysis Insight':"Advisor's View"}</small></div><div class="vt2"><div class="v">${esc(head)}</div><table class="bt"><tbody>${t}</tbody></table>
       <div class="s">${D?'':'Type a Desired Exit Price to check if it is reachable, in what time and on what trigger. '}Technical reading of levels at ${new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:false})} IST - not a guarantee; price can move through any level.</div></div></div>`; }
   function render(a){
     if(CLIENT&&!CLIENT_APP) return renderClient(a);
@@ -326,7 +326,7 @@
     const qT=a.qt?new Date(a.qt).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:false}):null;
     const sideTx=a.side==='L'?'You hold / long':a.side==='S'?'You are short':'No position';
     let h=`<div class="ja"><div class="top"><div class="id"><b class="s">${esc(a.sym)}</b> <span class="bp">${a.bias[1]} ${a.bias[0]} · score ${a.sc}</span><div class="px">${fx(a.cmp)} <span style="font-size:14px" class="${a.dayPct>=0?'':''}">${pc(a.dayPct)}</span></div>
-      <small>${a.live?'Live':'Last close'}${qT?' · quote '+qT+' IST':''} · Day H / L ${fx(a.T.h)} / ${fx(a.T.l)} · ATR 14 ${fx(a.A)} (${pc(a.A/a.cmp*100).replace('+','')})</small><small>${esc(a.sym)} · Instant Advisor · ${stamp} IST · ${sideTx}${num(a.ent)?' · entry '+fx(a.ent)+(num(a.X.pnl)?' ('+pc(a.X.pnl)+')':''):''}</small></div>
+      <small>${a.live?'Live':'Last close'}${qT?' · quote '+qT+' IST':''} · Day H / L ${fx(a.T.h)} / ${fx(a.T.l)} · ATR 14 ${fx(a.A)} (${pc(a.A/a.cmp*100).replace('+','')})</small><small>${esc(a.sym)} · ${CLIENT?'AI - Analysis Insight':'Instant Advisor'} · ${stamp} IST · ${sideTx}${num(a.ent)?' · entry '+fx(a.ent)+(num(a.X.pnl)?' ('+pc(a.X.pnl)+')':''):''}</small></div>
       ${badge(a)}</div>`;
     /* the pending-order strip (a.O) is folded into the advisor badge as the Desired Exit Price reading (23 Dec 2026) */
     /* levels ladder */
@@ -374,7 +374,7 @@
       <div class="bx"><h4>⚡ Call / Put Build-Up (F&amp;O)</h4>${fo}</div><div class="bx"><h4>📊 Volume Profile</h4>${profileSvg(a)}</div><div class="bx"><h4>🧭 Why This Bias</h4>${why}</div></div>`;
     if(a.N.length) h+=`<div class="bx" style="margin-top:10px"><h4>⚠ Caution Notes</h4><ul class="nt">${a.N.map(x=>'<li>'+esc(x)+'</li>').join('')}</ul></div>`;
     if(CLIENT) h+=`<div class="disc"><b>Disclaimer</b><br>The levels shown are technical levels worked out from past prices, volume and open interest, and the reading of your desired exit price is a technical reading of those levels. They are meant for reading the trend and are not a call or recommendation to buy, sell, hold, avoid or exit, or to trade or invest in any security. For that, please contact your advisor. Joshi's Corner is not registered with SEBI as an Investment Adviser or Research Analyst, and markets can move through any level.</div>`;
-    h+=`<div class="ft">${CLIENT?'':`<a href="calculator.html#${encodeURIComponent(a.sym)}:NS" target="_blank">📈 Full Pivot Report ↗</a>`}<span>${CLIENT?'Joshi\'s Corner Instant Advisor · for information and guidance, not an order':'Advice, not orders'} · levels from NSE prices through the free Yahoo feed (5-min bars leave out the 09:15 auction; day high / low from the live quote) · scanned only when you press Scan.</span></div></div>`;
+    h+=`<div class="ft">${CLIENT?'':`<a href="calculator.html#${encodeURIComponent(a.sym)}:NS" target="_blank">📈 Full Pivot Report ↗</a>`}<span>${CLIENT?'Joshi\'s Corner AI - Analysis Insight · for information and guidance, not an order':'Advice, not orders'} · levels from NSE prices through the free Yahoo feed (5-min bars leave out the 09:15 auction; day high / low from the live quote) · scanned only when you press Scan.</span></div></div>`;
     return h; }
 
   /* the advisor's face (22 Dec 2026, Joshi: "give an intellectual face to the advisor") - an original Joshi's Corner illustration: a senior
@@ -382,7 +382,7 @@
   /* 22 Dec 2026, Joshi: the Advisor's face is a cartoon look-alike of him drawn from his photo (glasses, swept-back hair, navy suit, gold tie and tree pin) - icons/advisor-toon.svg; his real photo is not on the public pages.
      The drawn mentor (icons/advisor.svg) is only the fallback if the photo cannot load. */
   const AB=(function(){ try{ const s=document.currentScript&&document.currentScript.src; return s?s.replace(/advisor\.js.*$/,''):''; }catch(e){ return ''; } })();
-  function face(sz,cls){ return `<img class="jaF jaPh ${cls||''}" src="${AB}icons/advisor-toon.svg?v=1" width="${sz}" height="${sz}" alt="Joshi's Corner Advisor" onerror="this.onerror=null;this.src='${AB}icons/advisor.svg'">`; }
+  function face(sz,cls){ return `<img class="jaF jaPh ${cls||''}" src="${AB}icons/advisor-toon.svg?v=1" width="${sz}" height="${sz}" alt="${CLIENT?'AI - Analysis Insight':"Joshi's Corner Advisor"}" onerror="this.onerror=null;this.src='${AB}icons/advisor.svg'">`; }
   let busy=false, CLIENT=false;
   /* 23 Dec 2026 (Joshi): client links show the app's own advisor view - Entry, Desired Exit Price, the new badge and every table - with two
      differences: no "Your Position" line (stay / exit verdict) and no Full Pivot Report link. He is sending this to SSJ Finance compliance for
@@ -393,7 +393,7 @@
   function paintRc(){ const el=document.getElementById('jaRc'); if(!el) return; const r=recent(); el.innerHTML=r.length?'<span class="mu" style="font:800 10px Inter;color:#6b6a50">Recent:</span>'+r.map(s=>'<button data-s="'+esc(s)+'">'+esc(s)+'</button>').join(''):''; el.style.display=r.length?'':'none'; }
   async function scan(){ if(busy) return; const s=(document.getElementById('jaS').value||'').trim().toUpperCase().replace(/\.(NS|BO)$/,'').replace(/\s+/g,''); if(!s) return;
     const side=document.getElementById('jaSd').value, ord=parseFloat(document.getElementById('jaO').value), ent=parseFloat(document.getElementById('jaE').value), out=document.getElementById('jaB'), go=document.getElementById('jaGo');
-    busy=true; go.disabled=true; go.textContent='Scanning…'; out.innerHTML='<div class="ja"><div class="ld">'+face(78,'think')+'<div>'+(CLIENT?'The Advisor is reading the levels of '+esc(s)+'…':'The Advisor is reading '+esc(s)+' - volume footprint, Call / Put build-up, levels…')+'</div></div></div>';
+    busy=true; go.disabled=true; go.textContent='Scanning…'; out.innerHTML='<div class="ja"><div class="ld">'+face(78,'think')+'<div>'+(CLIENT?'AI - Analysis Insight is reading '+esc(s)+' - levels, volume and F&amp;O build-up…':'The Advisor is reading '+esc(s)+' - volume footprint, Call / Put build-up, levels…')+'</div></div></div>';
     try{ const R=await load(s); const a=analyse(R,side,num(ord)?ord:null,num(ent)?ent:null); out.innerHTML=render(a); remember(s); }
     catch(e){ out.innerHTML='<div class="ja"><div class="er">Could not scan '+esc(s)+': '+esc(e.message||e)+'</div></div>'; }
     finally{ busy=false; go.disabled=false; go.textContent='🔍 Scan'; } }
@@ -415,7 +415,7 @@
       document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&document.getElementById('jaOv')&&document.getElementById('jaOv').style.display!=='none') close(); });
       stats().then(ss=>{ if(!ss) return; const dl=document.getElementById('jaL'); if(dl&&!dl.options.length) dl.innerHTML=Object.keys(ss.stocks).sort().map(s=>'<option value="'+esc(s)+'">').join(''); }); }
     if(opt.client&&!CLIENT){ CLIENT=true; if(!CLIENT_APP) document.getElementById('jaP').classList.add('cl');
-      document.getElementById('jaT').innerHTML="Instant Advisor<small>Joshi's Corner · Technical Levels, Not A Call</small>"; const w=document.getElementById('jaW'); if(w) w.lastElementChild.textContent="Namaste! Type a scrip and press Scan - I'll read its technical levels: where it turns weak, where it turns strong, and the next supports and resistances.";
+      document.getElementById('jaT').innerHTML="AI - Analysis Insight<small>Joshi's Corner · Technical Levels, Not A Call</small>"; document.getElementById('jaP').setAttribute('aria-label','AI - Analysis Insight'); document.querySelectorAll('#jaP .jaF').forEach(i=>i.alt='AI - Analysis Insight'); document.querySelectorAll('#jaP label[title]').forEach(l=>l.title=l.title.replace(/the Advisor/g,'AI - Analysis Insight')); const w=document.getElementById('jaW'); if(w) w.lastElementChild.textContent="Namaste! Type a scrip and press Scan - I'll read its technical levels: where it turns weak, where it turns strong, and the next supports and resistances.";
       if(CLIENT_APP&&w) w.lastElementChild.textContent="Namaste! Type a scrip, and if you like your entry and desired exit price, then press Scan - I'll read its levels, volume and F&O build-up, and whether your desired exit price looks reachable.";
       const sd=document.getElementById('jaSd'); sd.innerHTML=CLIENT_APP?'<option value="L">I Hold</option><option value="N">Not Holding</option>':'<option value="N">Not Holding</option>'; sd.value='N'; }
     if(CLIENT&&!CLIENT_APP){ opt.side='N'; opt.ent=null; }
