@@ -52,14 +52,14 @@
     for(let i=0;i<200;i++){ const m=(lo+hi)/2, v=npv(m); if(Math.abs(v)<1e-9) return m; if(v>0) lo=m; else hi=m; } return (lo+hi)/2; }
   function actsFor(x,end){ const A=((CA&&CA.by[x.s])||[]).slice(), old=CA&&x.d<CA.from;
     if(old) (YCA[x.s]||[]).forEach(a=>{ if(a.ex<CA.from) A.push(a); });   /* Yahoo only for the years before the NSE file starts */
-    return A.filter(a=>a.ex>x.d).sort((a,b)=>a.ex.localeCompare(b.ex)||(a.t==='div'?1:-1)).map(a=>Object.assign({},a,{up:a.ex>end})); }
+    return A.filter(a=>a.ex>x.d&&!(x.xd&&x.xr>0&&a.ex>end)).sort((a,b)=>a.ex.localeCompare(b.ex)||(a.t==='div'?1:-1)).map(a=>Object.assign({},a,{up:a.ex>end})); }
   function row(x,i){ const td=today(), closed=!!(x.xd&&x.xr>0), end=closed?x.xd:td, q=P[x.s], px=closed?+x.xr:(q?q.p:null);
     const A=actsFor(x,end); let f=1, dv=0; const fl=[[x.d,-1]];
     A.forEach(a=>{ if(a.up) return; let e='';
       if(a.t==='bonus'&&a.r&&a.r[1]>0){ const m=(a.r[0]+a.r[1])/a.r[1]; f*=m; e='shares x'+fx(m,2); }
       else if(a.t==='split'&&a.fv&&a.fv[1]>0){ const m=a.fv[0]/a.fv[1]; f*=m; e='shares x'+fx(m,2); }
       else if(a.t==='ysplit'&&a.f>0){ f*=a.f; e='shares x'+fx(a.f,2); }
-      else if(a.t==='div'&&a.amt>0){ const c=a.amt*f; dv+=c; fl.push([a.ex,c/x.r]); e='Rs '+fx(c,2)+' on 1 share bought'; }
+      else if(a.t==='div'&&a.amt>0){ const c=a.amt*f; dv+=c; fl.push([a.ex,c/x.r]); e='₹'+fx(c,2)+' on 1 share bought'; }
       a.eff=e; });
     const n=days(x.d,end), val=px!=null?px*f:null, adj=x.r/f, prPct=val!=null?(val/x.r-1)*100:null, totPct=val!=null?((val+dv)/x.r-1)*100:null;
     if(val!=null) fl.push([end,val/x.r]); const xi=val!=null&&n>=30?xirr(fl):null;
@@ -78,7 +78,7 @@
   /* ---------- drawing ---------- */
   const CSS=`.rcW{font-variant-numeric:tabular-nums}.rcW .rcU{color:#0a7a32}.rcW .rcD{color:#c0262d}.rcT{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px;margin:6px 0 8px}
 .rcT>div{border:1px solid #e3dcc0;border-radius:10px;padding:6px 9px;background:linear-gradient(135deg,#fffdf4,#f6f0dc)}.rcT b{display:block;font:800 10px Inter,Arial,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:#5b5440}
-.rcT i{display:block;font:900 17px Inter,Arial,sans-serif;font-style:normal;color:#12233f}.rcT small{font-size:10.5px;color:#6b7280}.rcW table td small{display:block;font-size:10px;color:#6b7280;font-weight:600}
+.rcT i{display:block;font:900 17px Inter,Arial,sans-serif;font-style:normal;color:#12233f}.rcT small{font-size:10.5px;color:#6b7280}.rcW table th small{display:block;font-size:8.5px;opacity:.85;letter-spacing:0}.rcW table td small{display:block;font-size:10px;color:#6b7280;font-weight:600}
 .rcW .rcCa{border:1px solid #d6c68e;background:#fff8e1;border-radius:999px;padding:1px 8px;font:800 11px Inter,Arial,sans-serif;cursor:pointer;color:#5b4300}.rcW .rcCa.z{opacity:.45;cursor:default}
 .rcW .rcSt{font-size:10.5px;color:#6b7280;margin-top:4px}.rcW th[data-rs]{cursor:pointer}.rcW .rcX{font:800 10px Inter,Arial,sans-serif;border-radius:6px;padding:1px 6px;background:#e5e7eb;color:#374151}
 .rcM{position:fixed;inset:0;background:rgba(10,15,30,.55);z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:10px}.rcM>div{background:#fff;border-radius:14px;max-width:760px;width:100%;max-height:88vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.4)}
@@ -90,7 +90,7 @@
   function caPop(r){ css(); const o=document.getElementById('rcM'); if(o) o.remove(); const m=document.createElement('div'); m.className='rcM'; m.id='rcM';
     m.innerHTML=`<div><h4><span>🎁 Corporate Actions · ${esc(r.x.s)} <small style="font-weight:600;color:#e2e8f0">after the buy date ${dmy(r.x.d)} · ${stamp()} IST</small></span><button type="button">✕ Close</button></h4>
       <table><thead><tr><th>Ex-Date</th><th>Type</th><th>Detail</th><th>Effect On 1 Share Bought</th></tr></thead><tbody>${r.acts.length?r.acts.map(a=>`<tr class="${a.up?'up':''}"><td>${dmy(a.ex)}${a.up?'<br><small>upcoming</small>':''}</td><td>${esc(TYP[a.t]||a.t)}</td><td>${esc(a.sub)}${a.src?' <small>('+esc(a.src)+')</small>':''}</td><td>${a.up?'not counted yet':a.eff?esc(a.eff):'listed only, not counted'}</td></tr>`).join(''):'<tr><td colspan="4">No corporate action after the buy date.</td></tr>'}</tbody></table>
-      <div style="padding:8px 14px;font-size:11px;color:#6b7280">Shares now for 1 bought: <b>${fx(r.f,4)}</b> · dividends received: <b>Rs ${fx(r.dv,2)}</b> per share bought · adjusted buy rate <b>${fx(r.adj)}</b>. Source: NSE corporate actions${CA&&CA.asOf?' (file of '+esc(stamp(Date.parse(CA.asOf)))+' IST)':''}${CA&&r.x.d<CA.from?'; before '+dmy(CA.from)+' from Yahoo':''}.</div></div>`;
+      <div style="padding:8px 14px;font-size:11px;color:#6b7280">Shares now for 1 bought: <b>${fx(r.f,4)}</b> · dividends received: <b>₹${fx(r.dv,2)}</b> per share bought · adjusted buy rate <b>${fx(r.adj)}</b>. Source: NSE corporate actions${CA&&CA.asOf?' (file of '+esc(stamp(Date.parse(CA.asOf)))+' IST)':''}${CA&&r.x.d<CA.from?'; before '+dmy(CA.from)+' from Yahoo':''}.</div></div>`;
     document.body.appendChild(m); const close=()=>m.remove(); m.querySelector('h4 button').onclick=close; m.addEventListener('click',e=>{ if(e.target===m) close(); }); }
   let SORT={k:'d',dir:-1};
   const SK={d:r=>r.x.d,s:r=>r.x.s,r:r=>r.x.r,p:r=>r.px,pp:r=>r.prPct,dv:r=>r.dv/r.x.r,ca:r=>r.acts.filter(a=>!a.up).length,t:r=>r.totPct,n:r=>r.n,xi:r=>r.xi};
@@ -100,9 +100,9 @@
     const th=(k,lab,sub,l)=>`<th${l?' class="l"':''} data-rs="${k}">${lab}${SORT.k===k?(SORT.dir>0?' ▲':' ▼'):''}${sub?'<small>'+sub+'</small>':''}</th>`;
     const ti=(lab,v,sub,c)=>`<div><b>${lab}</b><i class="${c||''}">${v}</i>${sub?'<small>'+sub+'</small>':''}</div>`;
     el.innerHTML=`<div class="rcW">
-      <div class="rcT">${ti('Picks',R.n,R.open+' open · '+(R.n-R.open)+' closed')}${ti('Invested',fx(R.inv,0),'Rs 1,00,000 each (equal)')}${ti('Value Now',fx(R.val,0),'at CMP / exit rate')}${ti('Dividends',fx(R.dv,0),'after the buy dates')}
+      <div class="rcT">${ti('Picks',R.n,R.open+' open · '+(R.n-R.open)+' closed')}${ti('Invested',fx(R.inv,0),'₹1,00,000 each (equal)')}${ti('Value Now',fx(R.val,0),'at CMP / exit rate')}${ti('Dividends',fx(R.dv,0),'after the buy dates')}
         ${ti('Total Gain',(R.gain>=0?'+':'')+fx(R.gain,0),'value + dividends','rc'+(R.gain>=0?'U':'D'))}${ti('Return %',pc(R.ret),'combined, absolute',cl(R.ret))}${ti('XIRR %',pc(R.xi),'combined, yearly',cl(R.xi))}${ti('Winners',R.win+' / '+R.priced,'avg tenure '+tenure(R.avgN))}</div>
-      <div style="overflow-x:auto"><table class="${o.tableClass||''}"><thead><tr>${th('d','Date','buy',1)}${th('s','Scrip','',1)}${th('r','Rate','adj. for bonus / split')}${th('p','CMP','or exit rate')}${th('pp','Price P&amp;L %','adjusted')}${th('dv','Dividends','Rs per share bought')}${th('ca','Corp Actions','after buy date')}${th('t','Return %','price + dividends')}${th('n','Tenure','')}${th('xi','XIRR %','yearly')}${o.editable?'<th class="l">Edit</th>':''}</tr></thead><tbody>`+
+      <div style="overflow-x:auto"><table class="${o.tableClass||''}"><thead><tr>${th('d','Date','buy',1)}${th('s','Scrip','',1)}${th('r','Rate','adj. for bonus / split')}${th('p','CMP','or exit rate')}${th('pp','Price P&amp;L %','adjusted')}${th('dv','Dividends','₹ per share bought')}${th('ca','Corp Actions','after buy date')}${th('t','Return %','price + dividends')}${th('n','Tenure','')}${th('xi','XIRR %','yearly')}${o.editable?'<th class="l">Edit</th>':''}</tr></thead><tbody>`+
       (rows.length?rows.map(r=>{ const na=r.acts.filter(a=>!a.up).length, nu=r.acts.length-na, dy=r.pc?(r.px/r.pc-1)*100:null;
         return `<tr><td class="l">${dmy(r.x.d)}</td><td class="l"><b>${esc(r.x.s)}</b>${r.closed?' <span class="rcX">Closed '+dmy(r.x.xd)+'</span>':''}</td><td>${fx(r.x.r)}${r.f!==1?'<small>adj '+fx(r.adj)+'</small>':''}</td>
           <td><b>${fx(r.px)}</b>${r.closed?'<small>exit</small>':dy!=null?'<small class="'+cl(dy)+'">'+pc(dy)+' today</small>':''}</td><td class="${cl(r.prPct)}"><b>${pc(r.prPct)}</b></td><td>${r.dv>0?fx(r.dv):'–'}</td>
