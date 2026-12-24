@@ -49,14 +49,24 @@ function cvGet_(b) {
   cache.remove(lk);
   var s = d.snaps[r.code];
   if (!s) return cvOut_({ ok: true, code: r.code, none: true });
-  return cvOut_({ ok: true, code: r.code, snap: s });
+  return cvOut_({ ok: true, code: r.code, snap: cvWish_(s) });
+}
+/* 24 Dec 2026: birthday / anniversary wishes. The Portfolio page stores each client's occasions as {d:'MM-DD', r, n, o} (no year); the client is given
+   only today's (Indian time), without the date. 29 February is wished on 28 February in other years. */
+function cvWish_(s) {
+  if (!s.wsh) return s;
+  var td = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyy-MM-dd'), y = +td.slice(0, 4), md = td.slice(5), leap = new Date(y, 2, 0).getDate() === 29;
+  s.wsh = s.wsh.filter(function (x) { return x.d === md || (x.d === '02-29' && !leap && md === '02-28'); }).map(function (x) { return { r: x.r, n: x.n, o: x.o }; });
+  s.wd = td;
+  if (!s.wsh.length) { delete s.wsh; delete s.wl; }
+  return s;
 }
 
 /* passcode-protected actions (called after the existing passcode check) */
 function cvRoute_(a, b) {
   var d = cvRead_(), now = Date.now();
   if (a === 'cv_list') {
-    return cvOut_({ ok: true, links: Object.keys(d.codes).map(function (c) { var k = d.codes[c], r = d.keys[k] || {}; return { code: c, k: k, on: !!r.on, created: r.created || 0, pushed: (d.snaps[c] || {}).t || 0 }; }) });
+    return cvOut_({ ok: true, ws: 1, links: Object.keys(d.codes).map(function (c) { var k = d.codes[c], r = d.keys[k] || {}; return { code: c, k: k, on: !!r.on, created: r.created || 0, pushed: (d.snaps[c] || {}).t || 0 }; }) });
   }
   if (a === 'cv_set') {
     var code = cvCode_(b.code), pin = String(b.pin || '').replace(/\D/g, '');

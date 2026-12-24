@@ -75,6 +75,7 @@ tr.r{cursor:pointer;transition:background .15s}tr.r:hover td{background:#fff3d6!
 .lv table td{padding:3px 9px;font-size:12.5px}.lv td.k{text-align:left;font-weight:800;color:var(--mu)}.lv tr.res td.k{color:#be185d}.lv tr.sup td.k{color:#047857}.lv tr.piv td{background:#eef2f7;font-weight:900}
 .cmp{font:800 12px Inter,Arial,sans-serif;margin:6px 0}
 .foot{margin:12px 0 22px;color:#c9d3e3;font-size:11.5px;line-height:1.5}
+.wishb{background:linear-gradient(90deg,#e11d74,#f59e0b)!important;border-color:#ffe08a!important;margin-right:4px}
 .lo{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:10px;padding:6px 12px;font:700 12px Inter,Arial,sans-serif;cursor:pointer}
 .led h3,.sec{color:#fff!important;text-shadow:0 2px 10px rgba(0,0,0,.35)}tr.det .sec,.card .sec{color:var(--navy)!important;text-shadow:none}
 .advc{display:flex;align-items:center;gap:12px;margin:8px 0;padding:10px 12px;border-radius:14px;background:linear-gradient(120deg,#0b2447,#3b1a6e 60%,#0f766e);color:#fff;box-shadow:0 8px 22px rgba(0,0,0,.25)}.advc img{width:64px;height:64px;flex:0 0 auto;border-radius:50%;object-fit:cover;box-shadow:0 3px 8px rgba(0,0,0,.35)}.advc b{display:block;color:var(--gold2);font:900 14px Inter,Arial,sans-serif}.advc span{font:600 12px/1.35 Inter,Arial,sans-serif;opacity:.9}.advc .pvb{margin-left:auto;white-space:nowrap}
@@ -166,7 +167,7 @@ tr.nidr td{background:#fff8e8;color:#8a5a00;font-size:11.5px}
  <div class="hdr-r"><div id="hol" class="hol" hidden></div><button type="button" id="man" class="rf" title="How to read this page">📖 Guide</button><button type="button" id="rf" class="rf" title="Fetch your latest holdings and prices now (holdings, market panel, alerts)">⟳ Live Refresh</button><div id="clk" class="clk"></div><div id="who"></div></div></div>
 <div id="tkr" class="tkw" hidden></div>
 <div class="wrap"><div class="lay solo" id="lay"><main id="app"><div class="card pin"><div class="mu">Loading…</div></div></main><aside id="mkt" hidden></aside></div></div>
-<script src="tree.js?v=5&b=2026-12-24l"></script><script src="jc-chart.js?v=12&b=2026-12-24l"></script><script src="client-mkt.js?v=9&b=2026-12-24l"></script><script src="client-alerts.js?v=1&b=2026-12-24l"></script><script src="reco.js?v=9&b=2026-12-24l"></script>
+<script src="tree.js?v=5&b=2026-12-24m"></script><script src="jc-chart.js?v=12&b=2026-12-24m"></script><script src="client-mkt.js?v=9&b=2026-12-24m"></script><script src="client-alerts.js?v=1&b=2026-12-24m"></script><script src="reco.js?v=9&b=2026-12-24m"></script>
 <script>
 const BE='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec';
 const $=id=>document.getElementById(id), esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -179,7 +180,7 @@ function privSet(v){ PRIV=v; document.body.classList.toggle('priv',v); try{ loca
 const ist=()=>new Date(Date.now()+19800000), mktOpen=()=>{ const n=ist(), d=n.getUTCDay(), m=n.getUTCHours()*60+n.getUTCMinutes(); return d>0&&d<6&&m>=555&&m<930; };
 const stamp=t=>{ const d=new Date((t||Date.now())+19800000); return String(d.getUTCDate()).padStart(2,'0')+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+d.getUTCFullYear()+' '+String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0'); };
 const K=(new URLSearchParams(location.search).get('k')||'').replace(/[^a-f0-9]/g,''), PV=new URLSearchParams(location.search).get('preview')==='reco';   /* ?preview=reco: the advisor's own ⭐ Recommendations list from this device (Portfolio 👁 Preview), no link, no PIN */
-const CVB='2026-12-24l';   /* this page's build - set by bump.sh */
+const CVB='2026-12-24m';   /* this page's build - set by bump.sh */
 /* a newer page build on the site: reload this link once on a fresh address (the browser's cached copy is skipped), so no Ctrl+F5 is needed */
 async function verCheck(){ try{ const j=await fetch('version.json?x='+Date.now(),{cache:'no-store'}).then(r=>r.json()), b=j&&j.build; if(!b||b===CVB) return false;
   const tk='cvrl_'+b; if(sessionStorage.getItem(tk)) return false; sessionStorage.setItem(tk,'1'); location.replace(location.pathname+'?'+(PV?'preview=reco':'k='+K)+'&b='+encodeURIComponent(b)); return true; }catch(e){ return false; } }
@@ -201,15 +202,15 @@ async function cvOpen(pin){ if(!/^\d{4}$/.test(pin)){ const e=$('err'); if(e) e.
   try{ const j=await post({action:'cv_get',k:K,pin}); if(j.error){ try{ T&&T.done(); }catch(_){} try{ sessionStorage.removeItem('cvp_'+K); }catch(_){} pinView(j.error+(j.left!=null?' ('+j.left+' tries left)':'')); return; }
     try{ sessionStorage.setItem('cvp_'+K,pin); }catch(_){}
     if(j.none){ try{ T&&T.done(); }catch(_){} $('app').innerHTML='<div class="card pin"><h2>'+esc(j.code)+'</h2><p>Your holdings are being prepared - please check again a little later.</p></div>'; return; }
-    try{ T&&T.set(60,'Fetching live prices'); }catch(_){} SNAP=j.snap; evLoad(); await quotes(true); try{ jcAlerts.reset(); jcAlerts.run(); }catch(_){} try{ T&&T.set(100,'Ready'); T&&T.done(); }catch(_){} paint(); $('lay').classList.remove('solo'); try{ jcMkt.start(); }catch(_){} clearInterval(TMR); SRAT=Date.now(); TMR=setInterval(async()=>{ holiday(); evLoad(); if(document.hidden) return; snapCheck(); if(mktOpen()){ await quotes(); paint(); try{ jcAlerts.run(); }catch(_){} return; }
+    try{ T&&T.set(60,'Fetching live prices'); }catch(_){} SNAP=j.snap; evLoad(); await quotes(true); try{ jcAlerts.reset(); jcAlerts.run(); }catch(_){} try{ T&&T.set(100,'Ready'); T&&T.done(); }catch(_){} paint(); wishAuto(); $('lay').classList.remove('solo'); try{ jcMkt.start(); }catch(_){} clearInterval(TMR); SRAT=Date.now(); TMR=setInterval(async()=>{ holiday(); evLoad(); if(document.hidden) return; snapCheck(); if(mktOpen()){ await quotes(); paint(); try{ jcAlerts.run(); }catch(_){} return; }
       const t=ist(), m=t.getUTCHours()*60+t.getUTCMinutes(), d=t.getUTCDay(), k=t.toISOString().slice(0,10)+(m>=950?'b':m>=935?'a':''); if(d>0&&d<6&&m>=935&&m<1080&&CLOSED!==k){ CLOSED=k; Object.values(Q).forEach(q=>delete q.live); await quotes(true); paint(); } },30000); }   /* after the close: one price update at 15:35 and one at 15:50 so the closing prices show */
   catch(err){ try{ T&&T.fail(); }catch(_){} pinView('Could not reach the server - check your internet and try again.'); } }
 /* holdings update by themselves: the advisor's back-office sync (trading days from 8:30 AM) pushes a new snapshot - the open page fetches it
    every minute on trading days 8:35 AM to 6:30 PM (every 30 minutes otherwise) and whenever the page comes back on screen, and redraws if it changed */
 async function snapCheck(now){ if(!SNAP||SRAT<0) return; const t=ist(), m=t.getUTCHours()*60+t.getUTCMinutes(), d=t.getUTCDay(), day=d>0&&d<6&&!HOLS().has(t.toISOString().slice(0,10))&&m>=515&&m<1110;
   if(!now&&Date.now()-SRAT<(day?60000:1800000)) return; SRAT=Date.now(); if(await verCheck()) return; let pin=''; try{ pin=sessionStorage.getItem('cvp_'+K)||''; }catch(e){} if(!pin) return;
-  try{ const j=await post({action:'cv_get',k:K,pin}); if(j.error){ SRAT=-1; return; } SCK=Date.now(); if(!j.snap||!SNAP||j.snap.t===SNAP.t){ paint(); return; }   /* a wrong / changed PIN: stop asking, keep the page as it is */
-    const old=new Set((SNAP.hold||[]).map(h=>h.s)); SNAP=j.snap; if((SNAP.hold||[]).some(h=>!old.has(h.s))) await quotes(true); paint(); }catch(e){} }
+  try{ const j=await post({action:'cv_get',k:K,pin}); if(j.error){ SRAT=-1; return; } SCK=Date.now(); if(!j.snap||!SNAP||(j.snap.t===SNAP.t&&j.snap.wd===SNAP.wd)){ paint(); return; }   /* a wrong / changed PIN: stop asking, keep the page as it is */
+    const old=new Set((SNAP.hold||[]).map(h=>h.s)); SNAP=j.snap; if((SNAP.hold||[]).some(h=>!old.has(h.s))) await quotes(true); paint(); wishAuto(); }catch(e){} }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&SNAP&&SRAT>=0&&Date.now()-SRAT>15000) snapCheck(true); });
 /* prices: the free GitHub price file every 30 s; the backend live quote only for scrips missing there, or when that file is older than 3 minutes in market hours (at most once a minute) */
 async function quotes(force){ const H=SNAP.hold||[]; let M={};
@@ -237,6 +238,14 @@ function evHTML(){ if(!EV) return ''; const now=Date.now(), at=e=>Date.parse(e.d
    <div class="card" style="padding:0;overflow-x:auto"><table><thead><tr><th class="l">Date</th><th class="l">Time (IST)</th><th class="l">Country</th><th class="l">Event</th><th>Forecast</th><th>Previous</th><th class="l">When</th></tr></thead><tbody>`
    +L.map(e=>`<tr class="${soon(e)?'evs':''}"><td class="l">${dd(e.date)}</td><td class="l"><b>${esc(e.t||'–')}</b></td><td class="l">${FLAG[e.ccy]||''} ${esc(e.ccy)}</td><td class="l">${e.hi?'<span class="evh">HIGH</span> ':''}${esc(e.title)}</td><td>${esc(e.fc||'–')}</td><td>${esc(e.pv||'–')}</td><td class="l ${soon(e)?'dn':'mu'}"><b>${inT(e)}</b></td></tr>`).join('')
    +`</tbody></table></div><div class="mu" style="font-size:11px;margin-top:4px;color:#c9d3e3">Scheduled economic data and policy events that can move markets; times in IST. Big moves are common around these times. ${rt('calendar checked',EVOK)} (every 30 min)</div></details></div>`; }
+/* 🎉 birthday / anniversary wish (Joshi, 24 Dec 2026): the backend sends only today's wishes (SNAP.wsh, no dates; SNAP.wd = the day they are for).
+   It opens by itself once after the PIN; the header button shows it again all day. Words and pictures: wishes.js, loaded only when there is a wish */
+const wishL=()=>SNAP&&SNAP.wd===dS(ist())&&SNAP.wsh&&SNAP.wsh.length?SNAP.wsh:null, wishBtn=()=>wishL()?'<button class="lo wishb" id="wishB" title="See today\'s wish again">🎉 Your Wish</button> ':'';
+function wishAuto(){ if(!wishL()) return; const k='cvw_'+K+'_'+SNAP.wd; try{ if(sessionStorage.getItem(k)) return; sessionStorage.setItem(k,'1'); }catch(e){} wishShow(); }
+function wishShow(){ const L=wishL(); if(!L||$('wishO')) return; const go=()=>{ if($('wishO')||!wishL()) return; const w=jcWish.make(L,{sal:SNAP.sal,lang:SNAP.wl}); if(!w) return; const o=document.createElement('div'); o.id='wishO'; o.style.cssText='position:fixed;inset:0;z-index:10000;background:#1a1163'; document.body.appendChild(o);
+    const of=document.body.style.overflow; document.body.style.overflow='hidden'; const ek=e=>{ if(e.key==='Escape') x(); }, x=()=>{ o.remove(); document.body.style.overflow=of; document.removeEventListener('keydown',ek); }; document.addEventListener('keydown',ek); jcWish.show(o,w,x); };
+  if(window.jcWish) return go(); const sc=document.createElement('script'); sc.src='wishes.js?v=1&cb='+CVB; sc.onload=go; document.head.appendChild(sc); }
+document.addEventListener('click',e=>{ if(e.target.closest('#wishB')) wishShow(); });
 const EMO={diwali:'🪔',holi:'🎨',tricolor:'🇮🇳',xmas:'🎄',marigold:'🌼',lights:'✨',soft:'🕊'};
 function greetHTML(){ const t=ist(), h=t.getUTCHours(), g=h<12?'Good Morning':h<17?'Good Afternoon':'Good Evening', who=SNAP.sal||'Valued Investor', td=dS(t);
   const f=(FEST||[]).filter(x=>x.date===td&&['hindu','national','other'].includes(x.kind));
@@ -339,7 +348,7 @@ function paint(){ const S=SNAP, H=(S.hold||[]).slice().sort((a,b)=>a.s.localeCom
   if(S.reco&&(S.demo||!H.length)) return paintReco(S);
   let tv=0, tk=0, tkv=0, td=0; H.forEach(h=>{ const q=Q[h.s], p=q?q.p:(S.lv[h.s]||{}).c; if(!p) return; tv+=h.q*p; if(h.a){ tk+=h.q*h.a; tkv+=h.q*p; } if(q&&q.pc) td+=h.q*(q.p-q.pc); });
   const pl=tkv-tk;
-  $('who').innerHTML='<button class="lo" id="lo">🔒 Lock</button>'; brand(S);
+  $('who').innerHTML=wishBtn()+'<button class="lo" id="lo">🔒 Lock</button>'; brand(S);
   const F=S.fam, LD=S.led||[], fd=v=>v==null?'–':Math.abs(v)<0.005?M('0.00'):M(fx(Math.abs(v)))+' '+(v>0?'Dr':'Cr'), am=v=>v>0.004?M(fx(v)):'–';
   const tot=k=>LD.reduce((a,l)=>a+(+l[k]||0),0), due=tot('t4')+tot('t5')+tot('t6')+tot('ab'), lo=(()=>{ try{ return localStorage.getItem('cv_led_open')!=='0'; }catch(e){ return true; } })();
   const ledT=LD.length?`<div class="led"><details id="ledD"${lo?' open':''}><summary><h3>📒 Ledger Balance Confirmation</h3><span class="ls">Balance ${fd(tot('bal'))}${due>0.004?' · <span style="color:#fecaca">due T+4 &amp; older '+M(fx(due))+'</span>':''}</span></summary><div class="card" style="padding:0;overflow-x:auto"><table><thead><tr><th class="l">Client Code</th><th>Ledger Balance<small>Dr = payable by you</small></th><th>Up To T+3<small>not yet due</small></th><th>T+4</th><th>T+5</th><th>T+6</th><th>Above T+6</th><th class="l">As On</th></tr></thead><tbody>`
@@ -371,18 +380,18 @@ ${S.reco?recoSec(S):''}
     if(keepEl&&ph){ ph.replaceWith(keepEl); const h=(SNAP.hold||[]).find(x=>x.s===OPEN), m=document.getElementById('mem_'+OPEN); if(h&&m) m.innerHTML=members(h,curP(OPEN)); }
     else drawDetail(OPEN); }
   const pb=document.getElementById('pvt'); if(pb) pb.onclick=()=>privSet(!PRIV); recoMount(S);
-  $('lo').onclick=()=>{ try{ sessionStorage.removeItem('cvp_'+K); }catch(e){} clearInterval(TMR); SNAP=null; SRAT=0; try{ jcAlerts.reset(); }catch(_){} $('lay').classList.add('solo'); try{ jcMkt.stop(); }catch(_){} pinView(); }; }
+  $('lo').onclick=()=>{ try{ sessionStorage.removeItem('cvp_'+K); if(SNAP&&SNAP.wd) sessionStorage.removeItem('cvw_'+K+'_'+SNAP.wd); }catch(e){} clearInterval(TMR); SNAP=null; SRAT=0; try{ jcAlerts.reset(); }catch(_){} $('lay').classList.add('solo'); try{ jcMkt.stop(); }catch(_){} pinView(); }; }
 /* ---------- ⭐ Recommendations on a link (Joshi, 23 Dec 2026): snap.reco = {t: title, l: [{d,s,r,xd,xr}]}; reco.js adds CMP, corporate actions after the
    buy date, P&L %, tenure, combined Return % and XIRR. The dummy link RECODEMO carries only this list (snap.demo) ---------- */
 const recoSec=S=>`<h3 class="sec">⭐ ${esc((S.reco&&S.reco.t)||'Recommendations')} <small style="text-transform:none;font-weight:600">${(S.reco.l||[]).length} scrips · tap 🎁 for corporate actions</small></h3><div class="card" id="rcC" style="padding:6px 8px"></div>
    <div class="foot" style="margin-top:4px">Each scrip is shown from the date and rate recorded by your advisor, with an equal ₹1,00,000 notional per scrip. CMP from public market data; dividends, bonus issues and splits after the recorded date from NSE corporate-action records (rights and buy-backs listed, not counted). Return % includes dividends; XIRR is the yearly rate of those cash flows and is not shown for under 30 days. Past returns do not indicate future returns. <b>For information only - not a recommendation to buy or sell.</b></div>`;
 function recoMount(S){ const el=document.getElementById('rcC'); if(!el||!window.JCReco||!S.reco) return; JCReco.setBE(BE); JCReco.mount(el,{list:S.reco.l||[],title:(S.reco.t||'Recommendations')}); }
 function paintReco(S){ const n=(S.reco.l||[]).length;
-  $('who').innerHTML=PV?'<span class="mu" style="color:#f1d58a;font:800 12px Inter">👁 Preview</span>':'<button class="lo" id="lo">🔒 Lock</button>'; brand(S);
+  $('who').innerHTML=PV?'<span class="mu" style="color:#f1d58a;font:800 12px Inter">👁 Preview</span>':wishBtn()+'<button class="lo" id="lo">🔒 Lock</button>'; brand(S);
   $('app').innerHTML=(PV?'<div class="card" style="background:#fff8e1;border:1px solid #e8d08a;font-weight:700;font-size:12.5px">👁 Preview on this device only - this is how the dummy link shows your list. Not a link; nothing here is sent.</div>':'')+greetHTML()+evHTML()
    +`<div class="hd"><div><span class="c">⭐ ${esc(S.reco.t||'Recommendations')}</span> <span class="s">· ${n} scrip${n===1?'':'s'}</span></div><div class="hr"><div class="s">Prices ${mktOpen()?'live':'at last close'} · ${stamp()} IST${S.t?' · list updated '+stamp(S.t)+' IST':''}</div></div></div>`
    +recoSec(S).replace(/<h3 class="sec">[\s\S]*?<\/h3>/,'')+`<div class="foot">Joshi's Corner · ${esc(S.reco.t||'Recommendations')} · ${stamp()} IST</div>`;
-  recoMount(S); const lo=document.getElementById('lo'); if(lo) lo.onclick=()=>{ try{ sessionStorage.removeItem('cvp_'+K); }catch(e){} clearInterval(TMR); SNAP=null; SRAT=0; $('lay').classList.add('solo'); try{ jcMkt.stop(); }catch(_){} pinView(); }; }
+  recoMount(S); const lo=document.getElementById('lo'); if(lo) lo.onclick=()=>{ try{ sessionStorage.removeItem('cvp_'+K); if(SNAP&&SNAP.wd) sessionStorage.removeItem('cvw_'+K+'_'+SNAP.wd); }catch(e){} clearInterval(TMR); SNAP=null; SRAT=0; $('lay').classList.add('solo'); try{ jcMkt.stop(); }catch(_){} pinView(); }; }
 /* ---------- 🧭 Instant Advisor (22 Dec 2026, Joshi: replaces the Pivot Calculator pop-up in the client link). advisor.js loads on the first ask;
    the client's own entry (FIFO avg) is filled in for a scrip he holds; nothing he types leaves his device except the scrip to the price feed ---------- */
 function avgOf(h){ if(!h) return null; const B=h.by&&h.by.length?h.by:[{q:h.q,a:h.a}]; let q=0,k=0; B.forEach(b=>{ if(b.a){ q+=b.q; k+=b.q*b.a; } }); return q?k/q:null; }
