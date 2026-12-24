@@ -85,7 +85,7 @@ function cvRoute_(a, b) {
   }
   if (a === 'cv_push') {
     var S = b.snaps || {}, n = 0;
-    Object.keys(S).forEach(function (c) { var cc = cvCode_(c); if (!d.codes[cc]) return; var s = S[c] || {}; if (!(s.hold || []).length && !(s.led || []).some(function (l) { return l && l.bal != null; })) return; /* never store a blank view */ s.t = now; d.snaps[cc] = s; n++; });
+    Object.keys(S).forEach(function (c) { var cc = cvCode_(c); if (!d.codes[cc]) return; var s = S[c] || {}; if (!s.reco && !(s.hold || []).length && !(s.led || []).some(function (l) { return l && l.bal != null; })) return; /* never store a blank view */ s.t = now; d.snaps[cc] = s; n++; });
     if (n) cvWrite_(d);
     return cvOut_({ ok: true, n: n });
   }
