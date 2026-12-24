@@ -1,0 +1,30 @@
+name: Schedule list refresh (reads every timer from the code)
+# Keeps data/schedule-auto.json in step with the timers of all repos; the Schedule page of JCGG Suite reads it.
+on:
+  push:
+    paths: ['.github/workflows/**', 'tools/build_schedule_auto.py', 'tools/schedule_names.json']
+  schedule:
+    - cron: '19 */3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: schedule-auto
+  cancel-in-progress: false
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build
+        run: |
+          mkdir -p /tmp/r && ln -s "$PWD" /tmp/r/jcgg-dashboard
+          for r in jc-stock-analyst jcgg; do git clone -q --depth 1 "https://github.com/ssjs1mu/$r" "/tmp/r/$r"; done
+          python3 tools/build_schedule_auto.py /tmp/r
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/schedule-auto.json; git diff --cached --quiet && { echo "No change"; exit 0; }
+          git commit -m "data: schedule timers"
+          for i in 1 2 3 4; do git pull --rebase -X theirs origin main && git push origin HEAD:main && exit 0; sleep $((i*5)); done; exit 1

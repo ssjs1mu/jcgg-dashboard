@@ -1,0 +1,41 @@
+{
+  "_note": "Friendly names for tools/build_schedule_auto.py. A timer that is not listed here still appears, under its own workflow / function name. hide = not shown on the Schedule page (already a row of data/schedules.json, or only a clock).",
+  "github": {
+    "jcgg-dashboard/ticker.yml": {"hide": true},
+    "jcgg-dashboard/schedule-auto.yml": {"hide": true},
+    "jcgg-dashboard/snapshot.yml": {"name": "Live Quotes Feed"},
+    "jcgg-dashboard/heatmap.yml": {"name": "Heat Map Feed"},
+    "jcgg-dashboard/news.yml": {"name": "Market News Feed"},
+    "jcgg-dashboard/hntrack.yml": {"name": "High Net-worth Trade Tracker"},
+    "jcgg-dashboard/zee.yml": {"name": "Zee Business Live Link"},
+    "jcgg-dashboard/events.yml": {"name": "Market Events Calendar"},
+    "jcgg-dashboard/snapshot-world.yml": {"name": "World Markets Feed"},
+    "jcgg-dashboard/corpact.yml": {"name": "Dividends, Bonus, Splits"},
+    "jcgg-dashboard/results.yml": {"name": "Results Board"},
+    "jcgg-dashboard/idx.yml": {"name": "Index Constituents"},
+    "jcgg-dashboard/isin.yml": {"name": "ISIN List"},
+    "jcgg-dashboard/morning.yml": {"name": "Re-check Today's Calls", "at": {"09:05": "Backup"}},
+    "jcgg-dashboard/nextday.yml": {"name": "Tomorrow's Trade Calls", "at": {"17:35": "Final"}},
+    "jcgg-dashboard/nextcalls.yml": {"name": "BTST / STBT / Next-Day Calls", "at": {"14:50": "Scan", "15:05": "Scan", "15:15": "Scan", "15:40": "Draft", "19:35": "Final", "19:50": "Final Retry", "08:30": "News Check", "08:50": "Fresh List", "09:00": "Fresh List Backup"}},
+    "jc-stock-analyst/ticker.yml": {"hide": true},
+    "jc-stock-analyst/auto-reports.yml": {"hide": true},
+    "jc-stock-analyst/day-calls.yml": {"name": "Day and Investment Calls"},
+    "jc-stock-analyst/dash-snapshot.yml": {"name": "Dashboard Quotes (Backup)"},
+    "jc-stock-analyst/constituents.yml": {"name": "Index Weights"},
+    "jc-stock-analyst/fiidii.yml": {"name": "FII / DII Data"},
+    "jc-stock-analyst/delivery.yml": {"name": "Delivery Volumes"},
+    "jc-stock-analyst/holdings.yml": {"name": "Shareholding and Pledge"},
+    "jc-stock-analyst/rules-test.yml": {"name": "Rules Test"},
+    "jc-stock-analyst/archive.yml": {"name": "Archive Old Reports to Drive"}
+  },
+  "script": {
+    "callsBuildTrigger": {"name": "Build Call List", "link": "https://ssjs1mu.github.io/jcgg-dashboard/buzzer.html"},
+    "callsReconcileTrigger": {"name": "Check Call Results", "link": "https://ssjs1mu.github.io/jcgg-dashboard/buzzer.html"},
+    "ncSend09": {"name": "Fresh Call List to Your Telegram", "link": "https://ssjs1mu.github.io/jcgg-dashboard/buzzer.html"},
+    "ncSend20": {"name": "Final Call List to Your Telegram", "link": "https://ssjs1mu.github.io/jcgg-dashboard/buzzer.html"},
+    "pruneUploads": {"name": "Clean Old Uploads"},
+    "tgPostReports": {"name": "Telegram Report Poster"},
+    "morningBothRun": {"name": "Morning Infographic + Booklet Sender"},
+    "sync": {"name": "Reports Archive Sync"}
+  }
+}
