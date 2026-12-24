@@ -13,4 +13,4 @@ Asked (Joshi, 24 Dec 2026): a scheduled clean-up of Drive that keeps the databas
 | Date | Change | Status |
 | --- | --- | --- |
 | 2026-12-24 | Client side (build 2026-12-24j) | Done |
-| 2026-12-24 | Backend in JC_STOCK_URL and the nightly timer | Code saved in the project, preview run OK (would trash 33 of 43 app copies and 14 upload files; Drive 6.9 of 15 GB). PENDING: Deploy > Manage deployments > Edit > New version, then run `installDriveClean` once |
+| 2026-12-24 | Backend in JC_STOCK_URL and the nightly timer | Done 24 Dec 13:14 (version 44); first run 13:20 moved 35 app copies (145 MB) and 14 upload files to trash; nightly timer `driveClean` installed (replaces `pruneUploads`) |

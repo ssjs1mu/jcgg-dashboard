@@ -283,6 +283,23 @@
    "source": "Claude Task",
    "delivery": "Report to Joshi",
    "link": "https://ssjs1mu.github.io/jcgg-dashboard/schedules.html"
+  },
+  {
+   "id": "drive-clean",
+   "name": "Drive Clean-Up (Old App Copies And Upload Files)",
+   "source": "Apps Script",
+   "time": "02:00",
+   "days": "Daily",
+   "enabled": true,
+   "last": {
+    "status": "done",
+    "fired": "2026-12-24T07:47:22Z",
+    "finished": "2026-12-24T07:50:05Z"
+   },
+   "next": "2026-12-24T20:30:00Z",
+   "delivery": "Google Drive trash (30 days)",
+   "note": "Keeps the newest 10 app copies, daily 14 days, monthly 12 months, yearly always; personal files never touched",
+   "link": "https://ssjs1mu.github.io/jcgg-dashboard/schedules.html"
   }
  ],
  "clients": {
