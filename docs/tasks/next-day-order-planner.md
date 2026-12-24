@@ -30,6 +30,10 @@
 - Calendar: 24-12 BSE weekly expiry; 25-12 trading + settlement holiday (today's sells settle 28-12); 29-12 NSE monthly expiry; 31-12 BSE monthly expiry.
 - Result: all 8 T+5 targets covered by weak Trading stocks; no swap needed; HAL kept (strong) with 3% sell day orders. Files: Liquidation_Plan_24-12-2026.xlsx/.png in the Drive folder.
 
+## CMP rule + Monday plan (24 Dec 2026 10:20 IST; Joshi: sell Monday likely better after a weak pre-holiday day; "always advise should be on cmp not previous day")
+- Every rate from live CMP (app's Q / Live Money Flow / Advisor), never the previous close. Plan B: sell next session (Mon 28-12) at R1 within CMP +0.8%..+2% if 3 of 5 open checks pass (GIFT Nifty +0.3%, S&P not -0.5%, Brent < $82, DXY <= 106.5, USDINR <= 93); weak open -> floor CMP -1% / market by 9:45. Plan A (sell today) only for clients whose sellable holdings cover the target < 1.5x (S1MU033, S1MU034, S1MU056 in the Excel run). Re-buy the day after the sale.
+- App: 📋 Scrip-Wise Advice in the Liquidation list (build 2026-12-24a), see portfolio-liquidation.md.
+
 ## Status
 - 23 Dec 2026: sample shown (Excel + picture).
 - 24 Dec 2026: run on real data (T+5 liquidation + HAL 3% + APOLLO buy-back). ODIN format still to come; app button not built yet.
