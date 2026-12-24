@@ -122,7 +122,7 @@
   addEventListener('blur',function(){ setTimeout(function(){ var a=document.activeElement; if(a&&a.tagName==='IFRAME') mClose(); },0); });   /* a tap inside a page frame */
   addEventListener('pagehide',mClose); document.addEventListener('visibilitychange',function(){ if(document.hidden) mClose(); });
   /* live TV in the header, right side (jc-tv.js) - not inside the Android app, which has its own docked TV */
-  if(!/JoshisCornerApp/.test(navigator.userAgent)){ var tv=H.querySelector('#jcTVs'), sc=document.createElement('script'); sc.src='jc-tv.js?v=2'; sc.onload=function(){ if(window.JCTV) JCTV.mount(tv); }; document.head.appendChild(sc); }
+  if(!/JoshisCornerApp/.test(navigator.userAgent)){ var tv=H.querySelector('#jcTVs'), sc=document.createElement('script'); sc.src='jc-tv.js?v=3'; sc.onload=function(){ if(window.JCTV) JCTV.mount(tv); }; document.head.appendChild(sc); }
   /* mood + barometer */
   var mood=H.querySelector('#jcMood'), bm=H.querySelector('#jcBm');
   function setMood(z,fg,src){ window.JCMZ=z; try{ dispatchEvent(new Event('jcmood')); }catch(e){} var m=MO[z], t=m[0]+' Market mood: '+m[1]+(fg!=null?' ('+Math.round(fg)+')':'')+' · '+m[2];
