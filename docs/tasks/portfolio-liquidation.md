@@ -18,5 +18,6 @@ Rules (Joshi): the list is a slate for live positioning only - not trade-book en
 | 2026-12-24 | 🧠 Advisory (`lqAdvisory`, `lqAdvProg`, `lqAdvBuild`, `lqAdvShow`): live read with progress pop-up of CMP, indices, VIX, global, commodities, FX, bonds, F&O EOD + live OI, settlement cycle (LQHOL holidays, `lqExpiries`), news; outlook score from the factors read (not-read factors left out); verdict + scrip advice + client swap reserve | Done (build 2026-12-24c) |
 | 2026-12-24 | Layout: Liquidation card (`.lqbox`, `.lqhd`, `.lqbar`) holds title, buttons and table; Advisory / Scrip-Wise pop-ups (`.lqw`) wrap text and show every column; news as a table; India VIX row in Factors Read | Done (build 2026-12-24e) |
 | 2026-12-24 | Advisory / Scrip-Wise wait for CMP, history and signals of all shares held by the overdue clients (`lqHeld`, `lqCmp`, `lqHist`) - early press gave cover 0 = wrong Sell Today | Done (build 2026-12-24f) |
+| 2026-12-24 | Age-band filter (`LQBAND`, `LQB`, `lqIn`; replaces `LQMIN`): T+5 & Older (All) default / T+4 / T+5 / T+6 To T+14 / T+15 & More, with counts; Scrip-Wise and Advisory follow it | Done (build 2026-12-24h) |
 
 Open: Joshi to confirm on a few more clients against the back office.
