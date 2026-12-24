@@ -24,5 +24,12 @@
 - Home: Portfolio → Holdings → Recent Trades (LIFO) view already has Bought → Exit / Sold → Buy Back rows (see portfolio-recent-trades-lifo.md). Add a "Next-Day Orders" button there that applies the rules above to today's net buys and downloads the ODIN bulk file (one row per client, equal qty), plus the re-buy file.
 - Keep all existing LIFO view features; nothing removed.
 
+## Run on real data (24 Dec 2026, Joshi: "run the same advisory ... T+5 list ... sell today at what rate, bought back tomorrow at what rates ... sell today or wait ... weekly / monthly settlements"; plus swap stocks if some are kept)
+- Data: Drive "portfolio state" save 24-12 09:45 (trade book to 23-12, ledgers) + JC_ClientView.json (holdings + EOD 23-12 levels). Ageing re-done the app's way (pf-core ageing): 8 clients T+5 (S1MU001 family), S1MU058 T+4 (42.0 L).
+- Rules: Weak (close < 50 DMA & RSI < 45, or < 200 DMA) sold first, then Normal; Strong (> 50 DMA, RSI >= 55) and oversold (RSI <= 32) = Wait; target = overdue x 1.02; shortfall -> swap Investment weak/normal holdings (sell today, buy back 28-12). Sell limit: weak = pivot, normal = R1 x 0.999 capped +0.8%, strong = R1; fallback market at 2:30 PM. Re-buy 28-12: weak min(S2, sell -3%), normal min(S1, -2%), strong min(P, -1.5%).
+- Calendar: 24-12 BSE weekly expiry; 25-12 trading + settlement holiday (today's sells settle 28-12); 29-12 NSE monthly expiry; 31-12 BSE monthly expiry.
+- Result: all 8 T+5 targets covered by weak Trading stocks; no swap needed; HAL kept (strong) with 3% sell day orders. Files: Liquidation_Plan_24-12-2026.xlsx/.png in the Drive folder.
+
 ## Status
-- 23 Dec 2026: sample shown (Excel + picture). Waiting for Joshi's ODIN bulk-order format and his word on the rules.
+- 23 Dec 2026: sample shown (Excel + picture).
+- 24 Dec 2026: run on real data (T+5 liquidation + HAL 3% + APOLLO buy-back). ODIN format still to come; app button not built yet.
