@@ -428,7 +428,8 @@ const inCover=(M,d)=>M.some(r=>d>=r[0]&&d<=r[1]);
 function ledFresh(c,trades){ const M=ledCover(c); if(!M.length) return false; const last=(trades||[]).filter(t=>t.c===c).map(t=>t.d).sort().pop(); return !last||M[M.length-1][1]>=last; }
 function ledBal(c){ const L=led(); if(L.E[c]) return L.E[c].reduce((a,e)=>a+e.dr-e.cr,0); if(L.bal[c]!=null) return L.bal[c]; return null; }
 /* trading days after a up to b (weekends skipped; exchange holidays are not known here) */
-function tdays(a,b){ let n=0, d=Date.parse(a)+864e5; const e=Date.parse(b); while(d<=e){ const w=new Date(d).getUTCDay(); if(w>0&&w<6) n++; d+=864e5; } return n; }
+const TDC=new Map(); function tdays(a,b){ const k=a+'|'+b; let r=TDC.get(k); if(r===undefined){ r=tdays0(a,b); if(TDC.size>20000) TDC.clear(); TDC.set(k,r); } return r; }   /* asked about 9,000 times per redraw, for a few hundred date pairs */
+function tdays0(a,b){ let n=0, d=Date.parse(a)+864e5; const e=Date.parse(b); while(d<=e){ const w=new Date(d).getUTCDay(); if(w>0&&w<6) n++; d+=864e5; } return n; }
 /* debit ageing, FIFO: credits clear the oldest debits first; what is left are unpaid debits with their dates */
 function ageing(c,today){ const L=led(), E=L.E[c]; if(!E) return null; const q=[]; let credit=0;
   E.forEach(e=>{ let cr=e.cr; while(cr>0&&q.length){ const m=Math.min(cr,q[0].amt); q[0].amt-=m; cr-=m; if(q[0].amt<=0.005) q.shift(); } credit+=cr; if(e.dr>0){ let dr=e.dr; const use=Math.min(dr,credit); credit-=use; dr-=use; if(dr>0.005) q.push({d:e.d,amt:dr,n:e.n}); } });
@@ -942,7 +943,7 @@ async function driveSave(type,name,files,again,P){ if(!files.length) return null
 /* ---------- Drive -> this device: newest upload of every client and type, so an upload on the phone app shows on the laptop too.
    A Drive file loads when it is newer than this device's own upload / removal of that client (jc_pf_sync). ---------- */
 /* ---------- upload progress: every upload shows 3 steps - read the file · saved in the app · backed up to Google Drive ---------- */
-const BUILD='2026-12-24j';
+const BUILD='2026-12-24k';
 let PROG=null;
 function progCss(){ if(document.getElementById('pfProgCss')) return; const s=document.createElement('style'); s.id='pfProgCss';
   s.textContent=`#pfProg{position:fixed;inset:0;background:rgba(30,28,10,.45);z-index:10000;display:flex;align-items:center;justify-content:center;font:14px Inter,system-ui,sans-serif}
