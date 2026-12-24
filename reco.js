@@ -143,7 +143,7 @@
   /* mount: draw at once from what is known, then fetch prices / actions and draw again; o.list is read each time */
   let MT=0;
   function mount(el,o){ draw(el,o); refresh(o.list).then(R=>{ if(R&&el.isConnected) draw(el,o,calc(o.list)); }).catch(()=>{});
-    clearInterval(MT); MT=setInterval(()=>{ if(!el.isConnected){ clearInterval(MT); return; } if(document.hidden||!mktOpen()) return; refresh(o.list).then(()=>{ if(el.isConnected) draw(el,o,calc(o.list)); }); },60000); }
+    clearInterval(MT); MT=setInterval(()=>{ if(!el.isConnected){ clearInterval(MT); return; } if(document.hidden||!mktOpen()) return; refresh(o.list).then(()=>{ if(el.isConnected&&!document.getElementById('rcM')) draw(el,o,calc(o.list)); }); },300000);   /* every 5 minutes (Joshi, 24 Dec 2026: 1 minute was too fast) */ }
   async function quote(sym){ await prices([sym],true); return P[sym]||null; }
   g.JCReco={mount,refresh,calc,quote,xirr,setBE:b=>{ BE=b; },NOTION,_P:P};
 })(window);

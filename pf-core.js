@@ -942,7 +942,7 @@ async function driveSave(type,name,files,again,P){ if(!files.length) return null
 /* ---------- Drive -> this device: newest upload of every client and type, so an upload on the phone app shows on the laptop too.
    A Drive file loads when it is newer than this device's own upload / removal of that client (jc_pf_sync). ---------- */
 /* ---------- upload progress: every upload shows 3 steps - read the file · saved in the app · backed up to Google Drive ---------- */
-const BUILD='2026-12-24i';
+const BUILD='2026-12-24j';
 let PROG=null;
 function progCss(){ if(document.getElementById('pfProgCss')) return; const s=document.createElement('style'); s.id='pfProgCss';
   s.textContent=`#pfProg{position:fixed;inset:0;background:rgba(30,28,10,.45);z-index:10000;display:flex;align-items:center;justify-content:center;font:14px Inter,system-ui,sans-serif}
@@ -1414,7 +1414,10 @@ const hurdleOf=(days,ST)=>((ST||stat()).hurdle||0)*Math.max(days,1)/365;   /* be
    Everything the Portfolio keeps in this browser (trades incl. hand entries, ledgers, DP, rates, marks, links, settings - never the
    passcode) is saved to Drive as one copy a few seconds after any change, and loaded back when a page opens on any device or after the
    browser data was cleared. Drive keeps the newest copy and 40 earlier ones. */
-const SKIP=new Set(['jc_pf_cu','jc_pf_drive','jc_pf_dstat','jc_pf_seen','jc_pf_sync','jc_pf_state_t','jc_pf_state_h','jc_pf_dirty','jc_pf_state_n','jc_pf_state_kh','jc_pf_state_b3']);
+const SKIP=new Set(['jc_pf_cu','jc_pf_drive','jc_pf_dstat','jc_pf_seen','jc_pf_sync','jc_pf_state_t','jc_pf_state_h','jc_pf_dirty','jc_pf_state_n','jc_pf_state_kh','jc_pf_state_b3',
+  /* 24 Dec 2026: this device's own view settings and the suspended-check time stamp. The stamp changed on every opening and every 10 minutes, and each time
+     the whole 4.35 MB copy was saved to Drive again (42 copies in one morning) and re-loaded by every other open device */
+  'jc_pf_suspchk','jc_pf_tab','jc_pf_client','jc_pf_hv','jc_pf_dv','jc_pf_sym','jc_pf_mf','jc_pf_alf','jc_pf_sort','jc_pf_swsort','jc_pf_gf','jc_pf_gr','jc_pf_lfn','jc_pf_lfs']);
 const stKeys=()=>{ const k=[]; try{ for(let i=0;i<localStorage.length;i++){ const x=localStorage.key(i); if(/^jc_pf_/.test(x)&&!SKIP.has(x)) k.push(x); } }catch(e){} return k.sort(); };
 const stRaw=()=>stKeys().map(k=>k+'\u0001'+lsGetRaw(k)).join('\u0002');
 const hsh=s=>{ let h=5381; for(let i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))|0; return (h>>>0).toString(36)+'.'+s.length; };
@@ -1422,7 +1425,14 @@ const lsRaw=(k,v)=>{ try{ if(v==null){ localStorage.removeItem(k); delete ZC[k];
 let ST_BUSY=false, ST_TIMER=null, ST_STARTED=false, ST_READY=false, ST_SHRINK_OK=false;
 /* safety (2026-11-26): nothing is saved before this page has finished loading the Drive copy, and a copy less than half the size of
    the last Drive copy is never saved without a yes - a fresh / cleared browser once saved its empty defaults over the real data */
-async function stPost(o){ const k=akey(); if(!k) throw new Error('passcode'); const ac=new AbortController(); setTimeout(()=>ac.abort(),60000);
+/* the whole-app copy travels and is kept zipped (4.35 MB -> under 1 MB) once the backend says it can (gz:1 in its answers) */
+let GZOK=false; const GZC=typeof CompressionStream!=='undefined'&&typeof DecompressionStream!=='undefined';
+async function gzTo(s){ const u=new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); let b=''; for(let i=0;i<u.length;i+=32768) b+=String.fromCharCode.apply(null,u.subarray(i,i+32768)); return btoa(b); }
+async function gzFrom(b){ const x=atob(b), u=new Uint8Array(x.length); for(let i=0;i<x.length;i++) u[i]=x.charCodeAt(i); return await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); }
+async function stPost(o){ if(o.action==='pf_state_load'&&GZC) o=Object.assign({gz:1},o);
+  if(o.action==='pf_state_save'&&GZC&&GZOK&&o.state){ const z=await gzTo(o.state); o=Object.assign({},o,{gzs:z,len:o.state.length}); delete o.state; }
+  const j=await stPost0(o); if(j.gz) GZOK=true; if(j.gzs){ j.state=await gzFrom(j.gzs); delete j.gzs; } return j; }
+async function stPost0(o){ const k=akey(); if(!k) throw new Error('passcode'); const ac=new AbortController(); setTimeout(()=>ac.abort(),60000);
   const j=await fetch(BE,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({key:k},o)),signal:ac.signal}).then(r=>r.json());
   if(j.error){ if(/bad passcode/.test(j.error)) try{ localStorage.removeItem('jc_admin_key'); }catch(e){} throw new Error(j.error); } return j; }
 const stSize=st=>{ const D=(st&&st.data)||{}; return Object.keys(D).filter(k=>/^jc_pf_/.test(k)&&!SKIP.has(k)).reduce((a,k)=>a+k.length+String(D[k]).length+2,0); };
