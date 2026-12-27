@@ -3,6 +3,23 @@
   "note": "Seven old Claude report tasks were deleted on 8 Dec 2026. The JCGG-Sync robot and its client push run on the office PC and Apps Script; their logs are not visible here. Telegram chat ids are kept private.",
   "tasks": [
     {
+      "id": "drive-clean",
+      "name": "Drive Clean-Up (Old App Copies And Upload Files)",
+      "source": "Apps Script",
+      "time": "02:00",
+      "days": "Daily",
+      "enabled": true,
+      "last": {
+        "status": "done",
+        "fired": "2026-12-24T07:47:22Z",
+        "finished": "2026-12-24T07:50:05Z"
+      },
+      "next": "2026-12-24T20:30:00Z",
+      "delivery": "Google Drive trash (30 days)",
+      "note": "Keeps the newest 10 app copies, daily 14 days, monthly 12 months, yearly always; personal files never touched",
+      "link": "https://ssjs1mu.github.io/jcgg-dashboard/schedules.html"
+    },
+    {
       "id": "trig_01UaudF8tkVA76eAGMPk9Gce",
       "name": "JCGG Bills from Gmail + Card Alerts",
       "time": "07:40",
@@ -85,6 +102,27 @@
       "link": "https://ssjs1mu.github.io/jcgg/"
     },
     {
+      "id": "robot-bills",
+      "name": "JCGG Robot: Bills Check",
+      "source": "Office PC Robot",
+      "time": "09:00",
+      "days": "Daily",
+      "enabled": true,
+      "last": null,
+      "lastBuild": null,
+      "next": null,
+      "delivery": "Bills into JCGG Suite",
+      "note": "Mailboxes, Amazon and Flipkart orders; log on the office PC",
+      "link": "https://ssjs1mu.github.io/jcgg/",
+      "times": [
+        "09:00",
+        "13:00",
+        "17:00",
+        "21:00"
+      ],
+      "you": "Sign in if a site asks"
+    },
+    {
       "id": "push-am3",
       "name": "Client Holdings Push: S1MU010 + S1MU026",
       "source": "JCGG-Sync Push",
@@ -165,18 +203,33 @@
       "name": "JCGG Daily Update (Petpooja, Cash, GPay)",
       "time": "09:45",
       "days": "Daily",
-      "enabled": true,
+      "enabled": false,
       "last": {
         "status": "fired",
         "fired": "2026-12-24T04:15:19Z",
         "finished": "2026-12-24T04:17:44Z"
       },
       "next": "2026-12-25T04:15:00Z",
-      "note": "Needs the office PC browser",
+      "note": "Switched off 28 Dec 2026; the office PC robot does this at 09:45",
       "source": "Claude Task",
       "delivery": "Report to Joshi",
       "link": "https://ssjs1mu.github.io/jcgg/",
       "you": "PC on, Petpooja signed in, GPay CSV saved in Downloads"
+    },
+    {
+      "id": "robot-petpooja",
+      "name": "JCGG Robot: Petpooja Daily Update",
+      "source": "Office PC Robot",
+      "time": "09:45",
+      "days": "Daily",
+      "enabled": true,
+      "last": null,
+      "lastBuild": null,
+      "next": null,
+      "delivery": "Sales into JCGG Suite",
+      "note": "Bills, quantities, stock out, GPay file; first real run 28 Dec 2026",
+      "link": "https://ssjs1mu.github.io/jcgg/",
+      "you": "Sign in if Petpooja asks; GPay CSV saved in Downloads"
     },
     {
       "id": "trig_01DuyjJAnUai6jTkC1xX8vze",
@@ -272,6 +325,20 @@
       "link": "https://ssjs1mu.github.io/jc-stock-analyst/"
     },
     {
+      "id": "robot-report",
+      "name": "JCGG Robot: Day Report",
+      "source": "Office PC Robot",
+      "time": "21:52",
+      "days": "Daily",
+      "enabled": true,
+      "last": null,
+      "lastBuild": null,
+      "next": null,
+      "delivery": "Report page on the office PC",
+      "note": "Runs of the day and what needs you",
+      "link": "https://ssjs1mu.github.io/jcgg/"
+    },
+    {
       "id": "trig_016c7qs6eNMoB4Y4gEBg3sHG",
       "name": "Schedules Progress Report",
       "time": "21:52",
@@ -286,23 +353,6 @@
       "note": "Checks every schedule and refreshes this list",
       "source": "Claude Task",
       "delivery": "Report to Joshi",
-      "link": "https://ssjs1mu.github.io/jcgg-dashboard/schedules.html"
-    },
-    {
-      "id": "drive-clean",
-      "name": "Drive Clean-Up (Old App Copies And Upload Files)",
-      "source": "Apps Script",
-      "time": "02:00",
-      "days": "Daily",
-      "enabled": true,
-      "last": {
-        "status": "done",
-        "fired": "2026-12-24T07:47:22Z",
-        "finished": "2026-12-24T07:50:05Z"
-      },
-      "next": "2026-12-24T20:30:00Z",
-      "delivery": "Google Drive trash (30 days)",
-      "note": "Keeps the newest 10 app copies, daily 14 days, monthly 12 months, yearly always; personal files never touched",
       "link": "https://ssjs1mu.github.io/jcgg-dashboard/schedules.html"
     }
   ],
