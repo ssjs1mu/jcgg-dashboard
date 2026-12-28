@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Robot Control</title><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#14213d">
+<link rel="manifest" href="robot.webmanifest"><link rel="icon" type="image/png" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+:root{--ink:#14213d;--line:#d9e0ec;--dim:#55637d;--ok:#1b7a43;--bad:#c62828;--warn:#b45309;--due:#5d6d7e;--run:#5a2ddb;--bg:#edf1f8;--card:#fff}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI",Roboto,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(95deg,#14213d,#7b2ff7);color:#fff;padding:calc(9px + env(safe-area-inset-top)) 14px 9px;display:flex;align-items:center;gap:10px}
+header h1{font-size:18px;margin:0;flex:1}header small{display:block;font-size:12px;font-weight:600;color:#ffe2a8}
+.ic{background:rgba(255,255,255,.17);border:0;color:#fff;border-radius:9px;min-width:42px;height:40px;font-size:18px}
+main{max-width:760px;margin:0 auto;padding:10px 10px 90px}
+.sum{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:10px}
+.sum button{border:0;border-radius:11px;color:#fff;padding:7px 2px;font-weight:700;font-size:12.5px}.sum b{display:block;font-size:21px;line-height:1.15}.sum .off{opacity:.5}
+.card{background:var(--card);border-radius:13px;margin-bottom:11px;overflow:hidden;box-shadow:0 1px 3px rgba(20,33,61,.13)}
+.card>h2{font-size:14.5px;margin:0;padding:9px 12px;background:#e3e9f5}
+table{width:100%;border-collapse:collapse}th{font-size:12px;text-align:left;color:var(--dim);padding:6px 10px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}tr:last-child td{border-bottom:0}
+tr[data-id]{cursor:pointer}tr[data-id]:active{background:#eef2fb}
+td.t{white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums;width:56px}td small{display:block;color:var(--dim);font-size:12.5px}td.s{text-align:right;width:1%}
+.p{display:inline-block;color:#fff;border-radius:8px;padding:3px 9px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.OK,.Done{background:var(--ok)}.Failed,.Missed,.Not{background:var(--bad)}.Check{background:var(--warn)}.Running{background:var(--run)}.Due,.Holiday,.Paused,.Ready{background:var(--due)}
+.ask{border:3px solid var(--bad)}.ask>h2{background:var(--bad);color:#fff;display:flex;justify-content:space-between;gap:8px}.in{padding:12px}
+.cap{display:block;width:100%;max-width:330px;margin:8px auto 12px;image-rendering:auto;border:1px solid var(--line);border-radius:9px;background:#fff}
+.scr{position:relative;overflow:auto;max-height:62vh;border:1px solid var(--line);border-radius:9px;background:#fff;margin:8px 0;touch-action:pan-x pan-y}.scr img{display:block;width:100%}.scr.big img{width:220%}
+.dot{position:absolute;width:26px;height:26px;margin:-13px;border-radius:50%;background:rgba(123,47,247,.45);pointer-events:none}
+input[type=text],input[type=password],input[type=time]{width:100%;border:2px solid #9aa8c4;border-radius:10px;padding:10px 12px;background:#fff;font-size:17px}
+input:focus{outline:3px solid #b79bff;border-color:#7b2ff7}.capt{font-size:25px!important;text-align:center;letter-spacing:.2em}
+.bt{border:0;border-radius:11px;padding:11px 14px;font-weight:700;color:#fff;background:var(--ink);min-height:46px}.bt.g{background:var(--ok)}.bt.r{background:var(--bad)}.bt.l{background:#e3e9f5;color:var(--ink)}.bt:disabled{opacity:.45}
+.row{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}.row>*{flex:1 1 auto}.row .w{flex:3 1 170px}
+.note{background:#fff4dc;border-left:4px solid var(--warn);padding:9px 11px;border-radius:8px;margin:9px 0}.note.bad{background:#fdecec;border-color:var(--bad)}
+#sheet{position:fixed;inset:0;background:var(--bg);z-index:20;overflow:auto;padding-bottom:40px}
+pre{margin:0;white-space:pre-wrap;word-break:break-word;font:12px/1.55 Consolas,"Roboto Mono",monospace;padding:10px 12px}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:40;background:#14213d;color:#fff;border-radius:12px;padding:13px 15px;font-weight:600;text-align:center;box-shadow:0 5px 22px rgba(0,0,0,.35);max-width:560px;margin:auto}#toast.bad{background:var(--bad)}
+ol{padding-left:22px;margin:6px 0}li{margin:7px 0}a{color:#4a1fc0}
+</style></head><body>
+<header><div style="flex:1"><h1>Robot Control</h1><small id="line">Starting…</small></div><button class="ic" id="set" aria-label="Settings">⚙</button></header>
+<main id="main"></main><section id="sheet" hidden></section><div id="toast" hidden></div>
+<script>
+'use strict';
+const $ = s => document.querySelector(s), E = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const K = 'jcgg_robot_link', store = {get() { try { return JSON.parse(localStorage.getItem(K)); } catch { return null; } }, set(v) { try { localStorage.setItem(K, JSON.stringify(v)); return true; } catch { return false; } }, del() { try { localStorage.removeItem(K); } catch {} }};
+const un = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), enc = new TextEncoder(), dec = new TextDecoder();
+const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+
+/* the QR code carries the link after #, which browsers never send to any server */
+let L = store.get(), key = null;
+if (location.hash.length > 60) {
+  try { const x = JSON.parse(dec.decode(un(location.hash.slice(1)))); if (/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(x.u) && x.k && x.e && x.t) { L = x; store.set(L); } } catch {}
+  history.replaceState(null, '', location.pathname + location.search);
+}
+const have = {st: '', ask: '', log: ''};
+let S = null, A = [], ago = -1, err = 0, filter = '', open = null, waitLog = '', timer = 0, busy = false, last = 0, sentAt = {};
+const said = new Set();
+
+async function lock(d) { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({name: 'AES-GCM', iv, additionalData: enc.encode('cmd')}, key, enc.encode(JSON.stringify(d)))), o = new Uint8Array(12 + c.length); o.set(iv); o.set(c, 12); return b64(o); }
+async function unlock(what, s) { const b = un(s); return JSON.parse(dec.decode(await crypto.subtle.decrypt({name: 'AES-GCM', iv: b.subarray(0, 12), additionalData: enc.encode(what)}, key, b.subarray(12)))); }
+
+async function call(cmd) {
+  const body = {k: L.k, op: 'ph', have};
+  if (cmd) body.cmd = await lock({...cmd, ts: Date.now(), cid: b64(crypto.getRandomValues(new Uint8Array(9)))});
+  const r = await fetch(L.u, {method: 'POST', body: JSON.stringify(body), headers: {'Content-Type': 'text/plain;charset=utf-8'}, credentials: 'omit'});
+  const j = await r.json();
+  if (j.err) throw Error(j.err);
+  ago = j.ago; err = 0; last = Date.now();
+  if (j.st) { S = await unlock('st', j.st.d); have.st = j.st.v; for (const x of S.says || []) if (!said.has(x.id)) { said.add(x.id); if (primed) toast(x.text, !x.ok); } primed = true; }
+  if (j.ask) { const n = j.ask.d ? await unlock('ask', j.ask.d) : []; if (n.some(x => !A.some(y => y.id === x.id))) beep(); A = n; have.ask = j.ask.v; }
+  if (j.log) { have.log = j.log.v; const g = await unlock('log', j.log.d); if (waitLog === g.id) { waitLog = ''; showLog(g); } }
+  draw();
+}
+let primed = false;
+async function poll() {
+  clearTimeout(timer);
+  if (document.hidden || !L) return;
+  if (!busy) { busy = true; try { await call(); } catch (e) { err++; if (/wrong key/.test(e.message)) return unlinked('This phone was cut off from the laptop.'); draw(); } finally { busy = false; } }
+  timer = setTimeout(poll, err ? 6000 : A.length || waitLog || Date.now() - (sentAt.t || 0) < 25000 ? 1300 : 4000);
+}
+async function send(cmd, msg) {
+  if (ago < 0 || ago > 90) return toast('The laptop is not reachable. Switch it on first.', 1);
+  sentAt.t = Date.now();
+  if (msg) toast(msg);
+  for (let i = 0; i < 3; i++) try { await call(cmd); poll(); return true; } catch (e) { if (i === 2) toast('Not sent. Check the internet on this phone.', 1); await new Promise(z => setTimeout(z, 900)); }
+}
+function toast(t, bad) { const x = $('#toast'); x.textContent = t; x.className = bad ? 'bad' : ''; x.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => x.hidden = true, bad ? 6500 : 3500); }
+function beep() { try { const c = new AudioContext(); [0, .3, .6].forEach(t => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; o.connect(g); g.connect(c.destination); g.gain.value = .25; o.start(c.currentTime + t); o.stop(c.currentTime + t + .18); }); navigator.vibrate?.([300, 150, 300]); } catch {} }
+
+const WORD = {Check: 'Needs You'}, pill = s => `<span class="p ${E(s.split(' ')[0])}">${E(WORD[s] || s)}</span>`;
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const when = a => !a ? 'Not run yet' : a.slice(0, 10) === today() ? 'Today ' + a.slice(11) : a.slice(8, 10) + '-' + a.slice(5, 7) + ' ' + a.slice(11);
+const reach = () => ago >= 0 && ago <= 90;
+const GROUP = {ok: j => j.st === 'OK', bad: j => /Failed|Missed|Not Installed/.test(j.st), chk: j => j.st === 'Check' || j.st === 'Running', due: j => /Due|Ready|Holiday|Paused/.test(j.st)};
+
+function draw() {
+  const w = S?.pw || {}, p = w.pct === undefined ? '' : w.ac ? ' · Plugged In' : ` · On Battery ${w.pct}%`;
+  $('#line').textContent = err > 1 ? 'No internet on this phone' : !last ? 'Connecting…' : ago < 0 ? 'Waiting for the laptop' : reach() ? 'Laptop Is On' + p : `Laptop Not Reachable · Last Seen ${ago < 3600 ? Math.round(ago / 60) + ' min' : ago < 172800 ? Math.round(ago / 3600) + ' hours' : Math.round(ago / 86400) + ' days'} Ago`;
+  drawAsks();
+  const box = $('#list'); if (!box) return;
+  if (!S) { box.innerHTML = last ? '<div class="card in">Linked. Waiting for the laptop to send its list. This takes up to a minute after the laptop starts.</div>' : ''; return; }
+  const J = S.jobs.filter(j => !j.x), X = S.jobs.filter(j => j.x), n = k => J.filter(GROUP[k]).length;
+  const line = j => `<tr data-id="${E(j.id)}"><td class="t">${j.x ? '▶' : E(j.t.length > 1 ? (j.t.find(t => j.nx.endsWith(t)) || j.t[0]) : j.t[0] || '–')}</td><td><b>${E(j.n)}</b><small>${E(j.st === 'Running' ? running(j) : j.st === 'Missed' ? j.note : when(j.at) + (j.note ? ' · ' + j.note.slice(0, 70) + (j.note.length > 70 ? '…' : '') : ''))}</small></td><td class="s">${pill(j.st)}</td></tr>`;
+  const show = filter ? J.filter(GROUP[filter]) : J;
+  box.innerHTML = (reach() ? w.ac === false && S.nb ? '<div class="note">The laptop is on battery. Windows does not start the back-office jobs by itself on battery. Plug it in, or run 12_Wake_Laptop_For_Jobs.bat once.</div>' : '' : last && ago >= 0 ? '<div class="note bad">The laptop is off, asleep or without internet. The list below is the last one it sent. Switch it on to run a job.</div>' : '')
+    + `<div class="sum">${[['ok', 'Done', '--ok'], ['chk', 'Running / Needs You', '--warn'], ['bad', 'Failed', '--bad'], ['due', 'Due', '--due']].map(([k, t, c]) => `<button data-f="${k}" class="${filter && filter !== k ? 'off' : ''}" style="background:var(${c})"><b>${n(k)}</b>${t}</button>`).join('')}</div>`
+    + `<div class="card"><h2>Schedules${filter ? ' · Tap The Same Box Again For All' : ''}</h2><table><tr><th>Time</th><th>Job</th><th style="text-align:right">Status</th></tr>${show.map(line).join('') || '<tr><td colspan=3>None.</td></tr>'}</table></div>`
+    + `<div class="card"><h2>Run Any Time</h2><table>${X.map(line).join('')}</table></div>`
+    + `<div class="card"><h2>What Happened</h2><table>${S.hist.map(h => `<tr><td class="t" style="font-size:12.5px">${E(h[0].slice(0, 5))}<br>${E(h[0].slice(6))}</td><td>${E(h[1])}<small>${E(h[3])}</small></td><td class="s">${pill(h[2])}</td></tr>`).join('') || '<tr><td>Results are listed here from now on.</td></tr>'}</table></div>`;
+  if (open && !$('#sheet').hidden && $('#sheet').dataset.k === 'job') job(open);
+}
+const running = j => { const s = (j.steps || []).find(s => s[0] === 'run'); return s ? s[1] + (s[2] ? ' · ' + s[2] : '') : 'Running now'; };
+
+/* ---- a job is waiting for you ---- */
+function drawAsks() {
+  const box = $('#asks'); if (!box) return;
+  for (const d of [...box.children]) if (!A.some(a => a.id === d.dataset.ask)) d.remove();
+  for (const a of A) {
+    let d = [...box.children].find(x => x.dataset.ask === a.id);
+    if (!d) {
+      d = document.createElement('div'); d.className = 'card ask'; d.dataset.ask = a.id; box.append(d);
+      d.innerHTML = `<h2><span>${E(a.title)} ${a.kind === 'captcha' ? 'Needs CAPTCHA' : 'Needs Sign-In'}</span><span class="left"></span></h2><div class="in"><div class="txt" role="status"></div>` + (a.kind === 'captcha'
+        ? `<img class="cap" alt="CAPTCHA picture from TradeNET"><input type="text" class="capt v" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="10" aria-label="Letters in the picture"><div class="row"><button class="bt l" data-a="new">New Picture</button><button class="bt g w" data-a="text">Log In</button></div>`
+        : `<div class="scr"><img alt="The sign-in page on the laptop"></div><div class="row"><button class="bt l" data-a="zoom">Zoom</button><button class="bt l" data-a="up">▲ Up</button><button class="bt l" data-a="down">▼ Down</button><button class="bt l" data-a="look">Refresh</button></div>
+           <div class="row"><input type="password" class="v w" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Type here, then Send" aria-label="Text to type on the page"><button class="bt l" data-a="eye">Show</button><button class="bt" data-a="type">Send</button></div>
+           <div class="row"><button class="bt l" data-a="clear">Clear Box</button><button class="bt l" data-a="enter">Enter</button><button class="bt g w" data-a="done">I Have Signed In</button></div><small style="color:var(--dim)">What you type goes locked from this phone to the laptop. Google cannot read it, and it is not saved.</small>`) + '</div>';
+      if (a.kind === 'captcha') setTimeout(() => d.querySelector('.v').focus({preventScroll: false}), 200);
+    }
+    if (d.dataset.n !== String(a.n)) {
+      d.dataset.n = a.n; d.querySelector('.txt').textContent = a.text;
+      const im = d.querySelector('img'); if (a.img && im.src !== a.img && /^data:image\/(png|jpeg);base64,/.test(a.img)) { im.src = a.img; if (a.kind === 'captcha' && a.n > 1) d.querySelector('.v').value = ''; }
+      d.querySelectorAll('.dot').forEach(x => x.remove());
+      d.querySelectorAll('button').forEach(b => b.disabled = a.kind === 'captcha' && /^Logging in/.test(a.text));
+    }
+    const m = Math.max(0, Math.round((a.until * 1000 - Date.now()) / 60000)); d.querySelector('.left').textContent = m > 90 ? '' : m + ' Min Left';
+  }
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button,tr[data-id],.scr img'); if (!b) return;
+  const card = b.closest('.ask'), ev = (x, msg) => send({op: 'ev', ask: card.dataset.ask, e: x}, msg);
+  if (b.id === 'set') return settings();
+  if (b.dataset.f) { filter = filter === b.dataset.f ? '' : b.dataset.f; return draw(); }
+  if (b.dataset.id) return job(b.dataset.id);
+  if (card && b.tagName === 'IMG') {
+    const r = b.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height, o = document.createElement('i');
+    o.className = 'dot'; o.style.left = x * b.offsetWidth + 'px'; o.style.top = y * b.offsetHeight + 'px'; b.parentNode.append(o); return ev({t: 'tap', x, y});
+  }
+  const a = b.dataset.a; if (!a) return;
+  if (card) {
+    const v = card.querySelector('.v');
+    if (a === 'text') { const t = v.value.trim(); if (!/^[A-Za-z0-9]{3,10}$/.test(t)) return toast('Type the letters shown in the picture.', 1); b.disabled = true; card.querySelector('.txt').textContent = 'Sending…'; if (!await ev({t: 'text', v: t})) b.disabled = false; return; }
+    if (a === 'new') return ev({t: 'new'}, 'Asking for a new picture');
+    if (a === 'zoom') return card.querySelector('.scr').classList.toggle('big');
+    if (a === 'eye') { v.type = v.type === 'password' ? 'text' : 'password'; b.textContent = v.type === 'password' ? 'Show' : 'Hide'; return; }
+    if (a === 'type') { if (v.value && await ev({t: 'text', v: v.value}, 'Typing on the laptop')) v.value = ''; return; }
+    return ev(a === 'enter' ? {t: 'key', v: 'Enter'} : a === 'up' || a === 'down' ? {t: 'scroll', v: a} : {t: a}, a === 'done' ? 'Checking' : '');
+  }
+  if (a === 'back') return history.back();
+  if (a === 'run') { b.disabled = true; return send({op: 'run', id: open}, 'Starting'); }
+  if (a === 'pause' || a === 'resume') { if (a === 'pause' && !confirm('Pause this job? It will not run by itself until you resume it.')) return; return send({op: 'pause', id: open, on: a === 'resume'}, a === 'pause' ? 'Pausing' : 'Switching on'); }
+  if (a === 'times') { $('#tm').hidden = false; return b.remove(); }
+  if (a === 'save') { const t = [...document.querySelectorAll('#tm input')].map(i => i.value).filter(Boolean); if (!t.length) return toast('Give a time.', 1); $('#tm').hidden = true; return send({op: 'times', id: open, t}, 'Changing the time'); }
+  if (a === 'log') { waitLog = open; if (!await send({op: 'log', id: open}, 'Getting the log')) waitLog = ''; return; }
+  if (a === 'test') return send({op: 'test'}, 'Sending a test alert');
+  if (a === 'forget' && confirm('Unlink this phone? You will need the QR code again.')) { store.del(); L = null; history.back(); unlinked(); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList?.contains('v')) { e.preventDefault(); e.target.closest('.ask').querySelector('[data-a=text],[data-a=type]').click(); } });
+
+/* ---- pages opened over the list; Back closes them ---- */
+function sheet(k, title, body) {
+  const s = $('#sheet'), was = !s.hidden;
+  if (!was || s.dataset.k !== k && k === 'log') history.pushState({k}, '');
+  s.dataset.k = k; s.hidden = false;
+  s.innerHTML = `<header><button class="ic" data-a="back" aria-label="Back">←</button><h1>${E(title)}</h1></header><main>${body}</main>`;
+}
+addEventListener('popstate', () => { const s = $('#sheet'); if (s.dataset.k === 'log' && open) { s.dataset.k = 'job'; job(open, 1); } else { s.hidden = true; s.dataset.k = ''; open = null; } waitLog = ''; });
+function job(id, again) {
+  const j = S?.jobs.find(x => x.id === id); if (!j) return;
+  if (open === id && !$('#sheet').hidden && document.activeElement?.closest?.('#tm')) return;     // you are typing a time
+  const editing = open === id && $('#tm') && !$('#tm').hidden; if (editing) return;
+  open = id;
+  const off = reach() ? '' : 'disabled', y = $('#sheet').scrollTop, t = j.t.concat(Array(Math.min(4, 6 - j.t.length)).fill('')).slice(0, Math.max(j.t.length + 1, 2));
+  sheet('job', j.n, `<div class="card"><table><tr><td>Status</td><td class="s">${pill(j.st)}</td></tr>${j.x ? '' : `<tr><td>Time</td><td class="s"><b>${E(j.t.join(', ') || '–')}</b></td></tr><tr><td>Next Run</td><td class="s">${E(j.on && j.nx ? when(j.nx) : '–')}</td></tr>`}<tr><td>Last Run</td><td class="s">${E(when(j.at))}</td></tr></table></div>`
+    + (j.note && j.st !== 'Running' ? `<div class="note ${/Failed|Missed/.test(j.st) ? 'bad' : ''}" ${/OK|Due/.test(j.st) ? 'style="background:#fff;border-color:var(--ok)"' : ''}>${E(j.note)}</div>` : '')
+    + (j.h ? `<div class="card in"><b>What To Do</b><br>${E(j.h)}</div>` : '')
+    + `<div class="row" style="margin-bottom:11px"><button class="bt g w" data-a="run" ${off || j.st === 'Running' ? 'disabled' : ''}>${j.st === 'Running' ? 'Running Now' : 'Run Now'}</button><button class="bt" data-a="log" ${off}>Show Log</button>`
+    + (j.x ? '' : `<button class="bt ${j.on ? 'r' : ''}" data-a="${j.on ? 'pause' : 'resume'}" ${off}>${j.on ? 'Pause' : 'Resume'}</button>${j.id === 'fno' ? '' : `<button class="bt l" data-a="times" ${off}>Change Time</button>`}`) + '</div>'
+    + `<div class="card in" id="tm" hidden><b>Daily At</b><div class="row">${t.map(x => `<input type="time" value="${E(x)}" style="flex:1 1 130px" aria-label="Time">`).join('')}</div><div class="row"><button class="bt g" data-a="save">Save Time</button></div><small style="color:var(--dim)">Clear a box to drop that time. The jobs share the browser, so keep them apart.</small></div>`
+    + (j.steps ? `<div class="card"><h2>Steps</h2><table>${j.steps.map(s => `<tr><td class="t">${{done: '✔', run: '◔', warn: '⚠', fail: '✖'}[s[0]] || '○'}</td><td>${E(s[1])}<small>${E(s[2])}</small></td></tr>`).join('')}</table></div>` : '')
+    + (j.rows?.length ? `<div class="card"><h2>Needs You</h2><table><tr><th>What</th><th>Detail</th></tr>${j.rows.map(r => `<tr><td><b>${E(r[0])}</b><small>${E(r[1])} ${E(r[2])}</small></td><td>${E(r[3])}</td></tr>`).join('')}</table></div>` : ''));
+  $('#sheet').scrollTop = again ? 0 : y;
+}
+function showLog(g) { sheet('log', 'Log', `<div class="card"><h2>${E(S.jobs.find(j => j.id === g.id)?.n)} · ${E(g.lines[0])}</h2><pre>${E(g.lines.slice(1).join('\n'))}</pre></div>`); $('#sheet').scrollTop = 1e7; }
+const alertSteps = () => `<ol><li>Install <a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">ntfy from the Play Store</a>. Allow notifications.</li><li><a href="ntfy://ntfy.sh/${E(L.t)}?display=JCGG+Robot">Tap here to add the robot's alerts</a> in it.</li><li>In ntfy, open Settings and switch on <b>Keep Alerting For Highest Priority</b>. A CAPTCHA then rings until you stop it.</li><li>On the JCGG Robot page of ntfy, open the menu and switch on <b>Instant Delivery</b>, so that alerts are not late.</li><li>Press Send A Test Alert below.</li></ol>`;
+function settings() {
+  if (!L) return;
+  open = null;
+  sheet('set', 'Settings', `<div class="card"><h2>Ringing Alert On This Phone</h2><div class="in">${alertSteps()}<button class="bt g" data-a="test">Send A Test Alert</button></div></div>
+  <div class="card"><h2>Icon On The Home Screen</h2><div class="in">In Chrome, open the ⋮ menu and choose <b>Add To Home Screen</b>.</div></div>
+  <div class="card"><h2>This Phone</h2><div class="in">Anyone who can open this phone can run the robot, so keep its screen lock on. If a phone is lost, run <b>11_Cut_Off_Phones.bat</b> on the laptop.<div class="row"><button class="bt r" data-a="forget">Unlink This Phone</button></div></div></div>`);
+}
+function unlinked(why) {
+  $('#line').textContent = 'Not Linked';
+  $('#main').innerHTML = `<div class="card"><h2>Link This Phone</h2><div class="in">${why ? `<div class="note bad">${E(why)}</div>` : ''}<ol><li>On the laptop, open <b>C:\\JCGG-Sync\\JCGG-Robot</b>.</li><li>First time: double-click <b>9_Setup_Phone_Control.bat</b>. Later: <b>10_Show_Phone_QR.bat</b>.</li><li>Scan the QR code with this phone's camera and open the link.</li></ol></div></div>`;
+}
+(async () => {
+  if (!L) return unlinked();
+  try { key = await crypto.subtle.importKey('raw', un(L.e), 'AES-GCM', false, ['encrypt', 'decrypt']); } catch { return unlinked('The saved link could not be read.'); }
+  $('#main').innerHTML = '<div id="asks"></div><div id="list"></div>';
+  draw(); poll();
+})();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+addEventListener('hashchange', () => location.reload());
+setInterval(() => { if (last && !err && L) drawAsks(); }, 15000);
+</script></body></html>
