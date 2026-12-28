@@ -1,6 +1,6 @@
 {
  "note": "Festival greetings on the client link (Joshi, 28 Dec 2026): only on the day of a festival or national day, nothing in between. fixed = same day every year (md) or a range (md + to); days = dates that move. Added to the festival calendar of the booklets (jc-stock-analyst data/festivals.json); the same festival in both shows once. trading_holiday = NSE / BSE closed on a weekday. kind muslim and civic = market-holiday notice only, no greeting (same rule as the booklets). Words and pictures: festwish.js. EXTEND 'days' EACH DECEMBER.",
- "source": "2027 exchange holidays: NSE circular dated 22 Dec 2026 as published on 28 Dec 2026. Raksha Bandhan, Janmashtami, Dhanteras, Naraka Chaturdashi, Bhai Dooj: published 2027 Hindu calendars. Bengali festivals and Chhath: West Bengal Government holiday notification 4418-F(P2) of 3 Dec 2026. Jagaddhatri Puja left out: not in that list and the calendars disagree.",
+ "source": "2027 exchange holidays: NSE circular dated 22 Dec 2026 as published on 28 Dec 2026. Raksha Bandhan, Janmashtami, Dhanteras, Naraka Chaturdashi, Bhai Dooj: published 2027 Hindu calendars. Bengali festivals and Chhath: West Bengal Government holiday notification 4418-F(P2) of 3 Dec 2026. Jagaddhatri Puja: Kartik Shukla Navami, 7 Nov 2027 (Drik Panchang and Bengali calendars; 18 Nov was the 2026 date).",
  "fixed": [
   {"md": "01-01", "name": "New Year", "kind": "national"},
   {"md": "01-26", "name": "Republic Day", "kind": "national"},
@@ -48,6 +48,7 @@
   {"date": "2027-10-31", "name": "Bhai Dooj", "kind": "hindu"},
   {"date": "2027-10-31", "name": "Bhai Phonta", "kind": "hindu"},
   {"date": "2027-11-04", "name": "Chhath Puja", "kind": "hindu"},
+  {"date": "2027-11-07", "name": "Jagaddhatri Puja", "kind": "hindu"},
   {"date": "2027-11-14", "name": "Guru Nanak Jayanti", "kind": "other"}
  ]
 }
