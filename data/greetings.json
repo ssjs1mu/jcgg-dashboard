@@ -1,8 +1,7 @@
 {
- "note": "Season's Greetings on the client link (Joshi, 28 Dec 2026). fixed = same day every year (md) or a range (md + to); days = dates that move. Added to the festival calendar of the booklets (jc-stock-analyst data/festivals.json); the same festival in both shows once. trading_holiday = NSE / BSE closed on a weekday. kind muslim and civic = market-holiday notice only, no greeting (same rule as the booklets). Words and pictures: festwish.js. EXTEND 'days' EACH DECEMBER.",
+ "note": "Festival greetings on the client link (Joshi, 28 Dec 2026): only on the day of a festival or national day, nothing in between. fixed = same day every year (md) or a range (md + to); days = dates that move. Added to the festival calendar of the booklets (jc-stock-analyst data/festivals.json); the same festival in both shows once. trading_holiday = NSE / BSE closed on a weekday. kind muslim and civic = market-holiday notice only, no greeting (same rule as the booklets). Words and pictures: festwish.js. EXTEND 'days' EACH DECEMBER.",
  "source": "2027 exchange holidays: NSE circular dated 22 Dec 2026 as published on 28 Dec 2026. Raksha Bandhan, Janmashtami, Dhanteras, Naraka Chaturdashi, Bhai Dooj: published 2027 Hindu calendars.",
  "fixed": [
-  {"md": "12-26", "to": "12-31", "name": "Season's Greetings", "kind": "season"},
   {"md": "01-01", "name": "New Year", "kind": "national"},
   {"md": "01-26", "name": "Republic Day", "kind": "national"},
   {"md": "08-15", "name": "Independence Day", "kind": "national"},

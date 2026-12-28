@@ -39,6 +39,7 @@ Decided: holdings + levels only (no calls / actions, safer for compliance) · se
 | 2026-12-24 | RECODEMO dummy link never got its Recommendations list: the blank-view guard in cv_push skipped a view with no holdings; views with a `reco` list now pass (backend Version 46) | Done |
 | 2026-12-28 | 📚 Booklet badges (newest blinks) + ⭐ recommendation status badges, one pop-up with Back / Close (`client-desk.js`); ⭐ only on links ticked in 🏷 Shows (`cvRcOn`, key jc_pf_cvreco) (Joshi; build 2026-12-28a) | Done |
 | 2026-12-28 | 🎊 Season's Greetings: strip + full card on festivals and holidays (`festwish.js`, `data/greetings.json`); same rule as the booklets: Muslim holidays are market notices only. **Each December: add next year's moving dates to `data/greetings.json`** | Done to 14-11-2027 + fixed days every year |
+| 2026-12-28 | Greetings only on festival days: the 26-31 December Season's Greetings entry removed (Joshi; build 2026-12-28b) | Done |
 | 2026-12-28 | ✨ What's New on the login screen, once per entry in `client-updates.js` (per link, per device). **Add an entry only for a release clients can see** | Done |
 
 Open: first run of the birthday fetch on the office PC. Otherwise none (create the first link from Portfolio → Clients → 🔗 Client Link).

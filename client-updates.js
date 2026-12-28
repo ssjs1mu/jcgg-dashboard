@@ -3,6 +3,6 @@
 window.CVNEWS=[
  {v:'2026-12-28', t:'28 December 2026', l:[
   ['📚','Report Badges','Morning Sunrise, Evening Breeze and Sector Digest open right here. The newest one blinks.'],
-  ['🎊','Season\'s Greetings','An animated greeting on festivals and holidays. Tap the strip to open it.'],
+  ['🎊','Festival Greetings','An animated greeting on the day of a festival. Tap the strip to open it.'],
   ['◀','Back And Close','Every report opens in a window with Back and Close, so you never lose your holdings page.']]}
 ];
