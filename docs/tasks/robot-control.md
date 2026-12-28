@@ -28,6 +28,7 @@
 - Ringing: ntfy plays one sound per alert, so the laptop sends them in a row (CAPTCHA / sign-in: every 20 s for 2 min, then every 2 min, 14 in all; test: 4). ntfy free limit 250 a day.
 
 ## Open
+- Add New Clients job (Run Any Time, laptop `jcgg_sync/addclients.py`): ledgers from FY 2022-23 till date + DP holdings for clients the AgeWise match shows as not in the app. First live run 28 Dec 15:51: 7 clients in, 25 of 25 match the back office. Open: DP of two clients (the account opens, nothing listed), run again.
 - Google part: the laptop-off alert text has AM/PM in robot_control_google.js, not yet deployed (needs a new version of the same deployment).
 - Linked and running since 28 Dec 13:06. Open: test alert, first real CAPTCHA by phone.
 - Wake from sleep: `12_Wake_Laptop_For_Jobs.bat` (optional), to be tested.
