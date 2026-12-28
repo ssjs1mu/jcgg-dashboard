@@ -28,6 +28,7 @@
 - Ringing: ntfy plays one sound per alert, so the laptop sends them in a row (CAPTCHA / sign-in: every 20 s for 2 min, then every 2 min, 14 in all; test: 4). ntfy free limit 250 a day.
 
 ## Open
+- 29 Dec: Petpooja runs inside Bills Check (`job_four_hourly` in jcgg_robot.py: bills, spends, then Petpooja, sign-in wait 2.5 h `wait_for_petpooja_hours`). robot_control.py removes the old 09:45 Windows task when it starts. Before-copy: `C:\JCGG-Sync\docs\robot-before-2026-12-29`.
 - Add New Clients job (Run Any Time, laptop `jcgg_sync/addclients.py`): ledgers from FY 2022-23 till date + DP holdings for clients the AgeWise match shows as not in the app. First live run 28 Dec 15:51: 7 clients in, 25 of 25 match the back office. Second run 16:17: the other two hold no shares. Done.
 - 28 Dec: a job whose result window stayed open counted as Running in Windows, so the next run was skipped (Bills of 17:00 would have blocked 21:00). Now the window always closes (5 min when all is well, 10 min when something needs Joshi: `close_needs_you_minutes`); `quiet()` / `close_finished()` in robot_control.py free a finished job, judged only from the start time of THIS run (first version without it closed a fresh run after 11 s, 17:52).
 - 28 Dec: spends posting is on (`post_spends`: true). Bills Check reads Flipkart Minutes baskets and takes their invoices itself (JS_FK in jcgg_robot.py).

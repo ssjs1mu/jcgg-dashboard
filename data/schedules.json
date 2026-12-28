@@ -68,7 +68,7 @@
   },
   {
    "id": "robot-bills",
-   "name": "JCGG Robot: Bills Check",
+   "name": "JCGG Robot: Petpooja Billing, Bills And Card Spends",
    "source": "Office PC Robot",
    "time": "09:00",
    "days": "Daily",
@@ -76,8 +76,8 @@
    "last": null,
    "lastBuild": null,
    "next": null,
-   "delivery": "Bills into JCGG Suite",
-   "note": "Mailboxes, Amazon and Flipkart orders; log on the office PC",
+   "delivery": "Sales, stock out and bills into JCGG Suite",
+   "note": "Mailboxes, Amazon and Flipkart orders, card / wallet spends, then Petpooja: new and edited bills, quantities, stock out, GPay file. Petpooja moved here from 09:45 on 29 Dec 2026",
    "link": "https://ssjs1mu.github.io/jcgg/",
    "times": [
     "09:00",
@@ -85,7 +85,7 @@
     "17:00",
     "21:00"
    ],
-   "you": "Sign in if a site asks"
+   "you": "Sign in if a site asks; GPay CSV saved in Downloads"
   },
   {
    "id": "push-am3",
@@ -145,21 +145,6 @@
    "delivery": "Buzzer page + office PC ticker",
    "note": "Task 'JCGG FnO Live' in C:\\JCGG-Sync",
    "link": "https://ssjs1mu.github.io/jcgg-dashboard/buzzer.html"
-  },
-  {
-   "id": "robot-petpooja",
-   "name": "JCGG Robot: Petpooja Daily Update",
-   "source": "Office PC Robot",
-   "time": "09:45",
-   "days": "Daily",
-   "enabled": true,
-   "last": null,
-   "lastBuild": null,
-   "next": null,
-   "delivery": "Sales into JCGG Suite",
-   "note": "Bills, quantities, stock out, GPay file; first real run 28 Dec 2026",
-   "link": "https://ssjs1mu.github.io/jcgg/",
-   "you": "Sign in if Petpooja asks; GPay CSV saved in Downloads"
   },
   {
    "id": "robot-reminder",
