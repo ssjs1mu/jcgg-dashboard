@@ -22,8 +22,10 @@
 - Changed Google code: paste it again and make a NEW VERSION of the same deployment (Deploy > Manage deployments > edit), so the URL stays.
 - `5_Install_Schedules.bat` / `Reset_To_Auto.bat` put the original timings back.
 
+- GitHub timer: change its line in the TIMETABLE of `.github/workflows/ticker.yml` (of the repo it belongs to), then cancel the running Ticker and start a new one; otherwise the old timetable stays until the clock changes over (up to 6 hours).
+- Ringing: ntfy plays one sound per alert, so the laptop sends them in a row (CAPTCHA / sign-in: every 20 s for 2 min, then every 2 min, 14 in all; test: 4). ntfy free limit 250 a day.
+
 ## Open
-- GitHub starts scheduled runs hours late (28 Dec: nextcalls 2:50 PM scan runs about 10 PM; corpact, isin 6 hr 48 min late). Runs started by ticker.yml are on time: move nextcalls stages to the ticker, if Joshi agrees.
 - Google part: the laptop-off alert text has AM/PM in robot_control_google.js, not yet deployed (needs a new version of the same deployment).
 - Linked and running since 28 Dec 13:06. Open: test alert, first real CAPTCHA by phone.
 - Wake from sleep: `12_Wake_Laptop_For_Jobs.bat` (optional), to be tested.

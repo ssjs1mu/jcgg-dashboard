@@ -198,7 +198,7 @@ document.addEventListener('click', async e => {
   if (a === 'log') { waitLog = open; if (!await send({op: 'log', id: open}, 'Getting the log')) waitLog = ''; return; }
   if (a === 'qr') return qrPage();
   if (a === 'qrshow') return qrPage(1);
-  if (a === 'test') return send({op: 'test'}, 'Sending a test alert');
+  if (a === 'test') return send({op: 'test'}, 'Sending 4 test rings');
   if (a === 'forget' && confirm('Unlink this phone? You will need the QR code again.')) { store.del(); L = null; history.back(); unlinked(); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList?.contains('v')) { e.preventDefault(); e.target.closest('.ask').querySelector('[data-a=text],[data-a=type]').click(); } });
@@ -228,7 +228,7 @@ function job(id, again) {
   $('#sheet').scrollTop = again ? 0 : y;
 }
 function showLog(g) { sheet('log', 'Log', `<div class="card"><h2>${E(S.jobs.find(j => j.id === g.id)?.n)} · ${E(say(g.lines[0].replace(/^[a-z ]+-(20\d\d-\d\d-\d\d)\.log$/i, '$1')))}</h2><pre>${E(g.lines.slice(1).map(l => l.replace(/^(\d\d:\d\d):(\d\d)/, (m, a, b) => ap(a).replace(' ', ':' + b + ' '))).join('\n'))}</pre></div>`); $('#sheet').scrollTop = 1e7; }
-const alertSteps = () => `<ol><li>Install <a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">ntfy from the Play Store</a>. Allow notifications.</li><li><a href="ntfy://ntfy.sh/${E(L.t)}?display=JCGG+Robot">Tap here to add the robot's alerts</a> in it.</li><li>In ntfy, open Settings and switch on <b>Keep Alerting For Highest Priority</b>. A CAPTCHA then rings until you stop it.</li><li>On the JCGG Robot page of ntfy, open the menu and switch on <b>Instant Delivery</b>, so that alerts are not late.</li><li>Press Send A Test Alert below.</li></ol>`;
+const alertSteps = () => `<ol><li>Install <a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">ntfy from the Play Store</a>. Allow notifications.</li><li><a href="ntfy://ntfy.sh/${E(L.t)}?display=JCGG+Robot">Tap here to add the robot's alerts</a> in it.</li><li>In ntfy, open Settings and switch on <b>Keep Alerting For Highest Priority</b>. A CAPTCHA then rings until you stop it.</li><li>In ntfy Settings, tap <b>Channel Settings</b>, then <b>Max Priority</b>: choose a loud ringtone as Sound and switch on <b>Override Do Not Disturb</b>. Then press the volume key and raise the <b>Notification</b> volume (it is separate from media volume).</li><li>On the JCGG Robot page of ntfy, open the menu and switch on <b>Instant Delivery</b>, so that alerts are not late.</li><li>Press Send A Test Alert below.</li></ol>`;
 /* every QR code on one page. Only the first holds the key, so it stays covered until you ask and is covered again after a minute */
 const QR = () => [
   {t: 'Link A Phone Or Tab', c: '#7b2ff7', u: location.origin + location.pathname + '#' + b64(enc.encode(JSON.stringify({u: L.u, k: L.k, e: L.e, t: L.t}))), d: 'Scan with the camera of the new phone or tab. It can then run the robot.', w: 1},

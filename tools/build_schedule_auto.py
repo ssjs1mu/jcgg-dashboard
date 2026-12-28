@@ -23,22 +23,27 @@ def fires(cron):
     mi, h, dom, mon, dow = cron.split()
     return {(d % 7 * 1440 + H * 60 + M + 330) % WEEK for d in field(dow, 0, 6) for H in field(h, 0, 23) for M in field(mi, 0, 59)}
 
+def slots(line):
+    """a TIMETABLE line of ticker.yml -> (week minutes in IST, is it a single start)"""
+    when, days = line.split()[:2]; span, _, step = when.partition("/"); a, _, b = span.partition("-"); m = lambda h: int(h[:2]) * 60 + int(h[2:])
+    return {int(d) % 7 * 1440 + t for d in days for t in (range(m(a), m(b) + 1, int(step)) if step else [m(a)])}, not step
+
 def step_of(S):
     s = sorted(S); g = [b - a for a, b in zip(s, s[1:])]
     return Counter(g).most_common(1)[0][0] if g else 1440
 
 every = lambda n: "Hourly" if n == 60 else "Every %d hours" % (n // 60) if n % 60 == 0 else "Every %d min" % n
 
-def rows_for(crons, base, at):
-    single = [c for c in crons if re.fullmatch(r"\d+ \d+", " ".join(c.split()[:2]))]
-    if len(single) == len(crons):
+def rows_for(sets, base, at, single):
+    if not sets: return []
+    if single:
         by = {}
-        for c in crons:
-            for w in fires(c): by.setdefault(w % 1440, set()).add(w // 1440)
+        for f in sets:
+            for w in f: by.setdefault(w % 1440, set()).add(w // 1440)
         return [dict(base, time=hm(t), days=sorted(d), name=base["name"] + (" - " + at[hm(t)] if hm(t) in at else "")) for t, d in sorted(by.items())]
     grp = {}
-    for c in crons:
-        f = fires(c); grp.setdefault(step_of(f), set()).update(f)
+    for f in sets:
+        grp.setdefault(step_of(f), set()).update(f)
     if len(grp) > 1: grp = {k: v for k, v in grp.items() if len(v) > 4} or grp   # a line that fires only a few times a week does not set the rhythm
     steps = sorted(grp); S = grp[steps[0]]; mins = sorted({w % 1440 for w in S}); gap = steps[0]
     cut = [i for i in range(1, len(mins)) if mins[i] - mins[i - 1] > max(gap * 2, 120)]
@@ -52,12 +57,20 @@ def rows_for(crons, base, at):
 
 rows = []
 for repo in ("jcgg-dashboard", "jc-stock-analyst", "jcgg"):
+    clock = {}      # the timetable of that repo's own clock (ticker.yml)
+    try: T = re.search(r'TABLE = """\n(.*?)"""', open(f"{ROOT}/{repo}/.github/workflows/ticker.yml", encoding="utf-8").read(), re.S)
+    except FileNotFoundError: T = None
+    for l in (T[1].strip().split("\n") if T else []): clock.setdefault(l.split()[2], []).append(l.strip())
     for f in sorted(glob.glob(f"{ROOT}/{repo}/.github/workflows/*.yml")):
         src = "\n".join(l for l in open(f, encoding="utf-8").read().split("\n") if not l.lstrip().startswith("#"))
         crons = re.findall(r"cron:\s*['\"]([^'\"]+)['\"]", src); wf = os.path.basename(f); n = NM["github"].get(repo + "/" + wf, {})
-        if not crons or n.get("hide"): continue
+        if not (crons or wf in clock) or n.get("hide"): continue
         t = re.search(r"^name:\s*(.+)$", src, re.M)
-        rows += rows_for(crons, {"id": repo + "/" + wf, "name": n.get("name") or (t.group(1).strip().strip("'\"") if t else wf), "source": "GitHub Robot", "link": f"https://github.com/ssjs1mu/{repo}/actions/workflows/{wf}"}, n.get("at", {}))
+        base = {"id": repo + "/" + wf, "name": n.get("name") or (t.group(1).strip().strip("'\"") if t else wf), "source": "GitHub Robot", "link": f"https://github.com/ssjs1mu/{repo}/actions/workflows/{wf}"}
+        if wf in clock:
+            S = [slots(l) for l in clock[wf]]
+            rows += rows_for([s for s, one in S if not one], base, {}, False) + rows_for([s for s, one in S if one], base, n.get("at", {}), True)
+        else: rows += rows_for([fires(c) for c in crons], base, n.get("at", {}), all(re.fullmatch(r"\d+ \d+", " ".join(c.split()[:2])) for c in crons))
 seen = set()
 for f in sorted(glob.glob(f"{ROOT}/jc-stock-analyst/apps-script/*.gs")):
     for fn, rest in re.findall(r"newTrigger\('(\w+)'\)\.timeBased\(\)([^;]*?)\.create\(\)", open(f, encoding="utf-8").read()):

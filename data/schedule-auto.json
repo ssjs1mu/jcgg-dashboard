@@ -144,8 +144,8 @@
    "name": "Day and Investment Calls",
    "source": "GitHub Robot",
    "link": "https://github.com/ssjs1mu/jc-stock-analyst/actions/workflows/day-calls.yml",
-   "time": "05:33",
-   "end": "08:23",
+   "time": "05:30",
+   "end": "09:10",
    "every": "Every 10 min",
    "days": [
     1,
@@ -194,12 +194,22 @@
    ]
   },
   {
+   "id": "jc-stock-analyst/constituents.yml",
+   "name": "Index Weights",
+   "source": "GitHub Robot",
+   "link": "https://github.com/ssjs1mu/jc-stock-analyst/actions/workflows/constituents.yml",
+   "time": "08:00",
+   "days": [
+    0
+   ]
+  },
+  {
    "id": "jcgg-dashboard/news.yml",
    "name": "Market News Feed",
    "source": "GitHub Robot",
    "link": "https://github.com/ssjs1mu/jcgg-dashboard/actions/workflows/news.yml",
-   "time": "07:30",
-   "end": "17:20",
+   "time": "08:00",
+   "end": "16:00",
    "every": "Every 10 min; every 30 min otherwise",
    "days": [
     0,
@@ -209,16 +219,6 @@
     4,
     5,
     6
-   ]
-  },
-  {
-   "id": "jc-stock-analyst/constituents.yml",
-   "name": "Index Weights",
-   "source": "GitHub Robot",
-   "link": "https://github.com/ssjs1mu/jc-stock-analyst/actions/workflows/constituents.yml",
-   "time": "08:00",
-   "days": [
-    0
    ]
   },
   {
@@ -257,30 +257,15 @@
    "source": "GitHub Robot",
    "link": "https://github.com/ssjs1mu/jc-stock-analyst/actions/workflows/dash-snapshot.yml",
    "time": "08:30",
-   "end": "17:20",
+   "end": "17:30",
    "every": "Every 10 min; every 30 min otherwise",
    "days": [
     1,
     2,
     3,
     4,
-    5
-   ]
-  },
-  {
-   "id": "jcgg-dashboard/heatmap.yml",
-   "name": "Heat Map Feed",
-   "source": "GitHub Robot",
-   "link": "https://github.com/ssjs1mu/jcgg-dashboard/actions/workflows/heatmap.yml",
-   "time": "08:30",
-   "end": "16:25",
-   "every": "Every 5 min",
-   "days": [
-    1,
-    2,
-    3,
-    4,
-    5
+    5,
+    6
    ]
   },
   {
@@ -289,14 +274,15 @@
    "source": "GitHub Robot",
    "link": "https://github.com/ssjs1mu/jcgg-dashboard/actions/workflows/snapshot.yml",
    "time": "08:30",
-   "end": "16:25",
+   "end": "16:30",
    "every": "Every 5 min; every 15 min otherwise",
    "days": [
     1,
     2,
     3,
     4,
-    5
+    5,
+    6
    ]
   },
   {
@@ -404,6 +390,22 @@
    ]
   },
   {
+   "id": "jcgg-dashboard/heatmap.yml",
+   "name": "Heat Map Feed",
+   "source": "GitHub Robot",
+   "link": "https://github.com/ssjs1mu/jcgg-dashboard/actions/workflows/heatmap.yml",
+   "time": "09:10",
+   "end": "15:40",
+   "every": "Every 5 min",
+   "days": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  {
    "id": "jcgg-dashboard/idx.yml",
    "name": "Index Constituents",
    "source": "GitHub Robot",
@@ -428,53 +430,27 @@
    ]
   },
   {
+   "id": "jcgg-dashboard/hntrack.yml",
+   "name": "High Net-worth Trade Tracker",
+   "source": "GitHub Robot",
+   "link": "https://github.com/ssjs1mu/jcgg-dashboard/actions/workflows/hntrack.yml",
+   "time": "09:25",
+   "end": "15:25",
+   "every": "Every 10 min",
+   "days": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  {
    "id": "jc-stock-analyst/fiidii.yml",
    "name": "FII / DII Data",
    "source": "GitHub Robot",
    "link": "https://github.com/ssjs1mu/jc-stock-analyst/actions/workflows/fiidii.yml",
    "time": "09:47",
-   "days": [
-    1,
-    2,
-    3,
-    4,
-    5
-   ]
-  },
-  {
-   "id": "jcgg-dashboard/hntrack.yml",
-   "name": "High Net-worth Trade Tracker",
-   "source": "GitHub Robot",
-   "link": "https://github.com/ssjs1mu/jcgg-dashboard/actions/workflows/hntrack.yml",
-   "time": "10:20",
-   "days": [
-    1,
-    2,
-    3,
-    4,
-    5
-   ]
-  },
-  {
-   "id": "jcgg-dashboard/hntrack.yml",
-   "name": "High Net-worth Trade Tracker",
-   "source": "GitHub Robot",
-   "link": "https://github.com/ssjs1mu/jcgg-dashboard/actions/workflows/hntrack.yml",
-   "time": "12:25",
-   "days": [
-    1,
-    2,
-    3,
-    4,
-    5
-   ]
-  },
-  {
-   "id": "jcgg-dashboard/hntrack.yml",
-   "name": "High Net-worth Trade Tracker",
-   "source": "GitHub Robot",
-   "link": "https://github.com/ssjs1mu/jcgg-dashboard/actions/workflows/hntrack.yml",
-   "time": "14:25",
    "days": [
     1,
     2,

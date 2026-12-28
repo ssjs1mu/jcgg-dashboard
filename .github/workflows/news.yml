@@ -1,9 +1,7 @@
 name: Market news + TV-channel trading calls (public RSS, no keys)
 # Every 10 minutes in the trading day (every 30 minutes otherwise): force-pushes ONE commit to branch `news` (no history growth, no Pages redeploy).
+# Started by the clock in ticker.yml - its time is in the TIMETABLE there.
 on:
-  schedule:
-    - cron: '*/10 2-11 * * 1-5'      # 07:30-17:30 IST
-    - cron: '17,47 0-1,12-23 * * *'  # rest of the day, every 30 min
   workflow_dispatch:
 permissions:
   contents: write

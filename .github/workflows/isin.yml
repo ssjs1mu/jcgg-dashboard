@@ -1,8 +1,8 @@
 name: ISIN list (DP holdings matching)
 # NSE's free equity list + BSE scrip list (ISIN -> BSE code / ticker / status) -> data/isin.json (ISIN -> symbol, company name -> symbol) so DP holding statements that list ISIN / security
 # name match the trade book. Weekly; run by hand after new listings.
+# Started by the clock in ticker.yml - its time is in the TIMETABLE there.
 on:
-  schedule: [{ cron: '17 1 * * 1' }]
   workflow_dispatch:
 permissions:
   contents: write

@@ -2,10 +2,8 @@ name: World markets snapshot (outside Indian hours, every 3 min)
 # GitHub's own timer often skips short schedules, so this job stays alive ~2 hours and refreshes the `snapshot` branch every 3 minutes
 # while the Indian market is closed (global futures, commodities, currency, bonds keep moving). A new run starts every 2 hours;
 # overlapping runs simply queue. During 08:45-16:15 IST it only waits (the daytime snapshot runs cover those hours).
+# Started by the clock in ticker.yml - its time is in the TIMETABLE there.
 on:
-  schedule:
-    - cron: '3 */2 * * 1-5'      # weekdays, every 2 hours
-    - cron: '3 22,23 * * 0'      # Sunday evening US time / Monday early IST - futures reopen
   workflow_dispatch:
 permissions:
   contents: write

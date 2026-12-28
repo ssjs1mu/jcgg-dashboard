@@ -1,8 +1,7 @@
 name: Upcoming market events (economic calendar + RBI / Budget / Fed)
 # Hourly: force-pushes ONE commit to branch `events` (events.json) - read by the client page's "Upcoming Events" table (IST times).
+# Started by the clock in ticker.yml - its time is in the TIMETABLE there.
 on:
-  schedule:
-    - cron: '23 * * * *'
   workflow_dispatch:
   push:
     branches: [main]

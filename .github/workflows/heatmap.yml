@@ -1,8 +1,7 @@
 name: Heat-map feed (Nifty 100 + MidSmallCap 400, real Yahoo daily bars)
 # Started every 5 minutes in market hours (Ticker): 3 refreshes ~75 s apart, each force-pushed as a single commit to branch `heat` (no history growth, no Pages redeploy).
+# Started by the clock in ticker.yml - its time is in the TIMETABLE there.
 on:
-  schedule:
-    - cron: '*/5 3-10 * * 1-5'    # 08:30-16:30 IST
   workflow_dispatch:
 permissions:
   contents: write

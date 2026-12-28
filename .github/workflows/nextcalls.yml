@@ -6,6 +6,7 @@ name: BTST / STBT / next-day early calls (F&O checked)
 #   news   08:30                 stock news recheck: remove / add
 #   fresh  08:50, 09:00          fresh list for 09:00
 # Output: branch `nextcalls` (nextcalls.json, fno.json, hist/<date>.json). Read by the Buzzer; Telegram 20:00 / 09:00 by Apps Script.
+# Started by the clock in ticker.yml - its time is in the TIMETABLE there.
 on:
   workflow_dispatch:
     inputs:
@@ -16,16 +17,6 @@ on:
       date:
         description: 'F&O file date YYYY-MM-DD (optional, for a test)'
         required: false
-  schedule:
-    - cron: '20 9 * * 1-5'     # 14:50 scan
-    - cron: '35 9 * * 1-5'     # 15:05 scan
-    - cron: '45 9 * * 1-5'     # 15:15 scan
-    - cron: '10 10 * * 1-5'    # 15:40 draft
-    - cron: '5 14 * * 1-5'     # 19:35 final
-    - cron: '20 14 * * 1-5'    # 19:50 final (retry, F&O file late)
-    - cron: '0 3 * * 1-5'      # 08:30 news
-    - cron: '20 3 * * 1-5'     # 08:50 fresh
-    - cron: '30 3 * * 1-5'     # 09:00 fresh (backup)
 permissions:
   contents: write
 concurrency:
@@ -44,13 +35,6 @@ jobs:
         id: st
         run: |
           S="${{ github.event.inputs.stage }}"
-          case "${{ github.event.schedule }}" in
-            '20 9 * * 1-5'|'35 9 * * 1-5'|'45 9 * * 1-5') S=scan;;
-            '10 10 * * 1-5') S=draft;;
-            '5 14 * * 1-5'|'20 14 * * 1-5') S=final;;
-            '0 3 * * 1-5') S=news;;
-            '20 3 * * 1-5'|'30 3 * * 1-5') S=fresh;;
-          esac
           echo "stage=$S" >> "$GITHUB_OUTPUT"; echo "stage: $S"
       - name: Build and publish
         env:

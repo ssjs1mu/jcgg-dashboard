@@ -2,11 +2,9 @@ name: Tomorrow's trade calls (next-day plan)
 # After the close: screens the Nifty 500 on today's closing data with the app's indicators and publishes
 # tomorrow's breakout plan (entry trigger, stop, T1-T3) to the `plan` branch. Live tracking happens on plan.html
 # and in the HNT tracker (hn_tracker.py records a call when its trigger is crossed).
+# Started by the clock in ticker.yml - its time is in the TIMETABLE there.
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '25 10 * * 1-5'    # 15:55 IST
-    - cron: '5 12 * * 1-5'     # 17:35 IST - re-run on Yahoo's final daily bars, final before the 18:00 Buzzer switch
 permissions:
   contents: write
 concurrency:

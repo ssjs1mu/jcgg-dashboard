@@ -1,11 +1,14 @@
 name: Trading screen quote snapshot (real Yahoo data, free, no Apps Script quota)
 # Each run refreshes about every minute for ~4.5 minutes and force-pushes ONE commit to the `snapshot` branch
 # (no history growth, no Pages redeploy). The screen reads that branch through the GitHub API.
+# Started by the clock in ticker.yml - its time is in the TIMETABLE there.
 on:
-  schedule:
-    - cron: '*/5 3-10 * * 1-5'          # 08:30-16:30 IST
-    - cron: '7,22,37,52 0-2,11-23 * * 1-5'    # rest of the weekday (world markets), every 15 min so futures stay fresh
   workflow_dispatch:
+    inputs:
+      n:
+        description: 'refreshes in this run, 1-9'
+        required: false
+        default: '4'
 permissions:
   contents: write
 concurrency:
@@ -23,7 +26,7 @@ jobs:
       - name: Refresh loop
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          case "${{ github.event.schedule }}" in '*/5 3-10 * * 1-5') N=5;; '') N=4;; *) N=1;; esac   # '' = started by the Ticker every 5 min: 4 refreshes ~1 min apart (was 2)
+          N="${{ github.event.inputs.n }}"; case "$N" in [1-9]) ;; *) N=4;; esac   # market hours: 4 refreshes ~1 min apart; the clock asks for 1 at other times
           for i in $(seq 1 $N); do
             OUT=/tmp/snapshot.json python pipeline/snapshot.py || { sleep 20; continue; }
             if [ $((i % 2)) -eq 1 ] || [ ! -f /tmp/charts.json ]; then OUT_CH=/tmp/charts.new python pipeline/charts.py && mv /tmp/charts.new /tmp/charts.json || true; fi

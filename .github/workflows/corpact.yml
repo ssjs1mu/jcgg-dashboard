@@ -1,8 +1,8 @@
 name: Corporate actions (NSE dividends, bonus, splits)
 # NSE corporate actions for equities -> data/corpact.json, read by the Portfolio page (client-wise dividend / bonus / split).
 # Daily after the close and before the open; run by hand any time.
+# Started by the clock in ticker.yml - its time is in the TIMETABLE there.
 on:
-  schedule: [{ cron: '41 13 * * 1-5' }, { cron: '11 1 * * 1-5' }]
   workflow_dispatch:
 permissions:
   contents: write

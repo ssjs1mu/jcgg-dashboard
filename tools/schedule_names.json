@@ -19,6 +19,8 @@
     "jcgg-dashboard/nextcalls.yml": {"name": "BTST / STBT / Next-Day Calls", "at": {"14:50": "Scan", "15:05": "Scan", "15:15": "Scan", "15:40": "Draft", "19:35": "Final", "19:50": "Final Retry", "08:30": "News Check", "08:50": "Fresh List", "09:00": "Fresh List Backup"}},
     "jc-stock-analyst/ticker.yml": {"hide": true},
     "jc-stock-analyst/auto-reports.yml": {"hide": true},
+    "jc-stock-analyst/infographic.yml": {"hide": true},
+    "jc-stock-analyst/sector-digest.yml": {"hide": true},
     "jc-stock-analyst/day-calls.yml": {"name": "Day and Investment Calls"},
     "jc-stock-analyst/dash-snapshot.yml": {"name": "Dashboard Quotes (Backup)"},
     "jc-stock-analyst/constituents.yml": {"name": "Index Weights"},

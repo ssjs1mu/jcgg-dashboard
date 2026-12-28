@@ -1,8 +1,7 @@
 name: Index constituents
+# Started by the clock in ticker.yml - its time is in the TIMETABLE there.
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '40 3 * * 1-5'
 permissions:
   contents: write
 jobs:
