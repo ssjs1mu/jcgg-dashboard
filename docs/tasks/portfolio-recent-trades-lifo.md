@@ -39,3 +39,5 @@ Books, contract notes, capital gains and every other view stay FIFO.
 - 22 Dec 2026: course of action, re-entry, interest per day, All Open Holdings (build 2026-12-22i). Tested with sample trades in node.
 - 22 Dec 2026: phone layout - Portfolio section headings wrap under 820 px (build 2026-12-22j). Client link checked at 500 px header only (data needs a client key + PIN).
 - Open: Joshi to look at it with his data and say if the advice rules need tuning.
+
+- 28 Dec 2026 (build 2026-12-28f): tick boxes on each row + 🧾 ODIN File (n) in the header open the ODIN order pop-up (see next-day-order-planner.md).

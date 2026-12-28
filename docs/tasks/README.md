@@ -19,5 +19,5 @@ One file per piece of work, so any login or session can carry on. Update the fil
 | Schedules - today's send status per client | [schedules-send-status.md](schedules-send-status.md) | Built | 2026-12-21 |
 | Back-office uploads - catch-up and missing-file check | [backoffice-upload-check.md](backoffice-upload-check.md) | Built; robot-side check open (laptop) | 2026-12-21 |
 | Portfolio - Recent Trades (LIFO): exit / buy-back advice | [portfolio-recent-trades-lifo.md](portfolio-recent-trades-lifo.md) | Course of action + re-entry + interest/day added; Joshi to check with his data | 2026-12-22 |
-| 📤 Next-Day Sell & Re-Buy Order Planner (ODIN bulk upload) | [next-day-order-planner.md](next-day-order-planner.md) | Run on real data 24 Dec (T+5 liquidation, sell today / buy back 28-12); ODIN format pending | 2026-12-24 |
+| 📤 Next-Day Sell & Re-Buy Order Planner (ODIN bulk upload) | [next-day-order-planner.md](next-day-order-planner.md) | ODIN format in (SSJ, 28 Dec); 🧾 ODIN File in Recent Trades and Scrip-Wise liquidation (build 2026-12-28f); first file 29-12 liquidation | 2026-12-28 |
 | Portfolio - Financial Year filter on every page | [portfolio-fy-filter.md](portfolio-fy-filter.md) | Done (build 2026-12-28a) | 2026-12-28 |

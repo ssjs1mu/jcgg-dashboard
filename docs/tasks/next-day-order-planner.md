@@ -37,3 +37,17 @@
 ## Status
 - 23 Dec 2026: sample shown (Excel + picture).
 - 24 Dec 2026: run on real data (T+5 liquidation + HAL 3% + APOLLO buy-back). ODIN format still to come; app button not built yet.
+
+## ODIN format received + app export (28 Dec 2026, build 2026-12-28f)
+- Joshi sent SSJ's BULK UPLOAD.csv (Rakesh Saini via Durgesh, 28 Dec). Copy: Drive "Joshi's Corner - Next-Day Order Planner" / ODIN BULK UPLOAD format (SSJ, 28-12-2026).csv.
+- NSE section, 21 columns: Reference No. (serial), Book Type (1 RL, 3 SL, 4 RETDEBT, Mkt), Buy / Sell (1 buy, 2 sell), Symbol, Series (EQ), Instructions (1 Day, 2 GTC, 3 GTDays, 4 GTDate, 5 IOC), GTDays / Date, Special Terms, MF Qty, Price, Trg Price (SL only), Quantity, Disclosed Qty (min 10%), Participant, Pro/Client (2 client), a/c No. (client id), Remarks (13 chars), Order Number, Product Type (1 Margin, 2 Delivery, 3 MTF, 4 PTST), Group ID, Filler.
+- BSE section has its own 14 columns (B/S, Quantity, Disclosed, Symbol, Price, Client Id, Retention EOTODY/EOSTLM/EOSESS, Institution CLIENT, Order Type L/M/S, Product, Remarks, Group ID, Trigger, Filler) - not exported yet.
+- SSJ's sheet has headers but no order rows, so it is not known whether ODIN wants the NSE + header lines: the export makes data rows only, with a tick for the header lines.
+- App: one function `odinPop(orders, title, tag)` / `odinCsv` in portfolio.html (one place). Opened from:
+  1. Holdings → View: Recent Trades (LIFO) → tick rows (box at the left, header box = all) → 🧾 ODIN File (n). One line per client at its open qty; Bought → Exit rows sell, Sold → Buy Back rows buy; price = Exit / Buy At (CMP if no advice).
+  2. ⚠ Liquidation - Clients → 📋 Scrip-Wise → 🧾 ODIN Sell File. One line per client and scrip of the plan; Sell Today clients at the Sell Today limit, others at Next Session Sell (CMP if no pivots).
+- Pop-up: tick / untick each order, edit Buy / Sell, Qty, Price, Product, Remarks; shows price vs CMP; ⬇ Download ODIN File → ODIN_<tag>_<dd-mm-yyyy_hhmm>.csv. Limit, Day, NSE only. Placing the orders stays Joshi's in ODIN.
+- First real file (by hand, same format): ODIN_Liquidation_Sell_29-12-2026_NSE.csv - 37 sells for S1MU001, 003, 027, 033, 034, 050, 056, S1MY003; rate = 28-12 pivot R1 capped at close + ½ ATR 14; S1MU003 HINDCOPPER 540 → 640 for cover.
+
+## Status
+- 28 Dec 2026: ODIN format in; export built (build 2026-12-28f). Open: Joshi to import the first file in ODIN and say whether the header lines are needed; BSE section if ever needed.
