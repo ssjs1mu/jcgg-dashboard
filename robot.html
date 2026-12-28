@@ -205,7 +205,7 @@ async function qrPage(show) {
   if (!window.qrcode) await new Promise((ok, no) => { const x = document.createElement('script'); x.src = 'lib/qrcode.js?v=1'; x.onload = ok; x.onerror = no; document.head.append(x); }).catch(() => toast('Could not load. Check the internet on this phone.', 1));
   if (!window.qrcode) return;
   const draw = u => { const q = qrcode(0, 'L'); q.addData(u); q.make(); const n = q.getModuleCount(); let d = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x + 4} ${y + 4}h1v1h-1z`; return `<svg viewBox="0 0 ${n + 8} ${n + 8}" shape-rendering="crispEdges" role="img" aria-label="QR code"><path d="${d}"/></svg>`; };
-  sheet('qr', 'QR Codes', `<div class="qr">${QR().map((x, i) => `<div class="card" style="--c:${x.c}"><h2><span class="n">${i + 1}</span>${E(x.t)}</h2>${x.w && !show ? '<div class="hid"><button class="bt" data-a="qrshow">Show QR</button></div>' : draw(x.u)}<p>${E(x.d)}</p>${x.w ? '<p style="color:var(--bad);font-weight:700">Private. Do not photograph, print or send it.</p>' : ''}</div>`).join('')}</div>`);
+  sheet('qr', 'QR Codes', `<div class="qr">${QR().map((x, i) => `<div class="card" style="--c:${x.c}"><h2><span class="n">${i + 1}</span>${E(x.t)}</h2>${x.w && !show ? '<div class="hid"><button class="bt" data-a="qrshow">Show QR</button></div>' : draw(x.u)}<p>${E(x.d)}</p>${x.w ? '<p style="color:var(--bad);font-weight:700">Private. Do not photograph, print or send it.</p>' : ''}</div>`).join('')}</div><div class="card in" style="margin-top:11px"><b>Other QR Codes</b><br>Menus and apps are on the <a href="qr.html">QR Codes page</a>.</div>`);
   if (show) qrPage.t = setTimeout(() => $('#sheet').dataset.k === 'qr' && qrPage(), 60000);
 }
 function settings() {
@@ -225,7 +225,7 @@ function unlinked(why) {
   try { key = await crypto.subtle.importKey('raw', un(L.e), 'AES-GCM', false, ['encrypt', 'decrypt']); } catch { return unlinked('The saved link could not be read.'); }
   $('#main').innerHTML = '<div id="asks"></div><div id="list"></div>';
   draw(); poll();
-  if (/[?&]go=alerts/.test(location.search)) { history.replaceState(null, '', location.pathname); settings(); }
+  const go = (location.search.match(/[?&]go=(alerts|qr)/) || [])[1]; if (go) { history.replaceState(null, '', location.pathname); settings(); if (go === 'qr') qrPage(); }
 })();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
 addEventListener('hashchange', () => location.reload());

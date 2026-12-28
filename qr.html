@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Joshi's Corner - QR Codes</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0e1621"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" type="image/png" href="icons/icon-192.png"><link rel="stylesheet" href="mobile.css?v=7"><script src="mobile.js?v=3"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}body{font:15px/1.45 "Segoe UI",system-ui,Arial,sans-serif;background:#edf1f8;color:#14213d;padding:4px 8px 40px}
+.top{padding:6px 10px}.top h1{font:400 34px "Brush Script MT",cursive;color:#8a6414}
+.wrap{max-width:1180px;margin:0 auto}.t{font-size:22px;margin:10px 2px 2px}.g{font-size:17px;margin:20px 2px 9px;color:var(--c);border-bottom:3px solid var(--c);padding-bottom:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:13px}
+.q{background:#fff;border-radius:14px;border-top:7px solid var(--c);padding:12px;text-align:center;box-shadow:0 1px 4px rgba(20,33,61,.15);display:flex;flex-direction:column;align-items:center}
+.q h3{font-size:16.5px;display:flex;gap:8px;align-items:center;text-align:left}.n{background:var(--c);color:#fff;border-radius:50%;min-width:27px;height:27px;display:grid;place-items:center;font-size:14px}
+.q svg,.lk{width:190px;height:190px;margin:8px 0}.lk{border:2px dashed #8b98b5;border-radius:12px;display:grid;place-items:center;font-size:13.5px;padding:14px;color:#46546f}
+.q p{font-size:14px;color:#46546f;flex:1}.q a{display:inline-block;margin-top:10px;background:var(--c);color:#fff;text-decoration:none;font-weight:700;border-radius:9px;padding:8px 18px}
+.err{background:#fdecec;border-left:4px solid #c62828;padding:10px;border-radius:8px;margin:12px 0}
+</style></head><body>
+<div class="top"><h1>Joshi's Corner</h1></div>
+<div class="wrap"><h2 class="t">QR Codes</h2><div id="box">Loading the QR codes…</div></div>
+<script src="lib/qrcode.js?v=1"></script>
+<script>
+(async function(){ 'use strict';
+  const box=document.getElementById('box'), E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'), J=async f=>{ const r=await fetch(f+'?x='+Date.now(),{cache:'no-store'}); if(!r.ok) throw Error(r.status); return r.json(); };
+  const ok=u=>/^https:\/\//.test(u||''), col=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#14213d';
+  const draw=(u,n)=>{ const q=qrcode(0,'M'); q.addData(u); q.make(); const k=q.getModuleCount(); let d=''; for(let y=0;y<k;y++) for(let x=0;x<k;x++) if(q.isDark(y,x)) d+=`M${x+4} ${y+4}h1v1h-1z`; return `<svg viewBox="0 0 ${k+8} ${k+8}" shape-rendering="crispEdges" role="img" aria-label="QR code: ${E(n)}"><path d="${d}" fill="#10131a"/></svg>`; };
+  try{ const D=await J('data/qr.json'), A=await J('data/app.json').catch(()=>({})); let n=0;
+    box.innerHTML=D.groups.map(g=>`<section style="--c:${col(g.color)}"><h2 class="g">${E(g.name)}</h2><div class="grid">${g.items.map(i=>{ const u=i.drive==='app'?(A.driveId?'https://drive.google.com/uc?export=download&id='+encodeURIComponent(A.driveId):''):i.url, go=ok(u)?u:i.open; n++;
+      return `<div class="q"><h3><span class="n">${n}</span>${E(i.name)}</h3>${ok(u)?draw(u,i.name):`<div class="lk">${i.open?'Private. Tap Open on your linked phone to show it.':'Not available now'}</div>`}<p>${E(i.for)}</p>${ok(go)?`<a href="${E(go)}" target="_blank" rel="noopener">Open</a>`:''}</div>`; }).join('')}</div></section>`).join('');
+  }catch(e){ box.innerHTML='<div class="err">The list could not be loaded. Check the internet and open this page again.</div>'; }
+})();
+</script>
+<script src="appbar.js?v=55"></script>
+</body></html>

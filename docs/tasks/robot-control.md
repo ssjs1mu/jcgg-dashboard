@@ -16,11 +16,12 @@
 - Without the link the robots work at the laptop exactly as before.
 
 ## When something changes
+- QR codes: the list for all apps is `data/qr.json` (shown by qr.html and by JCGG Suite Home > QR Codes). The file is public: no key, phone number, UPI ID or client link in it.
 - New job: add it to `JOBS` in `robot_control.py`. New known fault: add a line to `HINT`.
 - Changed Google code: paste it again and make a NEW VERSION of the same deployment (Deploy > Manage deployments > edit), so the URL stays.
 - `5_Install_Schedules.bat` / `Reset_To_Auto.bat` put the original timings back.
 
 ## Open
-- First run on the laptop and phone; first real CAPTCHA by phone.
+- Linked and running since 28 Dec 13:06. Open: test alert, first real CAPTCHA by phone.
 - Wake from sleep: `12_Wake_Laptop_For_Jobs.bat` (optional), to be tested.
 - Later: cloud PC, only if SSJ allows TradeNET from it.

@@ -1,0 +1,16 @@
+{
+ "note": "Every QR code of all apps, one list. Read live by the dashboard (qr.html) and by JCGG Suite (Home > QR Codes). Add a new QR here only. No key, phone number or client link may go in: this file is public. who=owner is hidden in JCGG Suite from everyone but the Super Admin. drive=app takes the current APK from data/app.json.",
+ "groups": [
+  {"name": "For Guests", "color": "#b45309", "items": [
+   {"name": "Ground Floor Menu", "for": "3D digital menu for ground floor tables", "url": "https://ssjs1mu.github.io/menu/"},
+   {"name": "Mezzanine Menu", "for": "3D digital menu for ADDA / Game Zone tables, also on promotion kits", "url": "https://ssjs1mu.github.io/mezzanine/"}]},
+  {"name": "Apps To Install (Android)", "color": "#0b6e4f", "items": [
+   {"name": "JCGG Care App", "for": "Staff: attendance and Customer Care", "url": "https://github.com/ssjs1mu/jcgg/releases/download/apk-latest/JCGG-Care.apk"},
+   {"name": "JCGG Store App", "for": "Store person: stock list, stock out and counts", "url": "https://github.com/ssjs1mu/jcgg/releases/download/store-apk-latest/JCGG-Store.apk"},
+   {"name": "Joshi's Corner Dashboard App", "for": "The market dashboard on your phone or tab", "url": "", "drive": "app"}]},
+  {"name": "Robot Control", "color": "#6a2be0", "items": [
+   {"name": "Link A Phone Or Tab", "for": "Lets a phone run the robot. Private, so it opens only on a phone that is already linked", "url": "", "open": "https://ssjs1mu.github.io/jcgg-dashboard/robot.html?go=qr", "who": "owner"},
+   {"name": "Alert App (ntfy)", "for": "The app that rings when the robot needs you", "url": "https://play.google.com/store/apps/details?id=io.heckel.ntfy", "who": "owner"},
+   {"name": "Add The Robot's Alerts", "for": "On a linked phone: opens the alert steps", "url": "https://ssjs1mu.github.io/jcgg-dashboard/robot.html?go=alerts", "who": "owner"}]}
+ ]
+}
