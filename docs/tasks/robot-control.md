@@ -29,6 +29,7 @@
 
 ## Open
 - Add New Clients job (Run Any Time, laptop `jcgg_sync/addclients.py`): ledgers from FY 2022-23 till date + DP holdings for clients the AgeWise match shows as not in the app. First live run 28 Dec 15:51: 7 clients in, 25 of 25 match the back office. Second run 16:17: the other two hold no shares. Done.
+- 28 Dec: a job whose result window stayed open counted as Running in Windows, so the next run was skipped (Bills of 17:00 would have blocked 21:00). Now the window always closes (5 min when all is well, 10 min when something needs Joshi: `close_needs_you_minutes`); `quiet()` / `close_finished()` in robot_control.py free a finished job, judged only from the start time of THIS run (first version without it closed a fresh run after 11 s, 17:52).
 - 28 Dec: spends posting is on (`post_spends`: true). Bills Check reads Flipkart Minutes baskets and takes their invoices itself (JS_FK in jcgg_robot.py).
 - Google part: the laptop-off alert text has AM/PM in robot_control_google.js, not yet deployed (needs a new version of the same deployment).
 - Linked and running since 28 Dec 13:06. Open: test alert, first real CAPTCHA by phone.
