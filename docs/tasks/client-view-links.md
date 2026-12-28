@@ -44,6 +44,7 @@ Decided: holdings + levels only (no calls / actions, safer for compliance) · se
 | 2026-12-28 | 📷 Festival photographs on the greeting cards (`PIC` in festwish.js, Wikimedia Commons, credit shown; drawing = fallback) (Joshi; build 2026-12-28d) | Done |
 | 2026-12-28 | 📖 About This Day on every greeting card: significance + history (`ABOUT` in festwish.js); Jagaddhatri Puja 7-11-2027 added (18 Nov was 2026) (Joshi; build 2026-12-28d) | Done |
 | 2026-12-28 | ✨ What's New on the login screen, once per entry in `client-updates.js` (per link, per device). **Add an entry only for a release clients can see** | Done |
+| 2026-12-28 | 💳 Payment Reminder above the ledger (`payHTML` in client.html; `mt` / `od` / `sd` from `cvLed` in portfolio.html): codes with a debit older than T+1 (`PAYF`) see amount, age and bank details (same as client-report.html - change both together); from T+4 (`PAYS`) red liquidation notice, figures change colour slowly (Joshi; build 2026-12-28g) | Done |
 
 Open: first run of the birthday fetch on the office PC. Otherwise none (create the first link from Portfolio → Clients → 🔗 Client Link).
 - [x] Live rows inside each market tab; index PCR (EOD) in Indian Indices; GIFT Nifty / India VIX / India bonds: no free real-time source (tested 15 Dec 2026).

@@ -151,7 +151,7 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
  <details class="pan" id="rates"><summary>⚙ Brokerage, Charges &amp; Interest (Per Client)</summary><div class="in" id="ratesIn"></div></details>
  <div class="note">Uploads are kept in this browser and a copy (client codes, plus the birthday / anniversary names and dates you add in Clients) is saved to Google Drive by type and client code. Intraday = the part of a client's buys and sells in the same symbol on the same day that offsets; the rest is delivery. Net rate includes brokerage and all charges (buy: rate + charges, sell: rate − charges). Holding cost = interest on the net cost of each delivery lot from T+1 to today (open) or to the sale date (closed). Prices: live during market hours, last close otherwise.</div>
 </div>
-<script src="pf-core.js?v=2026-12-28f"></script><script src="reco.js?v=9&b=2026-12-24j"></script><script src="jc-chart.js?v=12"></script>
+<script src="pf-core.js?v=2026-12-28g"></script><script src="reco.js?v=9&b=2026-12-24j"></script><script src="jc-chart.js?v=12"></script>
 <script>
 'use strict';
 /* header index strip: shared appbar.js (fills #tk) */
@@ -1512,6 +1512,8 @@ function cvFamOf(c){ const v=cvFamOn()[c]; let M=Array.isArray(v)?v.filter(x=>x&
 function cvLed(c){ const a=PF.ageing(c), bal=ledgerBal(c), le=((PF.led().E||{})[c]||[]).map(e=>e.d).sort().pop()||'', o={c,bal:bal==null?null:Math.round(bal*100)/100,asOf:le?le.slice(8,10)+'-'+le.slice(5,7)+'-'+le.slice(0,4):'',nd:0,t4:0,t5:0,t6:0,ab:0,mx:0};
   if(a){ /* back-office way: the whole overdue amount (unpaid debit T+3 and older) sits at the client's oldest age, T+4 / T+5 / T+6 / above; the rest is not yet due */
     o.nd=a.debit-a.due; if(a.due>0.004){ const t=a.maxT; if(t===4) o.t4=a.due; else if(t===5) o.t5=a.due; else if(t===6) o.t6=a.due; else { o.ab=a.due; o.mx=t; } } }
+  /* 💳 payment reminder on the link (Joshi, 28 Dec 2026): mt = age of the oldest unpaid debit in trading days, od = its date, sd = the day it reaches T+4 */
+  if(a&&a.debit>0.5&&a.oldest){ const f=d=>d.slice(8,10)+'-'+d.slice(5,7)+'-'+d.slice(0,4); let s=a.oldest; for(let i=0;i<30&&PF.tdays(a.oldest,s)<4;i++) s=PF.addD?PF.addD(s,1):new Date(Date.parse(s)+864e5).toISOString().slice(0,10); o.mt=a.maxT; o.od=f(a.oldest); o.sd=f(s); }
   ['nd','t4','t5','t6','ab'].forEach(k=>o[k]=Math.round(o[k]*100)/100); return o; }
 let CVLT=0;
 async function cvLoad(force){ if(!force&&Date.now()-CVLT<120000) return; CVLT=Date.now(); try{ const j=await PF.post({action:'cv_list'}); if(j&&j.links){ LS.set('jc_cv_list',j.links); LS.set('jc_cv_ws',j.ws?1:0); if(TAB==='cl') document.querySelectorAll('[data-cvc]').forEach(td=>td.innerHTML=cvCell(td.dataset.cvc,1)); } }catch(e){} }
