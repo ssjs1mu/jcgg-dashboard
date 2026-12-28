@@ -9,7 +9,7 @@ One file per piece of work, so any login or session can carry on. Update the fil
 | Charts - today's candle matches the exchange high / low | [charts-live-day.md](charts-live-day.md) | Done 22 Dec (build 2026-12-22g) | 2026-12-22 |
 | Live Money Flow page + client button | [moneyflow.md](moneyflow.md) | Done 22 Dec (build 2026-12-22f, backend v43) | 2026-12-22 |
 | Merge the two market apps (Dashboard + Stock Analyst) | [merge.md](merge.md) | Step 5 done (Pivot Calculator = single report place) | 2026-12-15 |
-| Portfolio - Today's Liquidation List | [portfolio-liquidation.md](portfolio-liquidation.md) | Client list T+5 default + back-office overdue rule; Joshi to confirm more clients | 2026-12-21 |
+| Portfolio - Today's Liquidation List | [portfolio-liquidation.md](portfolio-liquidation.md) | Client list T+5 default; matched with the back office at 08:30 | 2026-12-28 |
 | Pivot Calculator - Client scan | [pivot-client-scan.md](pivot-client-scan.md) | Client dropdown + holdings quick report done | 2026-12-15 |
 | Portfolio - Trading / Investment / CMAK / Suspended marks | [portfolio-marks.md](portfolio-marks.md) | ISIN-named → Suspended; CMAK mark; per-link marks (S1MU003 = CMAK) | 2026-12-22 |
 | Client view links | [client-view-links.md](client-view-links.md) | Built; backend installed (v40); DP-based holdings + auto refresh; 🏷 marks per link; report / status badges, Season's Greetings, What's New | 2026-12-28 |

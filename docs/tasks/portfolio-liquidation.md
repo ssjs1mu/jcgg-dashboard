@@ -20,5 +20,7 @@ Rules (Joshi): the list is a slate for live positioning only - not trade-book en
 | 2026-12-24 | Advisory / Scrip-Wise wait for CMP, history and signals of all shares held by the overdue clients (`lqHeld`, `lqCmp`, `lqHist`) - early press gave cover 0 = wrong Sell Today | Done (build 2026-12-24f) |
 | 2026-12-24 | Age-band filter (`LQBAND`, `LQB`, `lqIn`; replaces `LQMIN`): T+5 & Older (All) default / T+4 / T+5 / T+6 To T+14 / T+15 & More, with counts; Scrip-Wise and Advisory follow it | Done (build 2026-12-24h) |
 | 2026-12-24 | Filter default T+5 only (`LQB='5'`); progress box wraps, ◀ Back / ✕ Close stop the reading; ◀ Back on every pop-up; `redraw()` holds background redraws while a pop-up is open; `.sx.hvy` long tables skip layout off screen | Done (build 2026-12-24i) |
+| 2026-12-28 | 🏦 Back Office match: Outstanding AgeWise read by the 08:30 robot (`jcgg_sync/agewise.py`, by hand `Run_AgeWise_Now.bat`), `boCuts` / `boSet` / `boCheck` in pf-core.js, `boChip` / `boPop` in portfolio.html; NSE holidays left out of T+ (`HOL`; add 2028 there and in C:\JCGG-Sync\holidays.json) | Done (build 2026-12-28e) |
 
-Open: Joshi to confirm on a few more clients against the back office.
+Checked 28 Dec 2026 against the back office: every client of the app agrees in balance and age amounts.
+Open: first scheduled run with the match is 29 Dec 08:30 - read the AGEWISE lines in the log.

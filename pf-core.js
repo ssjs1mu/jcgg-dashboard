@@ -427,11 +427,14 @@ const inCover=(M,d)=>M.some(r=>d>=r[0]&&d<=r[1]);
 /* the ledger is current only if it reaches the client's last trade - else its balance, receipts and payouts are an old period */
 function ledFresh(c,trades){ const M=ledCover(c); if(!M.length) return false; const last=(trades||[]).filter(t=>t.c===c).map(t=>t.d).sort().pop(); return !last||M[M.length-1][1]>=last; }
 function ledBal(c){ const L=led(); if(L.E[c]) return L.E[c].reduce((a,e)=>a+e.dr-e.cr,0); if(L.bal[c]!=null) return L.bal[c]; return null; }
-/* trading days after a up to b (weekends skipped; exchange holidays are not known here) */
+/* NSE trading holidays - one list for the T+ ages, the liquidation plan and the settlement dates (2026: NSE list, 2027: NSE circular of 22-12-2026). Add 2028 here. */
+const HOL=['2026-01-26','2026-03-03','2026-03-26','2026-03-31','2026-04-03','2026-04-14','2026-05-01','2026-05-28','2026-06-26','2026-09-14','2026-10-02','2026-10-20','2026-11-10','2026-11-24','2026-12-25',
+  '2027-01-26','2027-03-10','2027-03-22','2027-03-26','2027-04-14','2027-04-15','2027-04-19','2027-05-17','2027-06-16','2027-10-29'], HOLS=new Set(HOL);
+/* trading days after a up to b: weekends and NSE holidays skipped (28 Dec 2026: 25 December was counted, every client stood one day too old) */
 const TDC=new Map(); function tdays(a,b){ const k=a+'|'+b; let r=TDC.get(k); if(r===undefined){ r=tdays0(a,b); if(TDC.size>20000) TDC.clear(); TDC.set(k,r); } return r; }   /* asked about 9,000 times per redraw, for a few hundred date pairs */
-function tdays0(a,b){ let n=0, d=Date.parse(a)+864e5; const e=Date.parse(b); while(d<=e){ const w=new Date(d).getUTCDay(); if(w>0&&w<6) n++; d+=864e5; } return n; }
+function tdays0(a,b){ let n=0, d=Date.parse(a)+864e5; const e=Date.parse(b); while(d<=e){ const x=new Date(d), w=x.getUTCDay(); if(w>0&&w<6&&!HOLS.has(x.toISOString().slice(0,10))) n++; d+=864e5; } return n; }
 /* debit ageing, FIFO: credits clear the oldest debits first; what is left are unpaid debits with their dates */
-function ageing(c,today){ const L=led(), E=L.E[c]; if(!E) return null; const q=[]; let credit=0;
+function ageing(c,today,upto){ const L=led(), E=upto?(L.E[c]||[]).filter(e=>e.d<=upto):L.E[c]; if(!E) return null; const q=[]; let credit=0;
   E.forEach(e=>{ let cr=e.cr; while(cr>0&&q.length){ const m=Math.min(cr,q[0].amt); q[0].amt-=m; cr-=m; if(q[0].amt<=0.005) q.shift(); } credit+=cr; if(e.dr>0){ let dr=e.dr; const use=Math.min(dr,credit); credit-=use; dr-=use; if(dr>0.005) q.push({d:e.d,amt:dr,n:e.n}); } });
   const t=today||todayS(); q.forEach(x=>x.t=tdays(x.d,t));
   const debit=q.reduce((a,x)=>a+x.amt,0), over=q.filter(x=>x.t>=4), overAmt=over.reduce((a,x)=>a+x.amt,0), maxT=q.length?Math.max(...q.map(x=>x.t)):0;
@@ -440,6 +443,20 @@ function ageing(c,today){ const L=led(), E=L.E[c]; if(!E) return null; const q=[
      every unpaid debit T+3 and older - only the last two settlements (T+1, T+2) are left out */
   const due=maxT>=4?q.filter(x=>x.t>=3).reduce((a,x)=>a+x.amt,0):0;
   return {debit,unpaid:q,maxT,over4:overAmt,due,isDue:x=>maxT>=4&&x.t>=3,oldest:q.length?q[0].d:null}; }
+/* ---- back-office match (Joshi, 28 Dec 2026): Accounts > Outstanding AgeWise is read by the 08:30 robot run and compared with the app, client by client.
+   The report has calendar-day buckets, the newest one = debits dated after (as-on date - Days). boCuts() = the Days value for each T+ step: the older buckets
+   together are then exactly the unpaid debits that are T+k or older. jc_pf_bo = {d, t, cuts:[{k,d,n}], C:{code:{bal, a:{k:amount}}}} (codes and amounts only, Drive copy) */
+function boCuts(today){ const t=today||todayS(), out=[]; for(let k=3;k<=7;k++){ let n=1; while(n<=20&&tdays(addD(t,-n),t)<k) n++; if(n<=20) out.push({k,d:addD(t,-n),n}); } return out; }
+const bo=()=>{ const b=LS.get('jc_pf_bo',null); return b&&b.C&&b.d?b:null; };
+function boSet(b){ if(!b||!/^\d{4}-\d\d-\d\d$/.test(b.d||'')||!b.C||!Object.keys(b.C).length||!(b.cuts||[]).length) return null; const C={}; Object.keys(b.C).forEach(c=>{ const x=b.C[c], a={}; Object.keys(x.a||{}).forEach(k=>a[k]=Math.round(+x.a[k]*100)/100); C[c]={bal:Math.round(+x.bal*100)/100,a}; });
+  LS.set('jc_pf_bo',{d:b.d,t:b.t||Date.now(),cuts:b.cuts,C}); return boCheck(); }
+/* [{c, st:'ok'|'diff'|'new', bo:{bal,t,due}, app:{bal,t,due}}]; new = in the back office only, no ledger in this app. t = T+ step reached (7 = T+7 or older) */
+function boCheck(b){ b=b||bo(); if(!b) return null; const E=led().E||{}, ks=b.cuts.map(x=>x.k), R=[], near=(x,y)=>Math.abs((x||0)-(y||0))<=1,
+    top=a=>Math.max(0,...ks.filter(k=>(a[k]||0)>0.5)), due=a=>top(a)>=4?(a[3]||0):0;
+  [...new Set(Object.keys(b.C).concat(Object.keys(E)))].sort().forEach(c=>{ const x=b.C[c]||{bal:0,a:{}}, g=E[c]&&ageing(c,b.d,b.d), a={}; b.cuts.forEach(q=>a[q.k]=g?g.unpaid.filter(u=>u.d<=q.d).reduce((s,u)=>s+u.amt,0):0);
+    if(!g&&!b.C[c]) return; const bal=g?g.debit:0; if(bal<=0.5&&x.bal<=0.5) return;
+    R.push({c,st:!g?'new':near(bal,x.bal)&&ks.every(k=>near(a[k],x.a[k]))?'ok':'diff',bo:{bal:x.bal,t:top(x.a),due:due(x.a)},app:{bal,t:top(a),due:due(a)}}); });
+  return {d:b.d,t:b.t,rows:R,bad:R.filter(r=>r.st==='diff').map(r=>r.c),fresh:R.filter(r=>r.st==='new').map(r=>r.c)}; }
 /* sale value of a delivery sale after all charges */
 function sellNet(c,price,q,STAT,rateOf){ const R=rateOf(c), v=price*q, brk=v*R.bd/100, stt=v*STAT.sttD/100, ex=v*STAT.exch/100, se=v*STAT.sebi/100, dp=(+R.dp||0);
   return v-(brk+stt+ex+se+dp+(brk+ex+se+dp)*STAT.gst/100); }
@@ -943,7 +960,7 @@ async function driveSave(type,name,files,again,P){ if(!files.length) return null
 /* ---------- Drive -> this device: newest upload of every client and type, so an upload on the phone app shows on the laptop too.
    A Drive file loads when it is newer than this device's own upload / removal of that client (jc_pf_sync). ---------- */
 /* ---------- upload progress: every upload shows 3 steps - read the file · saved in the app · backed up to Google Drive ---------- */
-const BUILD='2026-12-28d';
+const BUILD='2026-12-28e';
 let PROG=null;
 function progCss(){ if(document.getElementById('pfProgCss')) return; const s=document.createElement('style'); s.id='pfProgCss';
   s.textContent=`#pfProg{position:fixed;inset:0;background:rgba(30,28,10,.45);z-index:10000;display:flex;align-items:center;justify-content:center;font:14px Inter,system-ui,sans-serif}
@@ -1459,6 +1476,7 @@ function join3(b,l,d){ const o={}; new Set(Object.keys(l).concat(Object.keys(d))
     if(sameJ(L,D)) v=L; else if(sameJ(L,B)) v=D; else if(sameJ(D,B)) v=L; else v=isObj(L)&&isObj(D)?join3(isObj(B)?B:{},L,D):L===undefined?D:L;
     if(v!==undefined) o[k]=v; }); return o; }
 function joinPart(k,loc,drv,b){ const L=jp(loc,null), D=jp(drv,null); if(!isObj(L)||!isObj(D)) return loc;
+  if(k==='jc_pf_bo') return (+L.t||0)>=(+D.t||0)?loc:drv;   /* one day's report as a whole: the newest reading */
   if(k==='jc_pf_tb'){ const B=(b&&b.t)||null, h=t=>hsh(JSON.stringify(t)), lm=new Map((L.trades||[]).map(t=>[tKey(t),t])), dm=new Map((D.trades||[]).map(t=>[tKey(t),t])), out=[];
     lm.forEach((t,id)=>{ const d=dm.get(id), was=B&&B[id]; if(d) out.push(was&&h(t)===was?d:t); else if(!(was&&h(t)===was)) out.push(t); });   /* gone on Drive and untouched here = deleted there */
     dm.forEach((t,id)=>{ if(lm.has(id)) return; const was=B&&B[id]; if(!(was&&h(t)===was)) out.push(t); });                                     /* gone here and untouched there = deleted here */
@@ -1674,6 +1692,6 @@ return wlSig; })();
   setBy=W(setBy,(ids,by)=>'Placed By → '+(by==='SELF'?'Self':'S1MY')+' on '+ids.length+' trade'+(ids.length>1?'s':''));
   saveTrade=W(saveTrade,x=>(x.id?'Edit ':'Add ')+tl(Object.assign({},x,{q:Math.abs(+x.q)})));
   deleteTrade=W(deleteTrade,id=>'Delete '+tl(tb().trades.find(y=>y.id===id))); }
-window.PF={synced,catchUp,ledCheck,ledStale,journal,quarantine:()=>LS.get('jc_pf_quar',[]),addManual,parseCN,readCN,cnDiff,cnApply,cnRemove,cnAll,isETF,stOf,undoAs,undo,redo,undoList,redoList,ask,askKey,memo,cachedJSON,auditIssues,setBy,byOf,liquidateNew,secLoad,secOf,secFill,dmPending,isRE,xlsxLib,wlSig,dpCost,setDpCost,dpOpenRows,withOpening,grp,setGrp,grpOk,grpLabels,ipoData,ipoDet,ipoDetOf,ipoDetAt:()=>(IPOX&&IPOX.asOf)||'',ipoFind,ipoUniq,ipoScripts,listInfo,listings,ipoRows,dmRecords,addDemerger,userDm,DEMERGERS,caRun,caExtra,ledCover,ledFresh,excessReport,sheets,sheetOn,SHEET0,reconWhy,reconFix,reconAll,rateAt,readListing,applyListing,chargeSplit,profitSplit,taxPlan,sectorOf,taxCalc,fyOf,isLT,markOf,lotMark,lotKeys,markSplit,stateSync,statePush,clearAll,canonSym,dpKey,autoAlias,setAlias,aliases,backupClient,fundAdj,hurdleOf,tally,gapHints,histRange,ledgerRecon,brkFromLedgers,corpActs,caAdjust,caRows,caFactor,BUILD,upload,progOpen,driveLoad,syncMark,varMap,isinMap,template,pdfLines,parseDPpdf,parseLedgerPdf,importDP,dp,removeDP,driveSave,driveAll,toast,importTrades,importLedger,tb,addTrades,removeTrades,saveTrade,deleteTrade,editor,led,addLedger,removeLedger,ledBal,kindOf,tdays,ageing,sellNet,liquidate,xirr,ist,todayS,dmy,days,addD,LS,STAT0,stat,rates,rateOfFrom,loadTrades,compute,recovery,roundTrip,qtyFor,marks:()=>new Proxy(LS.get('jc_pf_mark',{}),{get:(o,k)=>typeof k==='string'?(o[k]||'T'):o[k]}) /* every script is Trading unless marked Investment */};
+window.PF={HOL,boCuts,boSet,boCheck,bo,synced,catchUp,ledCheck,ledStale,journal,quarantine:()=>LS.get('jc_pf_quar',[]),addManual,parseCN,readCN,cnDiff,cnApply,cnRemove,cnAll,isETF,stOf,undoAs,undo,redo,undoList,redoList,ask,askKey,memo,cachedJSON,auditIssues,setBy,byOf,liquidateNew,secLoad,secOf,secFill,dmPending,isRE,xlsxLib,wlSig,dpCost,setDpCost,dpOpenRows,withOpening,grp,setGrp,grpOk,grpLabels,ipoData,ipoDet,ipoDetOf,ipoDetAt:()=>(IPOX&&IPOX.asOf)||'',ipoFind,ipoUniq,ipoScripts,listInfo,listings,ipoRows,dmRecords,addDemerger,userDm,DEMERGERS,caRun,caExtra,ledCover,ledFresh,excessReport,sheets,sheetOn,SHEET0,reconWhy,reconFix,reconAll,rateAt,readListing,applyListing,chargeSplit,profitSplit,taxPlan,sectorOf,taxCalc,fyOf,isLT,markOf,lotMark,lotKeys,markSplit,stateSync,statePush,clearAll,canonSym,dpKey,autoAlias,setAlias,aliases,backupClient,fundAdj,hurdleOf,tally,gapHints,histRange,ledgerRecon,brkFromLedgers,corpActs,caAdjust,caRows,caFactor,BUILD,upload,progOpen,driveLoad,syncMark,varMap,isinMap,template,pdfLines,parseDPpdf,parseLedgerPdf,importDP,dp,removeDP,driveSave,driveAll,toast,importTrades,importLedger,tb,addTrades,removeTrades,saveTrade,deleteTrade,editor,led,addLedger,removeLedger,ledBal,kindOf,tdays,ageing,sellNet,liquidate,xirr,ist,todayS,dmy,days,addD,LS,STAT0,stat,rates,rateOfFrom,loadTrades,compute,recovery,roundTrip,qtyFor,marks:()=>new Proxy(LS.get('jc_pf_mark',{}),{get:(o,k)=>typeof k==='string'?(o[k]||'T'):o[k]}) /* every script is Trading unless marked Investment */};
 window.PF.post=stPost;   /* passcode-protected POST to the Portfolio backend (client view links) */
 })();
