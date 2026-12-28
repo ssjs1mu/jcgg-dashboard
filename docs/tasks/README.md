@@ -12,10 +12,11 @@ One file per piece of work, so any login or session can carry on. Update the fil
 | Portfolio - Today's Liquidation List | [portfolio-liquidation.md](portfolio-liquidation.md) | Client list T+5 default + back-office overdue rule; Joshi to confirm more clients | 2026-12-21 |
 | Pivot Calculator - Client scan | [pivot-client-scan.md](pivot-client-scan.md) | Client dropdown + holdings quick report done | 2026-12-15 |
 | Portfolio - Trading / Investment / CMAK / Suspended marks | [portfolio-marks.md](portfolio-marks.md) | ISIN-named → Suspended; CMAK mark; per-link marks (S1MU003 = CMAK) | 2026-12-22 |
-| Client view links | [client-view-links.md](client-view-links.md) | Built; backend installed (v40); DP-based holdings + auto refresh; 🏷 marks per link | 2026-12-22 |
+| Client view links | [client-view-links.md](client-view-links.md) | Built; backend installed (v40); DP-based holdings + auto refresh; 🏷 marks per link; report / status badges, Season's Greetings, What's New | 2026-12-28 |
 | ⭐ Recommendations (date, scrip, rate → CMP, corporate actions, Return %, XIRR, dummy link) | [recommendations.md](recommendations.md) | Built; dummy link RECODEMO to be created from the tab | 2026-12-23 |
 | F&O build-up ticker + office-PC ticker window | [fno-buildup-ticker.md](fno-buildup-ticker.md) | Built; 4-line PC ticker (strip view) | 2026-12-21 |
 | Schedules - today's send status per client | [schedules-send-status.md](schedules-send-status.md) | Built | 2026-12-21 |
 | Back-office uploads - catch-up and missing-file check | [backoffice-upload-check.md](backoffice-upload-check.md) | Built; robot-side check open (laptop) | 2026-12-21 |
 | Portfolio - Recent Trades (LIFO): exit / buy-back advice | [portfolio-recent-trades-lifo.md](portfolio-recent-trades-lifo.md) | Course of action + re-entry + interest/day added; Joshi to check with his data | 2026-12-22 |
 | 📤 Next-Day Sell & Re-Buy Order Planner (ODIN bulk upload) | [next-day-order-planner.md](next-day-order-planner.md) | Run on real data 24 Dec (T+5 liquidation, sell today / buy back 28-12); ODIN format pending | 2026-12-24 |
+| Portfolio - Financial Year filter on every page | [portfolio-fy-filter.md](portfolio-fy-filter.md) | Done (build 2026-12-28a) | 2026-12-28 |

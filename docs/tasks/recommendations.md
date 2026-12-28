@@ -31,6 +31,7 @@ Open:
 - Create the dummy link (🔗 Create Dummy Link) and check it on a phone.
 - Joshi (23 Dec): the dummy link is only for showing what a client view looks like; it will not be shared with clients.
 - Compliance: a client-visible list of recommended stocks with returns may count as research / advice; confirm with SSJ Finance compliance before real clients get it. Title is editable (e.g. "Watchlist").
-- Not built (offer): a per-link tick to add the list to real client links; quantity / amount per pick instead of equal weight.
+- Built 28 Dec 2026: per-link tick in Clients → 🏷 Shows; the client sees status badges (Open / Closed, Return %), the full table opens from them. Off until ticked.
+- Not built (offer): quantity / amount per pick instead of equal weight.
 | 23-12-2026 | reco v7 / build 23i | Closed picks: High/Low After Buy put back in exit-day rupees when a bonus or split came after the exit (e.g. HDFCBANK 1:1 bonus Aug 2025). |
 | 23-12-2026 | reco v8 / build 23j | High/Low After Buy wait for the corporate-action file, so no first-second flash of % against an unadjusted rate. |

@@ -1,0 +1,35 @@
+{
+ "note": "Season's Greetings on the client link (Joshi, 28 Dec 2026). fixed = same day every year (md) or a range (md + to); days = dates that move. Added to the festival calendar of the booklets (jc-stock-analyst data/festivals.json); the same festival in both shows once. trading_holiday = NSE / BSE closed on a weekday. kind muslim and civic = market-holiday notice only, no greeting (same rule as the booklets). Words and pictures: festwish.js. EXTEND 'days' EACH DECEMBER.",
+ "source": "2027 exchange holidays: NSE circular dated 22 Dec 2026 as published on 28 Dec 2026. Raksha Bandhan, Janmashtami, Dhanteras, Naraka Chaturdashi, Bhai Dooj: published 2027 Hindu calendars.",
+ "fixed": [
+  {"md": "12-26", "to": "12-31", "name": "Season's Greetings", "kind": "season"},
+  {"md": "01-01", "name": "New Year", "kind": "national"},
+  {"md": "01-26", "name": "Republic Day", "kind": "national"},
+  {"md": "08-15", "name": "Independence Day", "kind": "national"},
+  {"md": "10-02", "name": "Mahatma Gandhi Jayanti", "kind": "national"},
+  {"md": "12-25", "name": "Christmas", "kind": "other"}
+ ],
+ "days": [
+  {"date": "2027-01-26", "name": "Republic Day", "kind": "national", "trading_holiday": true},
+  {"date": "2027-03-06", "name": "Maha Shivaratri", "kind": "hindu"},
+  {"date": "2027-03-10", "name": "Id-Ul-Fitr", "kind": "muslim", "trading_holiday": true},
+  {"date": "2027-03-22", "name": "Holi", "kind": "hindu", "trading_holiday": true},
+  {"date": "2027-03-26", "name": "Good Friday", "kind": "other", "trading_holiday": true},
+  {"date": "2027-04-14", "name": "Dr. Ambedkar Jayanti", "kind": "national", "trading_holiday": true},
+  {"date": "2027-04-15", "name": "Ram Navami", "kind": "hindu", "trading_holiday": true},
+  {"date": "2027-04-19", "name": "Mahavir Jayanti", "kind": "other", "trading_holiday": true},
+  {"date": "2027-05-01", "name": "Maharashtra Day", "kind": "other"},
+  {"date": "2027-05-17", "name": "Bakri Id", "kind": "muslim", "trading_holiday": true},
+  {"date": "2027-06-16", "name": "Muharram", "kind": "muslim", "trading_holiday": true},
+  {"date": "2027-08-17", "name": "Raksha Bandhan", "kind": "hindu"},
+  {"date": "2027-08-25", "name": "Janmashtami", "kind": "hindu"},
+  {"date": "2027-09-04", "name": "Ganesh Chaturthi", "kind": "hindu"},
+  {"date": "2027-10-09", "name": "Dussehra", "kind": "hindu"},
+  {"date": "2027-10-27", "name": "Dhanteras", "kind": "hindu"},
+  {"date": "2027-10-28", "name": "Naraka Chaturdashi", "kind": "hindu"},
+  {"date": "2027-10-29", "name": "Diwali - Laxmi Pujan", "kind": "hindu", "trading_holiday": true},
+  {"date": "2027-10-30", "name": "Diwali Balipratipada", "kind": "hindu"},
+  {"date": "2027-10-31", "name": "Bhai Dooj", "kind": "hindu"},
+  {"date": "2027-11-14", "name": "Guru Nanak Jayanti", "kind": "other"}
+ ]
+}

@@ -1,4 +1,4 @@
-/* wishes.js v1 - birthday and anniversary wishes (Joshi, 24 Dec 2026). Used by client.html (the client's link, on the day) and portfolio.html (👁 Preview).
+/* wishes.js v3 - birthday and anniversary wishes (Joshi, 24 Dec 2026). Used by client.html (the client's link, on the day) and portfolio.html (👁 Preview).
    jcWish.make(items,{sal,lang}) builds the words · jcWish.show(host,wish,done) draws the animated screen.
    items = [{r:relation, n:name, o:'B' birthday | 'A' anniversary}]. No dates or client data live in this file.
    The own-language line: only wordings checked against published greetings are kept (LG); where one is missing the wish is in English only. */
@@ -48,7 +48,7 @@
     const size=()=>{ W=cv.clientWidth; H=cv.clientHeight; cv.width=W*dpr; cv.height=H*dpr; c.setTransform(dpr,0,0,dpr,0,0); }; size(); const ro=g.ResizeObserver?new ResizeObserver(()=>{ size(); if(still) draw(0); }):null; ro&&ro.observe(cv);
     const N=kind==='fireworks'?26:Math.round(Math.min(95,40+W/14)), mk=any=>({x:R(0,W),y:any?R(-20,H):-20,s:R(6,13),v:R(38,95),w:R(.6,2),a:R(0,6.3),r:R(-2.4,2.4),k:PAL[Math.floor(R(0,PAL.length))],q:Math.floor(R(0,3))});
     for(let i=0;i<N;i++) P.push(mk(true));
-    const pal={petals:['#ff9ecb','#ffd1e6','#ffe08a','#d9b3ff','#fff'],hearts:['#ff7aa8','#ffb52e','#ff8a5c','#ff4f6d','#d07bff'],marigold:['#ffb400','#ff8a00','#ffd84a','#ff6a3d','#ffe9a0']}[kind];
+    const pal={petals:['#ff9ecb','#ffd1e6','#ffe08a','#d9b3ff','#fff'],hearts:['#ff7aa8','#ffb52e','#ff8a5c','#ff4f6d','#d07bff'],snow:['#ffffff','#e6f6ff','#fff6c9','#ffffff','#d3efff'],gulal:['#ff2f7e','#ffd23f','#19b5ff','#3ddc84','#b14dff'],tri:['#ff9933','#ffffff','#2fbf5b'],marigold:['#ffb400','#ff8a00','#ffd84a','#ff6a3d','#ffe9a0']}[kind];
     function piece(p){ c.save(); c.translate(p.x,p.y); c.rotate(p.a); c.fillStyle=pal?pal[Math.floor(p.s*7)%pal.length]:p.k; const s=p.s;
       if(kind==='hearts'){ c.rotate(-p.a+Math.sin(p.a)*.4); const z=s/13; c.scale(z,z); c.beginPath(); c.moveTo(0,9); c.bezierCurveTo(-15,-3,-10,-14,-4,-14); c.quadraticCurveTo(0,-13,0,-9); c.quadraticCurveTo(0,-13,4,-14); c.bezierCurveTo(10,-14,15,-3,0,9); c.fill(); }
       else if(pal){ c.beginPath(); c.ellipse(0,0,s*.8,s*.42*(.5+.5*Math.abs(Math.cos(p.a*1.3))),0,0,6.3); c.fill(); }
@@ -119,5 +119,5 @@
     if(r==='Father'||r==='Mother') return Object.assign(W,{scene:'diyas',line:'Our respectful birthday wishes to your '+lc(r)+', '+N+'. May '+(r==='Father'?'he':'she')+' be blessed with good health and a long, happy life.',quote:'A parent’s blessing is the one wealth that never loses its value.'});
     if(r==='Wife'||r==='Husband') return Object.assign(W,{scene:'bouquet',line:'Please give our warm birthday wishes to your '+lc(r)+', '+N+'. May '+(r==='Wife'?'her':'his')+' year bloom with joy, good health and peace.',quote:'The one who makes a house a home deserves the brightest flowers of all.'});
     return Object.assign(W,{scene:'bouquet',line:'Please give our warm birthday wishes to your '+lc(r)+', '+N+'. May the year ahead bloom with joy, good health and peace.',quote:'Family is the one holding that grows dearer every year.'}); }
-  g.jcWish={show,make,REL,PAIR,LANG,LG};
+  g.jcWish={show,make,REL,PAIR,LANG,LG,open:greet,ART,SC,parts:{loop,flame,balloon,flower,heart,mari,rangoli,diya,kite,gift,cloud}};   /* open = the greeting without the gift pack; ART / SC / parts: festwish.js adds the festival pictures */
 })(window);
