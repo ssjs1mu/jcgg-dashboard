@@ -178,8 +178,8 @@ async function sched(){
     else {c='bad';t='Missed · no report today';}
     const last=runs.find(x=>x.status==='ok'&&x.files&&x.files.length), b=BOOKS.find(x=>x.id===s.id);
     const open=last?(b?'<a class="btn p" target="_blank" rel="noopener" href="'+esc(BASE+b.kind+'/'+last.date+'/')+'">Open</a>':'')+((last.files.find(f=>f.type==='pdf'))?' <a class="btn" target="_blank" rel="noopener" href="'+esc(abs(last.files.find(f=>f.type==='pdf').path))+'">PDF</a>':''):'<small>none yet</small>';
-    return '<tr><td>'+fmt12(s.time)+'</td><td class="n">'+esc((s.icon||'')+' '+s.name)+'</td><td><span class="ss '+c+'">'+esc(t)+'</span></td><td>'+(last?esc(fmtD(last.date,{day:'2-digit',month:'short'}))+' ':'')+open+'</td></tr>';
-  }).join('');
+    return [c==='run'?0:c==='wait'?1:2,'<tr><td>'+fmt12(s.time)+'</td><td class="n">'+esc((s.icon||'')+' '+s.name)+'</td><td><span class="ss '+c+'">'+esc(t)+'</span></td><td>'+(last?esc(fmtD(last.date,{day:'2-digit',month:'short'}))+' ':'')+open+'</td></tr>'];
+  }).sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join('');   /* upcoming always on top */
   $('schedBody').innerHTML='<table><thead><tr><th>Time</th><th>Report</th><th>Today</th><th>Latest</th></tr></thead><tbody>'+rows+'</tbody></table>';
 }
 /* 📅 Booklet Calendar (14 Dec 2026): every day with a booklet; pick a day to open it or download its files.

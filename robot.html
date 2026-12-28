@@ -40,6 +40,8 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;font:12px/1.55 Consolas,
 .day{font-weight:700;margin:0 2px 9px;display:flex;justify-content:space-between;gap:8px;align-items:center}select{font:inherit;border:2px solid #9aa8c4;border-radius:9px;padding:8px 10px;background:#fff;color:var(--ink);min-width:0;flex:0 1 auto;max-width:56%}
 .No,.Skipped{background:#7a869c}.Late,.Ran{background:var(--warn)}.No.seen{background:var(--bad)}
 ol{padding-left:22px;margin:6px 0}li{margin:7px 0}a{color:#4a1fc0}
+tr.sec td{background:#e4e9f2;color:#22304d;font-weight:700;font-size:13px;padding:6px 10px}
+@media(prefers-color-scheme:dark){tr.sec td{background:#26324a;color:#dfe7f7}}
 </style></head><body>
 <header><div style="flex:1"><h1>Robot Control</h1><small id="line">Starting…</small></div><button class="ic" id="set" aria-label="Settings">⚙</button></header>
 <main id="main"></main><section id="sheet" hidden></section><div id="toast" hidden></div>
@@ -113,7 +115,7 @@ function draw() {
   const show = filter ? J.filter(GROUP[filter]) : J;
   box.innerHTML = tabs() + `<div class="day">${E(dt(today()))}</div>` + (reach() ? w.ac === false && S.nb ? '<div class="note">The laptop is on battery. Windows does not start the back-office jobs by itself on battery. Plug it in, or run 12_Wake_Laptop_For_Jobs.bat once.</div>' : '' : last && ago >= 0 ? '<div class="note bad">The laptop is off, asleep or without internet. The list below is the last one it sent. Switch it on to run a job.</div>' : '')
     + `<div class="sum">${[['ok', 'Done', '--ok'], ['chk', 'Running / Needs You', '--warn'], ['bad', 'Failed', '--bad'], ['due', 'Due', '--due']].map(([k, t, c]) => `<button data-f="${k}" class="${filter && filter !== k ? 'off' : ''}" style="background:var(${c})"><b>${n(k)}</b>${t}</button>`).join('')}</div>`
-    + `<div class="card"><h2>Schedules${filter ? ' · Tap The Same Box Again For All' : ''}</h2><table><tr><th>Time</th><th>Job</th><th style="text-align:right">Status</th></tr>${show.map(line).join('') || '<tr><td colspan=3>None.</td></tr>'}</table></div>`
+    + `<div class="card"><h2>Schedules${filter ? ' · Tap The Same Box Again For All' : ''}</h2><table><tr><th>Time</th><th>Job</th><th style="text-align:right">Status</th></tr>${parts(jobParts(show), line)}</table></div>`
     + `<div class="card"><h2>Run Any Time</h2><table>${X.map(line).join('')}</table></div>`;
   if (open && !$('#sheet').hidden && $('#sheet').dataset.k === 'job') job(open);
 }
@@ -123,6 +125,17 @@ function ask(force) {
   if (tab === 'jobs' || !reach() || (!force && Date.now() - askAt < (X[tab] && (tab === 'sched' || (X.runs.day === (day || today()))) ? 120000 : 25000))) return;
   askAt = Date.now(); X.wait = 1; setTimeout(() => X.wait = 0, 60000); sentAt.t = Date.now();
   call({op: 'all', what: tab, day: day || today()}).then(poll).catch(() => { askAt = 0; });
+}
+/* Upcoming is always on top, the next one first; when nothing is left today, the first jobs of the next day stand there */
+const hm = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+const sec = (t, n) => `<tr class="sec"><td colspan="3">${t} (${n})</td></tr>`;
+const parts = (G, line) => G.filter(g => g[1].length).map(([t, R]) => sec(E(t), R.length) + R.map(line).join('')).join('') || '<tr><td colspan=3>None.</td></tr>';
+const nextOf = r => /Holiday|Not Today|Paused|Not Installed/.test(r[3]) || r[5] ? '' : r[0].find(t => t > hm()) || '';
+function jobParts(J) {
+  const now = today() + ' ' + hm(), up = J.filter(j => j.st === 'Running' || !/Paused|Not Installed/.test(j.st) && j.nx > now), at = j => j.st === 'Running' ? '' : j.nx;
+  up.sort((a, b) => at(a).localeCompare(at(b)));
+  const d = up.length ? at(up[0]).slice(0, 10) || today() : '', U = up.filter(j => j.st === 'Running' || j.nx.slice(0, 10) === d), rest = J.filter(j => !U.includes(j)), ran = rest.filter(j => (j.at || '').slice(0, 10) === today() || j.st === 'Missed');
+  return [['Upcoming ' + (d === today() ? 'Today' : d ? dt(d) : ''), U], ['Already Over Today', ran], ['Other Days, Paused', rest.filter(j => !ran.includes(j))]];
 }
 const HOW = {all: 'All', bad: 'Failed, Late, Not Seen', Laptop: 'Laptop', GitHub: 'GitHub', Google: 'Google'};
 const pass = r => by === 'all' || (by === 'bad' ? /Failed|Missed|Not Seen|Check|Late/.test(r[3]) : r[2] === by);
@@ -135,7 +148,7 @@ function more(box) {
   if (tab === 'sched') {
     const R = g.rows.filter(pass), n = x => g.rows.filter(r => x.test(r[3])).length;
     box.innerHTML = tabs() + lag + `<div class="day"><span>${E(dt(g.day))}<br><small style="font-weight:400;color:var(--dim)">Checked At ${E(ap(g.now.slice(11)))} · ${n(/^OK|Running|Ran Late/)} Done · ${n(/Failed|Missed|Not Seen/)} Failed / Not Seen</small></span>${sel}</div>
-      <div class="card"><table><tr><th>Time</th><th>Schedule</th><th style="text-align:right">Today</th></tr>${R.map(r => `<tr><td class="t">${r[5] ? E(r[5].split(';')[0]).replace('Every ', 'Every<br>') : r[0].map(t => E(ap(t))).join('<br>') || '–'}</td><td><b>${E(r[1])}</b><small>${E(r[2])}${r[4] ? ' · ' + E(say(r[4])) : ''}</small></td><td class="s">${pill(r[3])}</td></tr>`).join('') || '<tr><td colspan=3>None.</td></tr>'}</table></div>`;
+      <div class="card"><table><tr><th>Time</th><th>Schedule</th><th style="text-align:right">Today</th></tr>${parts([['Upcoming Today', R.filter(nextOf).sort((a, b) => nextOf(a).localeCompare(nextOf(b)))], ...(!R.some(nextOf) ? jobParts(S.jobs.filter(j => !j.x && by !== 'GitHub' && by !== 'Google' && by !== 'bad')).slice(0, 1).map(([t, J]) => [t, J.map(j => [[j.nx.slice(11)], j.n, 'Laptop', 'Due', '', ''])]) : []), ['Already Over Today', R.filter(r => !nextOf(r) && !r[5] && !/Holiday|Not Today|Paused/.test(r[3]))], ['All-Day Feeds', R.filter(r => r[5])], ['Not Today, Paused', R.filter(r => !r[5] && /Holiday|Not Today|Paused/.test(r[3]))]], r => `<tr><td class="t">${r[5] ? E(r[5].split(';')[0]).replace('Every ', 'Every<br>') : r[0].map(t => t === nextOf(r) && r[0].length > 1 ? `<u>${E(ap(t))}</u>` : E(ap(t))).join('<br>') || '–'}</td><td><b>${E(r[1])}</b><small>${E(r[2])}${r[4] ? ' · ' + E(say(r[4])) : ''}</small></td><td class="s">${pill(nextOf(r) && r[0].length < 2 && !/Running|Check/.test(r[3]) ? 'Due' : r[3])}</td></tr>`)}</table></div>`;
   } else {
     const R = g.runs.filter(pass), D = g.days.includes(today()) ? g.days : [today(), ...g.days];
     box.innerHTML = tabs() + lag + `<div class="day"><select id="day" aria-label="Day">${D.map(d => `<option value="${d}" ${d === g.day ? 'selected' : ''}>${E(dt(d))}</option>`).join('')}</select>${sel}</div>

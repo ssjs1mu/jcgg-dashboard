@@ -16,6 +16,8 @@
 - TradeNET shows only its CAPTCHA picture on the phone. The full page (tap and type) is only for the shops, Petpooja and JCGG Suite when signed out.
 - Without the link the robots work at the laptop exactly as before.
 
+- Every schedule list opens with Upcoming, the next run first (Joshi 28 Dec); same rule in JCGG Suite, Schedules Blackboard and Reports.
+
 ## When something changes
 - QR codes: the list for all apps is `data/qr.json` (shown by qr.html and by JCGG Suite Home > QR Codes). The file is public: no key, phone number, UPI ID or client link in it.
 - New job: add it to `JOBS` in `robot_control.py`. New known fault: add a line to `HINT`.
