@@ -49,3 +49,14 @@ tr.r:hover td,tr.open td{background:#eef6f6!important}tr.det td{background:#fafc
 @media(max-width:1100px){.lay{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.top,.wrap,.tkw{padding-left:14px;padding-right:14px}.brand{flex-basis:100%}.srch{flex-basis:auto}.hdr-r{width:auto;gap:8px}#man,#rf .tx{display:none}.tiles{grid-template-columns:1fr 1fr}.t{padding:12px 14px}.t i{font-size:19px}.t:nth-child(odd){border-left:0!important}.t:nth-child(n+3){border-top:1px solid var(--line)!important}td,th{padding:8px 8px}.hold .o{display:none}.ph{display:block!important}.led summary .ls{margin-left:0;flex-basis:100%;order:3}.led summary::after{margin-left:auto}}
 .hd .hr{margin-left:auto}#mktF{padding:8px 14px 12px}.cmp{color:var(--mu);font:600 12.5px var(--fn)}
+/* 29 Dec 2026 (Joshi): dark login screen and dark header, so the gold logo, the brand name and the PIN box stand out */
+.top{background:linear-gradient(100deg,#0b2036,#143a56);border-bottom:2px solid #c79a2e}
+.brand h1,.brand h1.bs{color:#f4d88f}.brand small,.brand .pr,.brand .pd,.clk{color:#d3deea}
+.top .rf,.top .lo,.top .mfb{background:rgba(255,255,255,.09)!important;color:#fff!important;border-color:rgba(255,255,255,.34)!important}.top .rf:hover,.top .lo:hover,.top .mfb:hover{background:rgba(255,255,255,.2)!important}
+.top .srch #advB{background:#12857f!important;border-color:#3fb3ab!important}.top button:focus-visible{outline-color:#f4d88f}
+body:has(.pin){background:linear-gradient(165deg,#0b2036,#143a56 60%,#0f4a4d) fixed}
+.card.pin{background:#10304a;border:1px solid #c79a2e;color:#fff;padding:22px 20px 24px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.pin h2{color:#fff;font:700 22px var(--fn)}.pin p,.pin .mu{color:#d3deea}.pinlogo{background:none;padding:4px 10px 8px;margin-bottom:8px}
+.pin input,.pin input:focus{background:#fff;color:#0b2036;-webkit-text-fill-color:#0b2036;caret-color:#0b2036;border:2px solid #f4d88f;font:700 30px var(--fn)}.pin input:focus{box-shadow:0 0 0 4px rgba(244,216,143,.35)}
+.pin .btn{background:#e9bd55;color:#0b2036;border:0;box-shadow:none;font:700 15px var(--fn)}.pin .btn:hover{background:#f4d88f}.pin .err{color:#ffc2ba;font-weight:600}
+.pinlogo img{height:150px}.brand img{height:48px}
