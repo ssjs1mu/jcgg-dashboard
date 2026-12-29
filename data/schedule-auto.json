@@ -180,6 +180,24 @@
    ]
   },
   {
+   "id": "jcgg-dashboard/hub.yml",
+   "name": "Market hub (news, global, commodities, currency, money flow, 120-day calendar)",
+   "source": "GitHub Robot",
+   "link": "https://github.com/ssjs1mu/jcgg-dashboard/actions/workflows/hub.yml",
+   "time": "07:02",
+   "end": "23:47",
+   "every": "Every 15 min; hourly otherwise",
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
    "id": "jcgg-dashboard/results.yml",
    "name": "Results Board",
    "source": "GitHub Robot",
