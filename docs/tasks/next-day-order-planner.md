@@ -51,3 +51,4 @@
 
 ## Status
 - 28 Dec 2026: ODIN format in; export built (build 2026-12-28f). Open: Joshi to import the first file in ODIN and say whether the header lines are needed; BSE section if ever needed.
+- 29 Dec 2026 (build 2026-12-29a): ODIN's bulk upload takes .upl, not .csv (Joshi). Export saves ODIN_<tag>_<date_time>.upl (same comma lines). .upl copies of the 29-12 file put in the Drive folder.

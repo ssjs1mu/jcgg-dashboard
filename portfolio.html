@@ -151,7 +151,7 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
  <details class="pan" id="rates"><summary>⚙ Brokerage, Charges &amp; Interest (Per Client)</summary><div class="in" id="ratesIn"></div></details>
  <div class="note">Uploads are kept in this browser and a copy (client codes, plus the birthday / anniversary names and dates you add in Clients) is saved to Google Drive by type and client code. Intraday = the part of a client's buys and sells in the same symbol on the same day that offsets; the rest is delivery. Net rate includes brokerage and all charges (buy: rate + charges, sell: rate − charges). Holding cost = interest on the net cost of each delivery lot from T+1 to today (open) or to the sale date (closed). Prices: live during market hours, last close otherwise.</div>
 </div>
-<script src="pf-core.js?v=2026-12-28g"></script><script src="reco.js?v=9&b=2026-12-24j"></script><script src="jc-chart.js?v=12"></script>
+<script src="pf-core.js?v=2026-12-29a"></script><script src="reco.js?v=9&b=2026-12-24j"></script><script src="jc-chart.js?v=12"></script>
 <script>
 'use strict';
 /* header index strip: shared appbar.js (fills #tk) */
@@ -595,7 +595,7 @@ function lifoPop(g){ const m=popBox(`${esc(g.sym)} · ${g.side==='S'?'Sold → B
    NSE section of SSJ's sheet, 21 columns: Reference No. (serial), Book Type 1 = RL, Buy / Sell 1 / 2, Symbol, Series EQ, Instructions 1 = Day,
    GTDays, Special Terms, MF Qty (blank), Price, Trg Price (blank), Quantity, Disclosed Qty (= qty, must be 10%+), Participant (blank),
    Pro/Client 2 = client, a/c No. = client code, Remarks (13 chars), Order Number (blank), Product Type 1 Margin / 2 Delivery / 3 MTF / 4 PTST,
-   Group ID, Filler. The file only prepares orders; placing them in ODIN is Joshi's. Saved copy of the format: Drive "Next-Day Order Planner". */
+   Group ID, Filler. Saved as .upl (Joshi 29 Dec: "odin bulk upload file format is *.upl not *.csv"); same comma-separated lines inside. The file only prepares orders; placing them in ODIN is Joshi's. Saved copy of the format: Drive "Next-Day Order Planner". */
 const ODINH=['Reference No.','Book Type','Buy / Sell','Symbol','Series','Instructions','GTDays / Date','Special Terms','MF Qty','Price','Trg Price','Quantity','Disclosed Qty.','Participant','Pro/Client','a/c No.','Remarks','Order Number (Assigned)','Product Type','Group ID','Filler'];
 const odT=v=>v==null||!isFinite(v)?'':(Math.round(v*20)/20).toFixed(2);
 function odinCsv(O,hdr){ const L=O.map((o,i)=>[i+1,1,o.side==='B'?1:2,o.sym,'EQ',1,'','','',odT(o.p),'',o.q,o.q,'',2,o.c,String(o.rm||'').replace(/[,"\r\n]/g,' ').slice(0,13),'',o.pt||2,'',''].join(','));
@@ -609,7 +609,7 @@ function odinPop(O,title,tag){ O=O.filter(o=>o.q>0).map((o,i)=>Object.assign({on
       `<td><input data-odq="${o.i}" value="${o.q}" inputmode="numeric" style="width:70px;text-align:right"></td><td><input data-odp="${o.i}" value="${odT(o.p)}" inputmode="decimal" style="width:80px;text-align:right"></td>`+
       `<td class="${o.cmp&&o.p?(o.p>=o.cmp?'up':'dn'):'mu'}">${o.cmp&&o.p?pc((o.p/o.cmp-1)*100):'–'}</td><td class="l"><select data-odt="${o.i}">${[[2,'Delivery'],[1,'Margin'],[3,'MTF'],[4,'PTST']].map(x=>`<option value="${x[0]}"${+o.pt===x[0]?' selected':''}>${x[1]}</option>`).join('')}</select></td>`+
       `<td class="l"><input data-odr="${o.i}" value="${esc(o.rm||'')}" maxlength="13" style="width:110px"></td><td class="l mu" style="font-size:11px">${esc(o.why||'')}</td></tr>`).join('')+`</tbody></table></div>
-<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><button class="btn" id="odDl" type="button" style="background:#1f5fa8;color:#fff;border-color:#1f5fa8">⬇ Download ODIN File</button><label style="font-size:12px"><input type="checkbox" id="odHd"> With NSE + Header Lines</label><span class="mu" style="font-size:11.5px">ODIN_${esc(tag||'Orders')}_${stamp}.csv · SSJ BULK UPLOAD format (NSE) · try the file without header lines first; if ODIN rejects it, tick With NSE + Header Lines</span></div>`; };
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><button class="btn" id="odDl" type="button" style="background:#1f5fa8;color:#fff;border-color:#1f5fa8">⬇ Download ODIN File</button><label style="font-size:12px"><input type="checkbox" id="odHd"> With NSE + Header Lines</label><span class="mu" style="font-size:11.5px">ODIN_${esc(tag||'Orders')}_${stamp}.upl · SSJ BULK UPLOAD format (NSE) · ODIN takes .upl · try the file without header lines first; if ODIN rejects it, tick With NSE + Header Lines</span></div>`; };
   const m=popBox('🧾 ODIN Order File · '+esc(title||''),'<div id="odB"></div>'), B=m.querySelector('#odB');
   const bind=()=>{ B.innerHTML=draw();
     B.querySelector('#odAll').onchange=e=>{ O.forEach(o=>o.on=e.target.checked&&o.p>0&&o.q>0); bind(); };
@@ -620,7 +620,7 @@ function odinPop(O,title,tag){ O=O.filter(o=>o.q>0).map((o,i)=>Object.assign({on
     B.querySelectorAll('[data-odt]').forEach(x=>x.onchange=()=>{ O[+x.dataset.odt].pt=+x.value; });
     B.querySelectorAll('[data-odr]').forEach(x=>x.onchange=()=>{ O[+x.dataset.odr].rm=x.value.slice(0,13); });
     B.querySelector('#odDl').onclick=()=>{ const on=O.filter(o=>o.on&&o.q>0&&o.p>0); if(!on.length){ alertBox('No ticked order with qty and price.',true); return; }
-      const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([odinCsv(on,B.querySelector('#odHd').checked)],{type:'text/csv'})); a.download='ODIN_'+(tag||'Orders')+'_'+stamp+'.csv';
+      const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([odinCsv(on,B.querySelector('#odHd').checked)],{type:'application/octet-stream'})); a.download='ODIN_'+(tag||'Orders')+'_'+stamp+'.upl';
       document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500); alertBox(on.length+' orders in the file - import it in ODIN and check before placing.'); }; };
   bind(); m.classList.add('lqw'); return m; }
 function swData(E,inC){ const G={}; E.hold.filter(inC).filter(h=>MF==='all'||MF==='trig'||(PF.lotMark(MARK,h.c,h.sym,h.d)||'T')===MF).forEach(h=>{ const g=G[h.sym]=G[h.sym]||{sym:h.sym,cl:{}}; const k=g.cl[h.c]=g.cl[h.c]||{c:h.c,q:0,cost:0,first:h.d}; k.q+=h.q; k.cost+=h.q*h.cost; if(h.d<k.first) k.first=h.d; });
