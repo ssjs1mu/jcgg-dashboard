@@ -58,3 +58,8 @@ Joshi: "ok remove the instant advisor badge from client link and replace with th
 - Switch back to the levels-only client view (build 2026-12-23d, `renderClient`): set `CLIENT_APP=false` - nothing else to change.
 - This replaces, for now, the "Never in client mode" list above (stops, targets, bias score, likely range are now shown to clients). Before this, the thread advised Joshi that a desired-exit reading on a named stock likely counts as research under SEBI's RA FAQs; his decision is to ask SSJ Finance.
 - **Name on client links (23 Dec 2026, Joshi: "will go with ur pick AI - Analysis Insight change for all links"):** every client-facing feature label reads "AI - Analysis Insight" (build 2026-12-23k). Never use "Advisor" as the feature name on client links; "contact your advisor" lines are fine. Joshi's own app keeps "Instant Advisor".
+
+## Master Report PDF link (29 Dec 2026, build 2026-12-29b, advisor.js v16)
+Joshi: "where do i get the report in pdf...include in instant advisor of jcgg-dashboard app".
+- Footer of the Advisor result (beside 📈 Full Pivot Report): 📄 Master Report PDF ↗ opens jc-stock-analyst `?embed=1&sym=X&go=master&pdf=1` in a new tab; the 7-page Master report builds (about a minute) and the Save as PDF window opens by itself (master.js `autoPdf()`).
+- Joshi's own app only. Not on client links (same rule as the Full Pivot Report: the Master report carries buy / sell calls, stops and targets). Ask Joshi before adding it to client links.
