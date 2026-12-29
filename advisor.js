@@ -358,7 +358,8 @@
     const needN=(p,dir)=>{ for(let n=1;n<=125;n++){ const t=touch(n,p,dir); if(t!=null&&t>=0.5) return n; } return null; };
     /* the targets: T1 / T2 in the bias direction, the Desired Exit Price when typed */
     const dir=a.sc>=12?1:a.sc<=-12?-1:ok&&fc.R.C3.mid<cmp?-1:1, Pp=dir>0?a.PL:a.PS, side=a.sc>=12||a.sc<=-12?'':' (sideways - leaning by Deep Scan)';
-    const ten=(p,d)=>{ const kk=A?Math.abs(p-cmp)/A:null; return num(kk)?Math.max(1,Math.ceil(kk/PACE(d*a.sc))):null; };
+    /* tenure as the badge reads it: inside today's likely range = 1, inside the 1-2 session reach = 2, else ATR pace */
+    const ten=(p,d)=>{ const kk=A?Math.abs(p-cmp)/A:null; if(!num(kk)) return null; if(live&&num(a.todayHi)&&(d>0?p<=a.todayHi:p>=a.todayLo)) return 1; if(d>0?p<=a.nxtHi:p>=a.nxtLo) return 2; return Math.max(1,Math.ceil(kk/PACE(d*a.sc))); };
     /* predicted prices: the first ★★+ level at least 1 ATR away (near term) and the first ★★+ level or X-Ray stall zone at least 2.5 ATR away
        (swing); an ATR projection (1.2 / 3 ATR) where no such level lies within 12% */
     const LV=dir>0?a.RES:a.SUP, aw=q=>A?Math.abs(q-cmp)/A:0, mk=c=>c.k.slice(0,2).join(' · ');
@@ -366,7 +367,7 @@
     const l2=LV.find(c=>c.st>=2&&aw(c.p)>=2.5&&Math.abs(c.p-P1)>=0.8*A), z2=!l2&&T&&T.ordered?T.ordered.find(q=>dir*(q[0]-cmp)>0&&aw(q[0])>=2.5&&Math.abs(q[0]-P1)>=0.8*A):null;
     const P2=l2?l2.p:z2?tk(z2[0]):tk(cmp+dir*Math.max(3,aw(P1)+1.5)*A);
     const TG=[{k:'Near-Term Target',p:P1,d:dir,src:l1?mk(l1)+' '+'★'.repeat(l1.st):'1.2 ATR projection'},{k:'Swing Target',p:P2,d:dir,src:l2?mk(l2)+' '+'★'.repeat(l2.st):z2?'X-Ray: '+z2[1].replace(/ \(.*\)$/,'').toLowerCase():'ATR projection'}];
-    if(a.DX&&Math.abs(a.DX.ord/cmp-1)>=0.0005) TG.push({k:'Desired Exit',p:a.DX.ord,d:a.DX.up?1:-1,src:'your price'});
+    if(a.DX&&Math.abs(a.DX.ord/cmp-1)>=0.0005) TG.push({k:'Desired Exit',p:a.DX.ord,d:a.DX.up?1:-1,src:'your price · Advisor badge: '+a.DX.v});
     const kind=T?(T.kind==='up'?1:T.kind==='down'?-1:0):0, word=d=>d>0?'above':'below';
     const rows=TG.map(t=>{ const d=t.d, p=t.p, n=ten(p,d), xw=[], dw=[]; let xs=0, ds=0;
       /* X-Ray points */
