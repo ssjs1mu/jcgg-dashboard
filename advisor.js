@@ -412,8 +412,8 @@
        1. Direction = the votes below added up (≥ +1 up, ≤ −1 down, otherwise sideways).
        2. Price for 3 / 10 / 21 sessions = the furthest price in that direction with 60% touch odds from the live price; a ★★ level a little
           before it (60-100% of the way) is taken instead, because price stalls there. Sideways = the likely close and its 80% range.
-       Tested on 207 past dates of 7 scrips: these prices were touched 59-64% of the time (stated 63%); the old ★★ / ATR targets 19%. The 3-session
-       range uses the 7-93% quantiles because 10-90% held only 72% of closes. Up / down by itself was right about half the time, so the price
+       Tested on 269 past dates of 10 scrips: these prices were touched 58-63% of the time (stated 63%); the old ★★ / ATR targets 18%. The 3-session
+       range uses the 7-93% quantiles because 10-90% held only 74% of closes. Up / down by itself was right about half the time, so the price
        with the same odds on the other side is shown too.
        3. Chart levels further out are listed apart with their odds, the date when the odds turn fair, and the trigger. */
     const vt0=[], add=(w,v,t)=>vt0.push({w,v,t});
@@ -539,7 +539,7 @@
       <div class="xw"><table><thead><tr><th>Prediction</th><th>Tenure</th><th>View</th><th class="n">Predicted Price</th><th class="n">Other Side, Same Odds</th><th class="n">Likely Close Range (80%)</th><th>Odds</th><th>Basis</th></tr></thead><tbody>${pr0}</tbody></table></div>
       <table class="xs"><tbody><tr><td>View From</td><td>${vr} · total <b>${Z.vs>0?'+':''}${Z.vs}</b> (±1 or more gives a direction)</td></tr><tr><td>🩻 X-Ray</td><td>${sx}</td></tr><tr><td>🔬 Deep Scan</td><td>${sd}</td></tr></tbody></table>
       ${lx?`<div class="xw"><table><thead><tr><th>Levels Further Out · Not Predictions</th><th class="n">Price</th><th class="n">Odds 3 Sess.</th><th class="n">Odds 10</th><th class="n">Odds 21</th><th>Even Odds (50%) By</th><th>Trigger</th><th>Made Of</th></tr></thead><tbody>${lx}</tbody></table></div>`:''}${ub}
-      <div class="mu" style="padding:4px 9px 6px;font-size:10px">Odds = the average of Deep Scan's tested forecast and how often ${esc(a.sym)} made a move of this size in the last 2 years (sized to today's volatility), both from the present price. Back-test (7 scrips, 207 dates): predicted prices were touched about 6 times in 10; the up / down view alone was right about 5 in 10, so keep the other side in mind. A technical reading, not a guarantee.</div></div>`; }
+      <div class="mu" style="padding:4px 9px 6px;font-size:10px">Odds = the average of Deep Scan's tested forecast and how often ${esc(a.sym)} made a move of this size in the last 2 years (sized to today's volatility), both from the present price. Back-test (10 scrips, 269 dates): predicted prices were touched about 6 times in 10; the up / down view alone was right about 5 in 10, so keep the other side in mind. A technical reading, not a guarantee.</div></div>`; }
 
   /* ---------- UI ---------- */
   const CSS=`#jaOv{position:fixed;inset:0;z-index:9800;background:rgba(20,18,4,.55);display:flex;align-items:flex-start;justify-content:center;padding:14px 10px;overflow:auto}
