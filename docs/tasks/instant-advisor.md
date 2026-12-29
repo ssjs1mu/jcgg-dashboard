@@ -65,6 +65,13 @@ Joshi: "where do i get the report in pdf...include in instant advisor of jcgg-da
 - Joshi's own app only. Not on client links (same rule as the Full Pivot Report: the Master report carries buy / sell calls, stops and targets). Ask Joshi before adding it to client links.
 - 29 Dec 2026, build 2026-12-29c, advisor.js v17 (Joshi: "keep report separate from older format this report was from page 5 why not it start from there only"): the link is now 📄 7-Point Report PDF ↗ and opens jc-stock-analyst `?go=seven&pdf=1`, the Seven-Point Advisory Review as its own 2-page report on the letterhead. The Master report is back to its 5 pages. Still Joshi's app only.
 
+## 🖨 Report layout and Print / Save PDF (29 Dec 2026, build 2026-12-29n, advisor.js v28, appbar v68)
+Joshi: "make the layout more professionally organized and readable proper tables ... rows can be differentiate and entire report can be print to pdf".
+- One style, `SHEET` in advisor.js, for the pop-up and the print: numbered sections (CSS counter), ruled tables, striped rows, first column = label, notes under the table. Dashboard page styles (white first column, `.r` boxes) are overridden there - new tables go inside `.bx`.
+- Order: snapshot strip, Advisor's View, Predicted Price, Price Chart (`priceChart`: close, 50 / 200-day averages, past results days, coming events, 80% range), Your Prediction, Engines, How The View Is Made, Latest Event Results, Next 3 Months, Chart Levels, Headlines, then the older tables.
+- `printRep()` / `printHtml()`: a copy of the result in a hidden frame; letterhead in the table head and address bar fixed at the foot so both repeat on every page; `.np` = not printed (buttons, data sources, hints); file name SYMBOL_Instant_Advisor_DDMMYYYY_HHMM. Letterhead pictures come from the Stock Analyst site. App only (`CLIENT` returns).
+- Your Prediction is never called Not Achievable when its touch odds are 50% or more.
+
 ## 📅 Next-3-month events set the trend (29 Dec 2026, build 2026-12-29k, advisor.js v25, appbar v65)
 Joshi: "for predicting future price consider next 3 months upcoming important events, like budget, rbi policies, fed or otehr central bank policies, crude market predictions, geopolitical news... consider all to set the trend".
 - `macroData()` (2 backend calls: Brent, Nifty; cached 30 min; app only) + `macroVotes(a,H,dates)`. Live rows: Brent 20-session change (±5% = ∓0.5, reversed for ONGC / OIL), FII cash 10 sessions (±10,000 Cr = ±0.25), Nifty vs 50-day average ±0.25, India VIX ≥ 20 = −0.25, the scrip's results date (announced, else last year's date + 364 days, marked ~).
