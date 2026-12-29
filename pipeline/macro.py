@@ -11,11 +11,14 @@ look up and update automatically"). Runs hourly in events.yml on GitHub - no Cla
 import json, os, re, html, time, datetime as dt, urllib.request, urllib.parse
 import xml.etree.ElementTree as ET
 from email.utils import parsedate_to_datetime
+from zoneinfo import ZoneInfo
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36"}
 MON = {m: i + 1 for i, m in enumerate("jan feb mar apr may jun jul aug sep oct nov dec".split())}
 mon = lambda s: MON[s[:3].lower()]
-DEC_T = {"rbi": (10, 0), "fed": (0, 30), "ecb": (18, 45), "boe": (17, 30), "boj": (8, 30)}   # IST; the Fed's is after midnight, next day
+DEC_T = {"rbi": ("Asia/Kolkata", 10, 0), "fed": ("America/New_York", 14, 0), "ecb": ("Europe/Berlin", 14, 15), "boe": ("Europe/London", 12, 0), "boj": ("Asia/Tokyo", 12, 0)}   # local time of the decision
+def at_ist(k, d):   # summer time abroad moves the Indian time by an hour
+    z, h, mi = DEC_T[k]; return dt.datetime.combine(dt.date.fromisoformat(d), dt.time(h, mi), ZoneInfo(z)).astimezone(IST)
 BANK = {"rbi": "RBI", "fed": "US Fed", "ecb": "ECB", "boe": "Bank of England", "boj": "Bank of Japan"}
 WORD = {"rbi": r"\brbi\b|repo|reserve bank of india", "fed": r"\bfed\b|federal reserve|fomc", "ecb": r"\becb\b|european central bank", "boe": r"\bboe\b|bank of england", "boj": r"\bboj\b|bank of japan"}
 
@@ -117,7 +120,7 @@ def main():
     except Exception: prev = {}
     st = {k: dict(v) for k, v in base["seed"].items()}
     for k, v in (prev.get("state") or {}).items(): st.setdefault(k, {}).update(v)
-    chk, res = prev.get("chk") or {}, prev.get("results") or base.get("seed_results", []); D = {d["id"]: d for d in base["drivers"]}
+    chk, res = prev.get("chk") or {}, prev["results"] if "results" in prev else base.get("seed_results", []); D = {d["id"]: d for d in base["drivers"]}
     iso = now.strftime("%Y-%m-%dT%H:%M:%S+05:30"); f = lambda d: dt.date.fromisoformat(d).strftime("%-d %b") if d else "date awaited"
     ok = lambda k: chk.__setitem__(k, iso)
     # Nifty daily closes: the market's own answer on the event day
@@ -148,7 +151,7 @@ def main():
             c = [d for d in cal[k] if d >= today]
             if c and due >= today and c[0] != due and abs((dt.date.fromisoformat(c[0]) - dt.date.fromisoformat(due)).days) <= 14: s["next"] = due = c[0]
         if due:
-            at = dt.datetime.combine(dt.date.fromisoformat(due) + dt.timedelta(days=1 if k == "fed" else 0), dt.time(*DEC_T[k]), IST)
+            at = at_ist(k, due)
             if now >= at:
                 n = rd_heads(H[k], WORD[k], at); h = (now - at).total_seconds() / 3600; o = outcome(s["rate"], rate[k], n, h); s["open"] = True
                 if o is None and k == "boj" and h >= 24 and n[1] >= 1 and n[0] + n[2] == 0: o = 0.0   # no official number to read here: some headline must say it
@@ -237,7 +240,7 @@ def main():
     T = {"rbi": ("INR", "RBI MPC policy decision", True), "fed": ("USD", "US Fed (FOMC) policy decision", True), "ecb": ("EUR", "ECB policy decision", False), "boe": ("GBP", "Bank of England policy decision", False), "boj": ("JPY", "Bank of Japan policy decision (time not fixed)", False)}
     C = []
     for k, (cy, ti, hi) in T.items():
-        if st[k].get("next"): d = dt.date.fromisoformat(st[k]["next"]) + dt.timedelta(days=1 if k == "fed" else 0); C.append({"date": d.isoformat(), "t": "%02d:%02d" % DEC_T[k], "ccy": cy, "title": ti, "hi": hi})
+        if st[k].get("next"): d = at_ist(k, st[k]["next"]); C.append({"date": d.date().isoformat(), "t": d.strftime("%H:%M"), "ccy": cy, "title": ti, "hi": hi})
     base.pop("seed", None); base.pop("seed_results", None); base.update(rev=today, at=iso, state=st, results=res, cal=C, chk=chk, auto=True)
     json.dump(base, open(os.environ.get("OUT", "/tmp/macro.json"), "w"), ensure_ascii=False, indent=1)
     for d in base["drivers"]: print("%-7s %-11s %+.2f  %s" % (d["id"], d.get("date"), d["v"], d["now"][:230]))

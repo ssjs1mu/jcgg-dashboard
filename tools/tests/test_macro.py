@@ -12,6 +12,7 @@ eq(m.dates_rbi("next meeting of the MPC is scheduled from March 31 to April 2, 2
 eq(m.dates_boj("Table : 2027 Date Jan. 21 (Thurs.), 22 (Fri.) - Apr. 30 (Fri.), May 1 (Sat.)"), ["2027-01-22", "2027-05-01"])
 eq(m.rd_fed("decided to raise the target range for the federal funds rate by 1/4 percentage point to 4 to 4-1/4 percent."), 4.25)
 eq(m.rd_fed("decided to maintain the target range for the federal funds rate at 4\u20111/4 to 4\u20111/2 percent."), 4.5)
+eq(m.at_ist("fed", "2027-01-27").strftime("%m-%d %H:%M"), "01-28 00:30"); eq(m.at_ist("fed", "2027-03-17").strftime("%m-%d %H:%M"), "03-17 23:30"); eq(m.at_ist("ecb", "2027-02-04").strftime("%H:%M"), "18:45")
 eq(m.rd_rbi("Policy Repo Rate : 6.25% Standing"), 6.25)
 
 def run(now, prev, rbi="6.00", fed="to 4 to 4-1/4", boe="4", ecb="2.75", heads=None, nf=None, down=False, rss=""):
