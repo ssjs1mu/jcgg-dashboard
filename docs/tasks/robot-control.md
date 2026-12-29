@@ -20,7 +20,7 @@
 
 ## When something changes
 - QR codes: the list for all apps is `data/qr.json` (shown by qr.html and by JCGG Suite Home > QR Codes). The file is public: no key, phone number, UPI ID or client link in it.
-- New job: add it to `JOBS` in `robot_control.py`. New known fault: add a line to `HINT`.
+- New job: add it to `JOBS` in `robot_control.py`. New known fault: add a line to `KNOWN` in `faults.py` (reason, what to do, try again by itself).
 - Changed Google code: paste it again and make a NEW VERSION of the same deployment (Deploy > Manage deployments > edit), so the URL stays.
 - `5_Install_Schedules.bat` / `Reset_To_Auto.bat` put the original timings back.
 
