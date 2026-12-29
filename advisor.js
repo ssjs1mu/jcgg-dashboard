@@ -12,7 +12,7 @@
    desired exit looks reachable, the time frame, the trigger needed, the levels in the way, strong above / weak below with the next levels, and
    the market at the time of asking (Nifty and India VIX come in the same liveq call, so still 4 backend calls). Every table below it is unchanged.
    29 Dec 2026 (Joshi): "add predicted price and tenure, use X-Ray & Run Deep Scan to justify or disagree" - the 🎯 Predicted Price & Tenure box
-   under the top row (xd / xdHtml below; Joshi's app only, not client links). Daily history is now 2 years (Deep Scan needs it). advisor.js v19. */
+   under the top row (xd / xdHtml below; Joshi's app only, not client links). Daily history is now 2 years (Deep Scan needs it). advisor.js v19. v23: one joint prediction. */
 (function(g){
   if(g.JCADV) return;
   const BE='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec',
@@ -386,26 +386,48 @@
     { let d0=ok?dr.sessions[0]:(live?today:DP.nextTrading(today)); dates.push(d0); for(let i=1;i<1300;i++){ d0=DP.nextTrading(d0); dates.push(d0); } }   /* session 1 = today while the market is open */
     const ed=ok?fc.ev.C3:null, edge=ok&&ed.used!=='naive';
     const Phi=z=>{ const t=1/(1+0.2316419*Math.abs(z)), d=0.3989423*Math.exp(-z*z/2), p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274)))); return z>0?1-p:p; };
-    function closeOdds(n,p,dir){   /* P(close at session n beyond p) from Deep Scan's own walk-forward residuals */
-      if(!ok) return null; const sgm=fc.sigma1, base=fc.base;
-      if(n===1&&fc.liveAdj){ const L=fc.liveAdj, s=Math.max(1e-9,(L.hi-L.lo)/2.5631); return dir>0?1-Phi((p-L.mid)/s):Phi((p-L.mid)/s); }
-      const key='C'+Math.min(3,n), e=fc.ev[key], z0=fc.R[key].z, rs=e.resid||[], f=n>3?Math.sqrt(n/3):1, zt=Math.log(p/base)/sgm;
-      if(rs.length<30){ const s=(e.q.hi-e.q.lo)/2.5631*f; return dir>0?1-Phi((zt-z0)/s):Phi((zt-z0)/s); }
-      return rs.filter(r=>dir>0?z0+r*f>=zt:z0+r*f<=zt).length/rs.length; }
-    const touch=(n,p,dir)=>{ const c=closeOdds(n,p,dir); return c==null?null:Math.min(0.97,2*c); };
-    const needN=(p,dir)=>{ for(let n=1;n<=125;n++){ const t=touch(n,p,dir); if(t!=null&&t>=0.5) return n; } return null; };
-    /* the targets: T1 / T2 in the bias direction, the Desired Exit Price when typed */
-    const dir=a.sc>=12?1:a.sc<=-12?-1:ok&&fc.R.C3.mid<cmp?-1:1, Pp=dir>0?a.PL:a.PS, side=a.sc>=12||a.sc<=-12?'':' (sideways - leaning by Deep Scan)';
-    /* tenure as the badge reads it: inside today's likely range = 1, inside the 1-2 session reach = 2, else ATR pace */
-    const ten=(p,d)=>{ const kk=A?Math.abs(p-cmp)/A:null; if(!num(kk)) return null; if(live&&num(a.todayHi)&&(d>0?p<=a.todayHi:p>=a.todayLo)) return 1; if(d>0?p<=a.nxtHi:p>=a.nxtLo) return 2; return Math.max(1,Math.ceil(kk/PACE(d*a.sc))); };
-    /* predicted prices: the first ★★+ level at least 1 ATR away (near term) and the first ★★+ level or X-Ray stall zone at least 2.5 ATR away
-       (swing); an ATR projection (1.2 / 3 ATR) where no such level lies within 12% */
-    const LV=dir>0?a.RES:a.SUP, aw=q=>A?Math.abs(q-cmp)/A:0, mk=c=>c.k.slice(0,2).join(' · ');
-    const l1=LV.find(c=>c.st>=2&&aw(c.p)>=1), P1=l1?l1.p:tk(cmp+dir*1.2*A);
-    const l2=LV.find(c=>c.st>=2&&aw(c.p)>=2.5&&Math.abs(c.p-P1)>=0.8*A), z2=!l2&&T&&T.ordered?T.ordered.find(q=>dir*(q[0]-cmp)>0&&aw(q[0])>=2.5&&Math.abs(q[0]-P1)>=0.8*A):null;
-    const P2=l2?l2.p:z2?tk(z2[0]):tk(cmp+dir*Math.max(3,aw(P1)+1.5)*A);
-    const TG=[{k:'Near-Term Target',p:P1,d:dir,src:l1?mk(l1)+' '+'★'.repeat(l1.st):'1.2 ATR projection'},{k:'Swing Target',p:P2,d:dir,src:l2?mk(l2)+' '+'★'.repeat(l2.st):z2?'X-Ray: '+z2[1].replace(/ \(.*\)$/,'').toLowerCase():'ATR projection'}];
-    if(a.DX&&Math.abs(a.DX.ord/cmp-1)>=0.0005) TG.push({k:'Desired Exit',p:a.DX.ord,d:a.DX.up?1:-1,src:'your price · Advisor badge: '+a.DX.v});
+    /* odds from where the price is NOW. Deep Scan starts from the last completed close, so while the market is open its 2 / 3-session numbers
+       leave out today's move (29 Dec 2026, BEL: 413.80 "likely" with the price already at 400.70). LA = live: N sessions left = (n − 1) + the
+       part of today still to trade, and the start is the live price. */
+    const LA=ok?fc.liveAdj:null, sgm=ok?fc.sigma1:null, base=ok?(LA?cmp:fc.base):cmp, NN=n=>LA?Math.max(0.05,n-1+LA.f):n;
+    const qt=(a2,q)=>{ const s2=a2.slice().sort((u,v)=>u-v), i=(s2.length-1)*q, lo=Math.floor(i), hi=Math.ceil(i); return s2[lo]+(s2[hi]-s2[lo])*(i-lo); };
+    const ZN={0.1:-1.2816,0.25:-0.6745,0.5:0,0.75:0.6745,0.9:1.2816};
+    const zp=n=>{ const k3=Math.min(3,n), e=fc.ev['C'+k3], N=NN(n); return {e,rs:e.resid||[],z0:fc.R['C'+k3].z*Math.min(1,N/k3),f:Math.sqrt(N/k3)}; };
+    function closeOdds(n,p,dir){ if(!ok) return null; const w=zp(n), zt=Math.log(p/base)/sgm;
+      if(w.rs.length<30){ const s=(w.e.q.hi-w.e.q.lo)/2.5631*w.f; return dir>0?1-Phi((zt-w.z0)/s):Phi((zt-w.z0)/s); }
+      return w.rs.filter(r=>dir>0?w.z0+r*w.f>=zt:w.z0+r*w.f<=zt).length/w.rs.length; }
+    const closeQ=(n,q)=>{ if(!ok) return null; const w=zp(n), r=w.rs.length>=30?qt(w.rs,q):(w.e.q.hi-w.e.q.lo)/2.5631*ZN[q]; return base*Math.exp(sgm*(w.z0+w.f*r)); };
+    /* what this scrip really did: from every past close of the 2 years, the furthest high / low of the next n sessions in units of its own
+       20-day volatility at that time. Odds = how often a move of the asked size (in today's volatility) was touched. */
+    const vol=[]; { const lr=H.map((b,i)=>i?Math.log(b.c/H[i-1].c):0); for(let i=0;i<H.length;i++){ if(i<20){ vol.push(null); continue; } const w=lr.slice(i-19,i+1), m=w.reduce((s,v)=>s+v,0)/20; vol.push(Math.max(0.004,Math.sqrt(w.reduce((s,v)=>s+(v-m)*(v-m),0)/19))); } }
+    const vNow=vol[vol.length-1], EX={};
+    const exc=n=>{ if(EX[n]) return EX[n]; const u=[], w=[]; for(let i=20;i+n<H.length;i++){ let hi=-1e9, lo=1e9; for(let j=i+1;j<=i+n;j++){ if(H[j].h>hi) hi=H[j].h; if(H[j].l<lo) lo=H[j].l; } u.push(Math.log(hi/H[i].c)/vol[i]); w.push(Math.log(H[i].c/lo)/vol[i]); } return EX[n]={u,w}; };
+    const hist=(n,p,dir)=>{ if(H.length-20-n<60) return null; const E=exc(n)[dir>0?'u':'w'], m=dir*Math.log(p/cmp)/vNow*Math.sqrt(n/NN(n)); return m<=0?0.99:E.filter(x=>x>=m).length/E.length; };
+    const touch=(n,p,dir)=>{ if(dir*(p-cmp)<=0) return 0.99; const c=closeOdds(n,p,dir), t=c==null?null:Math.min(0.97,2*c), h=hist(n,p,dir); return t==null?h:h==null?t:Math.min(0.97,(t+h)/2); };
+    const needC={}, needN=(p,dir)=>{ const k9=p+'|'+dir; if(k9 in needC) return needC[k9]; for(let n=1;n<=125;n++){ const t=touch(n,p,dir); if(t!=null&&t>=0.5) return needC[k9]=n; } return needC[k9]=null; };
+    /* the price with the given touch odds inside n sessions */
+    const priceAt=(n,dir,o)=>{ let lo=0, hi=1.2; for(let i=0;i<44;i++){ const m=(lo+hi)/2, t=touch(n,cmp*Math.exp(dir*m),dir); if(t!=null&&t>=o) lo=m; else hi=m; } return cmp*Math.exp(dir*lo); };
+    /* 🎯 the prediction (29 Dec 2026, Joshi: "here u set the target price and u urself in mixed, deep scan and verdict overrule that target...
+       how can this be a prediction at all"). One prediction made by all engines together, never a target that they then reject:
+       1. Direction = the votes below added up (≥ +1 up, ≤ −1 down, otherwise sideways).
+       2. Price for 3 / 10 / 21 sessions = the furthest price in that direction with 60% touch odds from the live price; a ★★ level a little
+          before it (60-100% of the way) is taken instead, because price stalls there. Sideways = the likely close and its 80% range.
+       3. Chart levels further out are listed apart with their odds, the date when the odds turn fair, and the trigger. */
+    const vt0=[], add=(w,v,t)=>vt0.push({w,v,t});
+    add('🧭 Advisor',a.sc>=35?1:a.sc>=12?0.5:a.sc<=-35?-1:a.sc<=-12?-0.5:0,'score '+(a.sc>0?'+':'')+a.sc);
+    if(T) add('🩻 Trend',T.kind==='up'?(T.type==='top'?-0.25:T.type==='ext'?0.25:0.5):T.kind==='down'?-0.5:T.type==='acc'?0.25:T.type==='dist'?-0.25:0,T.state.toLowerCase());
+    add('🩻 Confluence',cs.S>=3?0.5:cs.S<=-3?-0.5:0,sg(cs.S,1)); if(call) add('🩻 Day Call',call.dir*0.5,call.side);
+    if(ok){ const u3=closeOdds(3,cmp,1); add('🔬 Deep Scan',!edge?0:u3>=0.55?0.5:u3<=0.45?-0.5:0,edge?'up-close odds '+(u3*100).toFixed(0)+'%':'no edge'); }
+    const vs=vt0.reduce((s,q)=>s+q.v,0), dir=vs>=1?1:vs<=-1?-1:0;
+    const PR=[3,10,21].map(n=>{ const o={n,k:n===3?'Near Term':n===10?'Swing':'One Month',dir,lo:closeQ(n,0.1),hi:closeQ(n,0.9),mid:closeQ(n,0.5),by:dates[n-1]};
+      if(!dir){ o.p=o.mid==null?cmp:tk(o.mid); return o; }
+      const far=priceAt(n,dir,0.6), D0=Math.abs(far-cmp), lv=(dir>0?a.RES:a.SUP).filter(c=>c.st>=2&&dir*(c.p-cmp)>=0.6*D0&&dir*(c.p-cmp)<=D0).pop();
+      o.p=lv?lv.p:tk(dir>0?Math.floor(far*20)/20:Math.ceil(far*20)/20); o.src=lv?lv.k.slice(0,2).join(' · ')+' '+'★'.repeat(lv.st):'60% odds price'; o.odds=touch(n,o.p,dir); return o; });
+    const LVX=[]; [1,-1].forEach(d=>{ const L=(d>0?a.RES:a.SUP).filter(c=>c.st>=2&&(dir!==d||d*(c.p-PR[1].p)>0)).slice(0,2), g1=(d>0?a.RES:a.SUP)[0];
+      L.forEach(c=>LVX.push({k:d>0?'Resistance':'Support',p:c.p,d,src:c.k.slice(0,2).join(' · ')+' '+'★'.repeat(c.st),tr:'15-min close '+(d>0?'above ':'below ')+fx(g1&&g1.p!==c.p?g1.p:c.p)})); });
+    LVX.sort((u,v)=>v.p-u.p);
+    if(a.DX&&Math.abs(a.DX.ord/cmp-1)>=0.0005){ const d=a.DX.ord>cmp?1:-1, g1=(d>0?a.RES:a.SUP).find(c=>d*(a.DX.ord-c.p)>0); LVX.unshift({k:'Desired Exit',p:a.DX.ord,d,src:'your price',tr:g1?'15-min close '+(d>0?'above ':'below ')+fx(g1.p):'no level in the way',me:1}); }
+    LVX.forEach(q=>{ q.o=[3,10,21].map(n=>touch(n,q.p,q.d)); q.nd=needN(q.p,q.d); });
     const kind=T?(T.kind==='up'?1:T.kind==='down'?-1:0):0, word=d=>d>0?'above':'below';
     const judge=(t,n)=>{ const d=t.d, p=t.p, xw=[], dw=[]; let xs=0, ds=0;
       /* X-Ray points */
@@ -435,7 +457,6 @@
       else if(V[0]==='DISAGREE') vt='Not likely by '+by+(nd&&nd>n?'; Deep Scan gives fair odds only by ~'+nd+' sessions'+(dates[nd-1]?' ('+dmx(dates[nd-1])+')':''):!nd&&ok?'; not in sight within 6 months':neg?'; '+neg.slice(2):'')+'.';
       else vt='Can be reached in '+tenTxt(n,dates)+' only on a trigger: '+(st.length?'15-min close '+word(d)+' '+fx(st[0][0]):'volume ≥ 1.3× with the bias turning '+(d>0?'up':'down'))+'.';
       return {k:t.k,src:t.src,p,d,n,tn:n?tenTxt(n,dates):'–',xw,xv,dw,dv,to,co,nd,V,vt,st}; };
-    const rows=TG.map(t=>judge(t,ten(t.p,t.d)));
     /* 📌 Joshi's own prediction (29 Dec 2026, Joshi: "i want an option to enter tenure and price which i predict and then the instant advisor
        should use the xray & deep scan or any other method u set to find if in that tenure the predicted price is achievable or not if not
        reasons and what can be fair price in that tenure % return and xirr"). Tenure in sessions, calendar days, weeks or months -> NSE
@@ -447,14 +468,7 @@
         n=Math.max(1,dates.filter(x=>x<=end).length); if(n===1&&dates[0]>end) end=dates[0]; }
       const days=Math.max(1,Math.round((Date.parse(end+'T00:00:00Z')-Date.parse(today+'T00:00:00Z'))/864e5)), d=U.p>=cmp?1:-1;
       const J1=judge({k:'Your Prediction',p:U.p,d,src:'your price'},n);
-      const qt=(a2,q)=>{ const s2=a2.slice().sort((u,v)=>u-v), i=(s2.length-1)*q, lo=Math.floor(i), hi=Math.ceil(i); return s2[lo]+(s2[hi]-s2[lo])*(i-lo); };
-      const ZN={0.1:-1.2816,0.25:-0.6745,0.5:0,0.75:0.6745,0.9:1.2816};
-      const zq=(q)=>{ if(!ok) return null; if(n===1&&fc.liveAdj){ const L=fc.liveAdj; return {px:L.mid+ZN[q]*(L.hi-L.lo)/2.5631}; }
-        const key='C'+Math.min(3,n), e=fc.ev[key], z0=fc.R[key].z, rs=e.resid||[], f=n>3?Math.sqrt(n/3):1;
-        const z=rs.length>=30?z0+f*qt(rs,q):z0+f*(e.q.hi-e.q.lo)/2.5631*ZN[q];
-        return {px:fc.base*Math.exp(fc.sigma1*z)}; };
-      const g1=q=>{ const r=zq(q); return r?r.px:null; };
-      const fairD=g1(d>0?0.75:0.25), med=g1(0.5), lo=g1(0.1), hi=g1(0.9), pace=num(A)?cmp+d*Math.min(n,5)*PACE(d*a.sc)*A+d*Math.max(0,n-5)*0.25*PACE(d*a.sc)*A:null;
+      const fairD=ok||hist(n,cmp*1.01,1)!=null?priceAt(n,d,0.5):null, med=closeQ(n,0.5), lo=closeQ(n,0.1), hi=closeQ(n,0.9), pace=num(A)?cmp+d*Math.min(n,5)*PACE(d*a.sc)*A+d*Math.max(0,n-5)*0.25*PACE(d*a.sc)*A:null;
       const fair=num(fairD)&&num(pace)?(d>0?Math.min(fairD,pace):Math.max(fairD,pace)):num(fairD)?fairD:pace;
       const ret=px=>num(px)?(px/cmp-1)*100:null, xirr=px=>num(px)&&px>0?(Math.pow(px/cmp,365/days)-1)*100:null;
       /* 📈 growth & compounding (29 Dec 2026, Joshi: "for predicting any stock long term price past growth and cumulative growth should be
@@ -484,15 +498,21 @@
           GV={V,vt,nd,mf}; } }
       UP={p:U.p,d,n,end,days,tu:U.tu,tn:U.tn,J:J1,fairD,pace,fair:fairB,fairT:fair,fairG,G,w,gw,GV,tB,tG,tD,med,lo,hi,ret,xirr,
         odds:px=>{ const a1=ok?touch(n,px,px>=cmp?1:-1):null, b1=G?G.tch(px):null; return G?(num(a1)?w*b1+(1-w)*a1:b1):a1; }}; }
-    return {T,cs,dp,call,dr,ok,fc,edge,dates,dir,side,rows,x,UP,Upart:U&&!UP}; }
+    return {T,cs,dp,call,dr,ok,fc,edge,dates,dir,vs,votes:vt0,PR,LVX,LA,up3:closeOdds(3,cmp,1),needN,x,UP,Upart:U&&!UP}; }
+  /* the badge's Desired Exit reading follows the same odds as the prediction box, so the two never disagree (app only) */
+  function fairExit(a){ const D=a.DX, Z=a.XD; if(!D||!Z||!Z.needN||D.v==='At CMP') return; const d=D.ord>a.cmp?1:-1, n=Z.needN(D.ord,d), ag=Z.dir===-d;
+    D.v=n&&n<=10&&!ag?'Reachable':n&&n<=42?'Stretch':'Unlikely Now'; D.tf=n?'Even odds in '+tenTxt(n,Z.dates):'Even odds not within 6 months'; }
   function xdHtml(a){ const Z=a.XD; if(!Z) return '';
-    const hd='<h4>🎯 Predicted Price &amp; Tenure · Checked By 🩻 X-Ray, 🔬 Deep Scan &amp; 📈 Growth</h4>';
+    const hd='<h4>🎯 Predicted Price &amp; Tenure</h4>';
     if(Z.err) return `<div class="bx xd">${hd}<div class="mu" style="padding:8px 10px">${esc(Z.err)}</div></div>`;
     const T=Z.T, cs=Z.cs, fc=Z.fc, R3=Z.ok?fc.R.C3:null, li=s=>s.map(q=>'<div>'+esc(q)+'</div>').join('');
     const sx=`<b>${esc(T?T.state:'Trend reading n/a')}</b> · confluence ${sg(cs.S,1)} (${cs.S>=3?'bullish':cs.S<=-3?'bearish':'no edge'}) · ADX ${num(Z.x.adx)?Z.x.adx.toFixed(0):'–'} · RSI ${num(Z.x.rsi)?Z.x.rsi.toFixed(0):'–'} · next-session day call ${Z.call?'<b>'+Z.call.side+'</b> '+esc(Z.dp.grade||'')+' (entry '+fx(Z.call.entry)+' · SL '+fx(Z.call.sl)+' · T1 '+fx(Z.call.t1)+')':'none ('+esc(((Z.dp&&Z.dp.reasons)||[])[0]||'no edge')+')'}`;
-    const sd=Z.ok?`3-session close <b>${fx(R3.mid)}</b> (${pc(pct(R3.mid,a.cmp))}) · 80% band ${fx(R3.lo)} – ${fx(R3.hi)} · by ${dm(Z.dr.sessions[2])} · model ${Z.edge?'<b>'+esc(Z.fc.ev.C3.used)+'</b> beat no-change by '+(Z.fc.ev.C3.edge*100).toFixed(1)+'% on unseen days':'shows no edge over no-change'}${num(fc.R.C3.pUp)?' · up-close odds '+(fc.R.C3.pUp*100).toFixed(0)+'%':''}`:`Deep Scan not available: ${esc(Z.dr&&Z.dr.error||'no result')}`;
-    const tr=Z.rows.map(r=>`<tr><td><b>${esc(r.k)}</b><br><small>${r.d>0?'▲ up':'▼ down'}</small></td><td class="n"><b>${fx(r.p)}</b><br><small class="${r.d>0?'up':'dn'}">${pc(pct(r.p,a.cmp))}${num(a.A)?' · '+(Math.abs(r.p-a.cmp)/a.A).toFixed(1)+' ATR':''}</small><br><small>${esc(r.src||'')}</small></td><td><b>${esc(r.tn)}</b><br><small>Advisor ATR pace</small>${r.nd&&r.nd!==r.n?`<br><small>🔬 fair odds ~${r.nd} sessions${Z.dates[r.nd-1]?' · '+dm(Z.dates[r.nd-1]):''}</small>`:''}</td>
-      <td><span class="pl ${r.xv[1]}">${r.xv[0]}</span><small>${li(r.xw)}</small></td><td><span class="pl ${r.dv[1]}">${r.dv[0]}</span><small>${li(r.dw)}</small></td><td><span class="pl ${r.V[1]}">${r.V[0]}</span><br><small>${esc(r.vt)}</small></td></tr>`).join('');
+    const P=Z.PR, o0=v=>num(v)?(v*100).toFixed(0)+'%':'–', dN=n=>n?(n===1?'1 session':n+' sessions')+(Z.dates[n-1]?' · '+dmx(Z.dates[n-1]):''):'Not within 6 months';
+    const sd=Z.ok?`3-session close <b>${fx(P[0].mid)}</b> (${pc(pct(P[0].mid,a.cmp))}) · 80% band ${fx(P[0].lo)} – ${fx(P[0].hi)} · by ${dm(P[0].by)} · ${Z.LA?'from the live price · ':''}model ${Z.edge?'<b>'+esc(Z.fc.ev.C3.used)+'</b> beat no-change by '+(Z.fc.ev.C3.edge*100).toFixed(1)+'% on unseen days':'shows no edge over no-change'} · up-close odds ${o0(Z.up3)}`:`Deep Scan not available: ${esc(Z.dr&&Z.dr.error||'no result')} - odds from past moves only`;
+    const vw=Z.dir>0?['▲ Up','g']:Z.dir<0?['▼ Down','r']:['◆ Sideways','a'];
+    const vr=Z.votes.map(q=>`${esc(q.w)} <b class="${q.v>0?'up':q.v<0?'dn':''}">${q.v>0?'▲':q.v<0?'▼':'•'} ${q.v>0?'+':''}${q.v}</b> <small>(${esc(q.t)})</small>`).join(' · ');
+    const pr0=P.map(r=>`<tr><td><b>${r.k}</b></td><td>${r.n} sessions · by ${dmx(r.by)}</td><td><span class="pl ${vw[1]}">${vw[0]}</span></td><td class="n"><b>${fx(r.p)}</b> <small class="${r.p>=a.cmp?'up':'dn'}">${pc(pct(r.p,a.cmp))}</small></td><td class="n">${fx(r.lo)} – ${fx(r.hi)}</td><td>${r.dir?'<b>'+o0(r.odds)+'</b> to touch it':'<b>80%</b> to close in the range'}</td><td><small>${r.dir?esc(r.src):'likely close'}</small></td></tr>`).join('');
+    const lx=Z.LVX.map(q=>`<tr${q.me?' class="fr"':''}><td><b>${q.k}</b></td><td class="n"><b>${fx(q.p)}</b> <small class="${q.d>0?'up':'dn'}">${pc(pct(q.p,a.cmp))}</small></td>${q.o.map(v=>`<td class="n">${o0(v)}</td>`).join('')}<td>${dN(q.nd)}</td><td><small>${esc(q.tr)}</small></td><td><small>${esc(q.src)}</small></td></tr>`).join('');
     let ub='';
     if(Z.UP){ const u=Z.UP, J1=u.J, VV=u.GV?u.GV.V:J1.V, VT=u.GV?u.GV.vt:J1.vt, ach=VV[0]==='AGREE'?['Achievable','g']:VV[0]==='DISAGREE'?['Not Achievable In This Tenure','r']:[u.GV?'Possible If The Growth Holds':'Possible Only On A Trigger','a'];
       const X=v=>!num(v)?'–':v>9999?'>9,999%':(v>=0?'+':'')+v.toLocaleString('en-IN',{maximumFractionDigits:v>=100||v<=-100?0:1})+'%';
@@ -512,9 +532,11 @@
         <div class="ur${G?' g3':''}">${G?`<div><b>📈 Growth &amp; Compounding</b> <span class="pl ${u.tG>=0.6?'g':u.tG>=0.35?'a':'r'}">${u.tG>=0.6?'Likely':u.tG>=0.35?'Possible':'Unlikely'}</span><small>${li(u.gw)}</small></div>`:''}<div><b>🩻 X-Ray${G&&u.GV?' · Entry Timing':''}</b> <span class="pl ${J1.xv[1]}">${J1.xv[0]}</span><small>${li(J1.xw)}</small></div><div><b>🔬 Deep Scan</b> <span class="pl ${J1.dv[1]}">${J1.dv[0]}</span><small>${li(J1.dw)}</small></div></div>
         <div class="mu" style="font-size:10px;padding:2px 2px 0">Return % and XIRR from CMP ${fx(a.cmp)} (buy now, sell on ${dmx(u.end)}; XIRR annualises the ${u.days}-day return${u.d<0?'; your price is below CMP, so a holder loses this much and a short gains it':''}). Touch odds ≈ 2 × Deep Scan's close odds${G?'; from 40 sessions on they blend in the growth model ('+(u.w*100).toFixed(0)+'% weight here)':u.n>=40?'; the growth model could not load for this stock':''}.</div></div>`; }
     else ub=`<div class="mu" style="padding:6px 10px;font-size:11px">${Z.Upart?'⚠ Type both your Predicted Price and the Tenure to check them.':'📌 Type your Predicted Price and Tenure in the bar above and press Scan to check them with X-Ray and Deep Scan, with the fair price, % return and XIRR for that tenure.'}</div>`;
-    return `<div class="bx xd">${hd}${ub}<table class="xs"><tbody><tr><td>🩻 X-Ray</td><td>${sx}</td></tr><tr><td>🔬 Deep Scan</td><td>${sd}</td></tr></tbody></table>
-      <div class="xw"><table><thead><tr><th>Predicted</th><th class="n">Price</th><th>Tenure</th><th>🩻 X-Ray</th><th>🔬 Deep Scan</th><th>Verdict · Reason</th></tr></thead><tbody>${tr}</tbody></table></div>
-      <div class="mu" style="padding:4px 9px 6px;font-size:10px">Predicted = the first ★★ level ≥ 1 ATR away (near term) and ≥ 2.5 ATR away (swing) in the bias direction${esc(Z.side)}${a.DX?' and your Desired Exit Price':''}; tenure from ATR pace. X-Ray = Stock Analyst calls engine + trend reading on the last completed session; Deep Scan = walk-forward-tested close forecast (close basis; touch odds ≈ 2 × close odds). A technical reading, not a guarantee.</div></div>`; }
+    return `<div class="bx xd">${hd}
+      <div class="xw"><table><thead><tr><th>Prediction</th><th>Tenure</th><th>View</th><th class="n">Predicted Price</th><th class="n">Likely Close Range (80%)</th><th>Odds</th><th>Basis</th></tr></thead><tbody>${pr0}</tbody></table></div>
+      <table class="xs"><tbody><tr><td>View From</td><td>${vr} · total <b>${Z.vs>0?'+':''}${Z.vs}</b> (±1 or more gives a direction)</td></tr><tr><td>🩻 X-Ray</td><td>${sx}</td></tr><tr><td>🔬 Deep Scan</td><td>${sd}</td></tr></tbody></table>
+      ${lx?`<div class="xw"><table><thead><tr><th>Levels Further Out · Not Predictions</th><th class="n">Price</th><th class="n">Odds 3 Sess.</th><th class="n">Odds 10</th><th class="n">Odds 21</th><th>Even Odds (50%) By</th><th>Trigger</th><th>Made Of</th></tr></thead><tbody>${lx}</tbody></table></div>`:''}${ub}
+      <div class="mu" style="padding:4px 9px 6px;font-size:10px">Odds = the average of Deep Scan's tested forecast and how often ${esc(a.sym)} made a move of this size in the last 2 years (sized to today's volatility), both from the present price. A technical reading, not a guarantee.</div></div>`; }
 
   /* ---------- UI ---------- */
   const CSS=`#jaOv{position:fixed;inset:0;z-index:9800;background:rgba(20,18,4,.55);display:flex;align-items:flex-start;justify-content:center;padding:14px 10px;overflow:auto}
@@ -632,7 +654,7 @@
     /* action plan */
     const Pp=a.side==='S'?a.PS:a.PL, Px=a.side==='S'?a.PL:a.PS;
     const prow=(k,v,t,cx)=>`<tr><td>${k}</td><td class="n ${cx||''}"><b>${fx(v)}</b></td><td class="n">${pc(pct(v,a.cmp))}</td><td><small>${t}</small></td></tr>`;
-    const tn=(p,d)=>{ const kk=a.A?Math.abs(p-a.cmp)/a.A:null; if(!num(kk)) return ''; const n=Math.max(1,Math.ceil(kk/PACE(d*a.sc))); return '~'+n+(n>1?' sessions':' session')+' at ATR pace'; };   /* 29 Dec 2026: same tenure as the Predicted Price check */
+    const tn=(p,d)=>{ const kk=a.A?Math.abs(p-a.cmp)/a.A:null; if(!num(kk)) return ''; if(!CLIENT&&a.XD&&a.XD.needN){ const m=a.XD.needN(p,d); return m?'even odds in '+tenTxt(m,a.XD.dates):'even odds not within 6 months'; } const n=Math.max(1,Math.ceil(kk/PACE(d*a.sc))); return '~'+n+(n>1?' sessions':' session')+' at ATR pace'; };   /* 29 Dec 2026: same tenure as the Predicted Price check */
     const longRows=prow('Stop (Long)',a.PL.st,'15-min close'+(a.PL.note?' · '+a.PL.note:''),'dn')+prow('T1 (Long)',a.PL.T1,tn(a.PL.T1,1),'up')+prow('T2 (Long)',a.PL.T2,tn(a.PL.T2,1),'up');
     const shortRows=prow('Stop (Short)',a.PS.st,'15-min close'+(a.PS.note?' · '+a.PS.note:''),'up')+prow('T1 (Short)',a.PS.T1,tn(a.PS.T1,-1),'dn')+prow('T2 (Short)',a.PS.T2,tn(a.PS.T2,-1),'dn');
     const rng=`${a.live?prow('Likely High Today',a.todayHi,'till 15:30 (ATR room left)','up')+prow('Likely Low Today',a.todayLo,'till 15:30 (ATR room left)','dn'):''}${prow('Reach Up · 1-2 Sessions',a.nxtHi,'bias-weighted ATR','up')}${prow('Reach Down · 1-2 Sessions',a.nxtLo,'bias-weighted ATR','dn')}`;
@@ -693,7 +715,7 @@
     busy=true; go.disabled=true; go.textContent='Scanning…'; out.innerHTML='<div class="ja"><div class="ld">'+face(78,'think')+'<div>'+(CLIENT?'AI - Analysis Insight is reading '+esc(s)+' - levels, volume and F&amp;O build-up…':'The Advisor is reading '+esc(s)+' - volume footprint, Call / Put build-up, levels…')+'</div></div></div>';
     try{ const [R]=await Promise.all([load(s),CLIENT?null:engines()]); const a=analyse(R,side,num(ord)?ord:null,num(ent)?ent:null);
       if(!CLIENT){ const pp=parseFloat(document.getElementById('jaPP').value), tn=parseFloat(document.getElementById('jaTn').value), U=(num(pp)&&pp>0)||(num(tn)&&tn>0)?{p:num(pp)?pp:0,tn:num(tn)?tn:0,tu:document.getElementById('jaTu').value}:null;
-        if(U&&U.p>0&&U.tn*({S:1.45,D:1,W:7,M:30.4,Y:365}[U.tu]||1)>=55) U.L=await longData(s).catch(()=>null); try{ a.XD=xd(a,U); }catch(e){ a.XD={err:'X-Ray / Deep Scan check failed: '+(e.message||e)}; } }
+        if(U&&U.p>0&&U.tn*({S:1.45,D:1,W:7,M:30.4,Y:365}[U.tu]||1)>=55) U.L=await longData(s).catch(()=>null); try{ a.XD=xd(a,U); fairExit(a); }catch(e){ a.XD={err:'X-Ray / Deep Scan check failed: '+(e.message||e)}; } }
       out.innerHTML=render(a); remember(s); }
     catch(e){ out.innerHTML='<div class="ja"><div class="er">Could not scan '+esc(s)+': '+esc(e.message||e)+'</div></div>'; }
     finally{ busy=false; go.disabled=false; go.textContent='🔍 Scan'; } }
