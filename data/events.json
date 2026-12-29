@@ -1,6 +1,11 @@
 {
   "note": "Major scheduled events shown on the client page (and any page) with IST times. Edit freely: date YYYY-MM-DD, t = IST HH:MM, ccy, title, hi = high impact, src. The hourly 'events' Action merges this list with the ForexFactory weekly calendar (US / Europe / UK / Japan / China data) and publishes branch events/events.json.",
   "events": [
+    {"date": "2027-01-22", "t": "08:30", "ccy": "JPY", "title": "Bank of Japan policy decision (time not fixed)", "hi": false, "src": "boj.or.jp"},
+    {"date": "2027-02-04", "t": "17:30", "ccy": "GBP", "title": "Bank of England policy decision", "hi": false, "src": "bankofengland.co.uk"},
+    {"date": "2027-02-04", "t": "18:45", "ccy": "EUR", "title": "ECB policy decision", "hi": false, "src": "ecb.europa.eu"},
+    {"date": "2027-03-18", "t": "17:30", "ccy": "GBP", "title": "Bank of England policy decision", "hi": false, "src": "bankofengland.co.uk"},
+    {"date": "2027-03-18", "t": "18:45", "ccy": "EUR", "title": "ECB policy decision", "hi": false, "src": "ecb.europa.eu"},
     {"date": "2027-01-28", "t": "00:30", "ccy": "USD", "title": "US Fed (FOMC) policy decision - 27 Jan, 2 PM US time", "hi": true, "src": "federalreserve.gov (revised 2027 schedule, 12 Nov 2026)"},
     {"date": "2027-02-01", "t": "11:00", "ccy": "INR", "title": "Union Budget 2027-28 (expected on 1 Feb)", "hi": true, "src": "customary date - confirm with the Finance Ministry"},
     {"date": "2027-02-05", "t": "10:00", "ccy": "INR", "title": "RBI MPC policy decision (meeting 3-5 Feb)", "hi": true, "src": "rbi.org.in MPC schedule 2026-27"},

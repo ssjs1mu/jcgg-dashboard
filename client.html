@@ -426,14 +426,14 @@ function paintReco(S){ const n=(S.reco.l||[]).length;
 function avgOf(h){ if(!h) return null; const B=h.by&&h.by.length?h.by:[{q:h.q,a:h.a}]; let q=0,k=0; B.forEach(b=>{ if(b.a){ q+=b.q; k+=b.q*b.a; } }); return q?k/q:null; }
 function pivotPop(sym,pe){ sym=String(sym||'').trim().toUpperCase().replace(/\.(NS|BO)$/,''); if(!sym) return; const h=(SNAP&&SNAP.hold||[]).find(x=>x.s===sym), ent=pe!=null&&pe!==''?+pe:avgOf(h);
   const go=()=>JCADV.open(sym,{client:true,side:h?'L':'N',ent:h?ent:null});
-  if(window.JCADV) return go(); const sc=document.createElement('script'); sc.src='advisor.js?v=23&cb='+CVB; sc.onload=go; document.head.appendChild(sc); }
+  if(window.JCADV) return go(); const sc=document.createElement('script'); sc.src='advisor.js?v=24&cb='+CVB; sc.onload=go; document.head.appendChild(sc); }
 /* 🌊 Live Money Flow pop-up (moneyflow.html?embed=1 - no menus; the page refreshes every 60 s in market hours and shares one cached quote call with every viewer) */
 function mfPop(){ const o=document.getElementById('mfm'); if(o) o.remove(); const m=document.createElement('div'); m.className='pvm mf'; m.id='mfm';
   m.innerHTML='<div><h4><span>🌊 Live Money Flow<small> · Nifty 500 · tap a stock for pivots and news</small></span><button type="button" id="pvx">✕ Close</button></h4><iframe src="moneyflow.html?embed=1" title="Live Money Flow"></iframe></div>';
   document.body.appendChild(m); const close=()=>{ m.remove(); document.removeEventListener('keydown',ek); }, ek=e=>{ if(e.key==='Escape'&&!document.getElementById('pvm')) close(); };
   m.querySelector('#pvx').onclick=close; m.addEventListener('click',e=>{ if(e.target===m) close(); }); document.addEventListener('keydown',ek); }
 $('mfb').onclick=mfPop;
-$('advB').onclick=()=>{ const go=()=>JCADV.open('',{client:true,side:'N'}); if(window.JCADV) return go(); const sc=document.createElement('script'); sc.src='advisor.js?v=23&cb='+CVB; sc.onload=go; document.head.appendChild(sc); };   /* 23 Dec 2026 (Joshi): the search box beside the Advisor is gone - the Advisor has its own Scrip box; 🌊 Live Money Flow sits beside it */
+$('advB').onclick=()=>{ const go=()=>JCADV.open('',{client:true,side:'N'}); if(window.JCADV) return go(); const sc=document.createElement('script'); sc.src='advisor.js?v=24&cb='+CVB; sc.onload=go; document.head.appendChild(sc); };   /* 23 Dec 2026 (Joshi): the search box beside the Advisor is gone - the Advisor has its own Scrip box; 🌊 Live Money Flow sits beside it */
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-pv]'); if(b){ e.stopPropagation(); pivotPop(b.dataset.pv,b.dataset.pe); } });
 if(PV){ let v=null; try{ v=JSON.parse(localStorage.getItem('jc_reco_prev')||'null'); }catch(e){}
   if(!v||!v.l){ $('app').innerHTML='<div class="card pin"><h2>Nothing to preview</h2><p>Open Portfolio → Reports → ⭐ Recommendations and press 👁 Preview.</p></div>'; }
