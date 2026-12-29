@@ -1,17 +1,183 @@
 {
- "note": "Next-3-month trend drivers read by the Instant Advisor (advisor.js, macroVotes). v = vote for the market, -0.5 to +0.5; x = scrips that react differently (multiplier on v, or their own vote when v is 0 is not used). until = the vote stops counting after this date and the row asks for the result: write the outcome and the next date here. rev = last reviewed. Live drivers (crude, FII, Nifty trend, India VIX, results date) are worked out in the page, not here.",
+ "note": "Base file for pipeline/macro.py, which runs every hour (events.yml) and publishes branch events/macro.json - the file the Instant Advisor reads. Results, next dates, odds, votes and texts are filled in by itself from the central banks' own pages, Kalshi and news headlines. Kept here by hand only: x = scrips that react differently, eff = usual effect, seed = the last known results (used until the job has its own), fallback dates.",
  "rev": "2026-12-29",
- "crude": {"now": "EIA (8 Dec) sees Brent about $92 in Jan-Mar 2027 and $85 for 2027; OPEC+ output unchanged from January, next date not announced", "x": {"ONGC": -1, "OIL": -1, "VEDL": -0.5}, "src": "eia.gov STEO Dec 2026"},
+ "crude": {
+  "now": "EIA (8 Dec) sees Brent about $92 in Jan-Mar 2027 and $85 for 2027; OPEC+ output unchanged from January, next date not announced",
+  "x": {
+   "ONGC": -1,
+   "OIL": -1,
+   "VEDL": -0.5
+  },
+  "src": "eia.gov STEO Dec 2026"
+ },
  "drivers": [
-  {"id": "rbi", "date": "2027-02-05", "name": "RBI Policy (3-5 Feb)", "now": "Repo 6.00% after +0.50% on 4 Dec, second hike in a row; stance calibrated tightening", "eff": "Dearer loans: weighs on realty, auto, NBFC, banks", "v": -0.25, "until": "2027-02-05",
-   "x": {"DLF": 2, "LODHA": 2, "GODREJPROP": 2, "OBEROIRLTY": 2, "PRESTIGE": 2, "PHOENIXLTD": 2, "MARUTI": 2, "M&M": 2, "TATAMOTORS": 2, "BAJFINANCE": 2, "BAJAJFINSV": 2, "CHOLAFIN": 2, "SHRIRAMFIN": 2, "SAMMAANCAP": 2, "PNBHOUSING": 2, "LICHSGFIN": 2, "SBIN": 1.5, "INFY": 0, "TCS": 0, "WIPRO": 0, "HCLTECH": 0, "TECHM": 0, "SUNPHARMA": 0, "DRREDDY": 0, "CIPLA": 0, "ITC": 0, "HINDUNILVR": 0}, "src": "rbi.org.in, 4 Dec 2026"},
-  {"id": "fed", "date": "2027-01-27", "name": "US Fed (27 Jan, 17 Mar)", "now": "4.00-4.25% after a hike on 9 Dec; markets price about 85% odds of another hike in January", "eff": "Mostly priced in; higher US yields pull FII money out", "v": -0.25, "until": "2027-01-28", "src": "federalreserve.gov; Kalshi / Polymarket 23 Dec"},
-  {"id": "cb", "date": "2027-01-22", "name": "BoJ 22 Jan · ECB, BoE 4 Feb", "now": "BoJ 1.50% and ECB 2.75% (both raised in December), BoE held at 4.00%", "eff": "Global money tighter; a sharp yen rise would hit all markets", "v": 0, "until": "2027-02-04", "src": "central bank statements, 17-18 Dec 2026"},
-  {"id": "budget", "date": "2027-02-01", "name": "Union Budget 2027-28 (expected)", "now": "1 Feb by custom, date not announced", "eff": "Either way: scrips move about 1.5x a normal day, so ranges are widened", "v": 0, "vx": 1.25, "until": "2027-02-01", "src": "own test, Budget days 2022-26, 16 scrips"},
-  {"id": "trade", "date": "2027-01-25", "name": "India-US Trade Deal", "now": "Main terms agreed 14 Dec (tariff about 17%); US hearing 25 Jan, signing and start likely mid-2027", "eff": "Helps textiles, leather, engineering exports", "v": 0.25, "until": "2027-01-25",
-   "x": {"KPRMILL": 2, "GOKEX": 2, "WELSPUNLIV": 2, "TRIDENT": 2, "ARVIND": 2, "PGEL": 1, "BHARATFORG": 2, "BEL": 0, "HAL": 0, "BDL": 0, "SBIN": 0, "HDFCBANK": 0, "ITC": 0}, "src": "Commerce Ministry / USTR, Dec 2026"},
-  {"id": "geo", "date": "", "name": "Geopolitics: Iran, Hormuz", "now": "US offers direct talks, Iran refuses while sanctions and the naval blockade stay (28 Dec); tankers still attacked", "eff": "War flare-up: crude up, market down. A deal: the opposite", "v": -0.25, "until": "2027-01-31",
-   "x": {"BEL": -1, "HAL": -1, "BDL": -1, "APOLLO": -1, "MAZDOCK": -1, "COCHINSHIP": -1, "GRSE": -1, "SOLARINDS": -1, "DATAPATTNS": -1, "PARAS": -1, "ZENTEC": -1, "ASTRAMICRO": -1, "ONGC": -1, "OIL": -1}, "xeff": "Defence and oil producers tend to gain from tension", "src": "Reuters, 28 Dec 2026"},
-  {"id": "poll", "date": "", "name": "State Elections: UP, Punjab, 3 More", "now": "Dates likely in January, polling expected February - March", "eff": "Result day can swing the market either way", "v": 0, "until": "2027-03-31", "src": "press reports, Dec 2026"}
- ]
+  {
+   "id": "rbi",
+   "date": "2027-02-05",
+   "name": "RBI Policy",
+   "now": "Repo 6.00% after +0.50% on 4 Dec, second hike in a row; stance calibrated tightening",
+   "eff": "Dearer loans: weighs on realty, auto, NBFC, banks",
+   "v": -0.25,
+   "until": "2027-02-05",
+   "x": {
+    "DLF": 2,
+    "LODHA": 2,
+    "GODREJPROP": 2,
+    "OBEROIRLTY": 2,
+    "PRESTIGE": 2,
+    "PHOENIXLTD": 2,
+    "MARUTI": 2,
+    "M&M": 2,
+    "TATAMOTORS": 2,
+    "BAJFINANCE": 2,
+    "BAJAJFINSV": 2,
+    "CHOLAFIN": 2,
+    "SHRIRAMFIN": 2,
+    "SAMMAANCAP": 2,
+    "PNBHOUSING": 2,
+    "LICHSGFIN": 2,
+    "SBIN": 1.5,
+    "INFY": 0,
+    "TCS": 0,
+    "WIPRO": 0,
+    "HCLTECH": 0,
+    "TECHM": 0,
+    "SUNPHARMA": 0,
+    "DRREDDY": 0,
+    "CIPLA": 0,
+    "ITC": 0,
+    "HINDUNILVR": 0
+   },
+   "src": "rbi.org.in, 4 Dec 2026"
+  },
+  {
+   "id": "fed",
+   "date": "2027-01-27",
+   "name": "US Fed",
+   "now": "4.00-4.25% after a hike on 9 Dec; markets price about 85% odds of another hike in January",
+   "eff": "Mostly priced in; higher US yields pull FII money out",
+   "v": -0.25,
+   "until": "2027-01-28",
+   "src": "federalreserve.gov; Kalshi / Polymarket 23 Dec"
+  },
+  {
+   "id": "cb",
+   "date": "2027-01-22",
+   "name": "BoJ · ECB · BoE",
+   "now": "BoJ 1.50% and ECB 2.75% (both raised in December), BoE held at 4.00%",
+   "eff": "Global money tighter; a sharp yen rise would hit all markets",
+   "v": 0,
+   "until": "2027-02-04",
+   "src": "central bank statements, 17-18 Dec 2026"
+  },
+  {
+   "id": "budget",
+   "date": "2027-02-01",
+   "name": "Union Budget 2027-28",
+   "now": "1 Feb by custom, date not announced",
+   "eff": "Either way: scrips move about 1.5x a normal day, so ranges are widened",
+   "v": 0,
+   "vx": 1.25,
+   "until": "2027-02-01",
+   "src": "own test, Budget days 2022-26, 16 scrips"
+  },
+  {
+   "id": "trade",
+   "date": "2027-01-25",
+   "name": "India-US Trade Deal",
+   "now": "Main terms agreed 14 Dec (tariff about 17%); US hearing 25 Jan, signing and start likely mid-2027",
+   "eff": "Helps textiles, leather, engineering exports",
+   "v": 0.25,
+   "until": "2027-01-25",
+   "x": {
+    "KPRMILL": 2,
+    "GOKEX": 2,
+    "WELSPUNLIV": 2,
+    "TRIDENT": 2,
+    "ARVIND": 2,
+    "PGEL": 1,
+    "BHARATFORG": 2,
+    "BEL": 0,
+    "HAL": 0,
+    "BDL": 0,
+    "SBIN": 0,
+    "HDFCBANK": 0,
+    "ITC": 0
+   },
+   "src": "Commerce Ministry / USTR, Dec 2026"
+  },
+  {
+   "id": "geo",
+   "date": "",
+   "name": "Geopolitics: Iran, Hormuz",
+   "now": "US offers direct talks, Iran refuses while sanctions and the naval blockade stay (28 Dec); tankers still attacked",
+   "eff": "War flare-up: crude up, market down. A deal: the opposite",
+   "v": -0.25,
+   "until": "2027-01-31",
+   "x": {
+    "BEL": -1,
+    "HAL": -1,
+    "BDL": -1,
+    "APOLLO": -1,
+    "MAZDOCK": -1,
+    "COCHINSHIP": -1,
+    "GRSE": -1,
+    "SOLARINDS": -1,
+    "DATAPATTNS": -1,
+    "PARAS": -1,
+    "ZENTEC": -1,
+    "ASTRAMICRO": -1,
+    "ONGC": -1,
+    "OIL": -1
+   },
+   "xeff": "Defence and oil producers tend to gain from tension",
+   "src": "Reuters, 28 Dec 2026"
+  },
+  {
+   "id": "poll",
+   "date": "",
+   "name": "State Elections: UP, Punjab, 3 More",
+   "now": "Dates likely in January, polling expected February - March",
+   "eff": "Result day can swing the market either way",
+   "v": 0,
+   "until": "2027-03-31",
+   "src": "press reports, Dec 2026"
+  }
+ ],
+ "seed": {
+  "rbi": {
+   "rate": 6.0,
+   "chg": 0.5,
+   "d": "2026-12-04",
+   "next": "2027-02-05"
+  },
+  "fed": {
+   "rate": 4.25,
+   "chg": 0.25,
+   "d": "2026-12-09",
+   "next": "2027-01-27"
+  },
+  "ecb": {
+   "rate": 2.75,
+   "chg": 0.25,
+   "d": "2026-12-17",
+   "next": "2027-02-04"
+  },
+  "boe": {
+   "rate": 4.0,
+   "chg": 0,
+   "d": "2026-12-17",
+   "next": "2027-02-04"
+  },
+  "boj": {
+   "rate": 1.5,
+   "chg": 0.25,
+   "d": "2026-12-18",
+   "next": "2027-01-22"
+  },
+  "budget": {
+   "next": "2027-02-01"
+  },
+  "poll": {}
+ }
 }

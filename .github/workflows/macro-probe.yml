@@ -1,0 +1,23 @@
+name: macro-probe
+on:
+  push:
+    branches: [macro-probe]
+permissions:
+  contents: write
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          (OUT=/tmp/macro.json python3 pipeline/macro.py > /tmp/log.txt 2>&1) || true; [ -f /tmp/macro.json ] || echo {} > /tmp/macro.json
+          python3 -c "
+          import sys;sys.path.insert(0,'pipeline');import macro as m
+          for u in ('https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm','https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html','https://www.boj.or.jp/en/mopo/mpmsche_minu/index.htm'):
+              t=m.text(m.get(u)); i=t.find('2027'); print('@@',u,t[max(0,i-300):i+900])
+          t=m.get('https://api.eia.gov/v2/steo/data/?api_key=DEMO_KEY&frequency=quarterly&data[0]=value&facets[seriesId][]=BREPUUS&sort[0][column]=period&sort[0][direction]=desc&length=8'); print('@@eia',t[:900])
+          " >> /tmp/log.txt 2>&1 || true
+          b=$(git hash-object -w /tmp/macro.json); l=$(git hash-object -w /tmp/log.txt); tree=$(printf '100644 blob %s\tlog.txt\n100644 blob %s\tmacro.json\n' "$l" "$b" | git mktree); c=$(git commit-tree "$tree" -m "probe $GITHUB_SHA")
+          git push -q -f origin "$c":refs/heads/macro-out
