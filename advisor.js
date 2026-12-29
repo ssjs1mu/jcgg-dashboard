@@ -12,7 +12,7 @@
    desired exit looks reachable, the time frame, the trigger needed, the levels in the way, strong above / weak below with the next levels, and
    the market at the time of asking (Nifty and India VIX come in the same liveq call, so still 4 backend calls). Every table below it is unchanged.
    29 Dec 2026 (Joshi): "add predicted price and tenure, use X-Ray & Run Deep Scan to justify or disagree" - the 🎯 Predicted Price & Tenure box
-   under the top row (xd / xdHtml below; Joshi's app only, not client links). Daily history is now 2 years (Deep Scan needs it). advisor.js v18. */
+   under the top row (xd / xdHtml below; Joshi's app only, not client links). Daily history is now 2 years (Deep Scan needs it). advisor.js v19. */
 (function(g){
   if(g.JCADV) return;
   const BE='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec',
