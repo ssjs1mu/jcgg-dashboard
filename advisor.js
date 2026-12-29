@@ -4,13 +4,15 @@
    whether to remain in or exit a call. It also answers the pending-order question ("a sell order filled in part at
    the day high and the price came back down - will it fill the rest, or modify?"), so the form also takes a pending order price and
    says whether it is likely to fill today / in 1-2 sessions, and where to modify it.
-   Data (fetched ONLY on Scan, never on a timer - Apps Script quota): 1y daily + 5d 5-min bars from Yahoo through the backend (action=fetch),
+   Data (fetched ONLY on Scan, never on a timer - Apps Script quota): 2y daily (1y until 29 Dec 2026) + 5d 5-min bars from Yahoo through the backend (action=fetch),
    the live quote (action=liveq), the F&O end-of-day file (nextcalls/fno.json, GitHub, no quota) with the office-PC live OI reading over it
    (action=fno_live, market hours only), delivery % from the Stock Analyst stock_stats.json (GitHub). 4 backend calls per scan at most.
    Everything shown is computed from those; a block whose data is missing says so. Advice, not orders.
    23 Dec 2026 (Joshi): the Order Price box moved after Entry as "Desired Exit Price"; only the advisor badge changed - it now reads whether the
    desired exit looks reachable, the time frame, the trigger needed, the levels in the way, strong above / weak below with the next levels, and
-   the market at the time of asking (Nifty and India VIX come in the same liveq call, so still 4 backend calls). Every table below it is unchanged. */
+   the market at the time of asking (Nifty and India VIX come in the same liveq call, so still 4 backend calls). Every table below it is unchanged.
+   29 Dec 2026 (Joshi): "add predicted price and tenure, use X-Ray & Run Deep Scan to justify or disagree" - the 🎯 Predicted Price & Tenure box
+   under the top row (xd / xdHtml below; Joshi's app only, not client links). Daily history is now 2 years (Deep Scan needs it). advisor.js v18. */
 (function(g){
   if(g.JCADV) return;
   const BE='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec',
@@ -37,7 +39,7 @@
   async function load(sym){
     const ys=sym+'.NS', yh=(r,i)=>'action=fetch&url='+encodeURIComponent('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(ys)+'?range='+r+'&interval='+i+'&includePrePost=false');
     const m=minsI(), fnoHrs=tradingDay()&&m>=550&&m<=990;
-    const [d,i5,lq,fe,fl,ss]=await Promise.all([be(yh('1y','1d')),be(yh('5d','5m')),be('action=liveq&symbols='+encodeURIComponent(ys+',^NSEI,^INDIAVIX')),fnoEod(),fnoHrs?be('action=fno_live'):Promise.resolve(null),stats()]);
+    const [d,i5,lq,fe,fl,ss]=await Promise.all([be(yh('2y','1d')),be(yh('5d','5m')),be('action=liveq&symbols='+encodeURIComponent(ys+',^NSEI,^INDIAVIX')),fnoEod(),fnoHrs?be('action=fno_live'):Promise.resolve(null),stats()]);
     const B=chart(d,false), M=chart(i5,true), q=lq&&lq.q&&lq.q[ys];
     if(lq&&lq.q&&g.JCPCFIX) try{ g.JCPCFIX(lq.q); }catch(e){}   /* the header's previous-close check (the feed can give an older close) */
     const hq=g.JCQ&&g.JCQ['^NSEI']&&g.JCQ['^NSEI'][0]>0&&g.JCQ['^NSEI'][1]>0?g.JCQ:null, qn=(hq||(lq&&lq.q)||{})['^NSEI'], qv=((hq&&hq['^INDIAVIX'])||(lq&&lq.q&&lq.q['^INDIAVIX']));
@@ -221,7 +223,191 @@
     if(!FP.ok) N.push('5-minute data missing - intraday footprint (VWAP, buy / sell volume) not available.');
     if(!F) N.push('Not in F&O - cash segment only; no OI / Call-Put build-up.');
     if(!R.Q) N.push('Live quote not received - CMP is the last bar of the price history.');
-    return {DX,MK,sym:R.sym,cmp,dayPct,prevC,T,live,P,WP,A,R14,ST,e9:e9[n-1],e21:e21[n-1],e50:e50[n-1],e200:e200?e200[n-1]:null,FP,F,RES,SUP,V,sc,bias,X,O,N,PL,PS,todayHi,todayLo,nxtHi,nxtLo,pb,side,ent,h52,l52,hi20,lo20,pv:B[n-2],ssDate:R.ssDate,qt:R.Q&&num(R.Q[7])?(R.Q[7]>1e12?R.Q[7]:R.Q[7]*1000):null}; }
+    return {Bars:B,DX,MK,sym:R.sym,cmp,dayPct,prevC,T,live,P,WP,A,R14,ST,e9:e9[n-1],e21:e21[n-1],e50:e50[n-1],e200:e200?e200[n-1]:null,FP,F,RES,SUP,V,sc,bias,X,O,N,PL,PS,todayHi,todayLo,nxtHi,nxtLo,pb,side,ent,h52,l52,hi20,lo20,pv:B[n-2],ssDate:R.ssDate,qt:R.Q&&num(R.Q[7])?(R.Q[7]>1e12?R.Q[7]:R.Q[7]*1000):null}; }
+
+  /* ---------- 🎯 Predicted Price & Tenure, checked by X-Ray and Deep Scan (29 Dec 2026, Joshi: "In the instant advisor add predicted price
+     and tenure, use X-Ray & Run Deep Scan to justify or disagree with reasons the target price would achieve as per tenure or not").
+     Joshi's own app only - not on client links until he says so.
+     • Predicted price = the Advisor's own T1 / T2 in the direction of its bias (plus the Desired Exit Price when typed); tenure = ATR distance ÷
+       the net ATR a session covers in that direction (0.7 strong bias, 0.55 bias, 0.35 flat, 0.2 against) - the same pace rule as the badge.
+     • X-Ray = the Stock Analyst calls engine (calls_engine.js, JCE: confluence score + next-session day call) and the X-Ray trend reading
+       (trendData below, copied from jc-stock-analyst xray.js: trend state, where the move can stall, the level that ends the view).
+     • Deep Scan = jc-stock-analyst deep.js (JCDeep.analyse): walk-forward-tested 3-session close forecast with calibrated bands. Odds of a
+       close beyond the target come from its own backtest residuals (scaled by √(n/3) past 3 sessions, no extra drift); touch odds ≈ 2 × close
+       odds (reflection rule). Both engines load from the Stock Analyst site on the first scan and run on the same 2-year daily bars - no extra
+       backend calls. */
+  const EN='https://ssjs1mu.github.io/jc-stock-analyst/';
+  let engP=null;
+  function engines(){ if(g.JCE&&g.JCDeep) return Promise.resolve(true); if(engP) return engP;
+    const one=f=>new Promise(r=>{ const s=document.createElement('script'); s.src=EN+f+'?d='+isoI(); s.onload=()=>r(true); s.onerror=()=>r(false); document.head.appendChild(s); });
+    engP=Promise.all([g.JCE?true:one('calls_engine.js'),g.JCDeep?true:one('deep.js')]).then(()=>!!(g.JCE&&g.JCDeep)); engP.then(ok=>{ if(!ok) engP=null; }); return engP; }
+  /* X-Ray trend reading - verbatim from jc-stock-analyst xray.js trendData (so the Advisor and the X-Ray never disagree) */
+  const f2=(v,d)=>fx(v,d==null?2:d), sg=(v,d)=>num(v)?(v>=0?'+':'')+v.toFixed(d==null?2:d):'–';
+  function trendData(d) {
+    const H = d.hist, n = H.length, I = d.I || {}, x = d.x, cmp = d.cmp, atr = num(x.atr) ? x.atr : cmp * 0.015, e20 = x.e20, e50 = x.e50, e200 = x.e200;
+    if (n < 40) return null;
+    const K = 3, lo0 = Math.max(K, n - 140), sw = [];
+    for (let i = lo0; i < n - K; i++) { let hi = true, lw = true; for (let j = 1; j <= K; j++) { if (H[i].h <= H[i - j].h || H[i].h <= H[i + j].h) hi = false; if (H[i].l >= H[i - j].l || H[i].l >= H[i + j].l) lw = false; } if (hi) sw.push({ i, t: 'H', p: H[i].h }); if (lw) sw.push({ i, t: 'L', p: H[i].l }); }
+    const sH = sw.filter((s) => s.t === 'H'), sL = sw.filter((s) => s.t === 'L'), lastH = sH[sH.length - 1], prevH = sH[sH.length - 2], lastL = sL[sL.length - 1], prevL = sL[sL.length - 2];
+    const up = cmp > e20 && e20 > e50, dn = cmp < e20 && e20 < e50, belowSlow = cmp < e50 && !(cmp > e20);
+    const hh = !!(lastH && prevH && lastH.p > prevH.p), hl = !!(lastL && prevL && lastL.p > prevL.p), lh = !!(lastH && prevH && lastH.p < prevH.p), ll = !!(lastL && prevL && lastL.p < prevL.p);
+    // volume: average on up days vs down days, last 20 sessions
+    let uv = 0, dv = 0, un = 0, dnn = 0; for (let i = n - 20; i < n; i++) { const b = H[i], pc = H[i - 1].c, v = b.v || 0; if (b.c >= pc) { uv += v; un++; } else { dv += v; dnn++; } }
+    const vr = un && dnn && dv ? (uv / un) / (dv / dnn) : null;
+    const s20 = H.slice(-20), hi20 = Math.max(...s20.map((b) => b.h)), lo20 = Math.min(...s20.map((b) => b.l)), rangePct = (hi20 - lo20) / ((hi20 + lo20) / 2) * 100;
+    const l10 = Math.min(...H.slice(-10).map((b) => b.l)), lp10 = Math.min(...H.slice(-20, -10).map((b) => b.l)), h10 = Math.max(...H.slice(-10).map((b) => b.h)), hp10 = Math.max(...H.slice(-20, -10).map((b) => b.h));
+    const stretch = (cmp - e20) / atr, rsi = x.rsi, e20s = I.e20 ? I.e20[n - 1] - I.e20[n - 6] : 0;
+    // last down-leg (for bounce size) and last up-leg (for pull-back size)
+    const w60 = H.slice(-120), iH = w60.reduce((m, b, i) => (b.h >= w60[m].h ? i : m), 0), Hleg = w60[iH].h; let Lleg = Infinity, iL = -1; for (let i = iH; i < w60.length; i++) if (w60[i].l < Lleg) { Lleg = w60[i].l; iL = i; }
+    const bounce = iL > iH && Hleg > Lleg && (Hleg - Lleg) / Hleg > 0.08 ? (cmp - Lleg) / (Hleg - Lleg) : null;
+    const iL2 = w60.reduce((m, b, i) => (b.l <= w60[m].l ? i : m), 0), Lleg2 = w60[iL2].l; let Hleg2 = -Infinity, iH2 = -1; for (let i = iL2; i < w60.length; i++) if (w60[i].h > Hleg2) { Hleg2 = w60[i].h; iH2 = i; }
+    const pull = iH2 > iL2 && Hleg2 > Lleg2 && (Hleg2 - Lleg2) / Lleg2 > 0.08 ? (Hleg2 - cmp) / (Hleg2 - Lleg2) : null;
+    // RSI divergence on the last two swing points
+    let div = null; if (I.rsi && lastH && prevH && lastH.p > prevH.p && num(I.rsi[lastH.i]) && num(I.rsi[prevH.i]) && I.rsi[lastH.i] < I.rsi[prevH.i] - 2) div = 'bear'; else if (I.rsi && lastL && prevL && lastL.p < prevL.p && num(I.rsi[lastL.i]) && num(I.rsi[prevL.i]) && I.rsi[lastL.i] > I.rsi[prevL.i] + 2) div = 'bull';
+    const ev = [], T = { H, sw, lastH, prevH, lastL, prevL, vr, rangePct, stretch, bounce, pull, div, atr };
+    let state, tone, kind; // kind: up | down | side
+    // bigger picture: a bounce inside a larger fall (price under a falling 200-day average, last leg down not yet recovered) is still a down-trend until proven otherwise
+    const bigDown = num(e200) && cmp < e200 && e50 < e200 && bounce != null && bounce < 0.62;
+    const b0 = H.slice(-45, -8), b0hi = Math.max(...b0.map((b) => b.h)), b0lo = Math.min(...b0.map((b) => b.l)), baseW = (b0hi - b0lo) / ((b0hi + b0lo) / 2) * 100;
+    const fresh = up && !bigDown && baseW < 16 && cmp > b0hi && vr != null && vr >= 1.1;
+    if (dn || (belowSlow && lh) || bigDown) {
+      kind = 'down';
+      const dead = [vr != null && vr < 0.95, cmp < e20 || e20s < 0, num(rsi) && rsi < 50, lh || (bounce != null && bounce < 0.5)].filter(Boolean).length;
+      const acc = [l10 > lp10, rangePct < 12, vr != null && vr > 1.1, cmp > e20, num(rsi) && rsi > 50, !ll].filter(Boolean).length;
+      if (acc >= 4 && vr != null && vr > 1.1) { state = 'DOWNTREND → BASE / ACCUMULATION forming'; tone = 'a'; T.type = 'acc'; }
+      else if (bounce != null && bounce > 0.12 && dead >= 2) { state = 'DOWNTREND — relief bounce in progress (dead-cat risk)'; tone = 'r'; T.type = 'dead'; }
+      else { state = 'DOWNTREND — still falling, no base yet'; tone = 'r'; T.type = 'down'; }
+      ev.push(`Lower highs ${lh ? 'yes' : 'no'}, lower lows ${ll ? 'yes' : 'no'}; price ${cmp < e20 ? 'below' : 'above'} a ${e20s < 0 ? 'falling' : 'rising'} 20-day average and ${cmp < e50 ? 'below' : 'above'} the 50-day.`);
+      if (bounce != null) ev.push(`The bounce so far has retraced <b>${(bounce * 100).toFixed(0)}%</b> of the last fall (${f2(Hleg)} → ${f2(Lleg)}); dead-cat bounces usually stall below 38–50%.`);
+      if (vr != null) ev.push(`Volume on up days is ${vr.toFixed(2)}× the volume on down days over 20 sessions — ${vr < 0.95 ? 'buyers are weaker than sellers (relief-bounce sign)' : vr > 1.1 ? 'buyers are stronger than sellers (accumulation sign)' : 'balanced'}.`);
+      ev.push(`Base test: ${acc}/6 accumulation signs (higher 10-day low, tight range, up-volume, above 20-day, RSI>50, no new low) · dead-cat test: ${dead}/4 relief signs.`);
+    } else if (up) {
+      kind = 'up';
+      const dist = [vr != null && vr < 0.9, div === 'bear', stretch > 2.5, num(rsi) && rsi > 72].filter(Boolean).length;
+      if (fresh) { state = 'UPTREND — fresh breakout from a base (accumulation-zone breakout)'; tone = 'g'; T.type = 'brk'; }
+      else if (dist >= 3) { state = 'UPTREND — topping / distribution risk'; tone = 'r'; T.type = 'top'; }
+      else if (stretch > 2.5 || (num(rsi) && rsi > 72)) { state = 'UPTREND — extended (pause or pull-back likely)'; tone = 'a'; T.type = 'ext'; }
+      else if (pull != null && pull > 0.12) { state = 'UPTREND — pull-back in progress'; tone = 'g'; T.type = 'pull'; }
+      else { state = 'UPTREND — healthy'; tone = 'g'; T.type = 'up'; }
+      ev.push(`Higher highs ${hh ? 'yes' : 'no'}, higher lows ${hl ? 'yes' : 'no'}; price ${stretch.toFixed(1)} ATR ${stretch >= 0 ? 'above' : 'below'} the 20-day average${stretch > 2.5 ? ' — stretched' : ''}.`);
+      if (fresh) ev.push(`The ~35 sessions before this move were a base only <b>${baseW.toFixed(0)}%</b> wide (${f2(b0lo)} – ${f2(b0hi)}); price has now closed above it with up-day volume ${vr.toFixed(1)}× down-day volume — the signature of an accumulation-zone breakout. It fails if price closes back inside the base (below ${f2(b0hi)}).`);
+      if (pull != null) ev.push(`Pull-back from the last high retraced <b>${(pull * 100).toFixed(0)}%</b> of the up-leg (${f2(Lleg2)} → ${f2(Hleg2)}); healthy pull-backs hold above 38–50%.`);
+      if (vr != null) ev.push(`Volume on up days is ${vr.toFixed(2)}× the volume on down days — ${vr > 1.1 ? 'accumulation continues' : vr < 0.9 ? 'distribution creeping in' : 'balanced'}${div === 'bear' ? '; RSI is making lower highs while price makes higher highs (bearish divergence)' : ''}.`);
+    } else {
+      kind = 'side';
+      const acc = [rangePct < 12, vr != null && vr > 1.15, cmp > (hi20 + lo20) / 2, l10 > lp10].filter(Boolean).length, dis = [vr != null && vr < 0.87, cmp < (hi20 + lo20) / 2, h10 < hp10].filter(Boolean).length;
+      if (acc >= 3) { state = 'SIDEWAYS — accumulation bias (breakout candidate)'; tone = 'g'; T.type = 'acc'; }
+      else if (dis >= 2) { state = 'SIDEWAYS — distribution bias (breakdown risk)'; tone = 'r'; T.type = 'dist'; }
+      else { state = 'SIDEWAYS — no edge yet'; tone = 'a'; T.type = 'side'; }
+      ev.push(`20-day range ${f2(lo20)} – ${f2(hi20)} (${rangePct.toFixed(1)}% wide); price ${cmp > (hi20 + lo20) / 2 ? 'in the upper' : 'in the lower'} half.`);
+      if (vr != null) ev.push(`Volume on up days is ${vr.toFixed(2)}× the volume on down days — ${vr > 1.15 ? 'buyers are quietly stronger' : vr < 0.87 ? 'sellers are quietly stronger' : 'balanced'}.`);
+    }
+    // where this move can stop
+    const stops = [];
+    if (kind === 'up' || (kind === 'side' && T.type === 'acc')) {
+      sH.filter((s) => s.p > cmp * 1.003).forEach((s) => stops.push([s.p, 'Earlier swing high (' + (H[s.i].date || '') + ')']));
+      if (lastL && lastH && lastL.i > lastH.i) { const st = sL.filter((s) => s.i < lastH.i).pop(); if (st) { const tg = lastL.p + (lastH.p - st.p); if (tg > cmp) stops.push([tg, 'Measured move (equal to the last up-leg)']); } }
+      if (d.hi52 > cmp * 1.003) stops.push([d.hi52, '52-week high']);
+      stops.push([e20 + 3 * atr, 'Stretch zone (3 ATR above the 20-day average)']);
+    } else if (kind === 'down') {
+      sL.filter((s) => s.p < cmp * 0.997).forEach((s) => stops.push([s.p, 'Earlier swing low (' + (H[s.i].date || '') + ')']));
+      if (lastH && lastL && lastH.i > lastL.i) { const st = sH.filter((s) => s.i < lastL.i).pop(); if (st) { const tg = lastH.p - (st.p - lastL.p); if (tg < cmp) stops.push([tg, 'Measured move (equal to the last down-leg)']); } }
+      if (d.lo52 < cmp * 0.997) stops.push([d.lo52, '52-week low']);
+      stops.push([e20 - 3 * atr, 'Stretch zone (3 ATR below the 20-day average)']);
+    }
+    const ordered = stops.filter((q) => num(q[0]) && q[0] > 0).sort((a, b) => (kind === 'down' ? b[0] - a[0] : a[0] - b[0])).filter((q, i, a) => !i || Math.abs(q[0] - a[i - 1][0]) > 0.35 * atr).slice(0, 4);
+    // what a real reversal needs (live checklist)
+    const chk = [];
+    if (kind === 'down') {
+      const rec = lastH ? lastH.p : e50; chk.push(['Closes above the 20-day average', cmp > e20], ['Closes above the last lower high ' + f2(rec), cmp > rec], ['Higher low formed', hl], ['Up-day volume ≥ 1.1× down-day volume', vr != null && vr >= 1.1], ['RSI above 50', num(rsi) && rsi > 50], ['Closes above the 50-day average ' + f2(e50), cmp > e50], ['Breakout-day volume ≥ 1.5× average', num(x.rv) && x.rv >= 1.5]);
+      T.invalid = lastH ? lastH.p : e50; T.invalidTxt = 'A close above ' + f2(T.invalid) + ' (the last lower high) on rising volume would end the down-trend; until then rallies are for selling or lightening.';
+    } else if (kind === 'up') {
+      const hl2 = lastL ? lastL.p : e50; chk.push(['Closes below the 20-day average', cmp < e20], ['Closes below the last higher low ' + f2(hl2), cmp < hl2], ['Lower high formed', lh], ['Down-day volume ≥ 1.1× up-day volume', vr != null && vr > 0 && vr <= 0.9], ['RSI below 50', num(rsi) && rsi < 50], ['Closes below the 50-day average ' + f2(e50), cmp < e50], ['Breakdown-day volume ≥ 1.5× average', num(x.rv) && x.rv >= 1.5 && H[n - 1].c < H[n - 2].c]);
+      T.invalid = fresh ? b0hi : hl2; T.invalidTxt = fresh ? 'Breakout fails on a close back below ' + f2(b0hi) + ' (the base high); the trend ends below the last higher low ' + f2(hl2) + '.' : 'A close below ' + f2(hl2) + ' (the last higher low) would break the up-trend; below the 50-day average (' + f2(e50) + ') the trend is clearly over.';
+    } else {
+      chk.push(['Closes above the range high ' + f2(hi20), cmp > hi20], ['Closes below the range low ' + f2(lo20), cmp < lo20], ['Up-day volume ≥ 1.15× down-day volume (accumulation)', vr != null && vr >= 1.15], ['Breakout-day volume ≥ 1.5× average', num(x.rv) && x.rv >= 1.5]);
+      T.invalid = null; T.invalidTxt = 'Direction is decided by a close beyond ' + f2(hi20) + ' (up) or ' + f2(lo20) + ' (down), ideally on 1.5× volume.';
+    }
+    Object.assign(T, { state, tone, kind, ev, ordered, chk, hi20, lo20 });
+    return T;
+  }
+  const PACE=ali=>ali>=35?0.7:ali>=12?0.55:ali>-12?0.35:0.2;   /* net ATR covered per session in the move's direction (same as the badge) */
+  const dm=d=>d?d.slice(8)+'-'+d.slice(5,7):'';
+  function tenTxt(n,dates){ const by=dates&&dates[n-1]?' · by '+dm(dates[n-1]):''; return (n<=1?'1 session':n+' sessions')+(n>=20?' (~'+(n/21).toFixed(1)+' months)':'')+by; }
+  function xd(a){
+    const J=g.JCE, DP=g.JCDeep; if(!J||!DP) return {err:'The X-Ray and Deep Scan engines could not load from the Stock Analyst site - press Scan again to retry.'};
+    const B=a.Bars, live=a.live, cmp=a.cmp, A=a.A, toT=d=>Math.floor(Date.parse(d+'T15:30:00+05:30')/1000);
+    const bar=b=>({t:toT(b.d),date:b.d,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v||0});
+    const H=(live?B.slice(0,-1):B).map(bar); if(H.length<80) return {err:'Only '+H.length+' daily sessions - X-Ray and Deep Scan need 80 or more.'};
+    /* X-Ray: the calls engine on the last completed session + the trend reading */
+    const k=H.length-1, x=J.ctxAt(H,k), I=H._ind, cs=J.scoreDay(x,null); let dp=null; try{ dp=J.dayPlanFor(H,k,{}); }catch(e){}
+    const yr=H.slice(-252), T=trendData({hist:H,I,x,cmp,hi52:Math.max(...yr.map(b=>b.h)),lo52:Math.min(...yr.map(b=>b.l))});
+    const call=dp&&dp.sides&&dp.sides.length?dp.sides[0]:null;
+    /* Deep Scan */
+    let dr=null; try{ dr=DP.analyse({sym:a.sym,bars:B.map(bar),livePrice:live?cmp:null,now:new Date()}); }catch(e){ dr={ok:false,error:e.message||String(e)}; }
+    const ok=dr&&dr.ok, fc=ok?dr.forecast:null, dates=[]; if(ok){ let d0=dr.sessions[0]; dates.push(d0); for(let i=1;i<130;i++){ d0=DP.nextTrading(d0); dates.push(d0); } }
+    const ed=ok?fc.ev.C3:null, edge=ok&&ed.used!=='naive';
+    const Phi=z=>{ const t=1/(1+0.2316419*Math.abs(z)), d=0.3989423*Math.exp(-z*z/2), p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274)))); return z>0?1-p:p; };
+    function closeOdds(n,p,dir){   /* P(close at session n beyond p) from Deep Scan's own walk-forward residuals */
+      if(!ok) return null; const sgm=fc.sigma1, base=fc.base;
+      if(n===1&&fc.liveAdj){ const L=fc.liveAdj, s=Math.max(1e-9,(L.hi-L.lo)/2.5631); return dir>0?1-Phi((p-L.mid)/s):Phi((p-L.mid)/s); }
+      const key='C'+Math.min(3,n), e=fc.ev[key], z0=fc.R[key].z, rs=e.resid||[], f=n>3?Math.sqrt(n/3):1, zt=Math.log(p/base)/sgm;
+      if(rs.length<30){ const s=(e.q.hi-e.q.lo)/2.5631*f; return dir>0?1-Phi((zt-z0)/s):Phi((zt-z0)/s); }
+      return rs.filter(r=>dir>0?z0+r*f>=zt:z0+r*f<=zt).length/rs.length; }
+    const touch=(n,p,dir)=>{ const c=closeOdds(n,p,dir); return c==null?null:Math.min(0.97,2*c); };
+    const needN=(p,dir)=>{ for(let n=1;n<=125;n++){ const t=touch(n,p,dir); if(t!=null&&t>=0.5) return n; } return null; };
+    /* the targets: T1 / T2 in the bias direction, the Desired Exit Price when typed */
+    const dir=a.sc>=12?1:a.sc<=-12?-1:ok&&fc.R.C3.mid<cmp?-1:1, Pp=dir>0?a.PL:a.PS, side=a.sc>=12||a.sc<=-12?'':' (sideways - leaning by Deep Scan)';
+    const ten=(p,d)=>{ const kk=A?Math.abs(p-cmp)/A:null; return num(kk)?Math.max(1,Math.ceil(kk/PACE(d*a.sc))):null; };
+    /* predicted prices: the first ★★+ level at least 1 ATR away (near term) and the first ★★+ level or X-Ray stall zone at least 2.5 ATR away
+       (swing); an ATR projection (1.2 / 3 ATR) where no such level lies within 12% */
+    const LV=dir>0?a.RES:a.SUP, aw=q=>A?Math.abs(q-cmp)/A:0, mk=c=>c.k.slice(0,2).join(' · ');
+    const l1=LV.find(c=>c.st>=2&&aw(c.p)>=1), P1=l1?l1.p:tk(cmp+dir*1.2*A);
+    const l2=LV.find(c=>c.st>=2&&aw(c.p)>=2.5&&Math.abs(c.p-P1)>=0.8*A), z2=!l2&&T&&T.ordered?T.ordered.find(q=>dir*(q[0]-cmp)>0&&aw(q[0])>=2.5&&Math.abs(q[0]-P1)>=0.8*A):null;
+    const P2=l2?l2.p:z2?tk(z2[0]):tk(cmp+dir*Math.max(3,aw(P1)+1.5)*A);
+    const TG=[{k:'Near-Term Target',p:P1,d:dir,src:l1?mk(l1)+' '+'★'.repeat(l1.st):'1.2 ATR projection'},{k:'Swing Target',p:P2,d:dir,src:l2?mk(l2)+' '+'★'.repeat(l2.st):z2?'X-Ray: '+z2[1].replace(/ \(.*\)$/,'').toLowerCase():'ATR projection'}];
+    if(a.DX&&Math.abs(a.DX.ord/cmp-1)>=0.0005) TG.push({k:'Desired Exit',p:a.DX.ord,d:a.DX.up?1:-1,src:'your price'});
+    const kind=T?(T.kind==='up'?1:T.kind==='down'?-1:0):0, word=d=>d>0?'above':'below';
+    const rows=TG.map(t=>{ const d=t.d, p=t.p, n=ten(p,d), xw=[], dw=[]; let xs=0, ds=0;
+      /* X-Ray points */
+      if(T){ const w=kind*d;
+        if(w>0){ if(T.type==='ext'||T.type==='top'){ xw.push('✖ '+T.state.toLowerCase()); xs-=0.5; } else { xs+=T.type==='brk'?1.5:1; xw.push('✔ '+T.state.toLowerCase()); } }
+        else if(w<0){ xs-=1.5; xw.push('✖ trend against: '+T.state.toLowerCase()); }
+        else { const lean=(T.type==='acc'&&d>0)||(T.type==='dist'&&d<0); xs+=lean?0.5:0; xw.push((lean?'✔ ':'• ')+T.state.toLowerCase()); } }
+      const S=cs.S*d; if(S>=3){ xs+=1; xw.push('✔ confluence '+sg(cs.S,1)); } else if(S<=-3){ xs-=1; xw.push('✖ confluence '+sg(cs.S,1)); } else xw.push('• confluence '+sg(cs.S,1)+' (no edge)');
+      if(call){ if(call.dir===d){ xs+=1; xw.push('✔ day call '+call.side+' '+(dp.grade||'')+' · T1 '+fx(call.t1)); } else { xs-=1; xw.push('✖ day call is '+call.side); } }
+      const st=T&&T.ordered?T.ordered.filter(q=>d>0?q[0]>cmp*1.002&&q[0]<p*0.998:q[0]<cmp*0.998&&q[0]>p*1.002):[];
+      if(st.length){ xs-=Math.min(1,0.5*st.length); xw.push('✖ stall zone '+fx(st[0][0])+' ('+st[0][1].replace(/ \(.*\)$/,'').toLowerCase()+')'+(st.length>1?' +'+(st.length-1)+' more':'')); }
+      if(num(x.adx)&&x.adx<18&&n>2){ xs-=0.5; xw.push('✖ ADX '+x.adx.toFixed(0)+' choppy'); }
+      if(T&&num(T.invalid)&&(d>0?T.invalid<cmp:T.invalid>cmp)) xw.push('• view ends on a close '+word(-d)+' '+fx(T.invalid));
+      const xv=xs>=1.5?['Supports','g']:xs<0?['Against','r']:['Mixed','a'];
+      /* Deep Scan points */
+      let to=null, nd=null, co=null; if(ok&&n){ to=touch(n,p,d); co=closeOdds(n,p,d); nd=needN(p,d);
+        if(to>=0.6){ ds=1; dw.push('✔ touch odds '+(to*100).toFixed(0)+'% in '+n+(n>1?' sessions':' session')); } else if(to>=0.35){ dw.push('• touch odds '+(to*100).toFixed(0)+'% in '+n+(n>1?' sessions':' session')); } else { ds=to<0.15?-2:-1; dw.push('✖ touch odds only '+(to*100).toFixed(0)+'% in '+n+(n>1?' sessions':' session')); }
+        dw.push('close '+word(d)+' '+fx(p)+': '+(co*100).toFixed(0)+'%');
+        if(nd&&nd>n) dw.push((ds<0?'✖':'•')+' fair odds (50%) only by ~'+nd+' sessions'+(dates[nd-1]?' ('+dm(dates[nd-1])+')':'')); else if(!nd) dw.push('✖ fair odds not within 125 sessions (~6 months)');
+        const lv=(d>0?dr.levels.above:dr.levels.below).filter(q=>d>0?q.price<p*0.998:q.price>p*1.002).sort((u,v)=>v.score-u.score)[0];
+        if(lv) dw.push('level in the way '+fx(lv.price)+' ('+lv.what.toLowerCase()+')');
+        if(!edge) dw.push('• model shows no edge here - odds from volatility'); }
+      const dv=!ok?['n/a','z']:ds>0?['Likely','g']:ds<0?['Unlikely','r']:['Possible','a'];
+      const tot=(xv[0]==='Supports'?1:xv[0]==='Against'?-1:0)+(ok?ds:0), V=tot>=1?['AGREE','g']:tot<=-1?['DISAGREE','r']:['PARTLY','a'];
+      const neg=xw.concat(dw).find(q=>q[0]==='✖'), by=n&&dates[n-1]?dm(dates[n-1]):tenTxt(n||1,dates);
+      let vt; if(V[0]==='AGREE') vt='Achievable by '+by+': X-Ray '+xv[0].toLowerCase()+', Deep Scan '+dv[0].toLowerCase()+'.'+(neg?' Watch: '+neg.slice(2)+'.':'');
+      else if(V[0]==='DISAGREE') vt='Not likely by '+by+(nd&&nd>n?'; Deep Scan gives fair odds only by ~'+nd+' sessions'+(dates[nd-1]?' ('+dm(dates[nd-1])+')':''):!nd&&ok?'; not in sight within 6 months':neg?'; '+neg.slice(2):'')+'.';
+      else vt='Can be reached in '+tenTxt(n,dates)+' only on a trigger: '+(st.length?'15-min close '+word(d)+' '+fx(st[0][0]):'volume ≥ 1.3× with the bias turning '+(d>0?'up':'down'))+'.';
+      return {k:t.k,src:t.src,p,d,n,tn:n?tenTxt(n,dates):'–',xw,xv,dw,dv,to,co,nd,V,vt}; });
+    return {T,cs,dp,call,dr,ok,fc,edge,dates,dir,side,rows,x}; }
+  function xdHtml(a){ const Z=a.XD; if(!Z) return '';
+    const hd='<h4>🎯 Predicted Price &amp; Tenure · Checked By 🩻 X-Ray &amp; 🔬 Deep Scan</h4>';
+    if(Z.err) return `<div class="bx xd">${hd}<div class="mu" style="padding:8px 10px">${esc(Z.err)}</div></div>`;
+    const T=Z.T, cs=Z.cs, fc=Z.fc, R3=Z.ok?fc.R.C3:null, li=s=>s.map(q=>'<div>'+esc(q)+'</div>').join('');
+    const sx=`<b>${esc(T?T.state:'Trend reading n/a')}</b> · confluence ${sg(cs.S,1)} (${cs.S>=3?'bullish':cs.S<=-3?'bearish':'no edge'}) · ADX ${num(Z.x.adx)?Z.x.adx.toFixed(0):'–'} · RSI ${num(Z.x.rsi)?Z.x.rsi.toFixed(0):'–'} · next-session day call ${Z.call?'<b>'+Z.call.side+'</b> '+esc(Z.dp.grade||'')+' (entry '+fx(Z.call.entry)+' · SL '+fx(Z.call.sl)+' · T1 '+fx(Z.call.t1)+')':'none ('+esc(((Z.dp&&Z.dp.reasons)||[])[0]||'no edge')+')'}`;
+    const sd=Z.ok?`3-session close <b>${fx(R3.mid)}</b> (${pc(pct(R3.mid,a.cmp))}) · 80% band ${fx(R3.lo)} – ${fx(R3.hi)} · by ${dm(Z.dr.sessions[2])} · model ${Z.edge?'<b>'+esc(Z.fc.ev.C3.used)+'</b> beat no-change by '+(Z.fc.ev.C3.edge*100).toFixed(1)+'% on unseen days':'shows no edge over no-change'}${num(fc.R.C3.pUp)?' · up-close odds '+(fc.R.C3.pUp*100).toFixed(0)+'%':''}`:`Deep Scan not available: ${esc(Z.dr&&Z.dr.error||'no result')}`;
+    const tr=Z.rows.map(r=>`<tr><td><b>${esc(r.k)}</b><br><small>${r.d>0?'▲ up':'▼ down'}</small></td><td class="n"><b>${fx(r.p)}</b><br><small class="${r.d>0?'up':'dn'}">${pc(pct(r.p,a.cmp))}${num(a.A)?' · '+(Math.abs(r.p-a.cmp)/a.A).toFixed(1)+' ATR':''}</small><br><small>${esc(r.src||'')}</small></td><td><b>${esc(r.tn)}</b><br><small>Advisor ATR pace</small>${r.nd&&r.nd!==r.n?`<br><small>🔬 fair odds ~${r.nd} sessions${Z.dates[r.nd-1]?' · '+dm(Z.dates[r.nd-1]):''}</small>`:''}</td>
+      <td><span class="pl ${r.xv[1]}">${r.xv[0]}</span><small>${li(r.xw)}</small></td><td><span class="pl ${r.dv[1]}">${r.dv[0]}</span><small>${li(r.dw)}</small></td><td><span class="pl ${r.V[1]}">${r.V[0]}</span><br><small>${esc(r.vt)}</small></td></tr>`).join('');
+    return `<div class="bx xd">${hd}<table class="xs"><tbody><tr><td>🩻 X-Ray</td><td>${sx}</td></tr><tr><td>🔬 Deep Scan</td><td>${sd}</td></tr></tbody></table>
+      <div class="xw"><table><thead><tr><th>Predicted</th><th class="n">Price</th><th>Tenure</th><th>🩻 X-Ray</th><th>🔬 Deep Scan</th><th>Verdict · Reason</th></tr></thead><tbody>${tr}</tbody></table></div>
+      <div class="mu" style="padding:4px 9px 6px;font-size:10px">Predicted = the first ★★ level ≥ 1 ATR away (near term) and ≥ 2.5 ATR away (swing) in the bias direction${esc(Z.side)}${a.DX?' and your Desired Exit Price':''}; tenure from ATR pace. X-Ray = Stock Analyst calls engine + trend reading on the last completed session; Deep Scan = walk-forward-tested close forecast (close basis; touch odds ≈ 2 × close odds). A technical reading, not a guarantee.</div></div>`; }
 
   /* ---------- UI ---------- */
   const CSS=`#jaOv{position:fixed;inset:0;z-index:9800;background:rgba(20,18,4,.55);display:flex;align-items:flex-start;justify-content:center;padding:14px 10px;overflow:auto}
@@ -261,6 +447,8 @@
 #jaP.cl .hd label.adv{display:none!important}
 .ja .kl{display:flex;gap:12px;align-items:flex-start;border-radius:12px;padding:8px 12px;background:linear-gradient(135deg,#123566,#0b2447);color:#fff}.ja .kl .kh{font:900 15px Inter,sans-serif;color:#FFD76A}.ja .kl ul{margin:4px 0 2px;padding-left:18px;font:600 12.5px/1.45 Inter,sans-serif}.ja .kl .kn{font:600 10.5px Inter,sans-serif;color:#b9c8e6}
 .ja .disc{margin-top:10px;border:1px solid #E0B25A;background:#FFF4E0;border-radius:12px;padding:8px 12px;font:600 11.5px/1.5 Inter,sans-serif;color:#3a2a00}.ja .disc b{color:#8a5a00}.ja .grid.g2{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}.ja .kl ul b{color:#FFE9A8}@media(max-width:700px){.ja .grid.g2{grid-template-columns:1fr}}
+
+.ja .xd{margin-bottom:10px}.ja .xd table.xs td{font:600 11.5px/1.4 Inter,sans-serif}.ja .xd table.xs td:first-child{font:900 11px Inter,sans-serif;color:#4d4a06;white-space:nowrap!important;width:1%!important}.ja .xd .xw{overflow-x:auto}.ja .xd .xw td small div{line-height:1.35}.ja .xd .xw td .pl{margin-bottom:2px}.ja .xd .xw th:nth-child(4),.ja .xd .xw th:nth-child(5),.ja .xd .xw th:nth-child(6){min-width:170px!important}
 @media(max-width:980px){.ja .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:700px){.ja .top,.ja .grid{grid-template-columns:1fr}#jaP .hd input#jaS{width:120px}}`;
   function profileSvg(a){ const pf=a.FP.pf; if(!pf) return '<div class="mu" style="padding:8px">No 5-minute data for the volume profile.</div>';
     const rows=26, lo=pf.lo, hi=pf.lo+pf.step*(pf.V.length-1), st=(hi-lo)/rows||pf.step, R=new Array(rows).fill(0);
@@ -328,6 +516,7 @@
     let h=`<div class="ja"><div class="top"><div class="id"><b class="s">${esc(a.sym)}</b> <span class="bp">${a.bias[1]} ${a.bias[0]} · score ${a.sc}</span><div class="px">${fx(a.cmp)} <span style="font-size:14px" class="${a.dayPct>=0?'':''}">${pc(a.dayPct)}</span></div>
       <small>${a.live?'Live':'Last close'}${qT?' · quote '+qT+' IST':''} · Day H / L ${fx(a.T.h)} / ${fx(a.T.l)} · ATR 14 ${fx(a.A)} (${pc(a.A/a.cmp*100).replace('+','')})</small><small>${esc(a.sym)} · ${CLIENT?'AI - Analysis Insight':'Instant Advisor'} · ${stamp} IST · ${sideTx}${num(a.ent)?' · entry '+fx(a.ent)+(num(a.X.pnl)?' ('+pc(a.X.pnl)+')':''):''}</small></div>
       ${badge(a)}</div>`;
+    if(!CLIENT) h+=xdHtml(a);   /* 🎯 Predicted Price & Tenure check - Joshi's app only (29 Dec 2026) */
     /* the pending-order strip (a.O) is folded into the advisor badge as the Desired Exit Price reading (23 Dec 2026) */
     /* levels ladder */
     const lr=(c,t)=>`<tr class="${t}"><td>${t==='r'?'R':'S'}${c.i}</td><td class="n"><b>${fx(c.p)}</b></td><td class="n ${t==='r'?'up':'dn'}">${pc(pct(c.p,a.cmp))}</td><td>${'★'.repeat(c.st)}<br><small>${esc(c.k.join(' · '))}</small></td></tr>`;
@@ -336,8 +525,9 @@
     /* action plan */
     const Pp=a.side==='S'?a.PS:a.PL, Px=a.side==='S'?a.PL:a.PS;
     const prow=(k,v,t,cx)=>`<tr><td>${k}</td><td class="n ${cx||''}"><b>${fx(v)}</b></td><td class="n">${pc(pct(v,a.cmp))}</td><td><small>${t}</small></td></tr>`;
-    const longRows=prow('Stop (Long)',a.PL.st,'15-min close'+(a.PL.note?' · '+a.PL.note:''),'dn')+prow('T1 (Long)',a.PL.T1,'today / 1-2 sessions','up')+prow('T2 (Long)',a.PL.T2,'2-5 sessions','up');
-    const shortRows=prow('Stop (Short)',a.PS.st,'15-min close'+(a.PS.note?' · '+a.PS.note:''),'up')+prow('T1 (Short)',a.PS.T1,'today / 1-2 sessions','dn')+prow('T2 (Short)',a.PS.T2,'2-5 sessions','dn');
+    const tn=(p,d)=>{ const kk=a.A?Math.abs(p-a.cmp)/a.A:null; if(!num(kk)) return ''; const n=Math.max(1,Math.ceil(kk/PACE(d*a.sc))); return '~'+n+(n>1?' sessions':' session')+' at ATR pace'; };   /* 29 Dec 2026: same tenure as the Predicted Price check */
+    const longRows=prow('Stop (Long)',a.PL.st,'15-min close'+(a.PL.note?' · '+a.PL.note:''),'dn')+prow('T1 (Long)',a.PL.T1,tn(a.PL.T1,1),'up')+prow('T2 (Long)',a.PL.T2,tn(a.PL.T2,1),'up');
+    const shortRows=prow('Stop (Short)',a.PS.st,'15-min close'+(a.PS.note?' · '+a.PS.note:''),'up')+prow('T1 (Short)',a.PS.T1,tn(a.PS.T1,-1),'dn')+prow('T2 (Short)',a.PS.T2,tn(a.PS.T2,-1),'dn');
     const rng=`${a.live?prow('Likely High Today',a.todayHi,'till 15:30 (ATR room left)','up')+prow('Likely Low Today',a.todayLo,'till 15:30 (ATR room left)','dn'):''}${prow('Reach Up · 1-2 Sessions',a.nxtHi,'bias-weighted ATR','up')}${prow('Reach Down · 1-2 Sessions',a.nxtLo,'bias-weighted ATR','dn')}`;
     const plan=`<table><thead><tr><th>Plan</th><th class="n">Price</th><th class="n">From CMP</th><th>Time Frame / Rule</th></tr></thead><tbody>${a.side==='S'?shortRows+longRows:longRows+shortRows}${rng}</tbody></table>`;
     /* footprint */
@@ -394,7 +584,9 @@
   async function scan(){ if(busy) return; const s=(document.getElementById('jaS').value||'').trim().toUpperCase().replace(/\.(NS|BO)$/,'').replace(/\s+/g,''); if(!s) return;
     const side=document.getElementById('jaSd').value, ord=parseFloat(document.getElementById('jaO').value), ent=parseFloat(document.getElementById('jaE').value), out=document.getElementById('jaB'), go=document.getElementById('jaGo');
     busy=true; go.disabled=true; go.textContent='Scanning…'; out.innerHTML='<div class="ja"><div class="ld">'+face(78,'think')+'<div>'+(CLIENT?'AI - Analysis Insight is reading '+esc(s)+' - levels, volume and F&amp;O build-up…':'The Advisor is reading '+esc(s)+' - volume footprint, Call / Put build-up, levels…')+'</div></div></div>';
-    try{ const R=await load(s); const a=analyse(R,side,num(ord)?ord:null,num(ent)?ent:null); out.innerHTML=render(a); remember(s); }
+    try{ const [R]=await Promise.all([load(s),CLIENT?null:engines()]); const a=analyse(R,side,num(ord)?ord:null,num(ent)?ent:null);
+      if(!CLIENT){ try{ a.XD=xd(a); }catch(e){ a.XD={err:'X-Ray / Deep Scan check failed: '+(e.message||e)}; } }
+      out.innerHTML=render(a); remember(s); }
     catch(e){ out.innerHTML='<div class="ja"><div class="er">Could not scan '+esc(s)+': '+esc(e.message||e)+'</div></div>'; }
     finally{ busy=false; go.disabled=false; go.textContent='🔍 Scan'; } }
   function open(sym,opt){ opt=opt||{};
@@ -422,5 +614,5 @@
     if(opt.side) document.getElementById('jaSd').value=opt.side; if(sym||opt.ent!=null){ document.getElementById('jaE').value=num(opt.ent)&&opt.ent>0?(+opt.ent).toFixed(2):''; document.getElementById('jaO').value=''; }
     ov.style.display='flex'; paintRc(); if(sym){ document.getElementById('jaS').value=sym; scan(); } setTimeout(()=>{ try{ document.getElementById('jaS').focus(); }catch(e){} },50); }
   function close(){ const ov=document.getElementById('jaOv'); if(ov) ov.style.display='none'; }
-  g.JCADV={open,close,_analyse:analyse,_load:load};
+  g.JCADV={open,close,_analyse:analyse,_load:load,_xd:xd,_xdHtml:xdHtml};
 })(window);

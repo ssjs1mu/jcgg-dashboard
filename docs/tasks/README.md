@@ -6,7 +6,7 @@ One file per piece of work, so any login or session can carry on. Update the fil
 | --- | --- | --- | --- |
 | Robot Control - phone page for the office-laptop robots | [robot-control.md](robot-control.md) | Built and tested here; first run on laptop and phone open | 2026-12-28 |
 | Schedules feed for JCGG Suite (one list by time, self-updating) | [schedules-feed.md](schedules-feed.md) | Built | 2026-12-24 |
-| 🧭 Instant Advisor - header badge (scrip scan, stay / exit, order check) | [instant-advisor.md](instant-advisor.md) | 23 Dec (build 2026-12-23e): Desired Exit Price after Entry, advisor badge reads reachability, time frame, trigger, strong above / weak below, market now. Built 22 Dec (build 2026-12-22l): header badge + client links, with face; Joshi to try on live calls | 2026-12-22 |
+| 🧭 Instant Advisor - header badge (scrip scan, stay / exit, order check) | [instant-advisor.md](instant-advisor.md) | 29 Dec (build 2026-12-29d): 🎯 Predicted Price & Tenure box checked by X-Ray + Deep Scan (Joshi's app only; client links pending his answer). 23 Dec (build 2026-12-23e): Desired Exit Price after Entry, advisor badge reads reachability, time frame, trigger, strong above / weak below, market now. Built 22 Dec (build 2026-12-22l): header badge + client links, with face; Joshi to try on live calls | 2026-12-29 |
 | Charts - today's candle matches the exchange high / low | [charts-live-day.md](charts-live-day.md) | Done 22 Dec (build 2026-12-22g) | 2026-12-22 |
 | Live Money Flow page + client button | [moneyflow.md](moneyflow.md) | Done 22 Dec (build 2026-12-22f, backend v43) | 2026-12-22 |
 | Merge the two market apps (Dashboard + Stock Analyst) | [merge.md](merge.md) | Step 5 done (Pivot Calculator = single report place) | 2026-12-15 |
