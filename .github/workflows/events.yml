@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['data/events.json', 'pipeline/events.py']
+    paths: ['data/events.json', 'data/macro.json', 'pipeline/events.py', 'pipeline/macro.py']
 permissions:
   contents: write
 concurrency:
@@ -23,8 +23,12 @@ jobs:
       - name: Build and publish
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          OUT=/tmp/events.json python pipeline/events.py
+          # macro.json = the Instant Advisor's next-3-month drivers: results, dates, odds and votes looked up by macro.py; the last published copy is its memory
+          git fetch -q --depth 1 origin events && git show FETCH_HEAD:macro.json > /tmp/prev.json || true
+          PREV=/tmp/prev.json OUT=/tmp/macro.json python pipeline/macro.py || cp /tmp/prev.json /tmp/macro.json
+          OUT=/tmp/events.json MACRO=/tmp/macro.json python pipeline/events.py
           b=$(git hash-object -w /tmp/events.json)
-          tree=$(printf '100644 blob %s\tevents.json\n' "$b" | git mktree)
+          m=$(git hash-object -w /tmp/macro.json)
+          tree=$(printf '100644 blob %s\tevents.json\n100644 blob %s\tmacro.json\n' "$b" "$m" | git mktree)
           commit=$(git commit-tree "$tree" -m "events $(date -u +%FT%TZ)")
           git push -q -f origin "$commit":refs/heads/events

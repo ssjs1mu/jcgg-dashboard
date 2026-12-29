@@ -31,6 +31,12 @@ try:
             rows.append({"date": e["date"], "t": e.get("t", ""), "ccy": e.get("ccy", ""), "title": e.get("title", ""), "hi": bool(e.get("hi")), "fc": "", "pv": "", "src": e.get("src", "")})
 except Exception as ex:
     print("events.json:", ex)
+try:   # policy dates read from the central banks' own calendars by macro.py; the hand list above wins on the same day
+    for e in json.load(open(os.environ.get("MACRO", "/tmp/macro.json"))).get("cal", []):
+        if e["date"] >= today.isoformat() and not any(r["date"] == e["date"] and r["ccy"] == e["ccy"] and "polic" in r["title"].lower() for r in rows):
+            rows.append({"date": e["date"], "t": e["t"], "ccy": e["ccy"], "title": e["title"], "hi": e["hi"], "fc": "", "pv": "", "src": "central bank calendar"})
+except Exception as ex:
+    print("macro cal:", ex)
 rows.sort(key=lambda x: (x["date"], x["t"] or "99"))
 out = {"ts": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "rows": rows[:60]}
 json.dump(out, open(os.environ.get("OUT", "/tmp/events.json"), "w"), ensure_ascii=False)

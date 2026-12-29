@@ -12,7 +12,7 @@
    desired exit looks reachable, the time frame, the trigger needed, the levels in the way, strong above / weak below with the next levels, and
    the market at the time of asking (Nifty and India VIX come in the same liveq call, so still 4 backend calls). Every table below it is unchanged.
    29 Dec 2026 (Joshi): "add predicted price and tenure, use X-Ray & Run Deep Scan to justify or disagree" - the 🎯 Predicted Price & Tenure box
-   under the top row (xd / xdHtml below; Joshi's app only, not client links). Daily history is now 2 years (Deep Scan needs it). advisor.js v19. v23: one joint prediction. v24: next-3-month events and 63 sessions. */
+   under the top row (xd / xdHtml below; Joshi's app only, not client links). Daily history is now 2 years (Deep Scan needs it). advisor.js v19. v23: one joint prediction. v24: next-3-month events and 63 sessions. v26: those events update themselves. */
 (function(g){
   if(g.JCADV) return;
   const BE='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec',
@@ -59,12 +59,13 @@
 
   /* 📅 next-3-month trend drivers (29 Dec 2026, Joshi: "for predicting future price consider next 3 months upcoming important events, like budget,
      rbi policies, fed or other central bank policies, crude market predictions, geopolitical news... consider all to set the trend").
-     data/macro.json = the policy / Budget / trade / geopolitics drivers with their votes (kept by hand, a vote stops after its date); live here:
+     branch events/macro.json = the policy / Budget / trade / geopolitics drivers, looked up and voted by pipeline/macro.py every hour (results,
+     next dates, odds, headlines); live here:
      Brent (20 sessions), FII cash flow (10 sessions), Nifty against its 50-day average, India VIX, the scrip's own results date. 2 backend calls,
      cached 30 minutes; app only. */
   const MD={t:0,d:null};
   async function macroData(){ if(MD.d&&Date.now()-MD.t<1800000) return MD.d; const x='?x='+Math.floor(Date.now()/1800000), yh=(s,r)=>be('action=fetch&url='+encodeURIComponent('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(s)+'?range='+r+'&interval=1d&includePrePost=false'));
-    const [m,br,nf,fi,rs,nw]=await Promise.all([J(GH+'main/data/macro.json'+x),yh('BZ=F','3mo'),yh('^NSEI','6mo'),J(SA+'fiidii.json'+x),J(SA+'results.json'+x),J(GH+'news/news.json'+x)]);
+    const [m,br,nf,fi,rs,nw]=await Promise.all([J(GH+'events/macro.json'+x).then(m=>m&&m.drivers?m:J(GH+'main/data/macro.json'+x)),yh('BZ=F','3mo'),yh('^NSEI','6mo'),J(SA+'fiidii.json'+x),J(SA+'results.json'+x),J(GH+'news/news.json'+x)]);
     if(!m||!m.drivers) return null; const d={m,br:chart(br,false),nf:chart(nf,false),fi:fi&&fi.daily||null,rs,nw:nw&&nw.news||[]}; if(d.br.length&&d.nf.length){ MD.d=d; MD.t=Date.now(); } return d; }
   function macroVotes(a,H,dates){ const M=a.MC; if(!M) return null; const R=[], today=isoI(), sy=a.sym, sg0=v=>v>0?'+':'', add=o=>R.push(o), xm=x=>x&&x[sy]!=null?x[sy]:1;
     const br=M.br, n=br.length; if(n>21){ const p=br[n-1].c, c=pct(p,br[n-21].c), k=xm(M.m.crude.x), v=(c<=-5?0.5:c>=5?-0.5:0)*k; add({w:'Live',n:'Crude Oil (Brent)',now:'$'+p.toFixed(2)+', '+pc(c)+' in 20 sessions. '+M.m.crude.now,eff:(Math.abs(c)<5?'No clear push':(c<0)?'Falling crude helps India':'Rising crude hurts India')+(k<0?'; this scrip gains from dearer oil':''),v}); }
@@ -83,7 +84,7 @@
     const cut=dates[62]||'9999', L=R.filter(r=>!r.d||r.d<=cut), tot=Math.max(-1,Math.min(1,L.reduce((s,r)=>s+r.v,0)));
     L.sort((p,q)=>(p.w==='Live'?0:p.d?1:2)-(q.w==='Live'?0:q.d?1:2)||(p.d||'').localeCompare(q.d||''));
     const kw=/iran|hormuz|israel|\bwar\b|ukraine|russia|opec|crude|\boil\b|tariff|trade deal|\brbi\b|repo|\bfed\b|budget|sanction/i, nw=M.nw.filter(q=>kw.test(q.title||'')).slice(0,4);
-    return {L,tot,ext,nw,rev:M.m.rev}; }
+    return {L,tot,ext,nw,rev:M.m.rev,at:M.m.at,res:(M.m.results||[]).slice(0,5)}; }
 
   /* ---------- indicators ---------- */
   const ema=(a,n)=>{ const k=2/(n+1); let e=null; return a.map(v=>e=e==null?v:v*k+e*(1-k)); };
@@ -547,7 +548,7 @@
     const vr=Z.votes.map(q=>`${esc(q.w)} <b class="${q.v>0?'up':q.v<0?'dn':''}">${q.v>0?'▲':q.v<0?'▼':'•'} ${q.v>0?'+':''}${q.v}</b> <small>(${esc(q.t)})</small>`).join(' · ');
     const pr0=P.map(r=>`<tr title="${r.dir?'Basis: '+esc(r.src):'Basis: likely close'}"><td class="nw"><b>${r.k}</b></td><td class="nw">${r.n} sessions<br><small>by ${dmx(r.by)}</small></td><td><span class="pl ${vwf(r.dir)[1]}">${vwf(r.dir)[0]}</span> <small>${v2(r.vt)}</small></td><td class="n"><b>${fx(r.p)}</b> <small class="${r.p>=a.cmp?'up':'dn'}">${pc(pct(r.p,a.cmp))}</small></td><td class="n">${num(r.alt)?fx(r.alt)+' <small class="'+(r.alt>=a.cmp?'up':'dn')+'">'+pc(pct(r.alt,a.cmp))+'</small>':'–'}</td><td class="n">${fx(r.lo)} – ${fx(r.hi)}</td><td>${r.dir?'<b>'+o0(r.odds)+'</b> <small>to touch</small>':'<b>80%</b> <small>in range</small>'}</td></tr>`).join('');
     const lx=Z.LVX.map(q=>`<tr${q.me?' class="fr"':''}><td><b>${q.k}</b><br><small>${esc(q.src)}</small></td><td class="n"><b>${fx(q.p)}</b> <small class="${q.d>0?'up':'dn'}">${pc(pct(q.p,a.cmp))}</small></td>${q.o.map(v=>`<td class="n">${o0(v)}</td>`).join('')}<td>${dN(q.nd)}</td><td><small>${esc(q.tr)}</small></td></tr>`).join('');
-    const mt=MV?`<div class="xw"><table><thead><tr><th>📅 Next 3 Months</th><th>When</th><th>Now / Expected</th><th>Likely Effect</th><th class="n">Vote</th></tr></thead><tbody>${MV.L.map(r=>`<tr${r.src?' title="Source: '+esc(r.src)+'"':''}><td><b>${esc(r.n)}</b></td><td class="nw">${esc(r.w)}</td><td><small>${esc(r.now)}</small></td><td><small>${esc(r.eff)}</small></td><td class="n">${vc(r.v)}</td></tr>`).join('')}${MV.nw.length?`<tr><td><b>Latest Headlines</b></td><td class="nw">Live</td><td colspan="3"><small>${MV.nw.map(q=>/^https:\/\//.test(q.link||'')?`<a href="${esc(q.link)}" target="_blank" rel="noopener">${esc(q.title)}</a> (${esc(q.src||'')})`:esc(q.title)).join('<br>')}</small></td></tr>`:''}</tbody></table></div><div class="mu" style="padding:2px 9px 4px;font-size:10px">Policy, trade and geopolitics rows last reviewed ${dmx(MV.rev)}; a vote stops counting once its date has passed. Budget and results days widen the ranges. The votes are judgement, not a proven edge.</div>`:'';
+    const mt=MV?`<div class="xw"><table><thead><tr><th>📅 Next 3 Months</th><th>When</th><th>Now / Expected</th><th>Likely Effect</th><th class="n">Vote</th></tr></thead><tbody>${MV.L.map(r=>`<tr${r.src?' title="Source: '+esc(r.src)+'"':''}><td><b>${esc(r.n)}</b></td><td class="nw">${esc(r.w)}</td><td><small>${esc(r.now)}</small></td><td><small>${esc(r.eff)}</small></td><td class="n">${vc(r.v)}</td></tr>`).join('')}${MV.res.length?`<tr><td><b>Latest Results</b></td><td class="nw">Done</td><td colspan="3"><small>${MV.res.map(q=>esc(dmx(q.d)+' · '+q.n+': '+q.o)+(num(q.nifty)?' · Nifty <b class="'+(q.nifty>=0?'up':'dn')+'">'+pc(q.nifty)+'</b>':'')).join('<br>')}</small></td></tr>`:''}${MV.nw.length?`<tr><td><b>Latest Headlines</b></td><td class="nw">Live</td><td colspan="3"><small>${MV.nw.map(q=>/^https:\/\//.test(q.link||'')?`<a href="${esc(q.link)}" target="_blank" rel="noopener">${esc(q.title)}</a> (${esc(q.src||'')})`:esc(q.title)).join('<br>')}</small></td></tr>`:''}</tbody></table></div><div class="mu" style="padding:2px 9px 4px;font-size:10px">${MV.at?(Date.now()-Date.parse(MV.at)>6*36e5?'<b class="dn">Not updated since '+esc(dmx(MV.at.slice(0,10))+' '+MV.at.slice(11,16))+'.</b>':'Looked up by itself every hour, last at '+esc(MV.at.slice(11,16))+' IST: results from the central banks\' own pages, Fed odds from Kalshi, the rest from headlines.'):'Last reviewed '+dmx(MV.rev)+'.'} Budget and results days widen the ranges. The votes are judgement, not a proven edge.</div>`:'';
     let ub='';
     if(Z.UP){ const u=Z.UP, J1=u.J, VV=u.GV?u.GV.V:J1.V, VT=u.GV?u.GV.vt:J1.vt, ach=VV[0]==='AGREE'?['Achievable','g']:VV[0]==='DISAGREE'?['Not Achievable In This Tenure','r']:[u.GV?'Possible If The Growth Holds':'Possible Only On A Trigger','a'];
       const X=v=>!num(v)?'–':v>9999?'>9,999%':(v>=0?'+':'')+v.toLocaleString('en-IN',{maximumFractionDigits:v>=100||v<=-100?0:1})+'%';
