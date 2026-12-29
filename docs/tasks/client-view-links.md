@@ -52,3 +52,4 @@ Open: first run of the birthday fetch on the office PC. Otherwise none (create t
 | 2026-12-29 | Light redesign (`client-light.css`, build 2026-12-29o): figures and holdings first, no moving backgrounds, 8-column holdings table, own-scrip alerts only, Where Money Is Moving (hub) | Done |
 | --- | --- | --- |
 | 2026-12-29 | Dark login screen and dark header so the gold logo, brand and PIN are visible (build 2026-12-29p) | Done |
+| 2026-12-29 | Ledger Balance Confirmation on top, payment / liquidation notice right below it, so the alert is seen at login; overdue always opens unfolded (build 2026-12-29q) | Done |

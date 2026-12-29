@@ -60,3 +60,5 @@ body:has(.pin){background:linear-gradient(165deg,#0b2036,#143a56 60%,#0f4a4d) fi
 .pin input,.pin input:focus{background:#fff;color:#0b2036;-webkit-text-fill-color:#0b2036;caret-color:#0b2036;border:2px solid #f4d88f;font:700 30px var(--fn)}.pin input:focus{box-shadow:0 0 0 4px rgba(244,216,143,.35)}
 .pin .btn{background:#e9bd55;color:#0b2036;border:0;box-shadow:none;font:700 15px var(--fn)}.pin .btn:hover{background:#f4d88f}.pin .err{color:#ffc2ba;font-weight:600}
 .pinlogo img{height:150px}.brand img{height:48px}
+/* ledger confirmation first, then the payment / liquidation notice */
+#app>.hd+.led,#app>.pay{margin-bottom:14px}@media(max-width:760px){#ledD .card table{min-width:640px}}
