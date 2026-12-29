@@ -75,7 +75,7 @@
     M.m.drivers.forEach(d=>{ const old=d.until&&today>d.until, x=xm(d.x), v=old?0:Math.round(d.v*x*100)/100; if(d.vx&&!old) ext.push([d.date,d.vx]);
       add({w:d.date?dmx(d.date):'Open',d:d.date,n:d.name,now:old?'Date passed: result to be updated':d.now,eff:old?'Not counted':x<0&&d.xeff?d.xeff:x===0&&d.v?'Little direct effect on this scrip':d.eff,v,old,src:d.src}); });
     /* the scrip's own results: the announced date, else about the same day as last year; size = how it moved on its last results days */
-    const rs=M.rs||{}, up=Array.isArray(rs.upcoming)?rs.upcoming.find(q=>(q.s||q.sym||q.symbol)===sy):rs.upcoming&&rs.upcoming[sy], hs=(rs.hist&&rs.hist[sy])||[]; let rd=up&&(up.date||up.d||(typeof up==='string'?up:null))||null, sure=!!rd;
+    const rs=M.rs||{}, up=Array.isArray(rs.upcoming)?rs.upcoming.find(q=>(q.s||q.sym||q.symbol)===sy):rs.upcoming&&[].concat(rs.upcoming[sy]||[]).filter(q=>q&&(q.date||q)>=today)[0], hs=(rs.hist&&rs.hist[sy])||[]; let rd=up&&(up.date||up.d||(typeof up==='string'?up:null))||null, sure=!!rd;
     if(!rd&&hs.length){ const nx=hs.map(d=>new Date(Date.parse(d+'T00:00:00Z')+364*864e5).toISOString().slice(0,10)).filter(d=>d>=today).sort()[0]; if(nx) rd=nx; }
     if(rd){ const z=[]; hs.forEach(d=>{ const i=H.findIndex(b=>b.date>=d); if(i>21&&i+1<H.length){ let s2=0; for(let j=i-20;j<i;j++) s2+=Math.pow(Math.log(H[j].c/H[j-1].c),2); s2/=20; const r=j=>Math.pow(Math.log(H[j].c/H[j-1].c),2)/s2; z.push({e:r(i)+r(i+1),m:Math.abs(H[i+1].c/H[i-1].c-1)*100}); } });
       const mean=q=>z.reduce((s,o)=>s+o[q],0)/z.length, e=z.length>=2?Math.max(0,Math.min(12,mean('e')-2)):0; if(e) ext.push([rd,e]);
@@ -781,5 +781,5 @@
     if(opt.side) document.getElementById('jaSd').value=opt.side; if(sym||opt.ent!=null){ document.getElementById('jaE').value=num(opt.ent)&&opt.ent>0?(+opt.ent).toFixed(2):''; document.getElementById('jaO').value=''; }
     ov.style.display='flex'; paintRc(); if(sym){ document.getElementById('jaS').value=sym; scan(); } setTimeout(()=>{ try{ document.getElementById('jaS').focus(); }catch(e){} },50); }
   function close(){ const ov=document.getElementById('jaOv'); if(ov) ov.style.display='none'; }
-  g.JCADV={open,close,_analyse:analyse,_load:load,_xd:xd,_xdHtml:xdHtml,_gm:growthM,_long:longData};
+  g.JCADV={open,close,_analyse:analyse,_load:load,_xd:xd,_xdHtml:xdHtml,_gm:growthM,_long:longData,_macro:macroData};
 })(window);
