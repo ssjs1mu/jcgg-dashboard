@@ -174,7 +174,7 @@ tr.nidr td{background:#fff8e8;color:#8a5a00;font-size:11.5px}
  <div class="hdr-r"><div id="hol" class="hol" hidden></div><button type="button" id="man" class="rf" title="How to read this page">📖 Guide</button><button type="button" id="rf" class="rf" title="Fetch your latest holdings and prices now (holdings, market panel, alerts)">⟳ Live Refresh</button><div id="clk" class="clk"></div><div id="who"></div></div></div>
 <div id="tkr" class="tkw" hidden></div>
 <div class="wrap"><div class="lay solo" id="lay"><main id="app"><div class="card pin"><div class="mu">Loading…</div></div></main><aside id="mkt" hidden></aside></div></div>
-<script src="tree.js?v=5&b=2026-12-29i"></script><script src="jc-chart.js?v=12&b=2026-12-29i"></script><script src="client-mkt.js?v=9&b=2026-12-29i"></script><script src="client-alerts.js?v=1&b=2026-12-29i"></script><script src="reco.js?v=9&b=2026-12-29i"></script><script src="festwish.js?v=3&b=2026-12-29i"></script><script src="client-updates.js?v=1&b=2026-12-29i"></script><script src="client-desk.js?v=1&b=2026-12-29i"></script>
+<script src="tree.js?v=5&b=2026-12-29j"></script><script src="jc-chart.js?v=12&b=2026-12-29j"></script><script src="client-mkt.js?v=9&b=2026-12-29j"></script><script src="client-alerts.js?v=1&b=2026-12-29j"></script><script src="reco.js?v=9&b=2026-12-29j"></script><script src="festwish.js?v=3&b=2026-12-29j"></script><script src="client-updates.js?v=1&b=2026-12-29j"></script><script src="client-desk.js?v=1&b=2026-12-29j"></script>
 <script>
 const BE='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec';
 const $=id=>document.getElementById(id), esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -187,7 +187,7 @@ function privSet(v){ PRIV=v; document.body.classList.toggle('priv',v); try{ loca
 const ist=()=>new Date(Date.now()+19800000), mktOpen=()=>{ const n=ist(), d=n.getUTCDay(), m=n.getUTCHours()*60+n.getUTCMinutes(); return d>0&&d<6&&m>=555&&m<930; };
 const stamp=t=>{ const d=new Date((t||Date.now())+19800000); return String(d.getUTCDate()).padStart(2,'0')+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+d.getUTCFullYear()+' '+String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0'); };
 const K=(new URLSearchParams(location.search).get('k')||'').replace(/[^a-f0-9]/g,''), PVQ=new URLSearchParams(location.search).get('preview'), PV=PVQ==='reco', PVF=PVQ==='greetings';   /* ?preview=greetings: every coming festival greeting, no link, no PIN */   /* ?preview=reco: the advisor's own ⭐ Recommendations list from this device (Portfolio 👁 Preview), no link, no PIN */
-const CVB='2026-12-29i';   /* this page's build - set by bump.sh */
+const CVB='2026-12-29j';   /* this page's build - set by bump.sh */
 /* a newer page build on the site: reload this link once on a fresh address (the browser's cached copy is skipped), so no Ctrl+F5 is needed */
 async function verCheck(){ try{ const j=await fetch('version.json?x='+Date.now(),{cache:'no-store'}).then(r=>r.json()), b=j&&j.build; if(!b||b===CVB) return false;
   const tk='cvrl_'+b; if(sessionStorage.getItem(tk)) return false; sessionStorage.setItem(tk,'1'); location.replace(location.pathname+'?'+(PV||PVF?'preview='+PVQ:'k='+K)+'&b='+encodeURIComponent(b)); return true; }catch(e){ return false; } }
@@ -426,14 +426,14 @@ function paintReco(S){ const n=(S.reco.l||[]).length;
 function avgOf(h){ if(!h) return null; const B=h.by&&h.by.length?h.by:[{q:h.q,a:h.a}]; let q=0,k=0; B.forEach(b=>{ if(b.a){ q+=b.q; k+=b.q*b.a; } }); return q?k/q:null; }
 function pivotPop(sym,pe){ sym=String(sym||'').trim().toUpperCase().replace(/\.(NS|BO)$/,''); if(!sym) return; const h=(SNAP&&SNAP.hold||[]).find(x=>x.s===sym), ent=pe!=null&&pe!==''?+pe:avgOf(h);
   const go=()=>JCADV.open(sym,{client:true,side:h?'L':'N',ent:h?ent:null});
-  if(window.JCADV) return go(); const sc=document.createElement('script'); sc.src='advisor.js?v=23&cb='+CVB; sc.onload=go; document.head.appendChild(sc); }
+  if(window.JCADV) return go(); const sc=document.createElement('script'); sc.src='advisor.js?v=24&cb='+CVB; sc.onload=go; document.head.appendChild(sc); }
 /* 🌊 Live Money Flow pop-up (moneyflow.html?embed=1 - no menus; the page refreshes every 60 s in market hours and shares one cached quote call with every viewer) */
 function mfPop(){ const o=document.getElementById('mfm'); if(o) o.remove(); const m=document.createElement('div'); m.className='pvm mf'; m.id='mfm';
   m.innerHTML='<div><h4><span>🌊 Live Money Flow<small> · Nifty 500 · tap a stock for pivots and news</small></span><button type="button" id="pvx">✕ Close</button></h4><iframe src="moneyflow.html?embed=1" title="Live Money Flow"></iframe></div>';
   document.body.appendChild(m); const close=()=>{ m.remove(); document.removeEventListener('keydown',ek); }, ek=e=>{ if(e.key==='Escape'&&!document.getElementById('pvm')) close(); };
   m.querySelector('#pvx').onclick=close; m.addEventListener('click',e=>{ if(e.target===m) close(); }); document.addEventListener('keydown',ek); }
 $('mfb').onclick=mfPop;
-$('advB').onclick=()=>{ const go=()=>JCADV.open('',{client:true,side:'N'}); if(window.JCADV) return go(); const sc=document.createElement('script'); sc.src='advisor.js?v=23&cb='+CVB; sc.onload=go; document.head.appendChild(sc); };   /* 23 Dec 2026 (Joshi): the search box beside the Advisor is gone - the Advisor has its own Scrip box; 🌊 Live Money Flow sits beside it */
+$('advB').onclick=()=>{ const go=()=>JCADV.open('',{client:true,side:'N'}); if(window.JCADV) return go(); const sc=document.createElement('script'); sc.src='advisor.js?v=24&cb='+CVB; sc.onload=go; document.head.appendChild(sc); };   /* 23 Dec 2026 (Joshi): the search box beside the Advisor is gone - the Advisor has its own Scrip box; 🌊 Live Money Flow sits beside it */
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-pv]'); if(b){ e.stopPropagation(); pivotPop(b.dataset.pv,b.dataset.pe); } });
 if(PV){ let v=null; try{ v=JSON.parse(localStorage.getItem('jc_reco_prev')||'null'); }catch(e){}
   if(!v||!v.l){ $('app').innerHTML='<div class="card pin"><h2>Nothing to preview</h2><p>Open Portfolio → Reports → ⭐ Recommendations and press 👁 Preview.</p></div>'; }

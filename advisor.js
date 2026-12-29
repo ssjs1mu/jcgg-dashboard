@@ -12,7 +12,7 @@
    desired exit looks reachable, the time frame, the trigger needed, the levels in the way, strong above / weak below with the next levels, and
    the market at the time of asking (Nifty and India VIX come in the same liveq call, so still 4 backend calls). Every table below it is unchanged.
    29 Dec 2026 (Joshi): "add predicted price and tenure, use X-Ray & Run Deep Scan to justify or disagree" - the 🎯 Predicted Price & Tenure box
-   under the top row (xd / xdHtml below; Joshi's app only, not client links). Daily history is now 2 years (Deep Scan needs it). advisor.js v19. v23: one joint prediction. */
+   under the top row (xd / xdHtml below; Joshi's app only, not client links). Daily history is now 2 years (Deep Scan needs it). advisor.js v19. v23: one joint prediction. v24: next-3-month events and 63 sessions. */
 (function(g){
   if(g.JCADV) return;
   const BE='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec',
@@ -56,6 +56,34 @@
     const F={}; try{ ((ts&&ts.timeseries&&ts.timeseries.result)||[]).forEach(r=>{ const ty=r&&r.meta&&r.meta.type&&r.meta.type[0]; if(!ty||!Array.isArray(r[ty])) return;
       F[ty]=r[ty].filter(x=>x&&x.asOfDate&&x.reportedValue&&num(x.reportedValue.raw)).map(x=>({d:x.asOfDate,v:x.reportedValue.raw})).sort((u,v)=>u.d<v.d?-1:1); }); }catch(e){}
     const o={t:Date.now(),M:chart(m,false),F}; if(o.M.length) LDC[sym]=o; return o; }
+
+  /* 📅 next-3-month trend drivers (29 Dec 2026, Joshi: "for predicting future price consider next 3 months upcoming important events, like budget,
+     rbi policies, fed or other central bank policies, crude market predictions, geopolitical news... consider all to set the trend").
+     data/macro.json = the policy / Budget / trade / geopolitics drivers with their votes (kept by hand, a vote stops after its date); live here:
+     Brent (20 sessions), FII cash flow (10 sessions), Nifty against its 50-day average, India VIX, the scrip's own results date. 2 backend calls,
+     cached 30 minutes; app only. */
+  const MD={t:0,d:null};
+  async function macroData(){ if(MD.d&&Date.now()-MD.t<1800000) return MD.d; const x='?x='+Math.floor(Date.now()/1800000), yh=(s,r)=>be('action=fetch&url='+encodeURIComponent('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(s)+'?range='+r+'&interval=1d&includePrePost=false'));
+    const [m,br,nf,fi,rs,nw]=await Promise.all([J(GH+'main/data/macro.json'+x),yh('BZ=F','3mo'),yh('^NSEI','6mo'),J(SA+'fiidii.json'+x),J(SA+'results.json'+x),J(GH+'news/news.json'+x)]);
+    if(!m||!m.drivers) return null; const d={m,br:chart(br,false),nf:chart(nf,false),fi:fi&&fi.daily||null,rs,nw:nw&&nw.news||[]}; if(d.br.length&&d.nf.length){ MD.d=d; MD.t=Date.now(); } return d; }
+  function macroVotes(a,H,dates){ const M=a.MC; if(!M) return null; const R=[], today=isoI(), sy=a.sym, sg0=v=>v>0?'+':'', add=o=>R.push(o), xm=x=>x&&x[sy]!=null?x[sy]:1;
+    const br=M.br, n=br.length; if(n>21){ const p=br[n-1].c, c=pct(p,br[n-21].c), k=xm(M.m.crude.x), v=(c<=-5?0.5:c>=5?-0.5:0)*k; add({w:'Live',n:'Crude Oil (Brent)',now:'$'+p.toFixed(2)+', '+pc(c)+' in 20 sessions. '+M.m.crude.now,eff:(Math.abs(c)<5?'No clear push':(c<0)?'Falling crude helps India':'Rising crude hurts India')+(k<0?'; this scrip gains from dearer oil':''),v}); }
+    if(M.fi){ const D=Object.keys(M.fi).sort().slice(-10), f=D.reduce((s,k)=>s+(M.fi[k].fii_net||0),0), q=D.reduce((s,k)=>s+(M.fi[k].dii_net||0),0); if(D.length) add({w:'Live',n:'FII / DII Flow',now:'FII '+sg0(f)+fx(f,0)+' Cr, DII '+sg0(q)+fx(q,0)+' Cr in '+D.length+' sessions to '+dm(D[D.length-1]),eff:f<=-10000?'Foreign selling weighs':f>=10000?'Foreign buying supports':'No clear push',v:f<=-10000?-0.25:f>=10000?0.25:0}); }
+    const nf=M.nf, k=nf.length; if(k>50){ const e=nf.slice(-50).reduce((s,b)=>s+b.c,0)/50, p=nf[k-1].c; add({w:'Live',n:'Nifty Trend',now:fx(p,0)+', '+(p>=e?'above':'below')+' its 50-day average '+fx(e,0),eff:p>=e?'Market trend helps':'Market trend weighs',v:p>=e?0.25:-0.25}); }
+    const vx=a.MK&&num(a.MK.vx)?a.MK.vx:null; if(num(vx)) add({w:'Live',n:'India VIX',now:vx.toFixed(2),eff:vx>=20?'Fear is high':'Market calm, no push',v:vx>=20?-0.25:0});
+    const ext=[];   /* event days with a wider move than a normal day: [date, extra days of variance] */
+    M.m.drivers.forEach(d=>{ const old=d.until&&today>d.until, x=xm(d.x), v=old?0:Math.round(d.v*x*100)/100; if(d.vx&&!old) ext.push([d.date,d.vx]);
+      add({w:d.date?dmx(d.date):'Open',d:d.date,n:d.name,now:old?'Date passed: result to be updated':d.now,eff:old?'Not counted':x<0&&d.xeff?d.xeff:x===0&&d.v?'Little direct effect on this scrip':d.eff,v,old,src:d.src}); });
+    /* the scrip's own results: the announced date, else about the same day as last year; size = how it moved on its last results days */
+    const rs=M.rs||{}, up=Array.isArray(rs.upcoming)?rs.upcoming.find(q=>(q.s||q.sym||q.symbol)===sy):rs.upcoming&&[].concat(rs.upcoming[sy]||[]).filter(q=>q&&(q.date||q)>=today)[0], hs=(rs.hist&&rs.hist[sy])||[]; let rd=up&&(up.date||up.d||(typeof up==='string'?up:null))||null, sure=!!rd;
+    if(!rd&&hs.length){ const nx=hs.map(d=>new Date(Date.parse(d+'T00:00:00Z')+364*864e5).toISOString().slice(0,10)).filter(d=>d>=today).sort()[0]; if(nx) rd=nx; }
+    if(rd){ const z=[]; hs.forEach(d=>{ const i=H.findIndex(b=>b.date>=d); if(i>21&&i+1<H.length){ let s2=0; for(let j=i-20;j<i;j++) s2+=Math.pow(Math.log(H[j].c/H[j-1].c),2); s2/=20; const r=j=>Math.pow(Math.log(H[j].c/H[j-1].c),2)/s2; z.push({e:r(i)+r(i+1),m:Math.abs(H[i+1].c/H[i-1].c-1)*100}); } });
+      const mean=q=>z.reduce((s,o)=>s+o[q],0)/z.length, e=z.length>=2?Math.max(0,Math.min(12,mean('e')-2)):0; if(e) ext.push([rd,e]);
+      add({w:(sure?'':'~')+dmx(rd),d:rd,n:'Quarterly Results · '+sy,now:sure?'Date announced':'Date not announced; same time as last year',eff:'Either way'+(z.length?': moved '+mean('m').toFixed(1)+'% on average over 2 days at its last '+z.length+' results':''),v:0}); }
+    const cut=dates[62]||'9999', L=R.filter(r=>!r.d||r.d<=cut), tot=Math.max(-1,Math.min(1,L.reduce((s,r)=>s+r.v,0)));
+    L.sort((p,q)=>(p.w==='Live'?0:p.d?1:2)-(q.w==='Live'?0:q.d?1:2)||(p.d||'').localeCompare(q.d||''));
+    const kw=/iran|hormuz|israel|\bwar\b|ukraine|russia|opec|crude|\boil\b|tariff|trade deal|\brbi\b|repo|\bfed\b|budget|sanction/i, nw=M.nw.filter(q=>kw.test(q.title||'')).slice(0,4);
+    return {L,tot,ext,nw,rev:M.m.rev}; }
 
   /* ---------- indicators ---------- */
   const ema=(a,n)=>{ const k=2/(n+1); let e=null; return a.map(v=>e=e==null?v:v*k+e*(1-k)); };
@@ -389,7 +417,7 @@
     /* odds from where the price is NOW. Deep Scan starts from the last completed close, so while the market is open its 2 / 3-session numbers
        leave out today's move (29 Dec 2026, BEL: 413.80 "likely" with the price already at 400.70). LA = live: N sessions left = (n − 1) + the
        part of today still to trade, and the start is the live price. */
-    const LA=ok?fc.liveAdj:null, sgm=ok?fc.sigma1:null, base=ok?(LA?cmp:fc.base):cmp, NN=n=>LA?Math.max(0.05,n-1+LA.f):n;
+    const LA=ok?fc.liveAdj:null, sgm=ok?fc.sigma1:null, base=ok?(LA?cmp:fc.base):cmp, MV=macroVotes(a,H,dates), XT=MV?MV.ext.map(([d,e])=>[dates.findIndex(q=>q>=d)+1,e]).filter(q=>q[0]>0):[], NN=n=>(LA?Math.max(0.05,n-1+LA.f):n)+XT.reduce((s,q)=>s+(q[0]<=n?q[1]:0),0);
     const qt=(a2,q)=>{ const s2=a2.slice().sort((u,v)=>u-v), i=(s2.length-1)*q, lo=Math.floor(i), hi=Math.ceil(i); return s2[lo]+(s2[hi]-s2[lo])*(i-lo); };
     const ZN={0.1:-1.2816,0.25:-0.6745,0.5:0,0.75:0.6745,0.9:1.2816};
     const zp=n=>{ const k3=Math.min(3,n), e=fc.ev['C'+k3], N=NN(n); return {e,rs:e.resid||[],z0:fc.R['C'+k3].z*Math.min(1,N/k3),f:Math.sqrt(N/k3)}; };
@@ -421,8 +449,11 @@
     if(T) add('🩻 Trend',T.kind==='up'?(T.type==='top'?-0.25:T.type==='ext'?0.25:0.5):T.kind==='down'?-0.5:T.type==='acc'?0.25:T.type==='dist'?-0.25:0,T.state.toLowerCase());
     add('🩻 Confluence',cs.S>=3?0.5:cs.S<=-3?-0.5:0,sg(cs.S,1)); if(call) add('🩻 Day Call',call.dir*0.5,call.side);
     if(ok){ const u3=closeOdds(3,cmp,1); add('🔬 Deep Scan',!edge?0:u3>=0.55?0.5:u3<=0.45?-0.5:0,edge?'up-close odds '+(u3*100).toFixed(0)+'%':'no edge'); }
-    const vs=vt0.reduce((s,q)=>s+q.v,0), dir=vs>=1?1:vs<=-1?-1:0;
-    const PR=[3,10,21].map(n=>{ const o={n,k:n===3?'Near Term':n===10?'Swing':'One Month',dir,lo:closeQ(n,n<=3?0.07:0.1),hi:closeQ(n,n<=3?0.93:0.9),mid:closeQ(n,0.5),by:dates[n-1]};
+    const vs=vt0.reduce((s,q)=>s+q.v,0);
+    /* chart votes fade and event votes grow with the tenure: 3 sessions 100% / 25%, 10: 100 / 50, 21: 75 / 100, 63: 50 / 100; a direction needs
+       ±1 for 3 and 10 sessions, ±0.75 for 21 and 63 */
+    const WT={3:[1,0.25,1],10:[1,0.5,1],21:[0.75,1,0.75],63:[0.5,1,0.75]}, viewAt=n=>{ const w=WT[n], t=vs*w[0]+(MV?MV.tot:0)*w[1]; return {t,d:t>=w[2]?1:t<=-w[2]?-1:0}; }, dir=viewAt(10).d;
+    const PR=[3,10,21,63].map(n=>{ const V0=viewAt(n), dir=V0.d, o={n,k:n===3?'Near Term':n===10?'Swing':n===21?'One Month':'Three Months',dir,vt:V0.t,lo:closeQ(n,n<=3?0.07:0.1),hi:closeQ(n,n<=3?0.93:0.9),mid:closeQ(n,0.5),by:dates[n-1]};
       if(!dir){ o.p=o.mid==null?cmp:tk(o.mid); return o; }
       const far=priceAt(n,dir,0.6), D0=Math.abs(far-cmp), lv=(dir>0?a.RES:a.SUP).filter(c=>c.st>=2&&dir*(c.p-cmp)>=0.6*D0&&dir*(c.p-cmp)<=D0).pop();
       o.p=lv?lv.p:tk(dir>0?Math.floor(far*20)/20:Math.ceil(far*20)/20); o.src=lv?lv.k.slice(0,2).join(' · ')+' '+'★'.repeat(lv.st):'60% odds price'; o.odds=touch(n,o.p,dir); const oth=priceAt(n,-dir,0.6); o.alt=tk(oth); return o; });
@@ -430,7 +461,7 @@
       L.forEach(c=>LVX.push({k:d>0?'Resistance':'Support',p:c.p,d,src:c.k.slice(0,2).join(' · ')+' '+'★'.repeat(c.st),tr:'15-min close '+(d>0?'above ':'below ')+fx(g1&&g1.p!==c.p?g1.p:c.p)})); });
     LVX.sort((u,v)=>v.p-u.p);
     if(a.DX&&Math.abs(a.DX.ord/cmp-1)>=0.0005){ const d=a.DX.ord>cmp?1:-1, g1=(d>0?a.RES:a.SUP).find(c=>d*(a.DX.ord-c.p)>0); LVX.unshift({k:'Desired Exit',p:a.DX.ord,d,src:'your price',tr:g1?'15-min close '+(d>0?'above ':'below ')+fx(g1.p):'no level in the way',me:1}); }
-    LVX.forEach(q=>{ q.o=[3,10,21].map(n=>touch(n,q.p,q.d)); q.nd=needN(q.p,q.d); });
+    LVX.forEach(q=>{ q.o=[3,10,21,63].map(n=>touch(n,q.p,q.d)); q.nd=needN(q.p,q.d); });
     const kind=T?(T.kind==='up'?1:T.kind==='down'?-1:0):0, word=d=>d>0?'above':'below';
     const judge=(t,n)=>{ const d=t.d, p=t.p, xw=[], dw=[]; let xs=0, ds=0;
       /* X-Ray points */
@@ -501,7 +532,7 @@
           GV={V,vt,nd,mf}; } }
       UP={p:U.p,d,n,end,days,tu:U.tu,tn:U.tn,J:J1,fairD,pace,fair:fairB,fairT:fair,fairG,G,w,gw,GV,tB,tG,tD,med,lo,hi,ret,xirr,
         odds:px=>{ const a1=ok?touch(n,px,px>=cmp?1:-1):null, b1=G?G.tch(px):null; return G?(num(a1)?w*b1+(1-w)*a1:b1):a1; }}; }
-    return {T,cs,dp,call,dr,ok,fc,edge,dates,dir,vs,votes:vt0,PR,LVX,LA,up3:closeOdds(3,cmp,1),needN,x,UP,Upart:U&&!UP}; }
+    return {T,cs,dp,call,dr,ok,fc,edge,dates,dir,vs,votes:vt0,MV,PR,LVX,LA,up3:closeOdds(3,cmp,1),needN,x,UP,Upart:U&&!UP}; }
   /* the badge's Desired Exit reading follows the same odds as the prediction box, so the two never disagree (app only) */
   function fairExit(a){ const D=a.DX, Z=a.XD; if(!D||!Z||!Z.needN||D.v==='At CMP') return; const d=D.ord>a.cmp?1:-1, n=Z.needN(D.ord,d), ag=Z.dir===-d;
     D.v=n&&n<=10&&!ag?'Reachable':n&&n<=42?'Stretch':'Unlikely Now'; D.tf=n?'Even odds in '+tenTxt(n,Z.dates):'Even odds not within 6 months'; }
@@ -512,10 +543,11 @@
     const sx=`<b>${esc(T?T.state:'Trend reading n/a')}</b> · confluence ${sg(cs.S,1)} (${cs.S>=3?'bullish':cs.S<=-3?'bearish':'no edge'}) · ADX ${num(Z.x.adx)?Z.x.adx.toFixed(0):'–'} · RSI ${num(Z.x.rsi)?Z.x.rsi.toFixed(0):'–'} · next-session day call ${Z.call?'<b>'+Z.call.side+'</b> '+esc(Z.dp.grade||'')+' (entry '+fx(Z.call.entry)+' · SL '+fx(Z.call.sl)+' · T1 '+fx(Z.call.t1)+')':'none ('+esc(((Z.dp&&Z.dp.reasons)||[])[0]||'no edge')+')'}`;
     const P=Z.PR, o0=v=>num(v)?(v*100).toFixed(0)+'%':'–', dN=n=>n?(n===1?'1 session':n+' sessions')+(Z.dates[n-1]?' · '+dmx(Z.dates[n-1]):''):'Not within 6 months';
     const sd=Z.ok?`3-session close <b>${fx(P[0].mid)}</b> (${pc(pct(P[0].mid,a.cmp))}) · 80% band ${fx(P[0].lo)} – ${fx(P[0].hi)} · by ${dm(P[0].by)} · ${Z.LA?'from the live price · ':''}model ${Z.edge?'<b>'+esc(Z.fc.ev.C3.used)+'</b> beat no-change by '+(Z.fc.ev.C3.edge*100).toFixed(1)+'% on unseen days':'shows no edge over no-change'} · up-close odds ${o0(Z.up3)}`:`Deep Scan not available: ${esc(Z.dr&&Z.dr.error||'no result')} - odds from past moves only`;
-    const vw=Z.dir>0?['▲ Up','g']:Z.dir<0?['▼ Down','r']:['◆ Sideways','a'];
+    const vwf=d=>d>0?['▲ Up','g']:d<0?['▼ Down','r']:['◆ Sideways','a'], v2=v=>(v>0?'+':'')+(+v.toFixed(2)), vc=v=>`<b class="${v>0?'up':v<0?'dn':''}">${v>0?'▲ ':v<0?'▼ ':'• '}${v2(v)}</b>`, MV=Z.MV;
     const vr=Z.votes.map(q=>`${esc(q.w)} <b class="${q.v>0?'up':q.v<0?'dn':''}">${q.v>0?'▲':q.v<0?'▼':'•'} ${q.v>0?'+':''}${q.v}</b> <small>(${esc(q.t)})</small>`).join(' · ');
-    const pr0=P.map(r=>`<tr title="${r.dir?'Basis: '+esc(r.src):'Basis: likely close'}"><td class="nw"><b>${r.k}</b></td><td class="nw">${r.n} sessions<br><small>by ${dmx(r.by)}</small></td><td><span class="pl ${vw[1]}">${vw[0]}</span></td><td class="n"><b>${fx(r.p)}</b> <small class="${r.p>=a.cmp?'up':'dn'}">${pc(pct(r.p,a.cmp))}</small></td><td class="n">${num(r.alt)?fx(r.alt)+' <small class="'+(r.alt>=a.cmp?'up':'dn')+'">'+pc(pct(r.alt,a.cmp))+'</small>':'–'}</td><td class="n">${fx(r.lo)} – ${fx(r.hi)}</td><td>${r.dir?'<b>'+o0(r.odds)+'</b> <small>to touch</small>':'<b>80%</b> <small>in range</small>'}</td></tr>`).join('');
+    const pr0=P.map(r=>`<tr title="${r.dir?'Basis: '+esc(r.src):'Basis: likely close'}"><td class="nw"><b>${r.k}</b></td><td class="nw">${r.n} sessions<br><small>by ${dmx(r.by)}</small></td><td><span class="pl ${vwf(r.dir)[1]}">${vwf(r.dir)[0]}</span> <small>${v2(r.vt)}</small></td><td class="n"><b>${fx(r.p)}</b> <small class="${r.p>=a.cmp?'up':'dn'}">${pc(pct(r.p,a.cmp))}</small></td><td class="n">${num(r.alt)?fx(r.alt)+' <small class="'+(r.alt>=a.cmp?'up':'dn')+'">'+pc(pct(r.alt,a.cmp))+'</small>':'–'}</td><td class="n">${fx(r.lo)} – ${fx(r.hi)}</td><td>${r.dir?'<b>'+o0(r.odds)+'</b> <small>to touch</small>':'<b>80%</b> <small>in range</small>'}</td></tr>`).join('');
     const lx=Z.LVX.map(q=>`<tr${q.me?' class="fr"':''}><td><b>${q.k}</b><br><small>${esc(q.src)}</small></td><td class="n"><b>${fx(q.p)}</b> <small class="${q.d>0?'up':'dn'}">${pc(pct(q.p,a.cmp))}</small></td>${q.o.map(v=>`<td class="n">${o0(v)}</td>`).join('')}<td>${dN(q.nd)}</td><td><small>${esc(q.tr)}</small></td></tr>`).join('');
+    const mt=MV?`<div class="xw"><table><thead><tr><th>📅 Next 3 Months</th><th>When</th><th>Now / Expected</th><th>Likely Effect</th><th class="n">Vote</th></tr></thead><tbody>${MV.L.map(r=>`<tr${r.src?' title="Source: '+esc(r.src)+'"':''}><td><b>${esc(r.n)}</b></td><td class="nw">${esc(r.w)}</td><td><small>${esc(r.now)}</small></td><td><small>${esc(r.eff)}</small></td><td class="n">${vc(r.v)}</td></tr>`).join('')}${MV.nw.length?`<tr><td><b>Latest Headlines</b></td><td class="nw">Live</td><td colspan="3"><small>${MV.nw.map(q=>/^https:\/\//.test(q.link||'')?`<a href="${esc(q.link)}" target="_blank" rel="noopener">${esc(q.title)}</a> (${esc(q.src||'')})`:esc(q.title)).join('<br>')}</small></td></tr>`:''}</tbody></table></div><div class="mu" style="padding:2px 9px 4px;font-size:10px">Policy, trade and geopolitics rows last reviewed ${dmx(MV.rev)}; a vote stops counting once its date has passed. Budget and results days widen the ranges. The votes are judgement, not a proven edge.</div>`:'';
     let ub='';
     if(Z.UP){ const u=Z.UP, J1=u.J, VV=u.GV?u.GV.V:J1.V, VT=u.GV?u.GV.vt:J1.vt, ach=VV[0]==='AGREE'?['Achievable','g']:VV[0]==='DISAGREE'?['Not Achievable In This Tenure','r']:[u.GV?'Possible If The Growth Holds':'Possible Only On A Trigger','a'];
       const X=v=>!num(v)?'–':v>9999?'>9,999%':(v>=0?'+':'')+v.toLocaleString('en-IN',{maximumFractionDigits:v>=100||v<=-100?0:1})+'%';
@@ -537,9 +569,9 @@
     else ub=`<div class="mu" style="padding:6px 10px;font-size:11px">${Z.Upart?'⚠ Type both your Predicted Price and the Tenure to check them.':'📌 Type your Predicted Price and Tenure in the bar above and press Scan to check them with X-Ray and Deep Scan, with the fair price, % return and XIRR for that tenure.'}</div>`;
     return `<div class="bx xd">${hd}
       <div class="xw"><table><thead><tr><th>Prediction</th><th>Tenure</th><th>View</th><th class="n">Predicted Price</th><th class="n">Other Side*</th><th class="n">Close Range (80%)</th><th>Odds</th></tr></thead><tbody>${pr0}</tbody></table></div>
-      <table class="xs"><tbody><tr><td>View From</td><td>${vr} · total <b>${Z.vs>0?'+':''}${Z.vs}</b> (±1 or more gives a direction)</td></tr><tr><td>🩻 X-Ray</td><td>${sx}</td></tr><tr><td>🔬 Deep Scan</td><td>${sd}</td></tr></tbody></table>
-      ${lx?`<div class="xw"><table><thead><tr><th>Chart Level</th><th class="n">Price</th><th class="n">3 Sess.</th><th class="n">10 Sess.</th><th class="n">21 Sess.</th><th>Even Odds By</th><th>Trigger</th></tr></thead><tbody>${lx}</tbody></table></div>`:''}${ub}
-      <div class="mu" style="padding:4px 9px 6px;font-size:10px">* Other Side = the price with the same odds if the view turns out wrong. Chart Level columns = odds of touching it within 3 / 10 / 21 sessions; these are levels, not predictions. Odds = the average of Deep Scan's tested forecast and how often ${esc(a.sym)} made a move of this size in the last 2 years (sized to today's volatility), both from the present price. Back-test (10 scrips, 269 dates): predicted prices were touched about 6 times in 10; the up / down view alone was right about 5 in 10, so keep the other side in mind. A technical reading, not a guarantee.</div></div>`; }
+      <table class="xs"><tbody><tr><td>Chart Votes</td><td>${vr} · total ${vc(Z.vs)}</td></tr><tr><td>Event Votes</td><td>${MV?'total '+vc(MV.tot)+' from the table below · View = chart votes + event votes; events count 25% at 3 sessions, 50% at 10, full from 21, while chart votes fade to half at 3 months':'events could not load, chart votes only'}</td></tr><tr><td>🩻 X-Ray</td><td>${sx}</td></tr><tr><td>🔬 Deep Scan</td><td>${sd}</td></tr></tbody></table>
+      ${lx?`<div class="xw"><table><thead><tr><th>Chart Level</th><th class="n">Price</th><th class="n">3 Sess.</th><th class="n">10 Sess.</th><th class="n">21 Sess.</th><th class="n">63 Sess.</th><th>Even Odds By</th><th>Trigger</th></tr></thead><tbody>${lx}</tbody></table></div>`:''}${mt}${ub}
+      <div class="mu" style="padding:4px 9px 6px;font-size:10px">* Other Side = the price with the same odds if the view turns out wrong. Chart Level columns = odds of touching it within 3 / 10 / 21 / 63 sessions; these are levels, not predictions. Odds = the average of Deep Scan's tested forecast and how often ${esc(a.sym)} made a move of this size in the last 2 years (sized to today's volatility), both from the present price. Back-test (10 scrips, 269 dates): predicted prices were touched about 6 times in 10; the up / down view alone was right about 5 in 10, so keep the other side in mind. A technical reading, not a guarantee.</div></div>`; }
 
   /* ---------- UI ---------- */
   const CSS=`#jaOv{position:fixed;inset:0;z-index:9800;background:rgba(20,18,4,.55);display:flex;align-items:flex-start;justify-content:center;padding:14px 10px;overflow:auto}
@@ -580,7 +612,7 @@
 .ja .kl{display:flex;gap:12px;align-items:flex-start;border-radius:12px;padding:8px 12px;background:linear-gradient(135deg,#123566,#0b2447);color:#fff}.ja .kl .kh{font:900 15px Inter,sans-serif;color:#FFD76A}.ja .kl ul{margin:4px 0 2px;padding-left:18px;font:600 12.5px/1.45 Inter,sans-serif}.ja .kl .kn{font:600 10.5px Inter,sans-serif;color:#b9c8e6}
 .ja .disc{margin-top:10px;border:1px solid #E0B25A;background:#FFF4E0;border-radius:12px;padding:8px 12px;font:600 11.5px/1.5 Inter,sans-serif;color:#3a2a00}.ja .disc b{color:#8a5a00}.ja .grid.g2{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}.ja .kl ul b{color:#FFE9A8}@media(max-width:700px){.ja .grid.g2{grid-template-columns:1fr}}
 
-.ja .xd{margin-bottom:10px}.ja .xd td{color:#1d1d12!important}.ja .xd td .up,.ja .xd td.up{color:#0b7a4f!important}.ja .xd td .dn,.ja .xd td.dn{color:#b3123e!important}.ja .xd td small{color:#6b6a50}.ja .xd td.nw,.ja .xd td .pl{white-space:nowrap!important}.ja .xd table.xs td small{display:inline!important}.ja .xd .up1{margin:6px 8px 8px;border:2px solid #E8C96A;border-radius:10px;background:#FFFBEA;padding:6px 8px}.ja .xd .uh{font:600 12px/1.45 Inter,sans-serif}.ja .xd .uh b{font:900 13px Inter,sans-serif;color:#3f3c00}.ja .xd .uv{font:700 11.5px Inter,sans-serif;color:#3a2a00;margin-top:2px}.ja .xd tr.fr td{background:#FFF1C4;font-weight:900}.ja .xd .ur{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;font:600 11px Inter,sans-serif}.ja .xd .ur.g3{grid-template-columns:1.2fr 1fr 1fr}.ja .xd .ur small div{line-height:1.35}@media(max-width:700px){.ja .xd .ur{grid-template-columns:1fr}}#jaP .hd input.xs2{width:58px}#jaP .hd select#jaTu{padding:4px 3px}.ja .xd table.xs td{font:600 11.5px/1.4 Inter,sans-serif}.ja .xd table.xs td:first-child{font:900 11px Inter,sans-serif;color:#4d4a06;white-space:nowrap!important;width:1%!important}.ja .xd .xw{overflow-x:auto}.ja .xd .xw td small div{line-height:1.35}.ja .xd .xw td .pl{margin-bottom:2px}
+.ja tr{display:table-row!important}.ja tr.r,.ja tr.s{background:none!important;box-shadow:none!important;border:0!important}.ja td,.ja th{display:table-cell!important;position:static!important;float:none!important}.ja .bx td:not([class]),.ja .bx td.n:not(.up):not(.dn){color:#1d1d12!important}.ja .bx tr.r td:first-child{color:#b3123e!important}.ja .bx tr.s td:first-child{color:#0b7a4f!important}.ja .bx tr.cmp td,.ja .bx tr.cmp td.n{color:#fff!important}.ja .xd{margin-bottom:10px}.ja .xd td{color:#1d1d12!important}.ja .xd td .up,.ja .xd td.up{color:#0b7a4f!important}.ja .xd td .dn,.ja .xd td.dn{color:#b3123e!important}.ja .xd td small{color:#6b6a50}.ja .xd td.nw,.ja .xd td .pl{white-space:nowrap!important}.ja .xd table.xs td small{display:inline!important}.ja .xd .up1{margin:6px 8px 8px;border:2px solid #E8C96A;border-radius:10px;background:#FFFBEA;padding:6px 8px}.ja .xd .uh{font:600 12px/1.45 Inter,sans-serif}.ja .xd .uh b{font:900 13px Inter,sans-serif;color:#3f3c00}.ja .xd .uv{font:700 11.5px Inter,sans-serif;color:#3a2a00;margin-top:2px}.ja .xd tr.fr td{background:#FFF1C4;font-weight:900}.ja .xd .ur{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;font:600 11px Inter,sans-serif}.ja .xd .ur.g3{grid-template-columns:1.2fr 1fr 1fr}.ja .xd .ur small div{line-height:1.35}@media(max-width:700px){.ja .xd .ur{grid-template-columns:1fr}}#jaP .hd input.xs2{width:58px}#jaP .hd select#jaTu{padding:4px 3px}.ja .xd table.xs td{font:600 11.5px/1.4 Inter,sans-serif}.ja .xd table.xs td:first-child{font:900 11px Inter,sans-serif;color:#4d4a06;white-space:nowrap!important;width:1%!important}.ja .xd .xw{overflow-x:auto}.ja .xd .xw td small div{line-height:1.35}.ja .xd .xw td .pl{margin-bottom:2px}
 @media(max-width:980px){.ja .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:700px){.ja .top,.ja .grid{grid-template-columns:1fr}#jaP .hd input#jaS{width:120px}}`;
   function profileSvg(a){ const pf=a.FP.pf; if(!pf) return '<div class="mu" style="padding:8px">No 5-minute data for the volume profile.</div>';
     const rows=26, lo=pf.lo, hi=pf.lo+pf.step*(pf.V.length-1), st=(hi-lo)/rows||pf.step, R=new Array(rows).fill(0);
@@ -718,7 +750,7 @@
     busy=true; go.disabled=true; go.textContent='Scanning…'; out.innerHTML='<div class="ja"><div class="ld">'+face(78,'think')+'<div>'+(CLIENT?'AI - Analysis Insight is reading '+esc(s)+' - levels, volume and F&amp;O build-up…':'The Advisor is reading '+esc(s)+' - volume footprint, Call / Put build-up, levels…')+'</div></div></div>';
     try{ const [R]=await Promise.all([load(s),CLIENT?null:engines()]); const a=analyse(R,side,num(ord)?ord:null,num(ent)?ent:null);
       if(!CLIENT){ const pp=parseFloat(document.getElementById('jaPP').value), tn=parseFloat(document.getElementById('jaTn').value), U=(num(pp)&&pp>0)||(num(tn)&&tn>0)?{p:num(pp)?pp:0,tn:num(tn)?tn:0,tu:document.getElementById('jaTu').value}:null;
-        if(U&&U.p>0&&U.tn*({S:1.45,D:1,W:7,M:30.4,Y:365}[U.tu]||1)>=55) U.L=await longData(s).catch(()=>null); try{ a.XD=xd(a,U); fairExit(a); }catch(e){ a.XD={err:'X-Ray / Deep Scan check failed: '+(e.message||e)}; } }
+        if(U&&U.p>0&&U.tn*({S:1.45,D:1,W:7,M:30.4,Y:365}[U.tu]||1)>=55) U.L=await longData(s).catch(()=>null); a.MC=await macroData().catch(()=>null); try{ a.XD=xd(a,U); fairExit(a); }catch(e){ a.XD={err:'X-Ray / Deep Scan check failed: '+(e.message||e)}; } }
       out.innerHTML=render(a); remember(s); }
     catch(e){ out.innerHTML='<div class="ja"><div class="er">Could not scan '+esc(s)+': '+esc(e.message||e)+'</div></div>'; }
     finally{ busy=false; go.disabled=false; go.textContent='🔍 Scan'; } }
@@ -749,5 +781,5 @@
     if(opt.side) document.getElementById('jaSd').value=opt.side; if(sym||opt.ent!=null){ document.getElementById('jaE').value=num(opt.ent)&&opt.ent>0?(+opt.ent).toFixed(2):''; document.getElementById('jaO').value=''; }
     ov.style.display='flex'; paintRc(); if(sym){ document.getElementById('jaS').value=sym; scan(); } setTimeout(()=>{ try{ document.getElementById('jaS').focus(); }catch(e){} },50); }
   function close(){ const ov=document.getElementById('jaOv'); if(ov) ov.style.display='none'; }
-  g.JCADV={open,close,_analyse:analyse,_load:load,_xd:xd,_xdHtml:xdHtml,_gm:growthM,_long:longData};
+  g.JCADV={open,close,_analyse:analyse,_load:load,_xd:xd,_xdHtml:xdHtml,_gm:growthM,_long:longData,_macro:macroData};
 })(window);
