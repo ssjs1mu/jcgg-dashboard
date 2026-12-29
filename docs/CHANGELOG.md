@@ -1,5 +1,6 @@
 | Date (IST) | Change |
 |---|---|
+| 2026-12-29 | **[Claude]** **Build 2026-12-29c - the Advisor's PDF button opens the 7-Point Report (Joshi: "keep report separate from older format").** 📄 7-Point Report PDF opens the Seven-Point Advisory Review as its own 2-page report on the letterhead, with the Save as PDF window. Joshi's app only. |
 | 2026-12-29 | **[Claude]** **Build 2026-12-29a - ODIN file saved as .upl (Joshi: "odin bulk upload file format is *.upl not *.csv").** 🧾 ODIN Order File downloads ODIN_<tag>_<date_time>.upl; the lines inside are unchanged (SSJ BULK UPLOAD, NSE). |
 | 2026-12-29 | **[Claude]** **Day Report at 21:30 (Joshi).** Was 20:52; now it comes after the 9 PM Petpooja, bills and card spends run and covers it. |
 | 2026-12-29 | **[Claude]** **Robot: Petpooja billing every 4 hours (Joshi).** The 09:45 Petpooja job is removed; it now runs as the last part of the 09:00, 13:00, 17:00 and 21:00 run (one row in data/schedules.json). A fault or missing sign-in in one part does not stop the other. Bills edited or cancelled in Petpooja after an earlier run of the day are taken again. Phone: Petpooja Billing stands under Run Any Time. |
