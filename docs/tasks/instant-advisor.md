@@ -65,6 +65,16 @@ Joshi: "where do i get the report in pdf...include in instant advisor of jcgg-da
 - Joshi's own app only. Not on client links (same rule as the Full Pivot Report: the Master report carries buy / sell calls, stops and targets). Ask Joshi before adding it to client links.
 - 29 Dec 2026, build 2026-12-29c, advisor.js v17 (Joshi: "keep report separate from older format this report was from page 5 why not it start from there only"): the link is now 📄 7-Point Report PDF ↗ and opens jc-stock-analyst `?go=seven&pdf=1`, the Seven-Point Advisory Review as its own 2-page report on the letterhead. The Master report is back to its 5 pages. Still Joshi's app only.
 
+## 🎯 One joint prediction (29 Dec 2026, build 2026-12-29i, advisor.js v23, appbar v63) - replaces the target rows of the section below
+Joshi: "here u set the target price and u urself in mixed, deep scan and verdict overrule that target is not possible to achieve... how can this be a prediction at all...". **Rule: the box never shows a predicted price that its own engines reject.**
+- Two faults found: (1) targets were the first ★★ level ≥ 1 / 2.5 ATR away with ATR-pace tenure, never checked against the odds; (2) Deep Scan's 2 / 3-session forecast starts from the last completed close, so in market hours it left out the day's move (BEL: 413.80 "likely" at a live 400.70). `closeOdds` / `closeQ` now start from the live price with the part of the day left (`LA`, `NN`).
+- Direction = votes: Advisor ±0.5 / ±1 (score 12 / 35), X-Ray trend ±0.25 / ±0.5, confluence ±0.5, day call ±0.5, Deep Scan ±0.5 (only with an edge). ≥ +1 up, ≤ −1 down, else sideways (likely close + range).
+- Price (3 / 10 / 21 sessions) = furthest price with 60% touch odds (`priceAt`); a ★★ level at 60-100% of that distance is used instead. Other Side = same odds the other way.
+- `touch` = average of 2 × Deep Scan close odds and `hist` (how often the scrip made that move in n sessions in 2 years, sized by 20-day volatility). Used everywhere: Your Prediction, Chart Level table, T1 / T2 time frame, Desired Exit badge (`fairExit`: even odds ≤ 10 sessions Reachable, ≤ 42 Stretch, else Unlikely Now; app only).
+- Back-test 29 Dec 2026 (10 scrips, 269 past dates, only bars known on the day; no 5-min or F&O data in the past dates): touched 61 / 63 / 58% for 3 / 10 / 21 sessions at stated 63%; old near-term target 18% in its tenure. Up / down view right 53 / 53 / 44% = no proven edge, stated in the box. The 3-session band held 74%, so it now uses the 7-93% quantiles (widened after the test, not re-tested).
+- The Agree / Disagree verdict remains only for the price Joshi types himself.
+- Open: the Stock Analyst site's own Deep Scan page still starts its 2 / 3-session numbers from the last close.
+
 ## 🎯 Predicted Price & Tenure, checked by X-Ray and Deep Scan (29 Dec 2026, build 2026-12-29e, advisor.js v19, appbar v59)
 Joshi: "In the instant advisor add predicted price and tenure, use X-Ray & Run Deep Scan to justify or disagree with reasons the target price would achieve as per tenure or not".
 - New box under the top row (`xd(a)` + `xdHtml(a)` in advisor.js). **Joshi's app only - not on client links** (29 Dec 2026 his choice: "Keep app only" - `if(!CLIENT)` keeps it out and the engines are not loaded there).
