@@ -52,3 +52,4 @@
 ## Status
 - 28 Dec 2026: ODIN format in; export built (build 2026-12-28f). Open: Joshi to import the first file in ODIN and say whether the header lines are needed; BSE section if ever needed.
 - 29 Dec 2026 (build 2026-12-29a): ODIN's bulk upload takes .upl, not .csv (Joshi). Export saves ODIN_<tag>_<date_time>.upl (same comma lines). .upl copies of the 29-12 file put in the Drive folder.
+- 29 Dec 2026 (build 2026-12-29b): Joshi checked the .upl ODIN called corrupt: Remarks must be 13 characters (file had 12 with spaces), Product Type blank or 1 (file had 2). Export now writes Remarks as 13 letters / digits, no space: tag (LQ liquidation, EX exit, BB buy-back) + ddmmyy + 5-digit order number, e.g. LQ29122600001; Product Type blank by default (dropdown Blank / 1-4). Other 19 columns checked against the sheet, unchanged. v2 .upl files for 29-12 in the Drive folder (limits CMP 12:45 IST + 0.3% capped at day high; S1MU034 ASHOKLEY 869 -> 900).
