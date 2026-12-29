@@ -65,14 +65,14 @@ Joshi: "where do i get the report in pdf...include in instant advisor of jcgg-da
 - Joshi's own app only. Not on client links (same rule as the Full Pivot Report: the Master report carries buy / sell calls, stops and targets). Ask Joshi before adding it to client links.
 - 29 Dec 2026, build 2026-12-29c, advisor.js v17 (Joshi: "keep report separate from older format this report was from page 5 why not it start from there only"): the link is now 📄 7-Point Report PDF ↗ and opens jc-stock-analyst `?go=seven&pdf=1`, the Seven-Point Advisory Review as its own 2-page report on the letterhead. The Master report is back to its 5 pages. Still Joshi's app only.
 
-## 📅 Next-3-month events set the trend (29 Dec 2026, build 2026-12-29j, advisor.js v24, appbar v64)
+## 📅 Next-3-month events set the trend (29 Dec 2026, build 2026-12-29k, advisor.js v25, appbar v65)
 Joshi: "for predicting future price consider next 3 months upcoming important events, like budget, rbi policies, fed or otehr central bank policies, crude market predictions, geopolitical news... consider all to set the trend".
 - `macroData()` (2 backend calls: Brent, Nifty; cached 30 min; app only) + `macroVotes(a,H,dates)`. Live rows: Brent 20-session change (±5% = ∓0.5, reversed for ONGC / OIL), FII cash 10 sessions (±10,000 Cr = ±0.25), Nifty vs 50-day average ±0.25, India VIX ≥ 20 = −0.25, the scrip's results date (announced, else last year's date + 364 days, marked ~).
 - **data/macro.json is kept by hand** (RBI, Fed, BoJ / ECB / BoE, Budget, trade deal, geopolitics, state elections): `v` vote, `x` scrips that react differently, `until` = last day the vote counts; after it the row says "result to be updated" and counts 0. **To update after: 22 Jan BoJ, 25 Jan US tariff hearing, 27 Jan Fed, 31 Jan geopolitics review, 1 Feb Budget, 5 Feb RBI, 18 Mar.**
 - View = chart votes × 1 / 1 / 0.75 / 0.5 + event votes (capped ±1) × 0.25 / 0.5 / 1 / 1 for 3 / 10 / 21 / 63 sessions; direction from ±1 (3, 10) or ±0.75 (21, 63).
 - Ranges: Budget day adds 1.25 days of variance (`vx`); results add the scrip's own past size. RBI / Fed days add nothing.
 - Evidence (5 years, 16 scrips): Budget-day moves 1.69 vs 1.14 on a normal day (in 20-day volatility units); RBI 1.01, Fed 1.08 = normal. Brent down / up over 5% in 20 sessions: the India-friendly side was right 57% at 21 sessions, 52% at 63 (overlapping dates; stocks rose 54% / 57% anyway). USD/INR, US 10-year, VIX: no reliable link, so not voted (VIX only as a fear flag ≥ 20). The other votes are judgement and say so in the box.
-- 63-session check (48 past dates, chart votes only): range held 83%, prices touched 57% at stated 62%.
+- 63-session check (93 past dates, chart votes only, overlapping): range held 81% (stated 80%), prices touched 64% (stated 62%).
 
 ## 🎯 One joint prediction (29 Dec 2026, build 2026-12-29i, advisor.js v23, appbar v63) - replaces the target rows of the section below
 Joshi: "here u set the target price and u urself in mixed, deep scan and verdict overrule that target is not possible to achieve... how can this be a prediction at all...". **Rule: the box never shows a predicted price that its own engines reject.**
