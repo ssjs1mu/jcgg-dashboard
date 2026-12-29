@@ -412,6 +412,9 @@
        1. Direction = the votes below added up (≥ +1 up, ≤ −1 down, otherwise sideways).
        2. Price for 3 / 10 / 21 sessions = the furthest price in that direction with 60% touch odds from the live price; a ★★ level a little
           before it (60-100% of the way) is taken instead, because price stalls there. Sideways = the likely close and its 80% range.
+       Tested on 207 past dates of 7 scrips: these prices were touched 59-64% of the time (stated 63%); the old ★★ / ATR targets 19%. The 3-session
+       range uses the 7-93% quantiles because 10-90% held only 72% of closes. Up / down by itself was right about half the time, so the price
+       with the same odds on the other side is shown too.
        3. Chart levels further out are listed apart with their odds, the date when the odds turn fair, and the trigger. */
     const vt0=[], add=(w,v,t)=>vt0.push({w,v,t});
     add('🧭 Advisor',a.sc>=35?1:a.sc>=12?0.5:a.sc<=-35?-1:a.sc<=-12?-0.5:0,'score '+(a.sc>0?'+':'')+a.sc);
@@ -419,10 +422,10 @@
     add('🩻 Confluence',cs.S>=3?0.5:cs.S<=-3?-0.5:0,sg(cs.S,1)); if(call) add('🩻 Day Call',call.dir*0.5,call.side);
     if(ok){ const u3=closeOdds(3,cmp,1); add('🔬 Deep Scan',!edge?0:u3>=0.55?0.5:u3<=0.45?-0.5:0,edge?'up-close odds '+(u3*100).toFixed(0)+'%':'no edge'); }
     const vs=vt0.reduce((s,q)=>s+q.v,0), dir=vs>=1?1:vs<=-1?-1:0;
-    const PR=[3,10,21].map(n=>{ const o={n,k:n===3?'Near Term':n===10?'Swing':'One Month',dir,lo:closeQ(n,0.1),hi:closeQ(n,0.9),mid:closeQ(n,0.5),by:dates[n-1]};
+    const PR=[3,10,21].map(n=>{ const o={n,k:n===3?'Near Term':n===10?'Swing':'One Month',dir,lo:closeQ(n,n<=3?0.07:0.1),hi:closeQ(n,n<=3?0.93:0.9),mid:closeQ(n,0.5),by:dates[n-1]};
       if(!dir){ o.p=o.mid==null?cmp:tk(o.mid); return o; }
       const far=priceAt(n,dir,0.6), D0=Math.abs(far-cmp), lv=(dir>0?a.RES:a.SUP).filter(c=>c.st>=2&&dir*(c.p-cmp)>=0.6*D0&&dir*(c.p-cmp)<=D0).pop();
-      o.p=lv?lv.p:tk(dir>0?Math.floor(far*20)/20:Math.ceil(far*20)/20); o.src=lv?lv.k.slice(0,2).join(' · ')+' '+'★'.repeat(lv.st):'60% odds price'; o.odds=touch(n,o.p,dir); return o; });
+      o.p=lv?lv.p:tk(dir>0?Math.floor(far*20)/20:Math.ceil(far*20)/20); o.src=lv?lv.k.slice(0,2).join(' · ')+' '+'★'.repeat(lv.st):'60% odds price'; o.odds=touch(n,o.p,dir); const oth=priceAt(n,-dir,0.6); o.alt=tk(oth); return o; });
     const LVX=[]; [1,-1].forEach(d=>{ const L=(d>0?a.RES:a.SUP).filter(c=>c.st>=2&&(dir!==d||d*(c.p-PR[1].p)>0)).slice(0,2), g1=(d>0?a.RES:a.SUP)[0];
       L.forEach(c=>LVX.push({k:d>0?'Resistance':'Support',p:c.p,d,src:c.k.slice(0,2).join(' · ')+' '+'★'.repeat(c.st),tr:'15-min close '+(d>0?'above ':'below ')+fx(g1&&g1.p!==c.p?g1.p:c.p)})); });
     LVX.sort((u,v)=>v.p-u.p);
@@ -511,7 +514,7 @@
     const sd=Z.ok?`3-session close <b>${fx(P[0].mid)}</b> (${pc(pct(P[0].mid,a.cmp))}) · 80% band ${fx(P[0].lo)} – ${fx(P[0].hi)} · by ${dm(P[0].by)} · ${Z.LA?'from the live price · ':''}model ${Z.edge?'<b>'+esc(Z.fc.ev.C3.used)+'</b> beat no-change by '+(Z.fc.ev.C3.edge*100).toFixed(1)+'% on unseen days':'shows no edge over no-change'} · up-close odds ${o0(Z.up3)}`:`Deep Scan not available: ${esc(Z.dr&&Z.dr.error||'no result')} - odds from past moves only`;
     const vw=Z.dir>0?['▲ Up','g']:Z.dir<0?['▼ Down','r']:['◆ Sideways','a'];
     const vr=Z.votes.map(q=>`${esc(q.w)} <b class="${q.v>0?'up':q.v<0?'dn':''}">${q.v>0?'▲':q.v<0?'▼':'•'} ${q.v>0?'+':''}${q.v}</b> <small>(${esc(q.t)})</small>`).join(' · ');
-    const pr0=P.map(r=>`<tr><td><b>${r.k}</b></td><td>${r.n} sessions · by ${dmx(r.by)}</td><td><span class="pl ${vw[1]}">${vw[0]}</span></td><td class="n"><b>${fx(r.p)}</b> <small class="${r.p>=a.cmp?'up':'dn'}">${pc(pct(r.p,a.cmp))}</small></td><td class="n">${fx(r.lo)} – ${fx(r.hi)}</td><td>${r.dir?'<b>'+o0(r.odds)+'</b> to touch it':'<b>80%</b> to close in the range'}</td><td><small>${r.dir?esc(r.src):'likely close'}</small></td></tr>`).join('');
+    const pr0=P.map(r=>`<tr><td><b>${r.k}</b></td><td>${r.n} sessions · by ${dmx(r.by)}</td><td><span class="pl ${vw[1]}">${vw[0]}</span></td><td class="n"><b>${fx(r.p)}</b> <small class="${r.p>=a.cmp?'up':'dn'}">${pc(pct(r.p,a.cmp))}</small></td><td class="n">${num(r.alt)?fx(r.alt)+' <small class="'+(r.alt>=a.cmp?'up':'dn')+'">'+pc(pct(r.alt,a.cmp))+'</small>':'–'}</td><td class="n">${fx(r.lo)} – ${fx(r.hi)}</td><td>${r.dir?'<b>'+o0(r.odds)+'</b> to touch it':'<b>80%</b> to close in the range'}</td><td><small>${r.dir?esc(r.src):'likely close'}</small></td></tr>`).join('');
     const lx=Z.LVX.map(q=>`<tr${q.me?' class="fr"':''}><td><b>${q.k}</b></td><td class="n"><b>${fx(q.p)}</b> <small class="${q.d>0?'up':'dn'}">${pc(pct(q.p,a.cmp))}</small></td>${q.o.map(v=>`<td class="n">${o0(v)}</td>`).join('')}<td>${dN(q.nd)}</td><td><small>${esc(q.tr)}</small></td><td><small>${esc(q.src)}</small></td></tr>`).join('');
     let ub='';
     if(Z.UP){ const u=Z.UP, J1=u.J, VV=u.GV?u.GV.V:J1.V, VT=u.GV?u.GV.vt:J1.vt, ach=VV[0]==='AGREE'?['Achievable','g']:VV[0]==='DISAGREE'?['Not Achievable In This Tenure','r']:[u.GV?'Possible If The Growth Holds':'Possible Only On A Trigger','a'];
@@ -533,10 +536,10 @@
         <div class="mu" style="font-size:10px;padding:2px 2px 0">Return % and XIRR from CMP ${fx(a.cmp)} (buy now, sell on ${dmx(u.end)}; XIRR annualises the ${u.days}-day return${u.d<0?'; your price is below CMP, so a holder loses this much and a short gains it':''}). Touch odds ≈ 2 × Deep Scan's close odds${G?'; from 40 sessions on they blend in the growth model ('+(u.w*100).toFixed(0)+'% weight here)':u.n>=40?'; the growth model could not load for this stock':''}.</div></div>`; }
     else ub=`<div class="mu" style="padding:6px 10px;font-size:11px">${Z.Upart?'⚠ Type both your Predicted Price and the Tenure to check them.':'📌 Type your Predicted Price and Tenure in the bar above and press Scan to check them with X-Ray and Deep Scan, with the fair price, % return and XIRR for that tenure.'}</div>`;
     return `<div class="bx xd">${hd}
-      <div class="xw"><table><thead><tr><th>Prediction</th><th>Tenure</th><th>View</th><th class="n">Predicted Price</th><th class="n">Likely Close Range (80%)</th><th>Odds</th><th>Basis</th></tr></thead><tbody>${pr0}</tbody></table></div>
+      <div class="xw"><table><thead><tr><th>Prediction</th><th>Tenure</th><th>View</th><th class="n">Predicted Price</th><th class="n">Other Side, Same Odds</th><th class="n">Likely Close Range (80%)</th><th>Odds</th><th>Basis</th></tr></thead><tbody>${pr0}</tbody></table></div>
       <table class="xs"><tbody><tr><td>View From</td><td>${vr} · total <b>${Z.vs>0?'+':''}${Z.vs}</b> (±1 or more gives a direction)</td></tr><tr><td>🩻 X-Ray</td><td>${sx}</td></tr><tr><td>🔬 Deep Scan</td><td>${sd}</td></tr></tbody></table>
       ${lx?`<div class="xw"><table><thead><tr><th>Levels Further Out · Not Predictions</th><th class="n">Price</th><th class="n">Odds 3 Sess.</th><th class="n">Odds 10</th><th class="n">Odds 21</th><th>Even Odds (50%) By</th><th>Trigger</th><th>Made Of</th></tr></thead><tbody>${lx}</tbody></table></div>`:''}${ub}
-      <div class="mu" style="padding:4px 9px 6px;font-size:10px">Odds = the average of Deep Scan's tested forecast and how often ${esc(a.sym)} made a move of this size in the last 2 years (sized to today's volatility), both from the present price. A technical reading, not a guarantee.</div></div>`; }
+      <div class="mu" style="padding:4px 9px 6px;font-size:10px">Odds = the average of Deep Scan's tested forecast and how often ${esc(a.sym)} made a move of this size in the last 2 years (sized to today's volatility), both from the present price. Back-test (7 scrips, 207 dates): predicted prices were touched about 6 times in 10; the up / down view alone was right about 5 in 10, so keep the other side in mind. A technical reading, not a guarantee.</div></div>`; }
 
   /* ---------- UI ---------- */
   const CSS=`#jaOv{position:fixed;inset:0;z-index:9800;background:rgba(20,18,4,.55);display:flex;align-items:flex-start;justify-content:center;padding:14px 10px;overflow:auto}
