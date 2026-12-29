@@ -112,7 +112,7 @@ def geo(H):
 def srcs(H): return len({r[2] for r in H})
 
 def main():
-    now = dt.datetime.now(IST); today = now.date().isoformat(); base = json.load(open("data/macro.json"))
+    now = dt.datetime.fromisoformat(os.environ["NOW"]).replace(tzinfo=IST) if os.environ.get("NOW") else dt.datetime.now(IST); today = now.date().isoformat(); base = json.load(open("data/macro.json"))
     try: prev = json.load(open(os.environ.get("PREV", "/tmp/prev.json")))
     except Exception: prev = {}
     st = {k: dict(v) for k, v in base["seed"].items()}
