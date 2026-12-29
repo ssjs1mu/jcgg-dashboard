@@ -11,7 +11,7 @@
   const fx=(v,d)=>v==null||!isFinite(v)?'–':Number(v).toLocaleString('en-IN',{minimumFractionDigits:d==null?2:d,maximumFractionDigits:d==null?2:d});
   const pc=v=>v==null||!isFinite(v)?'–':(v>=0?'+':'')+v.toFixed(2)+'%', cl=v=>v==null?'mu':v>0.0001?'up':v<-0.0001?'dn':'mu';
   const ist=()=>new Date(Date.now()+19800000), open=()=>{ const n=ist(), d=n.getUTCDay(), m=n.getUTCHours()*60+n.getUTCMinutes(); return d>0&&d<6&&m>=555&&m<=940; };
-  let IDX=null, SN={}, SNts='', HTS=0, CHK=0, PX={}, TMR=null, OPENS=new Set(['mood','heat']), PICK=null;
+  let IDX=null, SN={}, SNts='', HTS=0, CHK=0, PX={}, TMR=null, OPENS=new Set(['mood']), PICK=null;
   /* GitHub's raw server keeps a branch file for 5 minutes (the ?x= is ignored), which made the heat map / prices look slow. So the newest
      commit of each feed branch is looked up (ONE small GitHub API call, at most every 75 s, shared by the whole page) and the file is read
      by that commit id - never a cached old copy. The API allows 60 calls an hour per internet connection: under 12 left (or on an error)
@@ -24,10 +24,11 @@
     return REFP; }
   window.jcFresh=async(br,f)=>{ const m=await refs(), sha=m&&m[br]; return RAW+(sha||br)+'/'+f; };
   const J=u=>fetch(u+(u.includes('?')?'&':'?')+'x='+Math.floor(Date.now()/60000),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
-  async function load(){ const fp=fnoLoad(); const [us,uh]=await Promise.all([jcFresh('snapshot','snapshot.json'),jcFresh('heat','heat.json')]);
+  async function load(){ const fp=Promise.all([fnoLoad(),hubLoad()]); const [us,uh]=await Promise.all([jcFresh('snapshot','snapshot.json'),jcFresh('heat','heat.json')]);
     const [s,h,i]=await Promise.all([J(us),J(uh),IDX?Promise.resolve(IDX):J(RAW+'idx/idx.json')]);
     await fp; if(i) IDX=i; if(s&&s.rows){ SN={}; s.rows.forEach(r=>{ if(r.p&&r.pc) SN[r.s]={p:r.p,pc:r.pc,t:r.t||0,hi:r.hi,lo:r.lo}; }); SNts=s.ts||''; }
     if(h&&h.rows){ PX={}; h.rows.forEach(r=>{ if(r[2]&&r[3]) PX[r[0]]={p:r[2],pc:r[3]}; }); HTS=Date.parse(h.ts)||HTS; } if(s||h) CHK=Date.now(); }
+  let HUB=null, HUBAT=0; async function hubLoad(){ if(Date.now()-HUBAT<600000) return; HUBAT=Date.now(); const j=await J(await jcFresh('hub','hub.json')); if(j&&j.flow) HUB=j; }
   const sp=s=>{ const q=SN[s]; return q?(q.p/q.pc-1)*100:null; };
   /* free-float weighted move of an index from its constituents: %, and each stock's share of it (percentage points) */
   let FNO=null, FNOAT=0;
@@ -88,7 +89,7 @@
   const _x=0, sq=(s,n,d)=>{ const q=SN[s]; return row(n,q?q.p:null,sp(s),d,s); };
   /* last-refresh stamp on every tab (IST): heat-map file for the stock-based tabs, quote snapshot for the index / world tabs; "checked" = when this page last fetched */
   const hms=ms=>ms?new Date(ms+19800000).toISOString().slice(11,19):'–', SRC={heat:'h',up5:'h',dn5:'h',drg:'h',mood:'b'};
-  const stamp=id=>{ const st=Date.parse(SNts)||0, d=SRC[id]==='h'?HTS:SRC[id]==='b'?Math.min(HTS||st,st||HTS):st; return `<div class="rtl"><span class="rt" title="last refresh, IST">⟳ data ${hms(d)} · checked ${hms(CHK)}${open()?' (every 1 min)':''}</span></div>`; };
+  const stamp=id=>{ const st=Date.parse(SNts)||0, d=SRC[id]==='h'?HTS:SRC[id]==='b'?Math.min(HTS||st,st||HTS):id==='mf'&&HUB?Date.parse(HUB.at):st; return `<div class="rtl"><span class="rt" title="last refresh, IST">⟳ data ${hms(d)} · checked ${hms(CHK)}${open()?' (every 1 min)':''}</span></div>`; };
   const sec=(id,title,sum,body)=>{ SECS.push([id,title,sum,body+stamp(id)]); return ''; };   /* collected, then put() fills the tabs that already exist */
   const mv=m=>`<li><b>${esc(m.s)}</b> <span class="${cl(m.r)}">${pc(m.r)}</span><em class="${cl(m.c)}" title="share of the sector / index move, in percentage points">${(m.c>=0?'+':'')+m.c.toFixed(2)} pp</em></li>`;
   /* ⚡ Live prices inside the Global / Commodities / Currency / Bonds tabs: TradingView's free market-quotes widget (real-time CFD / FX,
@@ -115,9 +116,9 @@
         const live=()=>{ const t=d.querySelector('.tvl'); if(d.open&&t&&!t.dataset.on){ t.dataset.on='1'; tvMount(t,TVG[id]); } };
         d.addEventListener('toggle',()=>{ d.open?OPENS.add(id):OPENS.delete(id); live(); }); if(OPENS.has(id)){ d.open=true; live(); } }
       if(box.children[i]!==d) box.insertBefore(d,box.children[i]||null);
-      d.querySelector('summary b').innerHTML=title; d.querySelector('summary .sm').innerHTML=sum; d.querySelector('.dyn').innerHTML=body; }); }
+      d.querySelector('summary b').innerHTML=title.replace(/^[^A-Za-z]+/,''); d.querySelector('summary .sm').innerHTML=sum; d.querySelector('.dyn').innerHTML=body; }); }
   function shell(){ const box=$('mkt'); if(!box) return null; if(!$('mktBody')){ box.innerHTML='<div class="mkh" id="mktH"></div><div id="mktBody"></div><div class="mu nt" id="mktF"></div>'; } return box; }
-  function paint(){ const box=shell(); if(!box) return; if(!IDX||!Object.keys(SN).length){ $('mktH').innerHTML='<b>📡 Market Pulse</b><small>Loading market data…</small>'; return; } SECS=[];
+  function paint(){ const box=shell(); if(!box) return; if(!IDX||!Object.keys(SN).length){ $('mktH').innerHTML='<b>Market Pulse</b><small>Loading market data…</small>'; return; } SECS=[];
     const IX=indices(), md=mood(IX), H=IX.slice().sort((a,b)=>b.r-a.r), mx=Math.max(1.5,...H.map(i=>Math.abs(i.r)));
     const SEC=H.filter(i=>!BROAD.test(i.n)&&i.c), top=SEC.slice(0,5), bot=SEC.slice(-5).reverse();
     const adv=H.filter(i=>i.r>0.03).length, dec=H.filter(i=>i.r<-0.03).length;
@@ -127,6 +128,10 @@
     if(md){ const [lab,col]=LAB(md.score); h+=sec('mood','🧭 Market Mood',`<i style="color:${col}">${lab} ${md.score}</i>`,
       `<div class="mood"><div class="ms" style="color:${col}">${md.score}<small>${lab}</small></div><div class="mbar"><div class="mtrack"></div><div class="mneedle" style="left:${md.score}%"></div></div><div class="mscale"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
        <div class="mdr">${md.top.map(p=>`<span class="${p.v>=0?'g':'r'}">${esc(p.name)} ${esc(p.txt)}</span>`).join('')}</div></div>`); }
+    /* where money is moving: market hub (pipeline/hub.py, every 15 minutes) */
+    if(HUB&&HUB.flow&&HUB.flow.fii){ const f=HUB.flow, cr=v=>(v>=0?'+':'')+fx(v,0), S=f.sector||[]; h+=sec('mf','Where Money Is Moving',`FII <i class="${cl(f.fii.d5)}">${cr(f.fii.d5)} Cr</i> in 5 days`,
+      `<table class="mk"><thead><tr><th class="l">Net Buying, ₹ Cr</th><th>1 Day</th><th>5 Days</th><th>20 Days</th></tr></thead><tbody>${[['Foreign (FII)',f.fii],['Local Funds (DII)',f.dii]].map(([n,q])=>`<tr><td class="l">${n}</td>${[q.d1,q.d5,q.d20].map(v=>`<td class="${cl(v)}">${cr(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>
+       <table class="mk" style="margin-top:8px"><thead><tr><th class="l">Sector Against Nifty</th><th>5 Days</th><th>20 Days</th></tr></thead><tbody>${S.slice(0,3).concat(S.slice(-3)).map(r=>`<tr><td class="l">${esc(r.n)}</td><td class="${cl(r.rel5)}">${pc(r.rel5)}</td><td class="${cl(r.rel20)}">${pc(r.rel20)}</td></tr>`).join('')}</tbody></table><div class="mu nt">FII / DII as on ${esc(f.fii.to.split('-').reverse().join('-'))} · three strongest and three weakest sectors, their move minus the Nifty's</div>`); }
     /* India heat map */
     h+=sec('heat','🗺 India Heat Map',`<i class="up">${adv} ▲</i> · <i class="dn">${dec} ▼</i>`,
       `<div class="hm">${H.map(i=>{ const c=heatCol(i.r,mx); return `<div class="hmt${REAL[i.n]?' big':''}${PICK===i.n?' on':''}" data-ix="${esc(i.n)}" style="background:${c[0]};color:${c[1]}" title="${esc(i.n)} - click for the stocks moving it"><b>${esc(short(i.n))}</b><span>${pc(i.r)}</span></div>`; }).join('')}</div>`
@@ -154,7 +159,7 @@
     h+=sec('fx','💱 Currency',u?`USD/INR <i>${fx(u.p,2)}</i> <i class="${cl(-sp('USDINR=X'))}">${pc(sp('USDINR=X'))}</i>`:'','<div class="mu nt">Light = forex market open (green, Mon-Fri) or shut (red)</div>');
     const t=SN['^TNX'];
     h+=sec('bd','📉 Bond Market',t?`US 10Y <i>${fx(t.p,3)}%</i> <i class="${cl(-(t.p-t.pc))}">${((t.p-t.pc)*100>=0?'+':'')+((t.p-t.pc)*100).toFixed(1)} bp</i>`:'','<div class="mu nt">T-Note prices (they fall when yields rise) · the 10Y yield is in the line above</div>');
-    $('mktH').innerHTML=`<b>📡 Market Pulse</b><small><i class="mdot ${open()?'on':''}"></i>${open()?'India open':'India closed'}${tm?' · data '+tm:''}</small>`; put();
+    $('mktH').innerHTML=`<b>Market Pulse</b><small><i class="mdot ${open()?'on':''}"></i>${open()?'India open':'India closed'}${tm?' · data '+tm:''}</small>`; put();
     $('mktF').textContent='⚡ Global, commodity, currency and bond rows stream real-time CFD / spot prices (TradingView). Indian indices: NSE feed, about 1 min. For information only.'; lights();
     box.querySelectorAll('[data-ix]').forEach(t=>t.onclick=()=>{ PICK=PICK===t.dataset.ix?null:t.dataset.ix; paint(); }); }
   let LAST=0; async function tick(){ LAST=Date.now(); await load(); paint(); try{ window.dispatchEvent(new Event('jcmkt')); }catch(e){} }

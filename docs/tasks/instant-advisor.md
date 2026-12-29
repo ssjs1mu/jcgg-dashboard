@@ -65,6 +65,11 @@ Joshi: "where do i get the report in pdf...include in instant advisor of jcgg-da
 - Joshi's own app only. Not on client links (same rule as the Full Pivot Report: the Master report carries buy / sell calls, stops and targets). Ask Joshi before adding it to client links.
 - 29 Dec 2026, build 2026-12-29c, advisor.js v17 (Joshi: "keep report separate from older format this report was from page 5 why not it start from there only"): the link is now 📄 7-Point Report PDF ↗ and opens jc-stock-analyst `?go=seven&pdf=1`, the Seven-Point Advisory Review as its own 2-page report on the letterhead. The Master report is back to its 5 pages. Still Joshi's app only.
 
+## My PDF / Client PDF, only what matters (29 Dec 2026, build 2026-12-29o, advisor.js v29, appbar v69)
+- `.mine` = Joshi's own (position, desired exit, predictions, targets, odds, votes, cautions, chart cone); `printHtml(node,sym,'client')` removes it, renames headings (`data-c`) and adds the disclaimer. New own-only content MUST carry `.mine`.
+- `macroData()` reads branch hub/hub.json (no backend call). `backdrop(a)`: Nifty, own sector vs Nifty, FII / DII, linked commodity / currency by index membership (`SEC`). Events: `show` = has a vote or is RBI / Fed / Budget / Results; the rest is one line. Headlines: the company's own, else its drivers (max 2, not printed).
+- `workings()` = engines, votes, event results, volume profile, why this bias: folded on screen, never printed.
+
 ## 🖨 Report layout and Print / Save PDF (29 Dec 2026, build 2026-12-29n, advisor.js v28, appbar v68)
 Joshi: "make the layout more professionally organized and readable proper tables ... rows can be differentiate and entire report can be print to pdf".
 - One style, `SHEET` in advisor.js, for the pop-up and the print: numbered sections (CSS counter), ruled tables, striped rows, first column = label, notes under the table. Dashboard page styles (white first column, `.r` boxes) are overridden there - new tables go inside `.bx`.

@@ -9,6 +9,7 @@
     "jcgg-dashboard/hntrack.yml": {"name": "High Net-worth Trade Tracker"},
     "jcgg-dashboard/zee.yml": {"name": "Zee Business Live Link"},
     "jcgg-dashboard/events.yml": {"name": "Market Events Calendar"},
+    "jcgg-dashboard/hub.yml": {"name": "Market Hub (News, Global, Commodities, Currency, Money Flow, Calendar)"},
     "jcgg-dashboard/snapshot-world.yml": {"name": "World Markets Feed"},
     "jcgg-dashboard/corpact.yml": {"name": "Dividends, Bonus, Splits"},
     "jcgg-dashboard/results.yml": {"name": "Results Board"},

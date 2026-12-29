@@ -62,7 +62,7 @@ A = {r["s"]: r for v in mkt.values() for r in v}
 flow["asset"] = sorted([{"n": n, "d5": A[s]["d5"], "d20": A[s]["d20"]} for s, n in (("^NSEI", "Indian Shares"), ("^GSPC", "US Shares"), ("EEM", "Emerging Markets"), ("GC=F", "Gold"), ("BZ=F", "Crude Oil"), ("DX-Y.NYB", "US Dollar"), ("BTC-USD", "Bitcoin")) if s in A and A[s]["d20"] is not None], key=lambda r: r["d20"], reverse=True)
 if flow.get("sector") and flow.get("asset"):
     up = [r["n"] for r in flow["sector"] if r["st"] in ("Leading", "Improving")][:3]; dn = [r["n"] for r in flow["sector"][::-1] if r["st"] in ("Lagging", "Weakening")][:3]
-    flow["line"] = "Into %s; out of %s." % (", ".join(up) or "no sector clearly", ", ".join(dn) or "none clearly") + (" FII %+d Cr, DII %+d Cr in 5 sessions." % (flow["fii"]["d5"], flow["dii"]["d5"]) if flow.get("fii") else "") + " Strongest asset in 20 sessions: %s (%+.1f%%)." % (flow["asset"][0]["n"], flow["asset"][0]["d20"])
+    flow["line"] = "Stronger than the Nifty: %s; weaker: %s." % (", ".join(up) or "none", ", ".join(dn) or "none") + (" FII %+d Cr, DII %+d Cr in 5 sessions." % (flow["fii"]["d5"], flow["dii"]["d5"]) if flow.get("fii") else "") + " Strongest asset in 20 sessions: %s (%+.1f%%)." % (flow["asset"][0]["n"], flow["asset"][0]["d20"])
 # ---------- headlines
 NW, seen = {}, set()
 JUNK = re.compile(r"live updates|horoscope|lottery|gold rate today|check (?:latest )?rates|city-wise|price today in|stocks to (?:buy|watch)|top picks|\?$", re.I)
@@ -92,6 +92,8 @@ for r in load(os.environ.get("EVENTS", "/tmp/events.json")).get("rows", []):
 F = json.loads(get("https://raw.githubusercontent.com/ssjs1mu/jc-stock-analyst/main/data/festivals.json") or "{}").get("days", []); H = {f["date"] for f in F if f.get("trading_holiday")}
 for f in F:
     if f.get("trading_holiday"): ev(f["date"], "Market Holiday: " + f["name"], "Holiday")
+for d in re.findall(r"'(20\d\d-\d\d-\d\d)'", (re.search(r"HOL\s*[=:]\s*(?:new Set\()?\[(.*?)\]", open("pf-core.js").read(), re.S) or [0, ""])[1]):   # the NSE list the Portfolio uses
+    if d not in H: H.add(d); ev(d, "Market Holiday", "Holiday")
 def prevday(d):
     while d.weekday() > 4 or d.isoformat() in H: d -= dt.timedelta(days=1)
     return d

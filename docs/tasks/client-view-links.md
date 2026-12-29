@@ -48,3 +48,6 @@ Decided: holdings + levels only (no calls / actions, safer for compliance) · se
 
 Open: first run of the birthday fetch on the office PC. Otherwise none (create the first link from Portfolio → Clients → 🔗 Client Link).
 - [x] Live rows inside each market tab; index PCR (EOD) in Indian Indices; GIFT Nifty / India VIX / India bonds: no free real-time source (tested 15 Dec 2026).
+
+| 2026-12-29 | Light redesign (`client-light.css`, build 2026-12-29o): figures and holdings first, no moving backgrounds, 8-column holdings table, own-scrip alerts only, Where Money Is Moving (hub) | Done |
+| --- | --- | --- |

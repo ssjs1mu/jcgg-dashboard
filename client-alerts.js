@@ -26,9 +26,7 @@
       if(v&&v.d200){ if(pc<v.d200&&p>=v.d200) add(h.s+'u200',h.s,`${h.s} crossed above 200-DMA ${fx(v.d200)}`,'g','long-term trend turning bullish',1); if(pc>v.d200&&p<=v.d200) add(h.s+'d200',h.s,`${h.s} fell below 200-DMA ${fx(v.d200)}`,'r','long-term trend turning bearish',1); }
       if(v&&v.h&&live){ const P=(v.h+v.l+v.c)/3, R1=2*P-v.l, S1=2*P-v.h; if(p>R1) add(h.s+'r1',h.s,`${h.s} broke above R1 ${fx(R1)}`,'g','intraday strength - bullish',1); if(p<S1) add(h.s+'s1',h.s,`${h.s} broke below S1 ${fx(S1)}`,'r','intraday weakness - bearish',1); }
       if(rsi!=null){ if(rsi>=70) add(h.s+'ob',h.s,`${h.s} RSI ${Math.round(rsi)} overbought`,'a','strong momentum - pullback risk',1); if(rsi<=30) add(h.s+'os',h.s,`${h.s} RSI ${Math.round(rsi)} oversold`,'a','weak - bounce possible',1); } });
-    /* momentum outside the holdings: ±4% on 2x volume, strongest first, 6 max */
-    const M=Object.keys(HR).filter(s=>!held.has(s)).map(s=>{ const r=HR[s]; return {s,ch:r[3]?(r[2]/r[3]-1)*100:0,vx:r[8]?r[7]/r[8]:0}; }).filter(x=>Math.abs(x.ch)>=4&&x.vx>=2).sort((a,b)=>Math.abs(b.ch)-Math.abs(a.ch)).slice(0,6);
-    M.forEach(x=>add(x.s+'mo'+(x.ch>0?'u':'d'),x.s,`⚡ ${x.s} ${x.ch>0?'+':''}${x.ch.toFixed(1)}% on ${x.vx.toFixed(1)}× volume`,x.ch>0?'g':'r',x.ch>0?'momentum buying':'heavy selling'));
+    /* 29 Dec 2026: alerts on scrips the client does not hold are gone - his own scrips and the three indices only */
     /* index trend vs its daily pivot (previous completed day from the snapshot bars) */
     const SN=(window.jcMkt&&jcMkt.sn)?jcMkt.sn():{};
     [['^NSEI','NIFTY 50'],['^NSEBANK','BANK NIFTY'],['^BSESN','SENSEX']].forEach(([y,n])=>{ const q=SN[y], b=IXB&&IXB[y]&&IXB[y].d; if(!q||!b||b.length<2) return;
@@ -39,11 +37,11 @@
     FIRST=false; draw(); }
   function draw(){ const el=document.getElementById('tkr'); if(!el) return; if(!AL.length){ el.hidden=true; return; } el.hidden=false;
     const chip=a=>`<span class="tk ${a.mood}" data-tks="${esc(a.sym)}" data-h="${a.hold?1:0}" title="${esc(a.txt)} - ${esc(a.mean)} · ${a.t} IST"><b>${a.mood==='g'?'▲':a.mood==='r'?'▼':'◆'}</b> ${esc(a.txt)} <em>${esc(a.mean)}</em><small>${a.t}</small></span>`;
-    const L=AL.slice(0,30), dur=Math.max(30,L.length*7);
-    el.innerHTML=`<button type="button" class="tkb" id="tkAll" title="All alerts of today">🔔 Live Alerts <i>${AL.length}</i></button><div class="tkv"><div class="tkr" style="animation-duration:${dur}s">${L.map(chip).join('')}${L.map(chip).join('')}</div></div>`;
+    const sh={}, L=AL.filter(a=>a.hold||/NIFTY|SENSEX/.test(a.sym)).filter(a=>!sh[a.sym]&&(sh[a.sym]=1)).sort((a,b)=>b.hold-a.hold).slice(0,8);   /* one still line: the latest of each scrip */
+    el.innerHTML=`<button type="button" class="tkb" id="tkAll" title="All alerts of today">Alerts <i>${AL.length}</i></button><div class="tkv"><div class="tkr">${L.map(chip).join('')}</div></div>`;
     el.querySelector('#tkAll').onclick=e=>{ e.stopPropagation(); list(); }; }
   function list(){ const o=document.getElementById('tkL'); if(o){ o.remove(); return; } const d=document.createElement('div'); d.id='tkL'; d.className='tkl';
-    d.innerHTML=`<div class="tklh"><b>🔔 Today's Alerts</b><small>newest first · tap a row</small><button type="button" id="tkX">✕</button></div><table><thead><tr><th class="l">Time</th><th class="l">Scrip</th><th class="l">Alert</th><th class="l">Meaning</th></tr></thead><tbody>`
+    d.innerHTML=`<div class="tklh"><b>Today's Alerts</b><small>newest first · tap a row</small><button type="button" id="tkX">✕</button></div><table><thead><tr><th class="l">Time</th><th class="l">Scrip</th><th class="l">Alert</th><th class="l">Meaning</th></tr></thead><tbody>`
       +AL.map(a=>`<tr data-tks="${esc(a.sym)}" data-h="${a.hold?1:0}"><td class="l">${a.t}</td><td class="l"><b>${esc(a.sym)}</b>${a.hold?' <span class="tag">holding</span>':''}</td><td class="l ${a.mood==='g'?'up':a.mood==='r'?'dn':''}">${esc(a.txt)}</td><td class="l"><span class="mn ${a.mood}">${esc(a.mean)}</span></td></tr>`).join('')+'</tbody></table>';
     document.body.appendChild(d); d.querySelector('#tkX').onclick=()=>d.remove(); }
   document.addEventListener('click',e=>{ const t=e.target.closest('[data-tks]'); if(!t) return; const s=t.dataset.tks; const l=document.getElementById('tkL'); if(l&&t.closest('#tkL')) l.remove();
