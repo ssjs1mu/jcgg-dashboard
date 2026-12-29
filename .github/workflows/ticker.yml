@@ -46,6 +46,9 @@ jobs:
           0830-1715/15 12345 zee.yml
           0007-2307/60 1234567 zee.yml
           0023-2323/60 1234567 events.yml
+          0702-2347/15 12345 hub.yml
+          0002-0602/60 1234567 hub.yml
+          0702-2302/60 67 hub.yml
           0333-2333/120 1 snapshot-world.yml
           0133-2333/120 2345 snapshot-world.yml
           0133-0333/120 6 snapshot-world.yml

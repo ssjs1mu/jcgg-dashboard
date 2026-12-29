@@ -1,0 +1,30 @@
+name: Market hub (news, global, commodities, currency, money flow, 120-day calendar)
+# One file for every report to read: force-pushes ONE commit to branch `hub` (hub.json). Free public sources, no keys, no Claude.
+# Started by the clock in ticker.yml - its times are in the TIMETABLE there.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['pipeline/hub.py', '.github/workflows/hub.yml']
+permissions:
+  contents: write
+concurrency:
+  group: hub
+  cancel-in-progress: false
+jobs:
+  hub:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Build and publish
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch -q --depth 1 origin hub && git show FETCH_HEAD:hub.json > /tmp/hub_prev.json || true
+          git fetch -q --depth 1 origin events && { git show FETCH_HEAD:macro.json > /tmp/macro.json; git show FETCH_HEAD:events.json > /tmp/events.json; } || true
+          PREV=/tmp/hub_prev.json OUT=/tmp/hub.json python pipeline/hub.py
+          b=$(git hash-object -w /tmp/hub.json); tree=$(printf '100644 blob %s\thub.json\n' "$b" | git mktree)
+          commit=$(git commit-tree "$tree" -m "hub $(date -u +%FT%TZ)"); git push -q -f origin "$commit":refs/heads/hub
