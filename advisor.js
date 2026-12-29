@@ -363,14 +363,14 @@
     const qp=yoy('NetIncome'), qr=yoy('TotalRevenue'), qe=qn('DilutedEPS'), ae=an('DilutedEPS');
     const ttm=qe.length>=4&&(Date.parse(qe[qe.length-1].d)-Date.parse(qe[qe.length-4].d))/864e5<300?qe.slice(-4).reduce((s,x)=>s+x.v,0):ae.length?ae[ae.length-1].v:null, pe=ttm>0?cmp/ttm:null;
     const cp=v=>Math.max(-0.4,Math.min(0.6,v)), pg=num(PC[3])&&num(PC[5])?(PC[3]+PC[5])/2:num(PC[3])?PC[3]:num(PC[5])?PC[5]:all;
-    const parts=[]; if(eps) parts.push([cp(eps.g),0.4]); if(rev) parts.push([cp(rev.g),0.2]); if(num(pg)) parts.push([cp(pg),0.4]);
-    const ws=parts.reduce((s,x)=>s+x[1],0); if(!ws) return null; const gr=parts.reduce((s,x)=>s+x[0]*x[1],0)/ws, mu=Math.log(1+gr), T=days/365.25;
+    const parts=[]; if(eps) parts.push([cp(eps.g),0.4,epsK]); if(rev) parts.push([cp(rev.g),0.2,'revenue']); if(num(pg)) parts.push([cp(pg),0.4,'price']);
+    const ws=parts.reduce((s,x)=>s+x[1],0), mix=parts.map(x=>Math.round(x[1]/(ws||1)*100)+'% '+x[2]+' CAGR').join(' + '); if(!ws) return null; const gr=parts.reduce((s,x)=>s+x[0]*x[1],0)/ws, mu=Math.log(1+gr), T=days/365.25;
     const tch=(p,TT)=>{ TT=TT==null?T:TT; const b=Math.log(p/cmp), sT=sig*Math.sqrt(TT); if(Math.abs(b)<1e-9) return 0.99; const e=Math.exp(Math.max(-50,Math.min(50,2*mu*b/(sig*sig))));
       const r=b>0?Phi((mu*TT-b)/sT)+e*Phi((-b-mu*TT)/sT):Phi((b-mu*TT)/sT)+e*Phi((b+mu*TT)/sT); return Math.max(0,Math.min(0.99,r)); };
     const qx=z=>cmp*Math.exp(mu*T+z*sig*Math.sqrt(T));
     const f50=d=>{ let lo=cmp, hi=cmp*Math.exp(d>0?Math.max(0,mu*T)+4*sig*Math.sqrt(T):Math.min(0,mu*T)-4*sig*Math.sqrt(T)); for(let i=0;i<60;i++){ const m=(lo+hi)/2; if(tch(m)>=0.5) lo=m; else hi=m; } return (lo+hi)/2; };
     const need=p=>Math.pow(p/cmp,1/T)-1, mFor=p=>{ for(let m=1;m<=120;m++) if(tch(p,m/12)>=0.5) return m; return null; };
-    return {PC,all,yrs,sig,up,tot,eps,epsK,rev,qp,qr,pe,ttm,gr,pg,mu,T,tch,qx,f50,need,mFor,res:!!eps}; }
+    return {PC,all,yrs,sig,up,tot,eps,epsK,rev,qp,qr,pe,ttm,gr,pg,mu,T,tch,qx,f50,need,mFor,res:!!eps,mix}; }
   function xd(a,U){
     const J=g.JCE, DP=g.JCDeep; if(!J||!DP) return {err:'The X-Ray and Deep Scan engines could not load from the Stock Analyst site - press Scan again to retry.'};
     const B=a.Bars, live=a.live, cmp=a.cmp, A=a.A, toT=d=>Math.floor(Date.parse(d+'T15:30:00+05:30')/1000);
@@ -502,7 +502,7 @@
       ub=`<div class="up1"><div class="uh"><b>📌 Your Prediction · ${esc(a.sym)} ${fx(u.p)}</b> <small>(${pc(pct(u.p,a.cmp))} from CMP ${fx(a.cmp)}) in ${u.tn} ${unit} = ${u.n} session${u.n>1?'s':''} · by ${dmx(u.end)} (${u.days} day${u.days>1?'s':''})</small> <span class="pl ${ach[1]}">${ach[0]}</span><div class="uv">${esc(VT)}</div></div>
         <div class="xw"><table><thead><tr><th>Price Point</th><th class="n">Price</th><th class="n">From CMP</th><th class="n">Return %</th><th class="n">XIRR %</th><th class="n">Touch Odds</th><th>How</th></tr></thead><tbody>
         ${pr('Your Predicted Price',u.p,'your entry · '+(G?'needs '+P0(u.GV?u.GV.nd:G.need(u.p))+' a year · ':'')+(J1.nd?'Deep Scan fair odds by ~'+J1.nd+' sessions'+(Z.dates[J1.nd-1]?' ('+dmx(Z.dates[J1.nd-1])+')':''):'Deep Scan: fair odds not within ~6 months')+(G&&G.mFor(u.p)?' · growth model fair odds by ~'+G.mFor(u.p)+' months':''))}
-        ${G?pr('Growth Path · Base Growth',G.qx(0),'compounding '+P0(G.gr)+' a year for '+(G.T).toFixed(1)+' years ('+(G.res?'40% '+G.epsK+' + 20% revenue + 40% price CAGR':'price CAGR only')+')'):''}
+        ${G?pr('Growth Path · Base Growth',G.qx(0),'compounding '+P0(G.gr)+' a year for '+(G.T).toFixed(1)+' years ('+G.mix+')'):''}
         ${G?pr('Fair Price · Growth Model',u.fairG,'price with 50% odds of being touched by '+dmx(u.end)+' at that growth and '+(G.sig*100).toFixed(0)+'% volatility'):''}
         ${pr('Fair Price · Deep Scan',u.fairD,'price with 50% odds of being touched by '+dmx(u.end)+(Z.edge?'':' (volatility only - no model edge)'))}
         ${u.n<=60?pr('Reach · Advisor ATR Pace',u.pace,'ATR '+fx(a.A)+' × pace for the bias (score '+a.sc+')'):''}
