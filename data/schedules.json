@@ -1,5 +1,5 @@
 {
- "asOf": "2026-12-30T12:21:19+05:30",
+ "asOf": "2026-12-30T22:39:37+05:30",
  "note": "Nothing runs on Claude since 28 Dec 2026: the office PC robots (C:\\JCGG-Sync), GitHub and Google do every job. PC logs are on the office PC; the robot's Day Report at 21:30 shows them. Telegram chat ids are kept private.",
  "tasks": [
   {
@@ -185,7 +185,7 @@
    "days": "Mon-Fri",
    "enabled": true,
    "last": null,
-   "lastBuild": "2026-12-29",
+   "lastBuild": "2026-12-30",
    "next": null,
    "delivery": "Telegram channel; clients 16:30-18:30 (Closing Bell)",
    "note": "Built by GitHub by 16:30; last build is from the report log",
@@ -200,7 +200,7 @@
    "days": "Mon-Fri",
    "enabled": true,
    "last": null,
-   "lastBuild": "2026-12-29",
+   "lastBuild": "2026-12-30",
    "next": null,
    "delivery": "Telegram channel only",
    "note": "Built from NSE end-of-day files; not sent to clients",
