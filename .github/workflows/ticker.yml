@@ -39,6 +39,7 @@ jobs:
           0007-0822/15 23456 snapshot.yml n=1
           0537-0822/15 1 snapshot.yml n=1
           0910-1540/5 12345 heatmap.yml
+          0913-1513/30 12345 fallwatch.yml
           0800-1600/10 12345 news.yml
           1617-2347/30 12345 news.yml
           0017-0747/30 12345 news.yml

@@ -1,0 +1,32 @@
+name: Fall Watch (sudden falls, all liquid NSE stocks)
+# One sweep a minute; one force-pushed commit on branch `fall` (fall.json), no history growth, no Pages redeploy. Free public sources, no keys, no Claude.
+# Started every 30 minutes in market hours by the clock in ticker.yml - its time is in the TIMETABLE there.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['pipeline/fallwatch.py', '.github/workflows/fallwatch.yml']
+permissions:
+  contents: write
+concurrency:
+  group: fallwatch
+  cancel-in-progress: false
+jobs:
+  fall:
+    runs-on: ubuntu-latest
+    timeout-minutes: 165
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Watch
+        env:
+          MINUTES: ${{ github.event_name == 'push' && '150' || '29' }}   # a push covers the rest of the session: the running clock still has the old timetable
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch -q --depth 1 origin fall 2>/dev/null && git show FETCH_HEAD:fall.json > /tmp/fall_prev.json || echo '{}' > /tmp/fall_prev.json
+          cat > /tmp/push.sh <<'SH'
+          b=$(git hash-object -w /tmp/fall.json); t=$(printf '100644 blob %s\tfall.json\n' "$b" | git mktree); c=$(git commit-tree "$t" -m "fall $(date -u +%FT%TZ)"); git push -q -f origin "$c":refs/heads/fall
+          SH
+          PUSH=/tmp/push.sh python pipeline/fallwatch.py

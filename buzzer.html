@@ -80,7 +80,7 @@ details.pf{margin-top:10px;background:#fff;border:1px solid #CFC9A3;border-radiu
  <div id="nxc"></div>
  <div class="note"><b>📘 <a href="buzzer-guide.html" target="_blank" rel="noopener">Buzzer Guide</a> · <a href="buzzer-archive.html" target="_blank" rel="noopener">Archive (retired versions)</a></b><br><b>How Buzzer works.</b> Only <b>genuine calls</b> are tracked: index / sector-mover calls with a stop 1%+ away and HNT calls at volume pace 1.5-3x with a stop 1-2.5% away, entered before 11:00. Each call is graded by market cap (A large, B mid, C small = half size) and checked against the technical trend (EMA 9 above 21 and price above EMA 50 in the call's direction). Stop at the call's SL · +1R: stop to cost · +2R: stop to +1R · exit by 15:15. The old call book (swing, reversal, next-day, contra, BTST) is retired.</div>
 </div>
-<script src="jc-fp.js?v=5"></script><script src="idle.js?v=2"></script><script src="genuine.js?v=1"></script><script src="jc-params.js?v=1"></script><script src="pf-core.js?v=2026-12-29q"></script><script src="call-std.js?v=1"></script><script src="jc-chart.js?v=12"></script>
+<script src="jc-fp.js?v=5"></script><script src="idle.js?v=2"></script><script src="genuine.js?v=1"></script><script src="jc-params.js?v=1"></script><script src="pf-core.js?v=2026-12-30a"></script><script src="call-std.js?v=1"></script><script src="jc-chart.js?v=12"></script>
 <script>
 const BACKEND='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec', SA='https://raw.githubusercontent.com/ssjs1mu/jc-stock-analyst/main/data/', GH='https://raw.githubusercontent.com/ssjs1mu/jcgg-dashboard/';
 const $=id=>document.getElementById(id), esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -133,8 +133,10 @@ async function macro(){ const A=[]; await Promise.all(MK.map(async([y,n])=>{ try
   const HF=FEED.heat; if(HF){ Object.entries(HF.bf||{}).sort((a,b)=>String(b[1][0]).localeCompare(String(a[1][0]))).slice(0,8).forEach(([s,v])=>G(`🐟 ${s} Big Fish ${v[0]} ₹${fx(v[1])}`,'g')); Object.entries(HF.bs||{}).sort((a,b)=>String(b[1][0]).localeCompare(String(a[1][0]))).slice(0,6).forEach(([s,v])=>G(`🐠 ${s} Tail Fish ${v[0]} ₹${fx(v[1])}`,'r')); }
   [...new Set((window.__GG||[]).filter(x=>x.status==='OPEN').map(x=>x.s))].slice(0,25).forEach(s=>{ const nw=newsOf(s); if(nw.n[0]) G(`📰 ${s}: ${esc(nw.n[0].title.slice(0,90))}`,'y'); if(nw.c[0]) G(`📺 ${s} ${nw.c[0].act||''} call on ${esc(nw.c[0].src||'')}`,'y'); });
   (window.__GG||[]).filter(c=>c.status==='OPEN'&&c.t1_hit&&c.date===today()).forEach(c=>G(`🎯 ${c.s} ${c.side} T1 done - stop at cost`,'g'));
+  window.__SKA=A.slice(); if(window.JCFALL) A.unshift(...JCFALL.spans());   /* 🚨 Fall Watch: sudden falls first, client holdings on top */
   if(!MA.length) MA.push('<span><b class="y">Index feed not reachable just now - retrying every 3 min</b></span>'); if(!A.length) A.push('<span><b class="y">No stock alert yet today</b></span>');
   tkSet('bzTk',MA,80); tkSet('bzSk',A,85); }
+{ let FK=''; addEventListener('jcfall',()=>{ const S=JCFALL.spans(), k=S.join('').replace(/₹[\d,.]+ [+-][\d.]+%/g,''); if(!S.length||k===FK) return; FK=k; tkSet('bzSk',S.concat(window.__SKA||[]),85); }); }   /* a new fall shows at once, not at the next 3-minute round */
 /* F&O build-up strip: backend fno_live (posted by the office-PC robot every 5 min, 09:15-15:30) */
 const FOST={'LONG BUILD-UP':['LB','Long build-up'],'SHORT BUILD-UP':['SB','Short build-up'],'SHORT COVERING':['SC','Short covering'],'LONG UNWINDING':['LU','Profit booking']};
 async function foTk(){ let j=null; try{ j=await J(BACKEND+'?action=fno_live',20000); }catch(e){}
@@ -155,7 +157,7 @@ document.addEventListener('click',e=>{ const t=e.target.closest&&e.target, c=t&&
 /* Full / Ticker-only view of the Buzzer. In ticker view the title carries the height the window needs ("JC Ticker · 330"); the office-PC
    launcher (C:\\JCGG-Sync\\FnO_Ticker.bat) reads it: ticker title = slim always-on-top window of that height, any other title (Full Buzzer
    or any page picked from the menu) = maximised normal window. 🔔 Buzzer in the menu brings the ticker back. */
-function bzTitle(){ if(!window.JC_STRIP) return; const f=$('foTk'); if(!f) return; const t='JC Ticker · '+Math.ceil(f.getBoundingClientRect().bottom+window.scrollY+14);
+function bzTitle(){ if(!window.JC_STRIP||window.JCFW_OPEN) return; const f=$('foTk'); if(!f) return; const t='JC Ticker · '+Math.ceil(f.getBoundingClientRect().bottom+window.scrollY+14);
   window.JCT0=t; if(!document.body.classList.contains('jcSh')) document.title=t; }
 function bzView(strip){ window.JC_STRIP=!!strip; document.documentElement.classList.toggle('strip',!!strip); try{ sessionStorage.setItem('jc_bzv',strip?'strip':'full'); }catch(e){}
   if(strip){ bzTitle(); lcTk(); } else { window.JCT0="Joshi's Corner - Buzzer"; if(!document.body.classList.contains('jcSh')) document.title=window.JCT0; }
@@ -283,5 +285,5 @@ function modeBar(){ const n=(window.__GG||[]).filter(x=>x.g!=='N'&&(x.date===tod
 <script src="nextcalls-view.js?v=1"></script>
 <script src="buzzer-tabs.js?v=1"></script>
 <script src="signals.js?v=21"></script>
-<script src="appbar.js?v=69"></script>
+<script src="appbar.js?v=70"></script>
 </body></html>
