@@ -1,6 +1,6 @@
 """Fall Watch and Rise Watch: alarm for sudden falls AND sudden rises in every liquid NSE stock, not only the Nifty 500 of the heat map (Joshi, 30 Dec 2026, after TFCILTD froze at -20% unseen).
 Free sources only: Yahoo 1-min bars, NSE sec_list.csv (price bands), Google News RSS. No keys, no Claude, no Apps Script quota.
-Runs ~30 min per start (ticker.yml), one sweep a minute, and force-pushes ONE commit to branch `fall` (fall.json).
+Runs ~30 min per start (ticker.yml), one sweep a minute, and force-pushes ONE commit to branch `moves`.
 No client data here: which alert touches a client's holding is decided in the browser (fallwatch.js).
 
 Alert kinds (each at most once a day per stock):
@@ -13,7 +13,7 @@ Alert kinds (each at most once a day per stock):
 Rises (30 Dec 2026, Joshi: "why not for similar rise cases"), the same rules turned round, in list `r` (falls stay in `a`):
   U  fast rise     3%+ in 5 min or 4.5%+ in 10 min on 2x+ volume     X  near the upper band     T  locked at the upper band
   S  strong        4%+ above yesterday's close on 1.5x+ volume pace  J  the linked partner gave a rise alert
-Files on branch `fall`: fall.json (alerts), px.json (price of every watched stock) and the same two plus c (alerts without the price path, for client links) under a
+Files on branch `moves`: fall.json (alerts), px.json (price of every watched stock) and the same two plus c (alerts without the price path, for client links) under a
 minute name, fHHMM / pHHMM / cHHMM.json, last 6 minutes kept. GitHub's raw server caches a file for 5 minutes; a new name each minute is never an old copy (jc-feed.js)."""
 import csv, glob, io, json, os, re, subprocess, sys, time, urllib.request, urllib.parse, urllib.error
 import xml.etree.ElementTree as ET

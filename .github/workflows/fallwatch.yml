@@ -1,5 +1,5 @@
 name: Fall + Rise Watch (sudden moves, all liquid NSE stocks)
-# One sweep a minute; one force-pushed commit on branch `fall` (fall.json, px.json and minute-named copies), no history growth, no Pages redeploy. Free public sources, no keys, no Claude.
+# One sweep a minute; one force-pushed commit on branch `moves` (fall.json, px.json and minute-named copies), no history growth, no Pages redeploy. Free public sources, no keys, no Claude.
 # Started every 30 minutes in market hours by the clock in ticker.yml - its time is in the TIMETABLE there.
 on:
   workflow_dispatch:
@@ -9,8 +9,8 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: fallwatch
-  cancel-in-progress: false
+  group: moves
+  cancel-in-progress: ${{ github.event_name == 'push' }}   # a new version takes over at once
 jobs:
   fall:
     runs-on: ubuntu-latest
@@ -25,8 +25,8 @@ jobs:
           MINUTES: ${{ github.event_name == 'push' && '150' || '29' }}   # a push covers the rest of the session: the running clock still has the old timetable
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch -q --depth 1 origin fall 2>/dev/null && git show FETCH_HEAD:fall.json > /tmp/fall_prev.json || echo '{}' > /tmp/fall_prev.json
+          git fetch -q --depth 1 origin moves 2>/dev/null && git show FETCH_HEAD:fall.json > /tmp/fall_prev.json || echo '{}' > /tmp/fall_prev.json
           cat > /tmp/push.sh <<'SH'
-          t=$(for f in /tmp/feed/*.json; do printf '100644 blob %s\t%s\n' "$(git hash-object -w "$f")" "$(basename "$f")"; done | git mktree); c=$(git commit-tree "$t" -m "fall $(date -u +%FT%TZ)"); git push -q -f origin "$c":refs/heads/fall
+          t=$(for f in /tmp/feed/*.json; do printf '100644 blob %s\t%s\n' "$(git hash-object -w "$f")" "$(basename "$f")"; done | git mktree); c=$(git commit-tree "$t" -m "moves $(date -u +%FT%TZ)"); git push -q -f origin "$c":refs/heads/moves
           SH
           PUSH=/tmp/push.sh python pipeline/fallwatch.py
