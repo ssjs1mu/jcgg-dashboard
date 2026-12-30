@@ -1,7 +1,8 @@
 /* Joshi's Corner - 🚨 Fall Watch: sudden-fall alarm with a big pop-up and advice (Joshi, 30 Dec 2026).
    Feed: branch `fall` (fall.json, pipeline/fallwatch.py on GitHub, one sweep a minute, ~1,500 liquid NSE stocks). Read every 20 s in market hours from GitHub, so it
    costs no Apps Script quota. Loaded by appbar.js on every page with the shared header (his app only, never on client links).
-   Big pop-up: any alert (F fast fall, C near circuit, L locked, K linked, W weak) on a stock a client holds, and `big` falls in the rest of the market.
+   Big pop-up: F fast fall, C near circuit, L locked or K linked on a stock a client holds; in the rest of the market only `big` falls and fast falls of a
+   100 Cr+ a day stock that is down 9%+. W weak never pops up.
    Everything else goes silently to the Buzzer's Stock Alerts strip. Which clients hold a stock is worked out on this device only (jc_held) and never leaves it. */
 (function(g){
   if(g.top!==g||g.JCFALL) return;
@@ -70,7 +71,7 @@
   const seen=()=>{ const S=ld('jc_fall_seen',null); return S&&S.d===today()?S:{d:today(),k:{},off:{}}; };
   /* one look at the feed: a new kind on a held stock, or a new `big` fall, queues one pop-up; all tabs share jc_fall_seen so a stock pops up once */
   function take(j){ if(!j||j.date!==today()) return; J=j; const H=held(), S=seen(), nw=[]; let ch=false;
-    j.a.forEach(a=>{ const h=!!H[a.s], ks=ORD.filter(k=>a.e[k]&&(h||(a.big&&k!=='W'&&k!=='K'))), fresh=ks.filter(k=>!S.k[a.s+k]&&!(k==='W'&&ks.length>1)); if(!fresh.length||S.off[a.s]) return;
+    j.a.forEach(a=>{ const h=!!H[a.s], bg=a.big||(a.e.F&&a.cr>=100&&a.pc&&a.p/a.pc-1<=-0.09), ks=ORD.filter(k=>k!=='W'&&a.e[k]&&(h||(bg&&k!=='K'))), fresh=ks.filter(k=>!S.k[a.s+k]); if(!fresh.length||S.off[a.s]) return;
       if(document.hidden&&!(g.Notification&&Notification.permission==='granted')) return;   /* a visible tab will show it */
       const e=a.e[top(a)], tm=(e.t2||e.t).split(':'), age=mins()-(+tm[0]*60+ +tm[1]); ks.forEach(k=>S.k[a.s+k]=1); ch=true;
       if(age>45&&mins()<935&&!h) return;   /* page opened late: an old market-wide fall stays in the strip */ nw.push(a); });

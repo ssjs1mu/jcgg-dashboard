@@ -327,4 +327,4 @@
   if(document.readyState==='loading') addEventListener('DOMContentLoaded',start); else setTimeout(start,0);
 })();
 /* Joshi's Corner - 🚨 Fall Watch: big pop-up for sudden falls on every page of the app (fallwatch.js; never on client links, which do not load this header) */
-(function(){ if(window.top!==window||window.JCFALL||window.JCFWL) return; window.JCFWL=1; var s=document.createElement('script'); s.src='fallwatch.js?v=1'; s.async=true; (document.head||document.documentElement).appendChild(s); })();
+(function(){ if(window.top!==window||window.JCFALL||window.JCFWL) return; window.JCFWL=1; var s=document.createElement('script'); s.src='fallwatch.js?v=2'; s.async=true; (document.head||document.documentElement).appendChild(s); })();
