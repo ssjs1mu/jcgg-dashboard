@@ -1,0 +1,21 @@
+name: Fall Watch study (test branch only)
+# Runs only when branch fallwatch-study is pushed. Writes its result to branch fallstudy-out. No timer, no effect on main or the live pages.
+on:
+  push:
+    branches: [fallwatch-study]
+permissions:
+  contents: write
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: '3.12'}
+      - run: |
+          python pipeline/fallstudy.py 2>&1 | tee /tmp/log.txt
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          [ -f /tmp/study.json ] || echo '{}' > /tmp/study.json
+          a=$(git hash-object -w /tmp/study.json); b=$(git hash-object -w /tmp/log.txt)
+          t=$(printf '100644 blob %s\tlog.txt\n100644 blob %s\tstudy.json\n' "$b" "$a" | git mktree); c=$(git commit-tree "$t" -m study); git push -q -f origin "$c":refs/heads/fallstudy-out
