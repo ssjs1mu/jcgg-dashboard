@@ -150,15 +150,15 @@
       '.jcFr{position:fixed;left:0;width:100%;bottom:0;border:0;background:#fff;z-index:1}.jcFr.off{visibility:hidden;pointer-events:none;left:-300vw}';
     document.head.appendChild(cs);
     function place(){ var t=Math.max(0,H.getBoundingClientRect().bottom+4); Object.keys(FR).forEach(function(k){ FR[k].style.top=t+'px'; FR[k].style.height='calc(100vh - '+t+'px)'; }); }
-    function frame(k){ var f=FR[k]; if(f) return f; f=document.createElement('iframe'); f.className='jcFr off'; var bq='&b='+(typeof BUILD!=='undefined'?BUILD:''); f.src=k==='./'?'./?fr=1'+bq:k+'?fr=1'+bq; f.addEventListener('load',function(){ try{ f.contentDocument.addEventListener('pointerdown',mClose,true); f.contentDocument.addEventListener('touchstart',mClose,{capture:true,passive:true}); }catch(e){} });  /* build in the frame URL: a new release is never served from a cached copy */ f.title=k; document.body.appendChild(f); FR[k]=f; place(); return f; }
+    function frame(k,h){ var f=FR[k]; if(f) return f; f=document.createElement('iframe'); f.className='jcFr off'; var bq='&b='+(typeof BUILD!=='undefined'?BUILD:''); f.src=(k==='./'?'./?fr=1'+bq:k+'?fr=1'+bq)+(h||''); f.addEventListener('load',function(){ try{ f.contentDocument.addEventListener('pointerdown',mClose,true); f.contentDocument.addEventListener('touchstart',mClose,{capture:true,passive:true}); }catch(e){} });  /* build in the frame URL: a new release is never served from a cached copy */ f.title=k; document.body.appendChild(f); FR[k]=f; place(); return f; }
     function mark(k){ var g=PG.find(function(x){ return x[0]===k; }); H.querySelectorAll('#jcNav a').forEach(function(a){ a.classList.toggle('on',key(a.href)===k); }); H.querySelectorAll('#jcNav .jcG').forEach(function(g){ g.classList.toggle('on',!!g.querySelector('a.on')); }); var sb=H.querySelector('#jcSub'); if(sb) sb.innerHTML=subHTML(k); var b=mn.querySelector('button'); if(g) b.textContent='☰ '+g[1]+' ▾'; mClose(); }
-    function show(k,push){ if(!k||k===cur) return; scrollTo(0,0);
+    function show(k,push,h){ if(k&&h&&FR[k]) try{ FR[k].contentWindow.location.hash=h; }catch(e){}   /* clientdesk.html#CODE: the client picked in a link or pop-up reaches the page inside the frame */ if(!k||k===cur) return; scrollTo(0,0);
       Object.keys(FR).forEach(function(x){ if(x!==k&&x!=='buzzer.html'&&x!=='portfolio.html'&&x!==home){ FR[x].remove(); delete FR[x]; } });   /* only Buzzer + the page on screen stay loaded */
       if(k===home){ document.body.classList.remove('jcSh'); Object.keys(FR).forEach(function(x){ FR[x].classList.add('off'); }); document.title=window.JCT0||document.title; try{ dispatchEvent(new Event('resize')); }catch(e){} }
-      else { if(!window.JCT0) window.JCT0=document.title; document.body.classList.add('jcSh'); var f=frame(k); Object.keys(FR).forEach(function(x){ FR[x].classList.toggle('off',x!==k); });
+      else { if(!window.JCT0) window.JCT0=document.title; document.body.classList.add('jcSh'); var f=frame(k,h); Object.keys(FR).forEach(function(x){ FR[x].classList.toggle('off',x!==k); });
         try{ f.contentWindow.dispatchEvent(new Event('resize')); if(f.contentDocument&&f.contentDocument.title) document.title=f.contentDocument.title; }catch(e){} f.onload=function(){ try{ if(!f.classList.contains('off')) document.title=f.contentDocument.title; }catch(e){} }; }
       cur=k; mark(k); if(push!==false) try{ history.pushState({jc:k},'',k); }catch(e){} }
-    window.JCNAV=function(u){ var k=key(u); if(!k) return false; show(k); return true; };
+    window.JCNAV=function(u){ var k=key(u); if(!k) return false; show(k,true,new URL(u,location.href).hash); return true; };
     /* ◀ Back: the previous screen of this visit (pages shown below the header are in the history too); a page opened fresh (no history) goes to the Buzzer */
     (function(){ var bk=H.querySelector('#jcBack'); if(!bk) return; bk.onclick=function(){ mClose(); if(history.length>1) history.back(); else location.href='buzzer.html'; }; })();
     window.JCVIS=function(w){ try{ if(w===window) return cur===home; for(var x in FR) if(FR[x].contentWindow===w) return x===cur; }catch(e){} return true; };
@@ -326,5 +326,5 @@
     (window.__rawSI||setInterval)(function(){ if(!document.hidden) loadDaily().then(draw); },3600000); }
   if(document.readyState==='loading') addEventListener('DOMContentLoaded',start); else setTimeout(start,0);
 })();
-/* Joshi's Corner - 🚨 Fall Watch: big pop-up for sudden falls on every page of the app (fallwatch.js; never on client links, which do not load this header) */
-(function(){ if(window.top!==window||window.JCFALL||window.JCFWL) return; window.JCFWL=1; var s=document.createElement('script'); s.src='fallwatch.js?v=3'; s.async=true; (document.head||document.documentElement).appendChild(s); })();
+/* Joshi's Corner - 🚨 Fall Watch / 🚀 Rise Watch: big pop-up for sudden moves on every page of the app (fallwatch.js; never on client links, which do not load this header) */
+(function(){ if(window.top!==window||window.JCFALL||window.JCFWL) return; window.JCFWL=1; var s=document.createElement('script'); s.src='fallwatch.js?v=4'; s.async=true; (document.head||document.documentElement).appendChild(s); })();

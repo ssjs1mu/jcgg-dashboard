@@ -62,3 +62,7 @@ body:has(.pin){background:linear-gradient(165deg,#0b2036,#143a56 60%,#0f4a4d) fi
 .pinlogo img{height:150px}.brand img{height:48px}
 /* ledger confirmation first, then the payment / liquidation notice */
 #app>.hd+.led,#app>.pay{margin-bottom:14px}@media(max-width:760px){#ledD .card table{min-width:640px}}
+
+/* fact tables (client-more.js) and the price flash */
+.cvb{display:inline-block;width:90px;height:7px;border-radius:4px;background:#e8eef2;vertical-align:1px;overflow:hidden}.cvb i{display:block;height:100%;background:var(--ac);border-radius:4px}.cvm tr.tot td{background:#f3f6f8;font-weight:700}
+.cmpc.fu{animation:cfu 1.6s}.cmpc.fd{animation:cfd 1.6s}@keyframes cfu{0%{background:#bfe9d4}}@keyframes cfd{0%{background:#f6cbc7}}@media(prefers-reduced-motion:reduce){.cmpc{animation:none!important}}

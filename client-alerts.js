@@ -47,6 +47,6 @@
   document.addEventListener('click',e=>{ const t=e.target.closest('[data-tks]'); if(!t) return; const s=t.dataset.tks; const l=document.getElementById('tkL'); if(l&&t.closest('#tkL')) l.remove();
     if(t.dataset.h==='1'&&typeof paint==='function'){ OPEN=s; paint(); setTimeout(()=>{ const r=document.querySelector('tr.r[data-s="'+CSS.escape(s)+'"]'); if(r) r.scrollIntoView({behavior:'smooth',block:'start'}); },300); }
     else if(/^[A-Z0-9&-]+$/.test(s)&&typeof pivotPop==='function') pivotPop(s); });
-  window.jcAlerts={ async run(){ await ixLoad(); scan(); }, reset(){ AL=[]; ST={}; FIRST=true; draw(); } };
+  window.jcAlerts={ add(k,sym,t,m,mean,h){ add(k,sym,t,m,mean,h); draw(); }, async run(){ await ixLoad(); scan(); }, reset(){ AL=[]; ST={}; FIRST=true; draw(); } };
   window.addEventListener('jcmkt',()=>{ if(window.jcAlerts) jcAlerts.run(); });
 })();

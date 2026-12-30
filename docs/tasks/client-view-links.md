@@ -53,3 +53,4 @@ Open: first run of the birthday fetch on the office PC. Otherwise none (create t
 | --- | --- | --- |
 | 2026-12-29 | Dark login screen and dark header so the gold logo, brand and PIN are visible (build 2026-12-29p) | Done |
 | 2026-12-29 | Ledger Balance Confirmation on top, payment / liquidation notice right below it, so the alert is seen at login; overdue always opens unfolded (build 2026-12-29q) | Done |
+| 2026-12-30 | Build 2026-12-30d: prices of all scrips every 15 s (backend, then minute feed, then Nifty 500 file); fact tables from Client Call (`client-more.js`, snapshot fields fy, tr, sec, old from `cvMore()`); big sudden-move alert for scrips held or traded before (`client-fall.js`). Facts only: no signal, advice, recovery plan, what-to-sell or forecast. Marks not ticked for the link stay out of all of it | Done; Joshi to check on a real link |

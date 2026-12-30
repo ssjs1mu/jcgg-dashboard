@@ -151,7 +151,7 @@ select.mk,select.mk2{padding:2px 4px;font-size:11.5px;border-radius:6px;width:96
  <details class="pan" id="rates"><summary>⚙ Brokerage, Charges &amp; Interest (Per Client)</summary><div class="in" id="ratesIn"></div></details>
  <div class="note">Uploads are kept in this browser and a copy (client codes, plus the birthday / anniversary names and dates you add in Clients) is saved to Google Drive by type and client code. Intraday = the part of a client's buys and sells in the same symbol on the same day that offsets; the rest is delivery. Net rate includes brokerage and all charges (buy: rate + charges, sell: rate − charges). Holding cost = interest on the net cost of each delivery lot from T+1 to today (open) or to the sale date (closed). Prices: live during market hours, last close otherwise.</div>
 </div>
-<script src="pf-core.js?v=2026-12-30c"></script><script src="reco.js?v=9&b=2026-12-24j"></script><script src="jc-chart.js?v=12"></script>
+<script src="pf-core.js?v=2026-12-30d"></script><script src="reco.js?v=9&b=2026-12-24j"></script><script src="jc-chart.js?v=12"></script>
 <script>
 'use strict';
 /* header index strip: shared appbar.js (fills #tk) */
@@ -1648,12 +1648,20 @@ function wsDlg(c){ const REL=['Client','Wife','Husband','Son','Daughter','Father
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-ws]'); if(b) wsDlg(b.dataset.ws); });
 document.addEventListener('change',e=>{ const s=e.target.closest&&e.target.closest('[data-wsl]'); if(s){ wsSave(s.dataset.wsl,{l:s.value}); alertBox(esc(s.dataset.wsl)+': wish language '+WSLN[s.value]+'.'); } });
 let CVBUSY=false;
+/* fact tables of the Client Call page on the link (Joshi, 30 Dec 2026): booked P&L by year, last 12 trades, sector of each holding, and the scrips traded before (for the sudden-move
+   alert). Facts only - no signal, advice, recovery plan or target goes to a client link. A scrip whose mark is not ticked for the link is left out everywhere, sold or held. */
+function cvMore(E,M,TY,mkOf,hold){ const S=new Set(M), MC={}, ok=(c,s)=>{ if(!TY) return true; const k=c+'|'+s; return k in MC?MC[k]:(MC[k]=mkOf(c,s).every(m=>TY.includes(m))); }, r=Math.round, fy={}, g=f=>fy[f]=fy[f]||[0,0,0], held=new Set(hold.map(h=>h.s)), old={}, sec={};
+  E.real.forEach(x=>{ if(S.has(x.c)&&ok(x.c,x.sym)){ const z=g(PF.fyOf(x.sd)); z[0]+=x.pl; z[2]++; } }); E.intra.forEach(x=>{ if(S.has(x.c)&&ok(x.c,x.sym)) g(PF.fyOf(x.d))[1]+=x.pl; }); Object.values(fy).forEach(z=>{ z[0]=r(z[0]); z[1]=r(z[1]); });
+  const T=(PF.tb().trades||[]).filter(t=>S.has(t.c)&&t.d&&ok(t.c,t.sym)); T.forEach(t=>{ if(!held.has(t.sym)&&!(old[t.sym]>t.d)) old[t.sym]=t.d; }); const hid=new Set(TY?E.hold.filter(h=>S.has(h.c)&&h.q>0&&!held.has(h.sym)).map(h=>h.sym):[]);
+  hold.forEach(h=>{ const s=PF.secOf(h.s); if(s) sec[h.s]=s; });
+  return {fy,sec,old:Object.entries(old).filter(x=>!hid.has(x[0])).sort((a,b)=>b[1].localeCompare(a[1])).slice(0,150),tr:T.map((t,i)=>[t,i]).sort((a,b)=>b[0].d.localeCompare(a[0].d)||b[1]-a[1]).slice(0,12).map(([t])=>[t.d,t.c,t.sym,t.side==='S'?'S':'B',+t.q,r(t.r*100)/100])}; }
 async function cvPush(force){ if(CVBUSY||window.PF_OLD||!localStorage.getItem('jc_admin_key')) return; CVBUSY=true;
   try{ /* 22 Dec 2026: the robot's browser starts empty and pushed blank views (dated today) before its Drive copy had loaded - no push until this page holds the Drive copy */
     if(!PF.synced()){ for(let i=0;i<60&&!PF.synced();i++) await new Promise(r=>setTimeout(r,1000)); if(!PF.synced()) return; await loadTrades(); }
     if(!LS.get('jc_pf_cvt0',0)){ const T=LS.get('jc_pf_cvtypes',{})||{}; if(!T.S1MU003) T.S1MU003=['C']; LS.set('jc_pf_cvtypes',T); LS.set('jc_pf_cvt0',1); }   /* once (Joshi, 22 Dec 2026): S1MU003's link shows CMAK only - change it from 🏷 on the Clients tab */
     if(!cvL().some(x=>x.on)||Date.now()-CVLT>30*60000) await cvLoad(true);   /* the JCGG-Sync robot's browser never opens the Clients tab: fetch the link list here */
     const L=cvL().filter(x=>x.on); if(!L.length) return;
+    try{ await PF.secLoad(); }catch(e){}
     const E=compute(), snaps={};
     L.forEach(x=>{ const F=cvFamOf(x.code), M=F?F.members:[x.code], G={}, dpAs={}, TY=cvTyp(x.code);
       if(x.code===RCD){ snaps[x.code]={c:RCD,asOf:todayS(),hold:[],lv:{},led:[],fam:null,dp:{},demo:1,reco:rcSnap()}; return; }   /* ⭐ dummy client link: the Recommendations list only (Joshi, 23 Dec 2026) */
@@ -1667,7 +1675,7 @@ async function cvPush(force){ if(CVBUSY||window.PF_OLD||!localStorage.getItem('j
         o.by=Object.keys(g.by).sort().map(c=>{ const b=g.by[c], y={c,q:b.q,a:b.a!=null?r2(b.a):null,hc:r2(b.hc||0)}; if(b.nd.length) y.nd=b.nd; return y; });   /* per member: qty, avg cost, holding cost, Not In DP buys [date, qty, rate] */
         return o; }).sort((a,b)=>a.s.localeCompare(b.s)), lv={};
       hold.forEach(g=>{ const v=cvLevels(g.s); if(v) lv[g.s]=v; });
-      snaps[x.code]={c:x.code,asOf:todayS(),hold,lv,led:M.map(cvLed),fam:F?{name:F.name,members:M}:null,dp:dpAs}; const sl=cvSal()[x.code]; if(sl) snaps[x.code].sal=sl; const wp=wsPush(x.code); if(wp) Object.assign(snaps[x.code],wp); if(cvRcOn(x.code)&&rcL().length) snaps[x.code].reco=rcSnap(); });
+      snaps[x.code]={c:x.code,asOf:todayS(),hold,lv,led:M.map(cvLed),fam:F?{name:F.name,members:M}:null,dp:dpAs}; Object.assign(snaps[x.code],cvMore(E,M,TY,mkOf,hold)); const sl=cvSal()[x.code]; if(sl) snaps[x.code].sal=sl; const wp=wsPush(x.code); if(wp) Object.assign(snaps[x.code],wp); if(cvRcOn(x.code)&&rcL().length) snaps[x.code].reco=rcSnap(); });
     /* 22 Dec 2026 08:40: a device holding no data for these clients pushed empty views (no holdings, no ledger) - never send a client an empty view */
     Object.keys(snaps).forEach(c=>{ const x=snaps[c]; if(!x.demo&&!x.hold.length&&x.led.every(l=>l.bal==null)) delete snaps[c]; }); if(!Object.keys(snaps).length) return;
     const h=String(JSON.stringify(snaps).length)+'|'+JSON.stringify(snaps).split('').reduce((a,ch)=>(a*31+ch.charCodeAt(0))|0,0);
@@ -2059,5 +2067,5 @@ $('mf').onchange=()=>{ MF=$('mf').value; LS.set('jc_pf_mf',MF); render(); };
 setInterval(()=>{ if(mktOpen()&&!document.hidden&&!navigator.webdriver&&(livePg()||Date.now()-Qat>=SLOWT-5000)) prices(); },30000);   /* the JCGG-Sync robot's browser never needs live prices - skipping them saves URL-fetch quota */
 </script>
 <script src="call-std.js?v=1"></script><script src="genuine.js?v=1"></script><script src="signals.js?v=21"></script>
-<script src="appbar.js?v=72"></script>
+<script src="appbar.js?v=73"></script>
 </body></html>
