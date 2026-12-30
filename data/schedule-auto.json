@@ -448,6 +448,22 @@
    ]
   },
   {
+   "id": "jcgg-dashboard/fallwatch.yml",
+   "name": "Fall Watch (Sudden Falls)",
+   "source": "GitHub Robot",
+   "link": "https://github.com/ssjs1mu/jcgg-dashboard/actions/workflows/fallwatch.yml",
+   "time": "09:13",
+   "end": "15:13",
+   "every": "Every 30 min",
+   "days": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  {
    "id": "jcgg-dashboard/hntrack.yml",
    "name": "High Net-worth Trade Tracker",
    "source": "GitHub Robot",
