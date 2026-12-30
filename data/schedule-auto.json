@@ -449,7 +449,7 @@
   },
   {
    "id": "jcgg-dashboard/fallwatch.yml",
-   "name": "Fall Watch (Sudden Falls)",
+   "name": "Fall + Rise Watch (Sudden Moves)",
    "source": "GitHub Robot",
    "link": "https://github.com/ssjs1mu/jcgg-dashboard/actions/workflows/fallwatch.yml",
    "time": "09:13",
