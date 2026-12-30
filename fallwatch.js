@@ -20,7 +20,7 @@
   /* ---------- the advice: rule-based, from the day's own levels ---------- */
   const top=a=>ORD.find(k=>a.e[k]);
   function advise(a,H){ const k=top(a), p=a.p, vw=a.vw, lb=a.lb, room=lb?(p/lb-1)*100:null, nlb=a.bd?Math.round(p*(1-a.bd/100)*100)/100:null, inv=H&&H.v.some(x=>x[3]==='I'), trd=H&&H.v.some(x=>x[3]!=='I'), R=[]; let v, c;
-    const back=vw&&vw>p?'a 15-min close back above the day average (VWAP) ₹'+fx(vw):'a 15-min close above ₹'+fx(a.h);
+    const sev=(a.e.F&&a.e.F.s)||(a.pc&&p/a.pc-1<=-0.09);   /* a slow slide to -9% is as serious as a 5-minute crash */ const back=vw&&vw>p?'a 15-min close back above the day average (VWAP) ₹'+fx(vw):'a 15-min close above ₹'+fx(a.h);
     if(k==='L'){ v=H?'Frozen: No Buyers. Decide For Tomorrow':'Frozen: Do Not Bottom-Fish'; c='#7f0d1d';
       R.push(['Can It Be Sold Now?','Only if buyers come. A sell order at ₹'+fx(lb)+' waits in the queue and fills in time order, so placing it early matters.']);
       if(H) R.push(['Who Wants To Exit','Keep the order at the circuit price today; if unfilled, place it again in the pre-open tomorrow.']);
@@ -28,8 +28,8 @@
     else if(k==='C'){ v=H?'Act Now: Only '+fx(room,1)+'% Left To The Freeze':'Stay Away: Close To The Freeze'; c='#b3123e';
       if(H) R.push(['Trading Holdings','Reduce or exit now while buyers are there. After ₹'+fx(lb)+' it may not sell at all.'],['Investment Holdings','Check for company news first. No news and a strong story = keep, but do not add today.']);
       R.push(['Turns Better','Only on '+back+'.'],['No Averaging','A falling stock near its circuit is not cheap yet.']); }
-    else if(k==='F'){ v=H?(a.e.F.s?'Cut Risk On Trading Holdings':'Tighten The Stop: Watch The Next 15 Min'):'Do Not Buy The First Dip'; c='#d0143c';
-      if(H&&trd) R.push(['Trading Holdings',a.e.F.s?'Book at least half; exit the rest below ₹'+fx(a.l)+' (day low).':'Exit below ₹'+fx(a.l)+' (day low). Above it, hold with this stop.']);
+    else if(k==='F'){ v=H?(sev?'Cut Risk On Trading Holdings':'Tighten The Stop: Watch The Next 15 Min'):'Do Not Buy The First Dip'; c='#d0143c';
+      if(H&&trd) R.push(['Trading Holdings',sev?'Book at least half; exit the rest below ₹'+fx(a.l)+' (day low).':'Exit below ₹'+fx(a.l)+' (day low). Above it, hold with this stop.']);
       if(H&&inv) R.push(['Investment Holdings','Do not panic-sell on speed alone. Check news, then review at the day close.']);
       R.push(['Turns Better','On '+back+'.']); if(lb) R.push(['Freeze Level','Lower circuit ₹'+fx(lb)+', '+fx(room,1)+'% away.']);
       R.push(['Odds (5-Day Test)','After such falls 46% dropped 2%+ more within an hour, 34% bounced 2%+. A warning, not a sell signal.']); }

@@ -24,7 +24,7 @@ table{width:100%;border-collapse:collapse}th{background:color-mix(in srgb,var(--
 <div class="top"><h1>Joshi's Corner</h1><div id="st" class="st">📞 Client Call</div></div>
 <div id="pk"><input id="cl" list="cls" placeholder="📞 Who is calling? Code or family" autocomplete="off" aria-label="Client"><datalist id="cls"></datalist><span id="fm"></span><span class="rec" id="rec"></span><span class="stp" id="stp">Loading portfolio…</span></div>
 <div class="wrap" id="out"><div class="empty">Loading the portfolio data of this device…</div></div>
-<script src="idle.js?v=2"></script><script src="jc-params.js?v=1"></script><script src="pf-core.js?v=2026-12-30b"></script><script src="call-std.js?v=1"></script><script src="jc-chart.js?v=12"></script><script src="hold-advice.js?v=1"></script>
+<script src="idle.js?v=2"></script><script src="jc-params.js?v=1"></script><script src="pf-core.js?v=2026-12-30c"></script><script src="call-std.js?v=1"></script><script src="jc-chart.js?v=12"></script><script src="hold-advice.js?v=1"></script>
 <script>
 'use strict';
 const BE='https://script.google.com/macros/s/AKfycbzMp82oHzLzKpaE0LrnUqEGGot7jqSw9e9VA1QhJNOPV35vOIYcfIChFL5PCDuD2Ahi5Q/exec';
@@ -130,5 +130,5 @@ function fromHash(){ const h=decodeURIComponent(location.hash.slice(1)); if(h){ 
 addEventListener('jcfall',()=>{ if(CUR) paint(); });
 engine().then(()=>{ home(); fromHash(); }).catch(e=>{ $('out').innerHTML='<div class="empty">The portfolio could not be read: '+esc(e.message||e)+'. Open the Portfolio page once, then come back.</div>'; });
 </script>
-<script src="appbar.js?v=71"></script>
+<script src="appbar.js?v=72"></script>
 </body></html>
