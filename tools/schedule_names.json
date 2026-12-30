@@ -5,7 +5,7 @@
     "jcgg-dashboard/schedule-auto.yml": {"hide": true},
     "jcgg-dashboard/snapshot.yml": {"name": "Live Quotes Feed"},
     "jcgg-dashboard/heatmap.yml": {"name": "Heat Map Feed"},
-    "jcgg-dashboard/fallwatch.yml": {"name": "Fall Watch (Sudden Falls)"},
+    "jcgg-dashboard/fallwatch.yml": {"name": "Fall + Rise Watch (Sudden Moves)"},
     "jcgg-dashboard/news.yml": {"name": "Market News Feed"},
     "jcgg-dashboard/hntrack.yml": {"name": "High Net-worth Trade Tracker"},
     "jcgg-dashboard/zee.yml": {"name": "Zee Business Live Link"},
